@@ -29,6 +29,7 @@ flowchart TD
     GV -->|"GV-vào"| SYS
     SYS -->|"VP-ra"| VP
     DC -->|"DC-vào"| SYS
+    SYS -->|"DC-ra"| DC
     SYS -->|"GV-ra"| GV
     KT -->|"KT-vào"| SYS
     SYS -->|"KT-ra"| KT
@@ -36,27 +37,30 @@ flowchart TD
     SYS -->|"BEP-ra"| BEP
     TR -->|"TR-vào"| SYS
     DX -->|"DX-vào"| SYS
+    SYS -->|"DX-ra"| DX
     NL -->|"NL-vào"| SYS
     SYS -->|"NL-ra"| NL
 ```
 
 | Tác nhân ngoài | Gói theo chiều hệ thống | Thành phần dữ liệu |
 | --- | --- | --- |
-| Ban giám hiệu | BGH-vào | Quyền theo vai trò, lớp và thời hạn, Danh mục trường và quyết định duyệt, Khung giờ và mốc chốt theo bữa, Quyết định duyệt hồ sơ, Quyết định sửa ngày sinh hoặc giám hộ, Xác nhận lưu ý chăm sóc, Quyết định xếp lớp, Quyết định chuyển lớp, Quyết định biến động sĩ số, Quyết định điều chỉnh ngày khóa, Xác nhận tiếp nhận nhân sự, Xác nhận biến động nhân sự, Quyết định duyệt phân công, Quyết định nghỉ và dạy thay, Quyết định duyệt bảng phải thu, Quyết định điều chỉnh hoặc hoàn tiền, Quyết định duyệt thực đơn, Quyết định duyệt ngoại lệ nhận hộ, Quyết định hủy lượt trả, Phản hồi, yêu cầu bổ sung và quyết định duyệt |
+| Ban giám hiệu | BGH-vào | Quyền theo vai trò, lớp và thời hạn, Danh mục trường và quyết định duyệt, Khung giờ và mốc chốt theo bữa, Quyết định duyệt hồ sơ, Quyết định sửa ngày sinh hoặc giám hộ, Xác nhận lưu ý chăm sóc, Quyết định xếp lớp, Quyết định chuyển lớp, Quyết định biến động sĩ số, Quyết định điều chỉnh ngày khóa, Xác nhận tiếp nhận nhân sự, Xác nhận biến động nhân sự, Quyết định duyệt phân công, Quyết định nghỉ và dạy thay, Quyết định miễn giảm theo trẻ, Quyết định duyệt bảng phải thu, Quyết định điều chỉnh hoặc hoàn tiền, Quyết định duyệt thực đơn, Quyết định duyệt ngoại lệ nhận hộ, Quyết định hủy lượt trả, Phản hồi, yêu cầu bổ sung và quyết định duyệt |
 | Văn phòng | VP-vào | Thông tin nhân sự cần cấp tài khoản, Danh mục lớp đề xuất, Phiếu tiếp nhận và kết quả đối chiếu, Phiếu cập nhật hồ sơ, Giấy ủy quyền và thời hạn, Nội dung lưu ý và căn cứ, Phương án xếp lớp, Phương án chuyển lớp và ngày hiệu lực, Hồ sơ biến động diện đi học, Hồ sơ tiếp nhận nhân sự, Văn bằng và chứng chỉ, Phiếu biến động nhân sự, Phương án bố trí giáo viên, Phương án dạy thay, Phiếu báo nghỉ do văn phòng tiếp nhận |
-| Ban giám hiệu | BGH-ra | Danh sách tài khoản cần khóa hoặc mở, Tổng hợp nhân sự, Tổng hợp công nợ, Tổng hợp giao nhận, Báo cáo tổng hợp toàn trường |
+| Ban giám hiệu | BGH-ra | Danh sách tài khoản cần khóa hoặc mở, Danh mục đề xuất chờ duyệt, Hồ sơ, đề nghị sửa và lưu ý chờ duyệt, Phương án xếp lớp và biến động chờ duyệt, Đề nghị điều chỉnh chờ duyệt, Hồ sơ và biến động nhân sự chờ xác nhận, Phân công, đơn nghỉ và dạy thay chờ duyệt, Miễn giảm, bảng phải thu và điều chỉnh chờ duyệt, Thực đơn chờ duyệt, Yêu cầu nhận hộ và hủy lượt trả chờ duyệt, Phiên bản báo cáo đã gửi, Tổng hợp nhân sự, Tổng hợp công nợ, Tổng hợp giao nhận, Báo cáo tổng hợp toàn trường |
 | Phụ huynh / người nhận trẻ | PH-vào | Hồ sơ nhập học và giấy tờ bổ sung, Thông tin thay đổi nhân thân và giám hộ, Xác nhận lịch đón về trước bữa, Thông tin báo nghỉ, Thông tin người nhận hộ đột xuất |
 | Phụ huynh / người nhận trẻ | PH-ra | Danh sách giấy tờ cần bổ sung, Thông báo học phí kèm nợ kỳ cũ, Biên lai thu tiền, Thực đơn tuần và thông tin món cần lưu ý |
 | Giáo viên | GV-vào | Đề nghị lưu ý chăm sóc, Kết quả xác minh trẻ vắng, Đề nghị điều chỉnh và chứng cứ, Đơn nghỉ ngắn ngày, Lịch về sớm do lớp ghi nhận, Bảng chốt suất theo lớp và bữa, Đề nghị đổi suất và số thực nhận, Phiếu báo nghỉ của lớp, Danh sách trẻ đến lớp, Kết quả xác minh người nhận hộ, Thông tin bàn giao tại lớp, Lý do hủy lượt sai |
 | Văn phòng | VP-ra | Bảng sĩ số đầu kỳ, tăng, giảm và cuối kỳ, Danh sách nhân sự, Tổng hợp ca theo lớp, Sổ đón trả toàn trường |
 | Người được phân quyền duyệt điều chỉnh chuyên cần | DC-vào | Quyết định theo quyền duyệt điều chỉnh |
+| Người được phân quyền duyệt điều chỉnh chuyên cần | DC-ra | Đề nghị điều chỉnh chờ duyệt |
 | Giáo viên | GV-ra | Bảng chuyên cần theo kỳ, Lịch cá nhân, Sổ đón trả của lớp |
-| Kế toán | KT-vào | Biểu phí và diện miễn giảm đề xuất, Kỳ thu và danh sách khoản thu, Chứng từ thu và phân bổ, Phiếu đề nghị điều chỉnh hoặc hoàn tiền |
+| Kế toán | KT-vào | Biểu phí và diện miễn giảm đề xuất, Đơn đề nghị miễn giảm của trẻ, Kỳ thu và danh sách khoản thu, Chứng từ thu và phân bổ, Phiếu đề nghị điều chỉnh hoặc hoàn tiền |
 | Kế toán | KT-ra | Sổ công nợ chi tiết |
 | Bộ phận bếp | BEP-vào | Thực đơn theo ngày và bữa, Xác nhận điều chỉnh và số thực giao |
-| Bộ phận bếp | BEP-ra | Số suất chốt theo lớp và bữa |
+| Bộ phận bếp | BEP-ra | Số suất chốt theo lớp và bữa, Đề nghị đổi suất chờ xác nhận |
 | Nhân sự trực được cấp quyền | TR-vào | Danh sách trẻ đến trong ca trực, Chứng cứ xác minh trong ca trực, Thông tin bàn giao trong ca trực, Lý do hủy lượt do nhân sự trực ghi |
 | Người được giao duyệt ngoại lệ giao nhận | DX-vào | Quyết định nhận hộ theo quyền được giao, Quyết định hủy lượt trả theo ủy quyền |
+| Người được giao duyệt ngoại lệ giao nhận | DX-ra | Yêu cầu nhận hộ và hủy lượt trả chờ duyệt |
 | Người lập báo cáo của bộ phận | NL-vào | Kỳ báo cáo và ghi chú bộ phận, Thông tin xác nhận gửi phiên bản |
 | Người lập báo cáo của bộ phận | NL-ra | Cảnh báo nguồn đổi và yêu cầu bổ sung |
 
@@ -108,6 +112,7 @@ flowchart TD
     VP -->|"Danh mục lớp đề xuất"| P0
     BGH -->|"Danh mục trường và quyết định duyệt"| P0
     P6 -->|"Biểu phí và miễn giảm trình duyệt"| P0
+    P0 -->|"Danh mục đề xuất chờ duyệt"| BGH
     P0 -->|"Danh mục đã duyệt theo hiệu lực"| D1
     BGH -->|"Khung giờ và mốc chốt theo bữa"| P0
     P0 -->|"Cấu hình vận hành có hiệu lực"| D1
@@ -127,6 +132,7 @@ flowchart TD
     PH -->|"Hồ sơ nhập học và giấy tờ bổ sung"| P1
     VP -->|"Phiếu tiếp nhận và kết quả đối chiếu"| P1
     BGH -->|"Quyết định duyệt hồ sơ"| P1
+    P1 -->|"Hồ sơ, đề nghị sửa và lưu ý chờ duyệt"| BGH
     P1 -->|"Danh sách giấy tờ cần bổ sung"| PH
     P1 -->|"Danh sách trẻ chờ xếp lớp"| P2
     PH -->|"Thông tin thay đổi nhân thân và giám hộ"| P1
@@ -167,6 +173,7 @@ flowchart TD
     BGH -->|"Quyết định biến động sĩ số"| P2
     P2 -->|"Khoảng thuộc diện đi học"| D3
     D3 -->|"Lịch sử hiệu lực theo trẻ và lớp"| P2
+    P2 -->|"Phương án xếp lớp và biến động chờ duyệt"| BGH
     P2 -->|"Bảng sĩ số đầu kỳ, tăng, giảm và cuối kỳ"| VP
     P2 -->|"Quyết định hồi tố ảnh hưởng ngày khóa"| P3
     D6 -->|"Phân công và cảnh báo định mức lớp"| P2
@@ -200,6 +207,8 @@ flowchart TD
     BGH -->|"Quyết định điều chỉnh ngày khóa"| P3
     DC -->|"Quyết định theo quyền duyệt điều chỉnh"| P3
     D4 -->|"Chuyên cần gốc của ngày khóa"| P3
+    P3 -->|"Đề nghị điều chỉnh chờ duyệt"| BGH
+    P3 -->|"Đề nghị điều chỉnh chờ duyệt"| DC
     P3 -->|"Phiếu điều chỉnh và kết quả duyệt"| D4
     D4 -->|"Ngày có mặt và điều chỉnh đã duyệt"| P3
     P3 -->|"Bảng chuyên cần theo kỳ"| GV
@@ -225,6 +234,7 @@ flowchart TD
     BGH -->|"Xác nhận biến động nhân sự"| P4
     P4 -->|"Lịch sử trạng thái làm việc"| D5
     D5 -->|"Hồ sơ và lịch sử công tác"| P4
+    P4 -->|"Hồ sơ và biến động nhân sự chờ xác nhận"| BGH
     P4 -->|"Danh sách nhân sự"| VP
     P4 -->|"Tổng hợp nhân sự"| BGH
     D5 -->|"Hồ sơ đối chiếu trùng nhân sự"| P4
@@ -250,12 +260,16 @@ flowchart TD
     GV -->|"Đơn nghỉ ngắn ngày"| P5
     VP -->|"Phương án dạy thay"| P5
     BGH -->|"Quyết định nghỉ và dạy thay"| P5
+    P5 -->|"Phân công, đơn nghỉ và dạy thay chờ duyệt"| BGH
+    D1 -->|"Lịch học và ngày làm việc"| P5
     P5 -->|"Lịch nghỉ và ca thay thế"| D6
     D6 -->|"Lịch sử ca có hiệu lực"| P5
     P5 -->|"Lịch cá nhân"| GV
     P5 -->|"Tổng hợp ca theo lớp"| VP
     D1 -->|"Trạng thái lớp tại ngày hiệu lực"| P5
     D6 -->|"Lịch phân công và nghỉ đã duyệt"| P5
+    P5 -->|"Phương án phân công nháp và chờ duyệt"| D6
+    D5 -->|"Tạm nghỉ đã xác nhận"| P5
 ```
 
 ### 7.0 Lập và thu học phí
@@ -274,6 +288,11 @@ flowchart TD
     PH["Phụ huynh / người nhận trẻ"]
     P6 -->|"Biểu phí và miễn giảm trình duyệt"| P0
     KT -->|"Biểu phí và diện miễn giảm đề xuất"| P6
+    KT -->|"Đơn đề nghị miễn giảm của trẻ"| P6
+    BGH -->|"Quyết định miễn giảm theo trẻ"| P6
+    P6 -->|"Miễn giảm theo trẻ đã duyệt"| D7
+    D7 -->|"Miễn giảm theo trẻ còn hiệu lực"| P6
+    P6 -->|"Miễn giảm, bảng phải thu và điều chỉnh chờ duyệt"| BGH
     D1 -->|"Biểu phí và miễn giảm đã duyệt"| P6
     D2 -->|"Định danh trẻ và giám hộ chính"| P6
     D3 -->|"Khoảng đi học và biến động hồi tố"| P6
@@ -311,6 +330,8 @@ flowchart TD
     D1[("D1 · Tài khoản, quyền, danh mục và cấu hình hiệu lực")]
     D6[("D6 · Phân công, nghỉ và dạy thay")]
     BEP -->|"Thực đơn theo ngày và bữa"| P7
+    D1 -->|"Danh mục bữa và định mức khẩu phần"| P7
+    P7 -->|"Thực đơn chờ duyệt"| BGH
     BGH -->|"Quyết định duyệt thực đơn"| P7
     P7 -->|"Thực đơn đã duyệt"| D8
     D8 -->|"Thực đơn tuần có hiệu lực"| P7
@@ -328,7 +349,9 @@ flowchart TD
     P7 -->|"Chi tiết suất đã chốt"| D8
     P7 -->|"Số suất chốt theo lớp và bữa"| BEP
     GV -->|"Đề nghị đổi suất và số thực nhận"| P7
+    P7 -->|"Đề nghị đổi suất chờ xác nhận"| BEP
     BEP -->|"Xác nhận điều chỉnh và số thực giao"| P7
+    P7 -->|"Điều chỉnh suất và số bếp xác nhận"| D8
     D8 -->|"Số suất đã chốt theo bữa"| P7
     P7 -->|"Chênh lệch giao nhận và kết quả đối soát"| D8
 ```
@@ -365,6 +388,8 @@ flowchart TD
     D2 -->|"Giám hộ và ủy quyền còn hiệu lực"| P8
     GV -->|"Kết quả xác minh người nhận hộ"| P8
     TR -->|"Chứng cứ xác minh trong ca trực"| P8
+    P8 -->|"Yêu cầu nhận hộ và hủy lượt trả chờ duyệt"| BGH
+    P8 -->|"Yêu cầu nhận hộ và hủy lượt trả chờ duyệt"| DX
     BGH -->|"Quyết định duyệt ngoại lệ nhận hộ"| P8
     DX -->|"Quyết định nhận hộ theo quyền được giao"| P8
     D2 -->|"Giám hộ và ủy quyền cố định theo ngày"| P8
@@ -408,6 +433,7 @@ flowchart TD
     NL -->|"Kỳ báo cáo và ghi chú bộ phận"| P9
     NL -->|"Thông tin xác nhận gửi phiên bản"| P9
     BGH -->|"Phản hồi, yêu cầu bổ sung và quyết định duyệt"| P9
+    P9 -->|"Phiên bản báo cáo đã gửi"| BGH
     P9 -->|"Phản hồi và trạng thái phiên bản"| D10
     P9 -->|"Cảnh báo nguồn đổi và yêu cầu bổ sung"| NL
     P9 -->|"Báo cáo tổng hợp toàn trường"| BGH
@@ -449,6 +475,7 @@ flowchart TD
     VP -->|"Danh mục lớp đề xuất"| L02
     BGH -->|"Danh mục trường và quyết định duyệt"| L02
     P6 -->|"Biểu phí và miễn giảm trình duyệt"| L02
+    L02 -->|"Danh mục đề xuất chờ duyệt"| BGH
     L02 -->|"Danh mục đã duyệt theo hiệu lực"| D1
     BGH -->|"Khung giờ và mốc chốt theo bữa"| L03
     L03 -->|"Cấu hình vận hành có hiệu lực"| D1
@@ -478,6 +505,7 @@ flowchart TD
     PH -->|"Hồ sơ nhập học và giấy tờ bổ sung"| L11
     VP -->|"Phiếu tiếp nhận và kết quả đối chiếu"| L11
     BGH -->|"Quyết định duyệt hồ sơ"| L11
+    L11 -->|"Hồ sơ trẻ chờ duyệt"| BGH
     L11 -->|"Mã trẻ, đợt tiếp nhận và quyết định duyệt"| D2
     L11 -->|"Tình trạng giấy tờ"| L12
     L12 -->|"Danh sách giấy tờ cần bổ sung"| PH
@@ -485,12 +513,15 @@ flowchart TD
     PH -->|"Thông tin thay đổi nhân thân và giám hộ"| L13
     VP -->|"Phiếu cập nhật hồ sơ"| L13
     BGH -->|"Quyết định sửa ngày sinh hoặc giám hộ"| L13
+    L13 -->|"Đề nghị sửa ngày sinh hoặc giám hộ chờ duyệt"| BGH
     L13 -->|"Lịch sử thay đổi hồ sơ"| D2
     VP -->|"Giấy ủy quyền và thời hạn"| L14
+    D2 -->|"Hồ sơ hiện hành và lịch sử đối chiếu"| L14
     L14 -->|"Danh sách ủy quyền cố định"| D2
     GV -->|"Đề nghị lưu ý chăm sóc"| L15
     VP -->|"Nội dung lưu ý và căn cứ"| L15
     BGH -->|"Xác nhận lưu ý chăm sóc"| L15
+    L15 -->|"Lưu ý chờ xác nhận"| BGH
     L15 -->|"Lưu ý và trạng thái xác nhận"| D2
     D2 -->|"Hồ sơ hiện hành và lịch sử đối chiếu"| L11
     D2 -->|"Hồ sơ hiện hành và lịch sử đối chiếu"| L13
@@ -524,12 +555,17 @@ flowchart TD
     D1 -->|"Danh mục lớp và định mức"| L21
     VP -->|"Phương án xếp lớp"| L21
     BGH -->|"Quyết định xếp lớp"| L21
+    L21 -->|"Phương án xếp lớp chờ duyệt"| BGH
     L21 -->|"Dòng xếp lớp ban đầu"| D3
+    D1 -->|"Danh mục lớp và định mức"| L22
     VP -->|"Phương án chuyển lớp và ngày hiệu lực"| L22
     BGH -->|"Quyết định chuyển lớp"| L22
+    L22 -->|"Phương án chuyển lớp chờ duyệt"| BGH
     L22 -->|"Lịch sử lớp đi và lớp đến"| D3
+    D1 -->|"Danh mục lớp và định mức"| L23
     VP -->|"Hồ sơ biến động diện đi học"| L23
     BGH -->|"Quyết định biến động sĩ số"| L23
+    L23 -->|"Biến động sĩ số chờ duyệt"| BGH
     L23 -->|"Khoảng thuộc diện đi học"| D3
     D3 -->|"Lịch sử hiệu lực theo trẻ và lớp"| L24
     L24 -->|"Bảng sĩ số đầu kỳ, tăng, giảm và cuối kỳ"| VP
@@ -579,6 +615,8 @@ flowchart TD
     BGH -->|"Quyết định điều chỉnh ngày khóa"| L33
     DC -->|"Quyết định theo quyền duyệt điều chỉnh"| L33
     D4 -->|"Chuyên cần gốc của ngày khóa"| L33
+    L33 -->|"Đề nghị điều chỉnh chờ duyệt"| BGH
+    L33 -->|"Đề nghị điều chỉnh chờ duyệt"| DC
     L33 -->|"Phiếu điều chỉnh và kết quả duyệt"| D4
     D4 -->|"Ngày có mặt và điều chỉnh đã duyệt"| L34
     L34 -->|"Bảng chuyên cần theo kỳ"| GV
@@ -607,11 +645,13 @@ flowchart TD
     L44(["5.4 Tra cứu và xuất danh sách nhân sự"])
     VP -->|"Hồ sơ tiếp nhận nhân sự"| L41
     BGH -->|"Xác nhận tiếp nhận nhân sự"| L41
+    L41 -->|"Hồ sơ nhân sự chờ xác nhận"| BGH
     L41 -->|"Hồ sơ nhân sự"| D5
     VP -->|"Văn bằng và chứng chỉ"| L42
     L42 -->|"Chi tiết trình độ"| D5
     VP -->|"Phiếu biến động nhân sự"| L43
     BGH -->|"Xác nhận biến động nhân sự"| L43
+    L43 -->|"Biến động nhân sự chờ xác nhận"| BGH
     L43 -->|"Lịch sử trạng thái làm việc"| D5
     D5 -->|"Hồ sơ và lịch sử công tác"| L44
     L44 -->|"Danh sách nhân sự"| VP
@@ -646,9 +686,14 @@ flowchart TD
     VP -->|"Phương án bố trí giáo viên"| L51
     L51 -->|"Dự thảo phân công và cảnh báo"| L52
     BGH -->|"Quyết định duyệt phân công"| L52
+    L52 -->|"Dự thảo phân công chờ duyệt"| BGH
     L52 -->|"Lịch phân công có hiệu lực"| D6
     GV -->|"Đơn nghỉ ngắn ngày"| L53
+    D1 -->|"Lịch học và ngày làm việc"| L53
+    D5 -->|"Nhân sự đủ điều kiện đứng lớp"| L53
+    D6 -->|"Lịch phân công và nghỉ đã duyệt"| L53
     VP -->|"Phương án dạy thay"| L53
+    L53 -->|"Đơn nghỉ và phương án dạy thay chờ duyệt"| BGH
     BGH -->|"Quyết định nghỉ và dạy thay"| L53
     L53 -->|"Lịch nghỉ và ca thay thế"| D6
     D6 -->|"Lịch sử ca có hiệu lực"| L54
@@ -656,6 +701,8 @@ flowchart TD
     L54 -->|"Tổng hợp ca theo lớp"| VP
     D1 -->|"Trạng thái lớp tại ngày hiệu lực"| L51
     D6 -->|"Lịch phân công và nghỉ đã duyệt"| L51
+    L51 -->|"Phương án phân công nháp và chờ duyệt"| D6
+    D5 -->|"Tạm nghỉ đã xác nhận"| L53
 ```
 
 | Tiến trình con | Lá BFD | Use Case |
@@ -685,6 +732,16 @@ flowchart TD
     L65(["7.5 Theo dõi công nợ"])
     L61 -->|"Biểu phí và miễn giảm trình duyệt"| P0
     KT -->|"Biểu phí và diện miễn giảm đề xuất"| L61
+    KT -->|"Đơn đề nghị miễn giảm của trẻ"| L61
+    D2 -->|"Định danh trẻ và giám hộ chính"| L61
+    L61 -->|"Đơn miễn giảm của trẻ chờ duyệt"| BGH
+    BGH -->|"Quyết định miễn giảm theo trẻ"| L61
+    L61 -->|"Miễn giảm theo trẻ đã duyệt"| D7
+    D7 -->|"Miễn giảm theo trẻ còn hiệu lực"| L62
+    L62 -->|"Bảng phải thu chờ duyệt"| BGH
+    D2 -->|"Định danh trẻ và giám hộ chính"| L63
+    D7 -->|"Phát sinh và thanh toán theo kỳ"| L64
+    L64 -->|"Phiếu điều chỉnh hoặc hoàn tiền chờ duyệt"| BGH
     D1 -->|"Biểu phí và miễn giảm đã duyệt"| L62
     D2 -->|"Định danh trẻ và giám hộ chính"| L62
     D3 -->|"Khoảng đi học và biến động hồi tố"| L62
@@ -733,6 +790,8 @@ flowchart TD
     D6[("D6 · Phân công, nghỉ và dạy thay")]
     L74(["8.4 Điều chỉnh suất sau chốt và đối chiếu giao nhận"])
     BEP -->|"Thực đơn theo ngày và bữa"| L71
+    D1 -->|"Danh mục bữa và định mức khẩu phần"| L71
+    L71 -->|"Thực đơn chờ duyệt"| BGH
     BGH -->|"Quyết định duyệt thực đơn"| L71
     L71 -->|"Thực đơn đã duyệt"| D8
     D8 -->|"Thực đơn tuần có hiệu lực"| L72
@@ -750,7 +809,9 @@ flowchart TD
     L73 -->|"Chi tiết suất đã chốt"| D8
     L73 -->|"Số suất chốt theo lớp và bữa"| BEP
     GV -->|"Đề nghị đổi suất và số thực nhận"| L74
+    L74 -->|"Đề nghị đổi suất chờ xác nhận"| BEP
     BEP -->|"Xác nhận điều chỉnh và số thực giao"| L74
+    L74 -->|"Điều chỉnh suất và số bếp xác nhận"| D8
     D8 -->|"Số suất đã chốt theo bữa"| L74
     L74 -->|"Chênh lệch giao nhận và kết quả đối soát"| D8
 ```
@@ -787,6 +848,8 @@ flowchart TD
     PH -->|"Thông tin báo nghỉ"| L81
     VP -->|"Phiếu báo nghỉ do văn phòng tiếp nhận"| L81
     GV -->|"Phiếu báo nghỉ của lớp"| L81
+    D3 -->|"Danh sách trẻ thuộc lớp theo ngày"| L81
+    D6 -->|"Ca phụ trách và dạy thay"| L81
     L81 -->|"Báo nghỉ theo trẻ, khoảng ngày và lý do"| D9
     D3 -->|"Danh sách trẻ thuộc lớp theo ngày"| L82
     D6 -->|"Ca phụ trách và dạy thay"| L82
@@ -799,6 +862,8 @@ flowchart TD
     D2 -->|"Giám hộ và ủy quyền còn hiệu lực"| L83
     GV -->|"Kết quả xác minh người nhận hộ"| L83
     TR -->|"Chứng cứ xác minh trong ca trực"| L83
+    L83 -->|"Yêu cầu nhận trẻ hộ chờ duyệt"| BGH
+    L83 -->|"Yêu cầu nhận trẻ hộ chờ duyệt"| DX
     BGH -->|"Quyết định duyệt ngoại lệ nhận hộ"| L83
     DX -->|"Quyết định nhận hộ theo quyền được giao"| L83
     L83 -->|"Ngoại lệ đã duyệt cho lượt trả"| L84
@@ -815,6 +880,8 @@ flowchart TD
     L85 -->|"Tổng hợp giao nhận"| BGH
     GV -->|"Lý do hủy lượt sai"| L86
     TR -->|"Lý do hủy lượt do nhân sự trực ghi"| L86
+    L86 -->|"Đề nghị hủy lượt trả chờ duyệt"| BGH
+    L86 -->|"Đề nghị hủy lượt trả chờ duyệt"| DX
     BGH -->|"Quyết định hủy lượt trả"| L86
     DX -->|"Quyết định hủy lượt trả theo ủy quyền"| L86
     L86 -->|"Dấu hủy và lịch sử lượt gốc"| D9
@@ -859,6 +926,7 @@ flowchart TD
     L92 -->|"Ảnh chụp số liệu tại lúc gửi"| D10
     D10 -->|"Phiên bản đã nộp và trạng thái"| L93
     BGH -->|"Phản hồi, yêu cầu bổ sung và quyết định duyệt"| L93
+    L93 -->|"Phiên bản báo cáo đã gửi"| BGH
     L93 -->|"Phản hồi và trạng thái phiên bản"| D10
     L93 -->|"Cảnh báo nguồn đổi và yêu cầu bổ sung"| NL
     D10 -->|"Phiên bản đã duyệt mới nhất và cờ cập nhật"| L94
@@ -900,7 +968,7 @@ flowchart TD
 | Hồ sơ → trả trẻ | Kiểm tra giám hộ hoặc thời hạn ủy quyền tại ngày trả. Nhận hộ đột xuất cần xác minh và quyết định duyệt cho chính lượt đó (QT-HS-05, QT-DT-04). |
 | Xếp lớp ↔ phân công | Đọc lớp hoạt động và sĩ số tại ngày hiệu lực. Lớp đóng hoặc đổi sĩ số làm phát sinh cảnh báo phân công. Chiều ngược lại cung cấp căn cứ kiểm tra định mức lớp đích (QT-PC-01, QT-PC-03). |
 | Xếp lớp, chuyên cần, suất ăn và công nợ | NV07 dùng danh sách bàn giao, báo nghỉ và giờ về để vận hành bữa ăn. NV06 tạm thu theo ngày dự kiến thuộc diện đi học, quyết toán theo ngày Có mặt đã khóa của NV03. Số suất bếp giao chỉ dùng để đối soát vận hành. Treo khi còn ngày chưa khóa hoặc đề nghị có thể đổi Có mặt. Hồi tố dẫn đến bù trừ tham chiếu kỳ gốc, hoặc điều chỉnh/hoàn khi thôi học. Nợ cũ vẫn thuộc bảng cũ và chỉ hiển thị trên thông báo mới (QT-DD-07, QT-HP-02, QT-HP-05, QT-HP-06). |
-| Nguồn → báo cáo | D1 xác định nghĩa vụ nộp và hạn gửi. Báo cáo đột xuất có mã và lịch sử phiên riêng theo sự việc. Khi nguồn đổi, dùng phiên nguồn và đối chiếu phạm vi cũ/mới với điều kiện lọc đã lưu, kể cả chỉ tiêu ban đầu bằng 0. Giữ ảnh chụp lúc gửi. Với Đã gửi, cảnh báo người lập và chuyển BGH xử lý yêu cầu bổ sung. Với Đã duyệt, chuyển Cần cập nhật. Tổng hợp dùng phiên bản đã duyệt mới nhất và đánh dấu đang cập nhật (QT-BC-02, QT-BC-04, QT-BC-05). |
+| Nguồn → báo cáo | D1 xác định nghĩa vụ nộp và hạn gửi. Báo cáo đột xuất có mã và lịch sử phiên riêng theo sự việc. Khi nguồn đổi, chạy lại điều kiện lọc đã lưu và so khóa, phiên nguồn với tập đã lưu lúc gửi, kể cả chỉ tiêu ban đầu bằng 0. Giữ ảnh chụp lúc gửi. Với Đã gửi, cảnh báo người lập và chuyển BGH xử lý yêu cầu bổ sung. Với Đã duyệt, chuyển Cần cập nhật. Tổng hợp dùng phiên bản đã duyệt mới nhất và đánh dấu đang cập nhật (QT-BC-02, QT-BC-04, QT-BC-05). |
 
 ## 5. Kiểm tra cân bằng và chuyển sang ERD
 
@@ -919,7 +987,13 @@ flowchart TD
 | Hồ sơ tiếp nhận và giấy tờ theo đợt | Mã trẻ, đợt tiếp nhận và quyết định duyệt · Giấy tờ từng đợt và lịch hẹn bổ sung |
 | Nội dung phiên báo cáo | Ảnh chụp số liệu tại lúc gửi · Bản nháp và ghi chú theo dòng |
 | Phiên báo cáo theo quyền và trạng thái | Phiên bản đã nộp và trạng thái · Phiên bản đã duyệt mới nhất và cờ cập nhật |
+| Hồ sơ, đề nghị sửa và lưu ý chờ duyệt | Hồ sơ trẻ chờ duyệt · Đề nghị sửa ngày sinh hoặc giám hộ chờ duyệt · Lưu ý chờ xác nhận |
+| Phương án xếp lớp và biến động chờ duyệt | Phương án xếp lớp chờ duyệt · Phương án chuyển lớp chờ duyệt · Biến động sĩ số chờ duyệt |
+| Hồ sơ và biến động nhân sự chờ xác nhận | Hồ sơ nhân sự chờ xác nhận · Biến động nhân sự chờ xác nhận |
+| Phân công, đơn nghỉ và dạy thay chờ duyệt | Dự thảo phân công chờ duyệt · Đơn nghỉ và phương án dạy thay chờ duyệt |
+| Miễn giảm, bảng phải thu và điều chỉnh chờ duyệt | Đơn miễn giảm của trẻ chờ duyệt · Bảng phải thu chờ duyệt · Phiếu điều chỉnh hoặc hoàn tiền chờ duyệt |
+| Yêu cầu nhận hộ và hủy lượt trả chờ duyệt | Yêu cầu nhận trẻ hộ chờ duyệt · Đề nghị hủy lượt trả chờ duyệt |
 
-Mức 0 có 17 gói theo tác nhân và chiều, tương ứng 86 luồng chi tiết với tác nhân ở mức 1. Khi thay mỗi tiến trình con bằng tiến trình cha, bỏ cạnh nội bộ và gộp thành phần theo bảng trên, mức 2 khôi phục đủ 179 cạnh phân biệt của mức 1. Cả 43 lá thuộc 10 tiến trình cha đều có đầu vào và đầu ra.
+Mức 0 có 19 gói theo tác nhân và chiều, tương ứng 101 luồng chi tiết với tác nhân ở mức 1. Khi thay mỗi tiến trình con bằng tiến trình cha, bỏ cạnh nội bộ và gộp thành phần theo bảng trên, mức 2 khôi phục đủ 201 cạnh phân biệt của mức 1. Cả 43 lá thuộc 10 tiến trình cha đều có đầu vào và đầu ra. Mỗi quyết định duyệt hoặc xác nhận của Ban giám hiệu, người duyệt điều chỉnh, người duyệt ngoại lệ và bếp đều có luồng yêu cầu chờ duyệt đi tới người đó từ cùng xử lý.
 
-Các thực thể ứng viên gồm Trẻ, Người giám hộ, Giấy ủy quyền, Lưu ý chăm sóc, Lớp, Lịch sử xếp lớp, Nhân sự, Phân công, Ca dạy thay, Tài khoản, Quyền theo phạm vi, Báo nghỉ, Lượt giao nhận, Phiếu duyệt ngoại lệ, Chuyên cần ngày, Đề nghị điều chỉnh, Thực đơn, Bữa ăn, Chi tiết suất, Phiếu giao nhận suất, Kỳ thu, Khoản phải thu, Phiếu thu, Phân bổ thanh toán, Chứng từ điều chỉnh, Báo cáo và Phiên bản báo cáo. Khi dựng quan hệ cần giữ ngày hiệu lực của xếp lớp, kỳ gốc của khoản nợ và phiên bản nguồn tại lúc gửi.
+Các thực thể ứng viên gồm Trẻ, Người giám hộ, Giấy ủy quyền, Lưu ý chăm sóc, Lớp, Lịch sử xếp lớp, Nhân sự, Phương án phân công, Phân công, Ca dạy thay, Tài khoản, Quyền theo phạm vi, Báo nghỉ, Lượt giao nhận, Yêu cầu nhận trẻ hộ, Chuyên cần ngày, Đề nghị điều chỉnh, Thực đơn, Bữa ăn, Chi tiết suất, Điều chỉnh suất, Phiếu giao nhận suất, Kỳ thu, Miễn giảm theo trẻ, Khoản phải thu, Phiếu thu, Phân bổ thanh toán, Số dư có và lần sử dụng, Chứng từ điều chỉnh, Báo cáo và Phiên bản báo cáo. Khi dựng quan hệ cần giữ ngày hiệu lực của xếp lớp, kỳ gốc của khoản nợ và phiên bản nguồn tại lúc gửi.
