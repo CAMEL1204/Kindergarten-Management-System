@@ -46,7 +46,7 @@ DFD có 10 tiến trình chính, 43 tiến trình con và 179 cạnh phân biệ
 | --- | --- |
 | `README.md` | Phân công, tiến độ, quy ước liên phân hệ và mục lục. |
 | `use-cases/` | Mỗi use case một file Markdown (`uc-01-...md` đến `uc-18-...md`). |
-| `diagrams/` | Sơ đồ use case toàn hệ thống, [BFD toàn hệ thống](diagrams/bfd-toan-he-thong.md) ba cấp và BFD chi tiết [phần TV1](diagrams/bfd-tv1.md), [phần TV2](diagrams/bfd-tv2.md). [DFD hệ thống từ mức ngữ cảnh đến 43 xử lý mức dưới](diagrams/dfd-he-thong.md). [ERD logic gồm 47 thực thể theo 10 kho dữ liệu](diagrams/erd-he-thong.md). |
+| `diagrams/` | Sơ đồ use case toàn hệ thống, [BFD toàn hệ thống](diagrams/bfd-toan-he-thong.md) ba cấp và BFD chi tiết [phần TV1](diagrams/bfd-tv1.md), [phần TV2](diagrams/bfd-tv2.md). [DFD hệ thống từ mức ngữ cảnh đến 43 xử lý mức dưới](diagrams/dfd-he-thong.md). [ERD logic gồm 51 thực thể theo 10 kho dữ liệu](diagrams/erd-he-thong.md). |
 | `traceability.md` | Ma trận nối mã NV, chức năng `F1.x.y`, `YC`, `QT` và `UC`, kèm luồng liên phân hệ. |
 
 ## 5. Danh mục đặc tả nền tảng (`F1.0`) và TV1

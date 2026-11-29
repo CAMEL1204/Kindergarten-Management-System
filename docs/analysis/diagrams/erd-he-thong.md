@@ -9,13 +9,13 @@ Mô hình logic phân rã các kho của [DFD hệ thống](dfd-he-thong.md). M�
 | D3 | 3.0 · NV02 | UC-12, UC-17 | Khoảng xếp lớp và diện đi học |
 | D4 | 4.0 · NV03 | UC-13–14 | Bàn giao, chuyên cần, khóa và điều chỉnh |
 | D5 | 5.0 · NV04 | UC-04 | Hồ sơ, văn bằng và biến động nhân sự |
-| D6 | 6.0 · NV05 | UC-05 | Phân công, nghỉ, dạy thay |
+| D6 | 6.0 · NV05 | UC-05 | Phương án, dòng phân công, nghỉ và dạy thay |
 | D7 | 7.0 · NV06 | UC-02, UC-06–07 | Phải thu, quyết toán, thu và công nợ |
 | D8 | 8.0 · NV07 | UC-15, UC-18 | Thực đơn, chốt suất và giao nhận |
 | D9 | 9.0 · NV08 | UC-08–09 | Báo nghỉ, lượt đón/trả và căn cứ nhận trẻ |
-| D10 | 10.0 · NV09 | UC-10 | Phiên bản, số liệu lúc gửi và quyết định duyệt |
+| D10 | 10.0 · NV09 | UC-10 | Phiên báo cáo, ảnh chụp lúc gửi, quyết định duyệt và lịch sử phiên nguồn D2–D9 |
 
-Mô hình gồm **47 thực thể**. Số thực thể theo D1–D10 lần lượt là 8, 8, 1, 3, 3, 2, 8, 7, 2 và 5.
+Mô hình gồm **51 thực thể**. Số thực thể theo D1–D10 lần lượt là 8, 8, 1, 3, 3, 3, 10, 7, 2 và 6.
 
 Mỗi thực thể dùng khóa chính `id`. Trong bảng, mỗi FK trỏ tới `id` của thực thể sau mũi tên. Dấu `?` cho phép để trống. Trong hình, `||` là đúng một, `o|` là không hoặc một, `o{` là không hoặc nhiều. Nhãn cạnh là tên FK ở bảng con.
 
@@ -37,9 +37,11 @@ erDiagram
     NHAN_SU ||--o{ VAN_BANG : nhanSu
     NHAN_SU ||--o{ BIEN_DONG_NHAN_SU : nhanSu
     NHAN_SU ||--o{ DON_NGHI : nhanSu
+    PHUONG_AN_PHAN_CONG |o--o{ PHAN_CONG : phuongAn
     LOP ||--o{ PHAN_CONG : lop
     NHAN_SU ||--o{ PHAN_CONG : giaoVien
     PHAN_CONG |o--o{ PHAN_CONG : thayCho
+    PHAN_CONG |o--o{ PHAN_CONG : thayThe
     DON_NGHI |o--o{ PHAN_CONG : donNghi
 ```
 
@@ -60,7 +62,8 @@ erDiagram
 | D5 | VAN_BANG | nhanSu → NHAN_SU | Loại giấy tờ, số hiệu, ngày cấp, hạn dùng, tình trạng đối chiếu |
 | D5 | BIEN_DONG_NHAN_SU | nhanSu → NHAN_SU | Trạng thái làm việc, điều kiện được đứng lớp và được dạy thay, khoảng hiệu lực, căn cứ, người xác nhận |
 | D6 | DON_NGHI | nhanSu → NHAN_SU | Khoảng nghỉ, lý do, quyết định duyệt |
-| D6 | PHAN_CONG | lop → LOP<br>giaoVien → NHAN_SU<br>thayCho → PHAN_CONG?<br>donNghi → DON_NGHI? | Vai trò, ca, giờ bắt đầu/kết thúc, khoảng ngày, người lập/duyệt, trạng thái |
+| D6 | PHUONG_AN_PHAN_CONG | - | Mã phương án duy nhất, năm học, ngày hiệu lực, trạng thái Nháp/Chờ duyệt/Đã duyệt, người lập, lúc trình, cảnh báo và lý do, người quyết định, lúc quyết định, ý kiến trả lại |
+| D6 | PHAN_CONG | lop → LOP<br>giaoVien → NHAN_SU<br>phuongAn → PHUONG_AN_PHAN_CONG?<br>thayCho → PHAN_CONG?<br>thayThe → PHAN_CONG?<br>donNghi → DON_NGHI? | Vai trò, ca, giờ bắt đầu/kết thúc, khoảng ngày. Dòng phương án lấy quyết định duyệt từ phương án. Dòng dạy thay độc lập giữ người lập/duyệt và trạng thái riêng |
 
 ## Vận hành trong ngày
 
@@ -124,9 +127,13 @@ erDiagram
     TRE ||--o{ PHIEU_THU : tre
     PHIEU_THU ||--o{ PHAN_BO_THANH_TOAN : phieu
     KHOAN_PHAI_THU ||--o{ PHAN_BO_THANH_TOAN : khoan
-    KHOAN_PHAI_THU ||--o{ CHUNG_TU_DIEU_CHINH : khoanGoc
+    KHOAN_PHAI_THU |o--o{ CHUNG_TU_DIEU_CHINH : khoanGoc
     PHIEU_THU |o--o{ CHUNG_TU_DIEU_CHINH : phieuGoc
     DOI_SOAT_TIEN_AN |o--o{ CHUNG_TU_DIEU_CHINH : doiSoat
+    PHIEU_THU ||--o| SO_DU_CO : phieuNguon
+    SO_DU_CO ||--o{ SU_DUNG_SO_DU_CO : soDu
+    KHOAN_PHAI_THU |o--o{ SU_DUNG_SO_DU_CO : khoanDich
+    CHUNG_TU_DIEU_CHINH |o--o{ SU_DUNG_SO_DU_CO : chungTu
 ```
 
 | Kho | Thực thể (PK: id) | Khóa ngoại | Thuộc tính chính |
@@ -138,7 +145,9 @@ erDiagram
 | D7 | KHOAN_PHAI_THU | bang → BANG_PHAI_THU<br>kyGoc → KY_THU<br>bieuPhi → DANH_MUC?<br>doiSoat → DOI_SOAT_TIEN_AN? | Loại khoản, số lượng, đơn giá, miễn giảm, số tiền có dấu |
 | D7 | PHIEU_THU | tre → TRE | Số biên lai, ngày thu, số tiền, phương thức, người thu, trạng thái |
 | D7 | PHAN_BO_THANH_TOAN | phieu → PHIEU_THU<br>khoan → KHOAN_PHAI_THU | Số tiền phân bổ, thời điểm ghi |
-| D7 | CHUNG_TU_DIEU_CHINH | khoanGoc → KHOAN_PHAI_THU<br>phieuGoc → PHIEU_THU?<br>doiSoat → DOI_SOAT_TIEN_AN? | Loại điều chỉnh/hoàn, số tiền, lý do, người lập/duyệt, ngày hạch toán, trạng thái |
+| D7 | CHUNG_TU_DIEU_CHINH | khoanGoc → KHOAN_PHAI_THU?<br>phieuGoc → PHIEU_THU?<br>doiSoat → DOI_SOAT_TIEN_AN? | Loại điều chỉnh/hoàn, số tiền, lý do, người lập/duyệt, ngày hạch toán, trạng thái |
+| D7 | SO_DU_CO | phieuNguon → PHIEU_THU | Số tiền nộp thừa ban đầu. Trẻ được xác định từ phiếu nguồn |
+| D7 | SU_DUNG_SO_DU_CO | soDu → SO_DU_CO<br>khoanDich → KHOAN_PHAI_THU?<br>chungTu → CHUNG_TU_DIEU_CHINH? | Loại sử dụng: cấn trừ kỳ sau hoặc hoàn/điều chỉnh giảm số dư. Số tiền sử dụng, thời điểm hạch toán |
 
 ## Báo cáo và quản trị
 
@@ -153,6 +162,7 @@ erDiagram
     TAI_KHOAN ||--o{ PHIEN_BAN_BAO_CAO : nguoiLap
     PHIEN_BAN_BAO_CAO ||--o{ ANH_CHUP : phien
     ANH_CHUP ||--o{ NGUON_ANH_CHUP : dong
+    PHIEN_NGUON_BAO_CAO |o--o{ NGUON_ANH_CHUP : phienNguon
     PHIEN_BAN_BAO_CAO ||--o{ PHAN_HOI_DUYET : phien
     TAI_KHOAN ||--o{ PHAN_HOI_DUYET : nguoiDuyet
 ```
@@ -168,7 +178,8 @@ erDiagram
 | D10 | BAO_CAO | — | Mã báo cáo duy nhất, định kỳ hoặc đột xuất, loại, kỳ, bộ phận, phạm vi |
 | D10 | PHIEN_BAN_BAO_CAO | baoCao → BAO_CAO<br>nguoiLap → TAI_KHOAN | Số phiên, trạng thái, lúc gửi/duyệt, cờ trễ, ghi chú chung, ghi chú nháp theo mã chỉ tiêu và chiều tổng hợp, tệp đính kèm |
 | D10 | ANH_CHUP | phien → PHIEN_BAN_BAO_CAO | Mã chỉ tiêu, chiều tổng hợp, giá trị tại lúc gửi, ghi chú dòng |
-| D10 | NGUON_ANH_CHUP | dong → ANH_CHUP | Kho và loại nguồn, kỳ, phạm vi và điều kiện lọc độc lập với bản ghi, khóa nguồn và phiên nguồn tùy chọn |
+| D10 | NGUON_ANH_CHUP | dong → ANH_CHUP<br>phienNguon → PHIEN_NGUON_BAO_CAO? | Dòng phạm vi truy vấn lưu kho, loại nguồn, kỳ, phạm vi và điều kiện lọc. Dòng dẫn chứng bản ghi trỏ tới phiên nguồn tại lúc gửi |
+| D10 | PHIEN_NGUON_BAO_CAO | - | Kho D2–D9, loại thực thể, khóa bản ghi nguồn, số phiên, thời điểm ghi, loại thay đổi, phạm vi trước và sau (trẻ, lớp, bộ phận, khoảng hiệu lực theo loại nguồn) |
 | D10 | PHAN_HOI_DUYET | phien → PHIEN_BAN_BAO_CAO<br>nguoiDuyet → TAI_KHOAN | Quyết định, nội dung, thời điểm |
 
 ## Ràng buộc toàn vẹn và lịch sử tại năm điểm bàn giao
@@ -179,11 +190,45 @@ erDiagram
 4. **Diện đi học, chuyên cần, suất ăn và công nợ** (QT-DD-07, QT-SA-05, QT-HP-02, QT-HP-05, QT-HP-06).
    - UC-18 ghi phản hồi ngay khi đã có trẻ và bữa trên thực đơn. UC-15 chọn phản hồi cùng trẻ/bữa còn hiệu lực tại mốc chốt và lưu tham chiếu trên chi tiết suất. Bữa sáng xét giờ đến tại mốc chốt; trưa/xế dùng bàn giao sáng, đối chiếu lưu ý và giờ về trước bữa. Mỗi lớp/bữa có một bảng chốt, mỗi trẻ có tối đa một chi tiết trên bảng. Giữ số chốt ban đầu. Số cần giao bằng số chốt cộng các thay đổi đã được bếp xác nhận và luôn không âm. Theo giả định khảo sát NV07 và Mẫu 03, mỗi bảng chốt có tối đa một phiếu bàn giao cuối cùng; đối chiếu riêng số cần giao, thực giao và thực nhận.
    - Tiền ăn tạm tính theo ngày dự kiến thuộc diện đi học. Cuối kỳ, CAN_CU_NGAY ghi từng ngày Có mặt đã khóa của cùng trẻ, cùng kỳ gốc, duy nhất theo lần đối soát và ngày chuyên cần. Treo đối soát riêng trẻ còn ngày chưa khóa hoặc đề nghị chờ duyệt có thể đổi Có mặt. Hồi tố tạo lần tính mới, chỉ ghi phần chênh sau các bù trừ đã phát hành; khi thôi học xử lý điều chỉnh/hoàn theo quyết định.
-   - Mỗi trẻ/kỳ có một bảng phải thu. Khoản bù trừ ghi trên bảng kỳ xử lý nhưng giữ FK kỳ gốc. Nợ cũ hiển thị từ khoản gốc. PHAN_BO_THANH_TOAN nối M–N giữa phiếu và khoản, cho phép thu nhiều lần hoặc thu nhiều kỳ trên một phiếu. Chỉ phân bổ trong cùng trẻ, tổng phân bổ không vượt tiền thu hoặc dư nợ tương ứng. Theo dõi phần thu thừa bằng số dư có. Chứng từ điều chỉnh giữ khoản gốc, kỳ gốc tra qua khoản đó; giữ nguyên biên lai đã phát hành.
-5. **Nguồn → phiên báo cáo** (QT-BC-02, QT-BC-04, QT-BC-05). Theo QT-BC-06, chỉ báo cáo định kỳ duy nhất theo loại/kỳ/bộ phận/phạm vi. Mỗi sự việc đột xuất có mã báo cáo riêng. Số phiên duy nhất trong từng báo cáo. Người lập lưu và mở lại phiên Nháp cùng ghi chú dòng và tệp. D1 xác định bộ phận phải nộp và hạn gửi theo loại/kỳ. Khi gửi, lưu phiên, các dòng ảnh chụp và nguồn trong cùng giao dịch. NGUON_ANH_CHUP là bảng nối dòng chỉ tiêu với nhiều bản ghi nguồn; kiểm tra khóa và phiên theo loại nguồn. Mỗi dòng chỉ tiêu luôn có dòng nguồn mô tả kho, loại, kỳ, phạm vi và điều kiện lọc, kể cả khi không có bản ghi khớp. Các dòng tham chiếu bản ghi cụ thể có thêm khóa và phiên nguồn. Mỗi lần ghi nghiệp vụ tại D2–D9 tạo số phiên tăng theo khóa nguồn, lưu thời điểm ghi và phạm vi trước/sau (trẻ, lớp, bộ phận, ngày hiệu lực theo loại nguồn). Khi thêm hoặc hủy, một phía của thay đổi có thể rỗng. Lưu cả phạm vi truy vấn để phát hiện bản ghi mới hoặc hồi tố chuyển lớp, kể cả khi số liệu ban đầu bằng 0. Khi nguồn đổi, tìm phiên bị ảnh hưởng theo cả phạm vi cũ và mới. Với Đã gửi, cảnh báo người lập và chuyển BGH xem xét Yêu cầu bổ sung. Với Đã duyệt, chuyển Cần cập nhật và giữ quyết định duyệt cũ. Lần gửi lại có số phiên mới. Tổng hợp lấy ảnh của phiên gần nhất từng được duyệt, đánh dấu đang cập nhật hoặc chưa đầy đủ theo tình trạng bộ phận.
+   - Mỗi trẻ/kỳ có một bảng phải thu. Khoản bù trừ ghi trên bảng kỳ xử lý nhưng giữ FK kỳ gốc. Nợ cũ hiển thị từ khoản gốc. PHAN_BO_THANH_TOAN nối M–N giữa phiếu và khoản, cho phép thu nhiều lần hoặc thu nhiều kỳ trên một phiếu. Chỉ phân bổ trong cùng trẻ, tổng phân bổ không vượt tiền thu hoặc dư nợ tương ứng. Khoản điều chỉnh công nợ hoặc tiền ăn giữ khoản và kỳ gốc. Số dư có từ thu thừa và các lần sử dụng được ghi riêng theo quy tắc bên dưới. Biên lai đã phát hành được giữ nguyên.
+5. **Nguồn → phiên báo cáo** (QT-BC-02, QT-BC-04, QT-BC-05). Theo QT-BC-06, chỉ báo cáo định kỳ duy nhất theo loại/kỳ/bộ phận/phạm vi. Mỗi sự việc đột xuất có mã báo cáo riêng. Số phiên duy nhất trong từng báo cáo. Người lập lưu và mở lại phiên Nháp cùng ghi chú dòng và tệp. D1 xác định bộ phận phải nộp và hạn gửi theo loại/kỳ. Khi gửi, lưu phiên, các dòng ảnh chụp và nguồn trong cùng giao dịch. Mỗi dòng chỉ tiêu luôn có ít nhất một dòng phạm vi truy vấn trong NGUON_ANH_CHUP, kể cả khi không có bản ghi khớp. Các dòng dẫn chứng bổ sung trỏ đến PHIEN_NGUON_BAO_CAO. Khi nguồn đổi, tìm phiên bị ảnh hưởng theo cả phạm vi trước và sau như mô tả bên dưới. Với Đã gửi, cảnh báo người lập và chuyển BGH xem xét Yêu cầu bổ sung. Với Đã duyệt, chuyển Cần cập nhật và giữ quyết định duyệt cũ. Lần gửi lại có số phiên mới. Tổng hợp lấy ảnh của phiên gần nhất từng được duyệt, đánh dấu đang cập nhật hoặc chưa đầy đủ theo tình trạng bộ phận.
 
 **Tiếp nhận và cập nhật.** Khi trẻ quay lại, mở đợt mới trên cùng mã trẻ và giữ giấy tờ, lịch hẹn, quyết định của từng đợt. Mỗi đề nghị sửa tạo lịch sử riêng. Nếu bị từ chối, giữ giá trị hiện hành và lưu giá trị đề nghị cùng quyết định từ chối.
 
 **Đối chiếu theo ngày.** Một báo nghỉ bao phủ mọi ngày từ tu_ngay đến den_ngay, kể cả trường hợp hai ngày trùng nhau. Lượt ngoại lệ giữ kết quả xác minh và quyết định từ chối dù không phát sinh bàn giao thành công. Khi tiếp nhận nhân sự, ghi điều kiện đứng lớp và dạy thay ban đầu trong lịch sử hiệu lực.
 
 **Quản trị hiệu lực.** Mỗi nhân sự có tối đa một tài khoản. CAP_QUYEN lưu từng lần cấp và thu hồi. Duyệt ngoại lệ, điều chỉnh sau khóa và thao tác ở lớp phải đối chiếu quyền tại thời điểm thực hiện. Danh mục, chỉ tiêu lớp, biểu phí và cấu hình đã sử dụng được giữ theo phiên; các khoảng đã duyệt của cùng mã và phạm vi không chồng lấn. Các trường người lập, ghi, xác nhận và duyệt trong bảng thuộc tính tham chiếu tài khoản thực hiện. Giữ chứng từ và phiên đã được viện dẫn khi kết thúc hiệu lực.
+
+## Ràng buộc bổ sung theo Use Case
+
+### Phương án phân công (UC-05)
+
+Một phương án có thể chưa có dòng khi lưu Nháp. Mỗi dòng phân công chính thức thuộc đúng một phương án, kể cả khi đang ở bản nháp. Dòng dạy thay độc lập để trống `phuongAn` và tham chiếu dòng gốc qua `thayCho`. Với dòng điều chỉnh giữa năm, `thayThe` xác định dòng cũ bị kết thúc hiệu lực.
+
+Khi trình, phương án chuyển từ Nháp sang Chờ duyệt và khóa các dòng. Ban giám hiệu có thể trả về Nháp kèm ý kiến. Người duyệt phải khác người lập. Khi duyệt, kiểm tra lại nhân sự, lớp, trùng ca và chủ nhiệm trên lịch dự kiến sau thay đổi. Lưu cảnh báo định mức để Ban giám hiệu quyết định. Chốt phương án, kích hoạt toàn bộ dòng mới từ ngày hiệu lực và kết thúc các dòng cũ được thay tại cùng mốc trong một giao dịch. Các dòng cũ vẫn có hiệu lực trước mốc đó theo khoảng đầu đóng, cuối mở. Nếu giao dịch thất bại, lịch đã duyệt trước đó vẫn có hiệu lực. NV03 và NV08 chỉ tra phương án đã duyệt theo ngày hiệu lực và dòng dạy thay đã duyệt còn hiệu lực.
+
+### Số dư có học phí (UC-06, UC-07, QT-HP-07)
+
+Khi ghi thu, phân bổ vào các khoản còn nợ theo kỳ cũ trước. Nếu tiền thu lớn hơn tổng đã phân bổ, ghi đúng một SO_DU_CO cho phiếu với phần chênh lệch dương trong cùng giao dịch phát hành biên lai. Số còn dùng được của mỗi nguồn bằng tiền nộp thừa ban đầu trừ tổng SU_DUNG_SO_DU_CO đã hạch toán. Tổng hợp các nguồn của cùng trẻ để ra số dư có hiện hành.
+
+Mỗi dòng SU_DUNG_SO_DU_CO có đúng một đích:
+
+- **Cấn trừ kỳ sau:** Gắn `khoanDich` thuộc bảng phải thu của cùng trẻ khi bảng được duyệt và phát hành. Dòng cấn trừ giảm số còn phải nộp trên khoản đích, không ghi thành lần thu tiền mới.
+- **Hoàn hoặc điều chỉnh giảm số dư:** Gắn `chungTu` đã duyệt. Với chứng từ xử lý phần thu thừa, `khoanGoc` để trống và `phieuGoc` là phiếu nguồn của các dòng sử dụng. Nếu yêu cầu hoàn lấy từ nhiều phiếu nguồn, mỗi phiếu có chứng từ riêng. Tổng các dòng sử dụng bằng số tiền chứng từ hạch toán. Với chứng từ điều chỉnh khoản phải thu hoặc quyết toán tiền ăn, `khoanGoc` bắt buộc theo nghiệp vụ.
+
+Số tiền sử dụng phải dương, không vượt số dư còn lại của nguồn và, khi cấn trừ, không vượt số còn phải nộp của khoản đích. Kiểm tra các giới hạn và ghi dòng sử dụng trong cùng giao dịch phát hành bảng phải thu hoặc hạch toán chứng từ. Mỗi lần phát hành hoặc hạch toán chỉ ghi một lần, kể cả khi xử lý lại.
+
+### Lịch sử phiên nguồn (UC-10, QT-BC-04)
+
+PHIEN_NGUON_BAO_CAO tại D10 lưu lịch sử dùng chung cho các bản ghi cấu thành nguồn báo cáo D2–D9. Bộ kho, loại thực thể, khóa bản ghi và số phiên là duy nhất. Mỗi thay đổi nghiệp vụ có thể ảnh hưởng đến báo cáo ghi một phiên mới theo từng bản ghi bị thay đổi, cùng giao dịch với cập nhật nguồn. Phiên đầu được tạo khi thêm bản ghi hoặc ghi nhận trạng thái ban đầu của nguồn đã có. Phạm vi trước và sau biểu diễn toàn bộ khoảng hiệu lực bị tác động, kể cả khi ngày hiệu lực nằm trong kỳ trước. Phía trước trống khi thêm, phía sau trống khi hủy. Lịch sử giữ nguyên kể cả khi bản ghi nguồn hết hiệu lực.
+
+Khi gửi, chụp chỉ tiêu và dẫn chứng từ cùng một trạng thái nguồn nhất quán. Khi nguồn thay đổi, so cả hai phạm vi với điều kiện lọc của dòng truy vấn để xác định chỉ tiêu bị ảnh hưởng. Với chuyển lớp hồi tố, ghi phiên cho cả khoảng cũ bị rút ngắn và khoảng mới được mở. Đối với báo cáo đã duyệt bị ảnh hưởng, chuyển trạng thái sang Cần cập nhật, giữ ảnh chụp và quyết định duyệt của phiên cũ. Khi gửi lại, tạo phiên báo cáo và ảnh chụp mới.
+
+## Ca đối chiếu mô hình
+
+| Ca | Dấu vết dữ liệu và kết quả |
+| --- | --- |
+| Nộp 4.000.000 đồng, phân bổ 3.700.000 đồng, cấn trừ kỳ sau | Phiếu thu có một SO_DU_CO 300.000 đồng. Khi phát hành bảng kỳ sau có khoản còn phải nộp ít nhất 300.000 đồng, ghi SU_DUNG_SO_DU_CO 300.000 đồng tới khoản đó. Số còn phải nộp giảm 300.000 đồng, số dư còn lại bằng 0 và biên lai gốc giữ nguyên. |
+| Cùng số dư ban đầu 300.000 đồng, hoàn khi thôi học | Trong nhánh này số dư chưa được cấn trừ. Ghi chứng từ hoàn đã duyệt 300.000 đồng trỏ phiếu thu gốc, bỏ trống `khoanGoc`, và ghi dòng sử dụng trỏ chứng từ. Số dư còn lại bằng 0, biên lai gốc giữ nguyên. |
+| Duyệt phương án thay giáo viên từ ngày 15/10 | Bản nháp và bản chờ duyệt chưa đổi lịch. Khi duyệt thành công, dòng cũ kết thúc tại 15/10, dòng mới có hiệu lực từ 15/10. Nếu duyệt thất bại, cả hai thay đổi đều không được ghi. |
+| Báo cáo sĩ số lớp B đã duyệt có chỉ tiêu cuối tháng 10 bằng 0, sau đó ghi chuyển trẻ từ lớp A sang lớp B hồi tố từ 20/10 | Ảnh chụp phiên 1 giữ giá trị 0 và có dòng truy vấn cho lớp B tại cuối kỳ. Phiên nguồn D3 của khoảng xếp lớp mới giao với phạm vi truy vấn đó dù phiên 1 không có dẫn chứng bản ghi. Chỉ tiêu hiện hành tăng lên 1, báo cáo chuyển Cần cập nhật. Phiên 1 giữ giá trị 0 và quyết định duyệt. Khi gửi lại, phiên 2 chụp giá trị 1. |
