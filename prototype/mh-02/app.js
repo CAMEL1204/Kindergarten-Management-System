@@ -19,6 +19,10 @@
     ...S.waivers.map(waiverRow),
     row("DM03","Lịch hè cũ","Hết hiệu lực",{tab:"school",v:1,from:"2026-06-01",until:"2026-09-01",value:"Kết thúc 31/08",scope:"Lịch trường"}),
   ];
+  // Hai tài khoản BGH mẫu để tách người lập và người duyệt (theo bản TV1).
+  const accounts={"bgh-a":"BGH · Tài khoản A","bgh-b":"BGH · Tài khoản B"};
+  const actor=s=>s.role==="bgh"?s.account||"bgh-a":s.role;
+  const author=r=>r.ownerAccount||(r.owner==="bgh"?"bgh-a":r.owner);
   const permitted = (s) => s.tab==="school" ? s.role==="bgh" : s.tab==="classes" ? s.role==="vp" || s.role==="bgh" : s.role==="kt";
   let next = 10;
   const shown = (r) => r.scope.startsWith("Biểu phí") ? money(+r.value) : r.unit==="đ" ? money(+r.value) : r.value+(r.unit?" "+r.unit:"");
@@ -39,24 +43,28 @@
       if (fees && ((v.last && v.last<v.period) || (v.unit==="%" && Number(v.value)>100) || (v.scope==="Biểu phí" && v.unit==="%"))) return {error:"Kiểm tra kỳ và đơn vị áp dụng."};
       if (!fees && v.from <= asOf) return {error:"Hiệu lực phải sau ngày đang xem; ngày đã phát sinh giữ phiên cũ."};
       list.push(row("DM"+(++next),v.name,"Nháp",{tab:s.tab,v:1,from:fees?v.period:v.from,until:fees&&v.last?plusMonth(v.last):undefined,
-        scope:v.scope||(s.tab==="classes"?"Chỉ tiêu":"Danh mục trường"),value:v.value,unit:fees?v.unit:"",owner:s.role}));
+        scope:v.scope||(s.tab==="classes"?"Chỉ tiêu":"Danh mục trường"),value:v.value,unit:fees?v.unit:"",owner:s.role,ownerAccount:actor(s)}));
     },fields);
   };
   const newerOf = (r) => list.find((x)=>x.previous===r && ["Nháp","Chờ duyệt"].includes(x.status));
   mount({id:"02",title:"Danh mục dùng chung",section:"Quản trị",roles:["bgh","vp","kt"],
+    contexts:[field("account","Tài khoản BGH mẫu","bgh-a",{choices:Object.entries(accounts),show:s=>s.role==="bgh"})],
     tabs:[["school","Danh mục trường","bgh"],["classes","Lớp","bgh vp"],["fees","Biểu phí & miễn giảm","bgh kt"]],records:list,create,
     summaryRow:r=>summaryOf(r),
     details:r=>card("Phiên và hiệu lực",facts([["Loại",r.scope],["Phiên",r.v],["Giá trị",shown(r)],
-      ["Từ",fromText(r)],["Đến",untilText(r)],["Người lập",r.owner?DemoNav.roles[r.owner]:"Dữ liệu ban đầu"],["Ý kiến",r.comment]])) +
+      ["Từ",fromText(r)],["Đến",untilText(r)],["Người lập",r.owner?accounts[author(r)]??DemoNav.roles[r.owner]:"Dữ liệu ban đầu"],
+      ["Người quyết định",accounts[r.reviewedBy]],["Ý kiến",r.comment]])) +
       (r.scope==="Lịch trường" ? Demo.note("Đổi lịch nghỉ có thể ảnh hưởng chuyên cần, suất ăn và bảng phải thu."):"") +
       (r.id==="LOP-B" ? Demo.note("Sĩ số "+sizeB+" vượt chỉ tiêu hiện hành "+S.classes.B.target+", còn dưới trần "+S.classes.B.cap+".", "warning"):""),
     actions:(r,s)=>{
-      if (r.status==="Nháp" && r.owner===s.role) return [transition("Gửi duyệt","Chờ duyệt")];
-      if (r.status==="Chờ duyệt" && s.role==="bgh" && (r.scope!=="Đơn miễn giảm" || r.owner!==s.role)) return [
+      if (r.status==="Nháp" && author(r)===actor(s)) return [transition("Gửi duyệt","Chờ duyệt")];
+      // Người lập không tự duyệt, kể cả danh mục do BGH lập.
+      if (r.status==="Chờ duyệt" && s.role==="bgh" && author(r)!==actor(s)) return [
         transition("Duyệt danh mục",r.from > asOf.slice(0, r.from.length) ? "Sắp áp dụng" : "Đã duyệt",()=>{
+          r.reviewedBy=actor(s);
           // Phiên mới thay phiên cũ từ ngày hiệu lực của nó.
           if (r.previous) { r.previous.until = r.from; if (r.from <= asOf.slice(0, r.from.length)) r.previous.status = "Hết hiệu lực"; }
-        }),reason("Từ chối","Từ chối",(v)=>{r.comment=v;})];
+        }),reason("Từ chối","Từ chối",(v)=>{r.comment=v;r.reviewedBy=actor(s);})];
       if (r.scope==="Biểu phí đã dùng" && s.role==="kt" && !r.until && !newerOf(r)) return [action("Mở phiên mới",({value,from})=>{
         if (!(+value>0)) return {error:"Biểu phí phải lớn hơn 0."};
         if (from <= r.from || from <= asOf.slice(0,7)) return {error:"Phiên mới phải bắt đầu từ kỳ sau kỳ đang thu."};

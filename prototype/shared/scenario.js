@@ -18,15 +18,15 @@ window.Scenario = (() => {
     T01: { name: "Bảo An", birth: "2022-03-12", guardian: "Linh", relation: "Mẹ", spans: [["A", "2026-09-01"]] },
     T02: { name: "Minh Anh", birth: "2022-07-10", guardian: "Hạnh", relation: "Mẹ", spans: [["A", "2026-09-01", "2026-11-01"]] },
     T03: { name: "Gia Hân", birth: "2022-09-17", guardian: "Mai", relation: "Mẹ", spans: [] },
-    T04: { name: "Thiên Phúc", birth: "2022-11-06", guardian: "Huy", relation: "Bố", spans: [] },
+    T04: { name: "Khánh Linh", birth: "2022-11-06", guardian: "Tuấn", relation: "Bố", spans: [] },
     T05: { name: "Tuệ Nhi", birth: "2022-05-20", guardian: "Thảo", relation: "Mẹ", spans: [["A", "2026-09-01", "2026-10-13"], ["B", "2026-10-13"]] },
-    T06: { name: "Hoàng Minh", birth: "2022-01-08", guardian: "Hòa", relation: "Bố", spans: [["A", "2026-09-01", "2026-10-14"]] },
+    T06: { name: "Hoàng Minh", birth: "2022-08-08", guardian: "Hòa", relation: "Bố", spans: [["A", "2026-09-01", "2026-10-14"]] },
     T07: { name: "Ngọc Diệp", birth: "2022-04-02", guardian: "Mai", relation: "Mẹ", spans: [["A", "2026-09-01"]] },
     T08: { name: "Đức Anh", birth: "2022-06-15", guardian: "Dũng", relation: "Bố", spans: [["A", "2026-09-01"]] },
     T09: { name: "Hà My", birth: "2022-08-30", guardian: "Trang", relation: "Mẹ", spans: [["A", "2026-09-01"]] },
     T10: { name: "Anh Thư", birth: "2022-02-11", guardian: "Châu", relation: "Mẹ", spans: [["B", "2026-09-01"]] },
     T11: { name: "Quang Minh", birth: "2022-10-03", guardian: "Tâm", relation: "Bố", spans: [["B", "2026-09-01"]] },
-    T12: { name: "Khánh Linh", birth: "2022-12-01", guardian: "Tuấn", relation: "Bố", spans: [["A", "2026-09-01"]] },
+    T12: { name: "Gia Bảo", birth: "2022-12-01", guardian: "Lực", relation: "Bố", spans: [["A", "2026-09-01"]] },
     T13: { name: "Phương Linh", birth: "2022-03-28", guardian: "Phương", relation: "Mẹ", spans: [["A", "2026-09-01"]] },
     T14: { name: "Quốc Bảo", birth: "2022-07-19", guardian: "Sơn", relation: "Bố", spans: [["B", "2026-09-01", "2026-10-01"]] },
     T15: { name: "Hải Yến", birth: "2022-09-09", guardian: "Lan", relation: "Mẹ", spans: [["B", "2026-09-01", "2026-10-01"]] },
@@ -47,9 +47,18 @@ window.Scenario = (() => {
     TT01: { name: "Võ Thị Hồng", position: "Tổ trưởng chuyên môn" },
   };
   const longLeave = { T09: ["2026-10-12", "2026-10-17"] };
+  // Biến động xếp lớp đã duyệt (MH-05). Màn khác đọc qua DemoNav.childPlacement khi phiên chưa có dữ liệu.
+  const move = (id, child, type, from, target, before, after, effective, recorded, reason) => ({ id, name: named[child].name, status: "Đã duyệt", tab: "moves",
+    subject: { id: child, name: named[child].name }, type, from, target, before, after, effective, recorded, reason, summary: type + " · từ " + effective.split("-").reverse().join("/") });
+  const moves = [
+    move("XL01", "T05", "Chuyển lớp", "A", "B", "Đang học", "Đang học", "2026-10-13", "2026-10-13", "Quyết định chuyển lớp, ghi lúc 14:00"),
+    move("XL02", "T06", "Thôi học", "A", "A", "Đang học", "Thôi học", "2026-10-14", "2026-10-12", "Gia đình chuyển nơi ở"),
+    move("XL03", "T09", "Nghỉ dài ngày", "A", "A", "Đang học", "Nghỉ dài ngày", "2026-10-12", "2026-10-09", "Điều trị sau phẫu thuật"),
+    move("XL04", "T09", "Quay lại", "A", "A", "Nghỉ dài ngày", "Đang học", "2026-10-17", "2026-10-09", "Hết thời gian nghỉ dài ngày"),
+  ];
   const absences = [
     { id: "BN-01", child: "T02", from: "2026-10-12", until: "2026-10-14", reason: "Về quê", channel: "Điện thoại", reporter: "Mẹ Minh Anh", recorded: "11/10/2026 18:30" },
-    { id: "BN-02", child: "T12", from: "2026-10-13", until: "2026-10-14", reason: "Sốt nhẹ", channel: "Điện thoại", reporter: "Bố Khánh Linh", recorded: "13/10/2026 10:05" },
+    { id: "BN-02", child: "T12", from: "2026-10-13", until: "2026-10-14", reason: "Sốt nhẹ", channel: "Điện thoại", reporter: "Bố Gia Bảo", recorded: "13/10/2026 10:05" },
   ];
   const careNotes = [
     { child: "T01", text: "Dị ứng tôm", state: "Đã xác nhận" },
@@ -128,6 +137,6 @@ window.Scenario = (() => {
   const pendingProposal = (record) => record.sources.some(({ recorded, proposal }) =>
     proposal?.automatic && !proposal.resolved && recorded >= "09:00");
 
-  return { clocks, clock, clockText, classes, children, named, staff, longLeave, absences, careNotes, fees, waivers, lockStates,
+  return { clocks, clock, clockText, classes, children, named, staff, longLeave, moves, absences, careNotes, fees, waivers, lockStates,
     groupOn, members, name, ageGroup, onLongLeave, absenceOn, attendance, pendingProposal, nextDay, fmt };
 })();

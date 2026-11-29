@@ -75,6 +75,11 @@
 .demo-card { padding:var(--space-4); border:1px solid var(--border); border-radius:var(--radius-control); }
 .demo-card h3 { margin:0 0 var(--space-2); font-size:16px; }
 .demo-card .facts { margin-bottom:0; }
+.demo-records .row-summary { color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+.dialog-body, .table-scroll { overscroll-behavior:contain; }
+.dialog-actions button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.dialog-header h2 { min-width:0; overflow-wrap:anywhere; }
+.dialog-header .close { flex:none; }
 .demo-links { display:flex; flex-wrap:wrap; gap:var(--space-3); }
 .demo-links a { color:var(--primary-hover); font-weight:600; }
 .demo-form { display:flex; flex-direction:column; min-height:0; }
@@ -101,4 +106,8 @@
   #drawer[open] { position:static; margin:0; width:100%; height:auto; max-height:none; border:0; box-shadow:none; }
   #drawer::backdrop { display:none; }
   .demo-form, .demo-form .dialog-body { display:block; overflow:visible; }
+  /* Bản in chỉ giữ nội dung chứng từ: bỏ khối trạng thái/lịch sử thao tác, thêm tiêu đề trường và chỗ ký. */
+  #drawer-content > .demo-card:first-child, #drawer-content details { display:none !important; }
+  #drawer .dialog-header::before { content:"Trường mầm non · Chứng từ in từ hệ thống"; display:block; font-size:12px; color:#475569; }
+  #drawer-content::after { content:"Người nộp tiền                                Người thu tiền"; display:block; white-space:pre; margin-top:32px; font-weight:600; }
 }

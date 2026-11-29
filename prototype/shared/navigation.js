@@ -73,6 +73,73 @@ window.DemoNav = (() => {
     }
     return "";
   }
-  return { roles, url, params, enc, paint, fromISO, toISO, dateAttrs, convertDates };
+  function readSession(key, fallback) {
+    try { return JSON.parse(sessionStorage.getItem("kindergarten-demo:"+key)) ?? fallback; }
+    catch { return fallback; }
+  }
+  function writeSession(key, value) {
+    try {
+      const storageKey="kindergarten-demo:"+key;
+      const json=JSON.stringify(value);
+      if(sessionStorage.getItem(storageKey)!==json){
+        sessionStorage.setItem(storageKey,json);
+        sessionStorage.setItem("kindergarten-demo:revision",JSON.stringify(readSession("revision",0)+1));
+      }
+      return true;
+    }
+    catch { return false; }
+  }
+  let revision;
+  window.addEventListener?.("pagehide",()=>{revision=readSession("revision",0);});
+  window.addEventListener?.("pageshow",event=>{
+    if(event.persisted&&revision!==readSession("revision",0))location.reload();
+  });
+  function staffChangeAt(changes, person, day) {
+    return changes.filter(r=>r.person===person&&r.status==="Đã xác nhận"&&r.from<=day&&(!r.until||day<=r.until))
+      .sort((a,b)=>a.from.localeCompare(b.from)).at(-1);
+  }
+  const demoStaff = "GV01";
+  const demoGrants = [
+    ["Trực NV08","2026-10-16","07:00","17:30"], ["Đối chiếu CCCD","2026-10-16","07:00","17:30"],
+    ["Duyệt nhận trẻ hộ","2026-10-16","16:00","17:30"], ["Duyệt hủy lượt trả","2026-10-16","16:00","17:30"],
+    ["Duyệt chuyên cần","2026-10-13","09:00","17:30"], ["Duyệt thực đơn","2026-10-16","07:00","17:30"],
+  ].map(([right,until,start,end])=>({right,group:"A",from:"2026-10-12",until,start,end}));
+  function staffUnavailable(person, day) {
+    const change=staffChangeAt(readSession("staff-changes-v2",[]),person,day);
+    const account=readSession("accounts-v2",[]).find(r=>r.staff===person);
+    return account?.status==="Khóa" || ["Tạm nghỉ","Nghỉ việc"].includes(change?.type);
+  }
+  function hasGrant(right, group, day, time) {
+    const account=readSession("accounts-v2",[]).find(r=>r.staff===demoStaff);
+    return !staffUnavailable(demoStaff,day) && (account?.grants ?? demoGrants).some(g=>
+      !g.revoked && g.right===right && g.group===group && g.from<=day && day<=g.until && (!time||g.start<=time && time<g.end));
+  }
+  function childPlacement(id, day) {
+    return readSession("child-moves-v2",window.Scenario?.moves||[]).filter(m=>m.subject.id===id&&m.status==="Đã duyệt"&&m.effective<=day)
+      .sort((a,b)=>a.effective.localeCompare(b.effective)).at(-1);
+  }
+  function tableAccess() {
+    for (const region of Array.from(document.querySelectorAll?.(".table-scroll") || [])) {
+      region.tabIndex=0;
+      region.setAttribute("role","region");
+      if (!region.hasAttribute("aria-label")) region.setAttribute("aria-label","Bảng dữ liệu, cuộn ngang khi cần");
+      region.addEventListener("keydown",event=>{
+        if(event.target!==region||region.scrollWidth<=region.clientWidth||!["ArrowLeft","ArrowRight"].includes(event.key))return;
+        event.preventDefault();
+        region.scrollLeft+=event.key==="ArrowRight"?48:-48;
+      });
+    }
+  }
+  function workingDays(from, until, cap=5) {
+    const overrides=readSession("working-days",{});
+    let count=0;
+    for(let t=Date.parse(from);t<=Date.parse(until)&&count<=cap;t+=86400000){
+      const day=new Date(t);
+      if(overrides[day.toISOString().slice(0,10)]??![0,6].includes(day.getUTCDay()))count++;
+    }
+    return count;
+  }
+  return { roles, url, params, enc, paint, fromISO, toISO, dateAttrs, convertDates, readSession, writeSession, staffChangeAt, workingDays,
+    demoStaff, demoGrants, staffUnavailable, hasGrant, childPlacement, tableAccess };
 })();
 

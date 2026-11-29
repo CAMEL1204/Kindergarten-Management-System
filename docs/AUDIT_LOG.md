@@ -320,3 +320,56 @@ Còn mở: A-09, A-10, A-11, A-12, A-15, A-16 (ERD đã có thuộc tính có m�
 - Quét tự động sau khi sửa: 14 màn × mọi vai trò × khổ 375/1280 px (80 lượt tải, mở mọi tab và tới 40 ngăn mỗi tab): không lỗi JS, không tràn khung, không chữ `undefined`/`NaN`/`null`. `node --check` sạch mọi tệp JS.
 - Còn lệch có chủ ý với seed (seed là bộ tối thiểu): tên nhân sự (seed GV01 An, GV02 Hà, GV03 Mai), người nghỉ 16/10 (seed GV02), câu chuyện T01 sang lớp B từ 20/10 ghi 03/11, BL02 của T02 trong seed. Cần thống nhất khi nối SQLite.
 - Mới thấy khi sửa, chưa sửa: MH-04 hiện lớp cũ (Lớp B) cho trẻ đã thôi học T14; kiểm tra hợp lệ dạng số của trình duyệt (min/max) hiện thông báo theo ngôn ngữ máy.
+
+## 2026-11-29 · Gộp bản cập nhật `52827ff` của TV1 và kiểm các mục còn mở
+
+### Phạm vi
+
+- TV1 đẩy `52827ff` lên `origin/feat/ui-prototype` (19 tệp `prototype/`, khoảng 1.000 dòng): đồng bộ liên màn bằng `sessionStorage`, MH-13 đối chiếu sao kê, MH-09 xuất CSV, MH-14 loại chỉ tiêu và đơn vị, MH-07 kiểm khoảng giao nhau, MH-08 giờ duyệt mô phỏng, MH-11 đối chiếu thực nhận với số cần giao, MH-02 hai tài khoản BGH.
+- `git merge origin/feat/ui-prototype` xung đột ở 16 tệp vì hai bên sửa cùng tệp theo hai hướng. Không gộp từng dòng; chọn theo màn:
+  - MH-02, MH-03, MH-12: giữ bản member-2 (không dùng `sessionStorage`), thêm hai tài khoản BGH của TV1 vào MH-02.
+  - MH-01, MH-04–MH-11, MH-13, MH-14, `shared/`: giữ bản TV1, vá lại những lỗi C-xx bản TV1 còn có.
+- Câu chuyện nhân sự theo TV1 và seed: GV03 chủ nhiệm lớp A từ 15/10 (PA02 đã duyệt), nghỉ ngắn 16/10 (DN01), tạm nghỉ 19/10–30/10 (BD01 đã xác nhận); GV05 dạy thay. Tên theo TV1: T04 là Khánh Linh, nên trẻ lớp A trước mang tên này đổi thành T12 Gia Bảo.
+- Khóa `sessionStorage` đổi hậu tố `-v2` để phiên cũ của dữ liệu mẫu trước không lẫn vào.
+
+### Lỗi C-xx còn trong bản TV1 và cách vá
+
+| Mã | Bản TV1 | Vá |
+| --- | --- | --- |
+| C-01 | Kiểm trần một ngày | `peak` ở MH-05 cho lập và duyệt |
+| C-02 | Ghi lượt ngày tương lai, giờ ngoài khung | Chặn ngày sau thời điểm mẫu (trừ báo nghỉ), giờ 07:00–17:30, giờ sau 16:40; giờ duyệt nhận hộ không sau thời điểm mẫu |
+| C-03, C-09 | MH-12 nhập tay số ngày, học phí 3.500.000, miễn giảm 5% | Giữ MH-12 của member-2; MH-13 cùng mã, số tiền, BL01 chuyển khoản có mã giao dịch và sao kê |
+| C-04, C-05, C-06 | Lớp "Lá 1" 36 trẻ, T03/T04/T06 lệch giữa màn | MH-08, MH-09 lấy trẻ, lớp, chuyên cần từ `scenario.js`; biến động mẫu XL01–XL04 dùng chung qua `Scenario.moves` |
+| C-08 | GV04 dạy thay, BD01 chờ xác nhận ở MH-06 nhưng đã duyệt ở MH-07, GV01 nghỉ ở MH-01 | GV05 dạy thay, kiểm đủ điều kiện, BD01 đã xác nhận, nghỉ 16/10 của GV03 ở mọi màn |
+| C-10, C-17, C-23 | MH-02/MH-03 | Đã có trong bản member-2 giữ lại |
+| C-11 | Chốt/giao không giới hạn, thực nhận vượt thực giao | Giới hạn theo sĩ số, chặn thực nhận vượt thực giao, cảnh báo giao lệch, hiện lưu ý dị ứng; CS01 chốt 23 |
+| C-14 | Giáo viên thao tác MH-09 ngày nghỉ | Chặn ngày 16/10 |
+| C-16 | Lớp B thấy "Đã thông báo" | Trạng thái theo lớp đang xem |
+| C-18, C-19 | Chỉ tiêu 27/28, trần 29; mỗi màn một "hôm nay" | Chỉ tiêu 25, trần 30; thời điểm mẫu từng màn; hạn và trễ hạn báo cáo theo thời điểm mẫu, BC04 kỳ 09 trễ hạn |
+| C-20 | Nhãn thu hồi trùng | Nhãn có khoảng ngày và ca; chặn cấp quyền trùng ngày nghỉ |
+| C-21, C-22 | Ô `date` theo máy | Ô dd/mm/yyyy ở mọi màn (MH-04, MH-08 riêng và `screen.js`) |
+| C-24 | Cảnh báo tham chiếu còn mãi | Chỉ hiện khi ngữ cảnh chưa đổi |
+| C-25 | BC01 "Sĩ số lớp B" với nguồn XL-B-T05 | Loại chỉ tiêu "Biến động sĩ số", nguồn XL01 |
+| C-12, C-13, C-07, C-15 | TV1 đã sửa (chế độ đối chiếu tái nhập, bảng chuyển trạng thái, khoảng giao nhau, giờ duyệt) | Giữ; thêm mã trẻ/đợt mới nối tiếp T16/TN07 để không trùng |
+
+### Lỗi mới thấy khi gộp và đã sửa
+
+- Lệnh thay chuỗi gộp nhiều dòng làm mất `stamp`, `isLocked` (MH-08) và `status` (MH-10); quét trình duyệt bắt được lỗi `status is not a function` ở MH-10 và thiếu định nghĩa `moves` ở MH-14. Đã thêm lại; rà toàn bộ chú thích không có dòng mã theo sau.
+- Bản in biên lai MH-13 in cả khối trạng thái/lịch sử, không có tiêu đề và chỗ ký, trẻ chỉ ghi mã. Đã ẩn khối đó khi in, thêm tiêu đề, chỗ ký và tên trẻ.
+- CSV MH-09 (của TV1) không đặt ô trong ngoặc kép, không chặn công thức, kỳ ghi ISO. Đã sửa theo cách của MH-14, kỳ MM/yyyy, tỷ lệ dấu phẩy.
+
+### Kiểm chứng trên trình duyệt
+
+- Quét tự động 14 màn × mọi vai trò × khổ 375/768/1280 px (120 lượt tải, phiên trống mỗi lượt): không lỗi JS, không tràn khung trang hoặc ngăn chi tiết, không chữ `undefined`/`NaN`/`null`. Quét lại MH-08, 09, 10, 13 sau lần sửa cuối: sạch.
+- Ca tái hiện C-01, C-02, C-07, C-08, C-10, C-11, C-13, C-14, C-15, C-16, C-17, C-19, C-20, C-22, C-24, C-25, C-26 đều cho kết quả đúng. C-24 và C-26 trước chỉ đọc mã, nay đã chạy: đổi ngày thì cảnh báo mất; chứng chỉ hết hạn đúng ngày hiện "hết hạn hôm nay" và vẫn đủ điều kiện.
+- Bàn phím (phím thật): Tab đầu vào liên kết "Đến nội dung", Enter chuyển focus vào `main`; mũi tên/Home/End chuyển tab ở MH-12 và tab chi tiết MH-04; Enter mở ngăn, focus vào tiêu đề hoặc nút đóng, Tab 12 lần vẫn trong ngăn; Escape đóng và trả focus về đúng nút mở (MH-12, MH-04); MH-08 phím cách chọn trẻ, Enter mở hộp thoại nhóm, Escape trả focus về nút chính.
+- Trình đọc màn hình (kiểm cấu trúc bằng script ở 14 màn, ngăn chi tiết, form thao tác và form lập mới): mọi ô nhập, nút, liên kết, tab có tên truy cập; không trùng id; `lang="vi"`; bảng có `th`. 13 cảnh báo `aria-labelledby` trỏ tới tiêu đề của hộp thoại đang đóng (dựng khi mở), không phải lỗi.
+- In biên lai: `window.print` được gọi; áp quy tắc `@media print` thì chỉ còn nội dung biên lai BL01 (đã chụp màn hình).
+- CSV: MH-14 có BOM UTF-8 (EF BB BF), tên `BC01-phien-1.csv`, ô trong ngoặc kép; MH-09 xuất 27 dòng cho lớp A kỳ 10/2026.
+
+### Chưa kiểm chứng
+
+- Chưa thử với trình đọc màn hình thật (NVDA/VoiceOver); chỉ kiểm cấu trúc ARIA bằng script.
+- Hộp thoại in của trình duyệt thật và mở CSV bằng Excel chưa thử.
+- Liên màn qua `sessionStorage` sau nhiều thao tác nối tiếp (ví dụ duyệt biến động ở MH-05 rồi mở MH-08, MH-09) mới thử ở mức dữ liệu mẫu ban đầu.
+- Còn lệch có chủ ý với seed: tên nhân sự, câu chuyện T01 sang lớp B từ 20/10, BL02 của T02.

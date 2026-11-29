@@ -3,13 +3,16 @@
 
 const $ = (id) => document.getElementById(id);
 const S = Scenario;
-const roles = { teacher: "Giáo viên lớp A · " + S.staff.GV01.name, management: "Ban giám hiệu", delegate: "Người được giao duyệt · " + S.staff.TT01.name };
+const roles = { teacher: "Giáo viên lớp A", management: "Ban giám hiệu", delegate: "Người được giao duyệt" };
 const names = Object.fromEntries(Object.keys(S.children).map((id) => [id, S.name(id)]));
 const dates = S.lockStates;
-// Giáo viên lớp A nghỉ ngắn 16/10 (DN01, MH-07): không thao tác lớp trong ngày đó.
+// Giáo viên chủ nhiệm lớp A nghỉ ngắn 16/10 (DN01, MH-07): không thao tác lớp trong ngày đó.
 const teacherLeave = ["2026-10-16"];
-const lockedDays = new Set();
-const lockState = (date, group) => lockedDays.has(date + group) ? "Khóa ngày" : dates[date];
+const persisted=DemoNav.readSession("attendance-v2",null);
+const lockedDays = new Set(persisted?.lockedDays);
+const lockedPeriods = new Set(persisted?.lockedPeriods??["A:2026-09","B:2026-09"]);
+const lockState = (date, group) => lockedPeriods.has(group+":"+date.slice(0,7)) ? "Khóa kỳ" :
+  lockedDays.has(date + group) ? "Khóa ngày" : dates[date];
 const tones = {
   "Mở": "info", "Có mặt": "success", "Đã duyệt": "success", "Vắng có phép": "warning", "Đến muộn": "warning",
   "Cần đối chiếu hồi tố": "warning", "Vắng không phép": "danger", "Từ chối": "danger", "Chờ xác minh": "pending",
@@ -17,27 +20,61 @@ const tones = {
 };
 
 const source = (id, kind, actual, recorded, evidence, proposal) => ({ id, kind, actual, recorded, evidence, proposal });
-// Cùng dữ liệu với MH-08 (lượt đón/trả, báo nghỉ) và MH-12 (ngày có mặt đã khóa).
-const records = S.attendance();
+// Chuyên cần mẫu lấy từ dữ liệu chung (cùng nguồn với MH-08 và đối soát tiền ăn MH-12).
+const records = persisted?.records ?? S.attendance().map(({ handoff, ...record }) => ({ ...record,
+  morning: Object.freeze({ co_mat_moc_sang: handoff === "Có mặt", ban_giao: handoff }) }));
+function row(date, child, result, handoff, sources = [], group = "A", presentAtMorningCutoff = false) {
+  const morning = Object.freeze({ co_mat_moc_sang:presentAtMorningCutoff, ban_giao:handoff });
+  return { id: date + "-" + child, date, child, group, result, morning, sources, late: false, version: 1, history: [] };
+}
 
-let seq = 0;
-const requests = [];
+let seq = persisted?.seq??0;
+const requests = (persisted?.requests??[]).flatMap(({recordId,evidenceId,...entry})=>{
+  const record=records.find(r=>r.id===recordId);
+  const evidence=record?.sources.find(source=>source.id===evidenceId);
+  return record&&evidence?[{...entry,record,evidence}]:[];
+});
 function makeRequest(record, evidence, reason, author) {
-  const { group, result, late } = evidence.proposal;
-  const before = evidence.proposal.before || { group: record.group, result: record.result, late: record.late };
+  const { group, result, late, resolved } = evidence.proposal;
+  const before = evidence.proposal.before || { result: record.result, late: record.late };
   const request = {
-    id: "DC-" + String(++seq).padStart(2, "0"), record, evidence, reason, author, status: evidence.proposal.resolved || "Chờ duyệt",
-    version: evidence.proposal.resolved ? record.version - 1 : record.version,
+    id: "DC-" + String(++seq).padStart(2, "0"), record, evidence, reason, author, status: resolved || "Chờ duyệt",
+    version: resolved ? record.version - 1 : record.version,
     before: { group: record.group, ...before },
     after: { group: group || record.group, result: result || record.result, late: result ? Boolean(late) : record.late },
   };
-  if (evidence.proposal.resolved) Object.assign(request, { reviewer: roles.management, decision: "Đủ căn cứ sổ trực." });
+  // Đề nghị đã xử lý trước thời điểm mẫu (T01 ngày 13/10, phiên 2 theo seed).
+  if (resolved) Object.assign(request, { reviewer: roles.management, decision: "Đủ căn cứ sổ trực." });
   requests.push(request);
   return request;
 }
-for (const record of records) {
+for (const record of persisted?[]:records) {
   for (const evidence of record.sources.filter(({ recorded, proposal }) => proposal?.automatic && recorded >= "09:00")) {
     makeRequest(record, evidence, evidence.evidence, "Hệ thống · MH-08");
+  }
+}
+for(const record of records){
+  const move=DemoNav.childPlacement(record.child,record.date);
+  if(move?.type==="Chuyển lớp"&&move.target!==record.group&&!record.sources.some(x=>x.id===move.id))
+    record.sources.push(source(move.id,"Chuyển lớp hồi tố","","",move.reason,{group:move.target}));
+  const trips=DemoNav.readSession("handoff-trips-v2",[]).filter(t=>t.child===record.child&&t.date===record.date);
+  for(const trip of trips.filter(t=>Number(t.id.slice(3))>100||record.sources.some(x=>x.id===t.id))){
+    const previous=record.sources.find(x=>x.id===trip.id);
+    const kind=trip.type==="Trả"?"Lượt trả":trip.status==="Đã hủy"?"Lượt đón đã hủy":"Lượt đón hợp lệ";
+    if(previous?.kind===kind)continue;
+    const proposed=trip.type==="Đón"&&(kind==="Lượt đón đã hủy"&&record.result==="Có mặt"
+      ? {result:"Vắng không phép"} : kind==="Lượt đón hợp lệ"&&record.result!=="Có mặt" ? {result:"Có mặt",late:trip.time>"08:30"} : undefined);
+    if(previous)Object.assign(previous,{kind,proposal:proposed,evidence:trip.note||"Đối chiếu từ MH-08."});
+    else record.sources.push(source(trip.id,kind,trip.time,trip.time,trip.note||"Đối chiếu từ MH-08.",proposed));
+  }
+  for(const absence of DemoNav.readSession("handoff-absences-v2",[]).filter(a=>a.child===record.child&&a.from<=record.date&&record.date<a.until)){
+    const previous=record.sources.find(x=>x.id===absence.id);
+    const kind=absence.status==="Hợp lệ"?"Báo nghỉ":"Báo nghỉ đã hủy";
+    if(previous?.kind===kind)continue;
+    const proposal=kind==="Báo nghỉ"&&record.result==="Chờ xác minh"?{result:"Vắng có phép"}:undefined;
+    const detail=source(absence.id,kind,"","",absence.note||absence.reason,proposal);
+    if(previous)Object.assign(previous,detail);
+    else record.sources.push(detail);
   }
 }
 
@@ -49,8 +86,9 @@ let toastTimer;
 const role = () => $("role").value;
 const day = () => $("date").value;
 const group = () => $("group").value;
-const canSee = (group, date) => role() === "management" || (group === "A" &&
-  (role() === "teacher" ? !teacherLeave.includes(date) : date >= "2026-10-12" && date <= "2026-10-13"));
+const canSee = (group, date) => role() === "management" ||
+  (role()==="delegate" ? DemoNav.hasGrant("Duyệt chuyên cần",group,date,"09:00")
+    : group==="A"&&!teacherLeave.includes(date)&&!DemoNav.staffUnavailable(DemoNav.demoStaff,date));
 const canReview = (request) => role() !== "teacher" && canSee(request.before.group, request.record.date) &&
   canSee(request.after.group, request.record.date) && request.status === "Chờ duyệt";
 const pendingFor = (record) => requests.find((request) => request.record === record && request.status === "Chờ duyệt");
@@ -75,11 +113,18 @@ function renderMenu() {
 function visibleRows() {
   return records.filter((record) => record.group === group() && canSee(record.group, record.date));
 }
+function inSelectedPeriod(date){
+  const period=$("period").value;
+  return period==="w:2026-10-12"?date>="2026-10-12"&&date<"2026-10-19":date.startsWith(period);
+}
+const matchesPeriodFilter = child => (names[child]+" "+child).toLocaleLowerCase("vi")
+  .includes(($("period-filter")?.value||"").trim().toLocaleLowerCase("vi"));
 function periodRows() {
   const result = new Map();
-  for (const record of visibleRows().filter(({ date }) => date.startsWith($("period").value))) {
-    const total = result.get(record.child) || { child: record.child, days: 0, present: 0, review: 0 };
-    if (lockState(record.date, record.group) === "Mở") total.review++;
+  for (const record of visibleRows().filter(({date,child})=>inSelectedPeriod(date)&&matchesPeriodFilter(child))) {
+    const total = result.get(record.child) || { child: record.child, days: 0, present: 0, open: 0, review: 0 };
+    if(record.result==="Chờ xác minh") total.review++;
+    if (lockState(record.date, record.group) === "Mở") total.open++;
     else {
       total.days++;
       if (record.result === "Có mặt") total.present++;
@@ -88,22 +133,66 @@ function periodRows() {
   }
   return [...result.values()];
 }
+function periodControls(){
+  const period=$("period").value;
+  const days=Object.keys(dates).filter(inSelectedPeriod);
+  const locked=days.length&&days.every(date=>lockState(date,group())==="Khóa kỳ");
+  const hasScope=days.some(date=>canSee(group(),date));
+  const canLock=role()==="teacher"&&!period.startsWith("w:")&&!locked&&days.length&&
+    days.every(date=>canSee(group(),date)&&lockState(date,group())!=="Mở");
+  const waiting=requests.filter(r=>r.status==="Chờ duyệt"&&inSelectedPeriod(r.record.date)&&
+    canSee(group(),r.record.date)&&[r.before.group,r.after.group].includes(group())).length;
+  return '<label>Tìm theo tên hoặc mã trẻ<input id="period-filter" type="search" value="'+esc(periodQuery)+'"></label>'+
+    '<div class="hours"><strong>'+badge(locked?"Khóa kỳ":hasScope?"Chưa khóa kỳ":"Ngoài phạm vi")+'</strong>'+
+    '<span>Tổng hợp từ ngày đã khóa trong lịch mẫu.'+(waiting?" · "+waiting+" đề nghị chờ duyệt":"")+'</span>'+
+    (canLock?'<button id="lock-period" type="button">Khóa kỳ mẫu</button>':"")+
+    (hasScope?'<button id="export-period" type="button">Xuất CSV</button>':"")+'</div>';
+}
+const previousView=window.history?.state?.attendanceView;
+let periodQuery=previousView?.query||"";
+function exportPeriod(){
+  const rows=periodRows();
+  if(!rows.length){toast("Không có dữ liệu theo bộ lọc để xuất.");return;}
+  // Kỳ theo MM/yyyy, tỷ lệ dấu phẩy thập phân; mọi ô đặt trong ngoặc kép và chặn công thức như MH-14.
+  const period=$("period").value;
+  const periodText=/^\d{4}-\d{2}$/.test(period)?period.slice(5)+"/"+period.slice(0,4):
+    period.startsWith("w:")?"Tuần từ "+period.slice(2).split("-").reverse().join("/"):period;
+  const cell=v=>{const text=String(v);return '"'+(/^[\s]*[=+@-]/.test(text)?"'"+text:text).replaceAll('"','""')+'"';};
+  const table=[["Kỳ","Lớp","Mã trẻ","Họ tên","Có mặt","Ngày đã khóa","Chờ xác minh","Tỷ lệ"],
+    ...rows.map(r=>[periodText,group(),r.child,names[r.child],r.present,r.days,r.review,
+      r.days?(100*r.present/r.days).toFixed(1).replace(".",",")+"%":"Không áp dụng"])].map(row=>row.map(cell));
+  const url=URL.createObjectURL(new Blob(["\uFEFF"+table.map(row=>row.join(",")).join("\n")],{type:"text/csv;charset=utf-8"}));
+  const link=document.createElement("a");
+  link.href=url;link.download="chuyen-can-"+group()+"-"+$("period").value.replace(":","-")+".csv";
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function renderContext() {
   const inPeriod = view === "period";
   $("date-label").hidden = inPeriod;
   $("period-label").hidden = !inPeriod;
   const scoped = canSee(group(), day());
-  $("lock-info").innerHTML = inPeriod ? '<span>Tổng hợp từ các ngày đã khóa trong dữ liệu mẫu.</span>' :
+  $("lock-info").innerHTML = inPeriod ? periodControls() :
     `<strong>Trạng thái chuyên cần ${scoped ? badge(lockState(day(), group())) : badge("Ngoài phạm vi")}</strong>
       <span>Bàn giao sáng 08:30 · Mốc khóa ngày 09:00</span>
       ${scoped && role() === "teacher" && lockState(day(), group()) === "Mở" ?
-        '<button type="button" id="lock-day">Mô phỏng tới mốc khóa 09:00</button>' : ""}`;
+        '<button type="button" id="lock-day">Khóa ngày mẫu</button>' : ""}`;
+  if(inPeriod){
+    $("period-filter").oninput=event=>{periodQuery=event.target.value;renderList();};
+    if($("export-period"))$("export-period").onclick=exportPeriod;
+    if($("lock-period"))$("lock-period").onclick=()=>{
+      const period=$("period").value, days=Object.keys(dates).filter(inSelectedPeriod);
+      if(role()!=="teacher"||period.startsWith("w:")||!days.length||
+        !days.every(date=>canSee(group(),date)&&lockState(date,group())!=="Mở"))return;
+      lockedPeriods.add(group()+":"+period);render();$("period").focus();
+      toast("Đã khóa kỳ theo lịch và mốc khóa ngày mẫu.");
+    };
+  }
   if ($("lock-day")) $("lock-day").onclick = () => {
     if (role() !== "teacher" || !canSee(group(), day()) || lockState(day(), group()) !== "Mở") return;
     lockedDays.add(day() + group());
     render();
     $("date").focus();
-    toast("Đã tới mốc 09:00, ngày được khóa. Dòng Chờ xác minh được giữ trong kết quả khóa.");
+    toast("Đã khóa chuyên cần. Dòng Chờ xác minh được giữ trong kết quả khóa.");
   };
   $("metrics").hidden = inPeriod || !scoped;
   if (inPeriod || !scoped) return;
@@ -126,26 +215,29 @@ function renderList() {
   let headings;
   let rows;
   if (view === "period") {
-    headings = ["Họ và tên", "Có mặt / Ngày đã khóa", "Ngày đang mở", "Tỷ lệ"];
-    rows = periodRows().map(({ child, days, present, review }) => `<tr>${nameCell(child)}<td>${present} / ${days}</td>
-      <td>${review}</td><td>${days ? new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 1 }).format(present / days) :
+    headings = ["Họ và tên", "Có mặt / Ngày đã khóa", "Ngày đang mở", "Chờ xác minh", "Tỷ lệ"];
+    rows = periodRows().map(({ child, days, present, review, open }) => `<tr>${nameCell(child)}<td>${present} / ${days}</td>
+      <td>${open}</td><td>${review}</td><td>${days ? new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 1 }).format(present / days) :
         badge("Không áp dụng")}</td></tr>`);
   } else if (view === "requests") {
     headings = ["Họ và tên", "Trạng thái", "Đề xuất", "Thao tác"];
     rows = [...requests].reverse().filter(({ record, before, after }) => record.date === day() &&
       [before.group, after.group].includes(group()) && canSee(group(), record.date)).map((request) =>
-      `<tr>${nameCell(request.record.child)}<td>${badge(request.status)}${meta(request.id)}</td>
-      <td class="optional-col">${request.after.group !== request.before.group ? "Ghi đúng lớp · Lớp " + request.after.group : "Đổi kết quả · " + request.after.result}</td>
-      ${detailCell(request.record, "Xem đề nghị", request)}</tr>`);
+      {
+        const detail=request.after.group !== request.before.group ? "Ghi đúng lớp · Lớp " + request.after.group : "Đổi kết quả · " + request.after.result;
+        return `<tr>${nameCell(request.record.child)}<td>${badge(request.status)}${meta(request.id)}<small class="compact-only">${esc(detail)}</small></td>
+          <td class="optional-col">${esc(detail)}</td>${detailCell(request.record, "Xem đề nghị", request)}</tr>`;
+      });
   } else {
     headings = ["Họ và tên", "Kết quả hiện hành", "Bàn giao sáng", "Căn cứ gần nhất", "Thao tác"];
     rows = visibleRows().filter(({ date }) => date === day()).map((record) => {
       const pending = pendingFor(record);
       const last = record.sources.at(-1);
       const transfer = selectableEvidence(record).some(({ proposal }) => proposal.group);
+      const basis=last ? esc(last.kind + " · " + last.id) : "Chưa ghi";
       return `<tr>${nameCell(record.child)}<td>${statusBadge(record)}${pending ? meta("Điều chỉnh · Chờ duyệt") : ""}
-        ${transfer ? meta("Cần đối chiếu hồi tố") : ""}</td><td class="optional-col">${record.handoff}</td>
-        <td class="optional-col">${last ? esc(last.kind + " · " + last.id) : "Chưa ghi"}</td>
+        ${transfer ? meta("Cần đối chiếu hồi tố") : ""}<small class="compact-only">Bàn giao: ${record.morning.ban_giao}<br>${basis}</small></td>
+        <td class="optional-col">${record.morning.ban_giao}</td><td class="optional-col">${basis}</td>
         ${detailCell(record, "Chi tiết")}</tr>`;
     });
   }
@@ -155,9 +247,14 @@ function renderList() {
     class="${view !== "period" && i > 1 && i < headings.length - 1 ? "optional-col" : label === "Thao tác" ? "action" : ""}">${label}</th>`).join("")}</tr></thead>
     <tbody>${rows.join("") || `<tr><td class="empty" colspan="${headings.length}">${empty}</td></tr>`}</tbody>`;
   $("count").textContent = `${rows.length} kết quả`;
+  window.history?.replaceState({...window.history.state,attendanceView:{
+    role:role(),date:day(),group:group(),period:$("period").value,view,query:periodQuery,
+  }},"");
 }
 
 function render() {
+  DemoNav.writeSession("attendance-v2",{seq,records,lockedDays:[...lockedDays],lockedPeriods:[...lockedPeriods],
+    requests:requests.map(({record,evidence,...entry})=>({...entry,recordId:record.id,evidenceId:evidence.id}))});
   renderMenu();
   renderContext();
   renderList();
@@ -228,7 +325,10 @@ function renderDrawer(focus = false) {
   const prior = requests.filter((entry) => entry !== request && entry.record === record && entry.status !== "Chờ duyệt")
     .reverse().map(requestCard).join("");
   $("drawer-body").innerHTML = card("Chuyên cần", `<p>Kết quả hiện hành ${statusBadge(record)}</p>
-    ${facts([["Bàn giao sáng 08:30", record.handoff], ["Trạng thái ngày", lockState(record.date, record.group)], ["Phiên kết quả", record.version]])}`) +
+    ${facts([["Có mặt tại mốc chốt sáng", record.morning.co_mat_moc_sang?"Có":"Không"],
+      ["Bàn giao sáng 08:30", record.morning.ban_giao], ["Trạng thái ngày", lockState(record.date, record.group)], ["Phiên kết quả", record.version]])}`) +
+    (record.morning.co_mat_moc_sang && record.result!=="Có mặt" ?
+      '<p class="notice info">Căn cứ sáng được giữ riêng trong demo. SQLite còn cần tách cờ mốc sáng khỏi CHECK của kết quả hiện hành.</p>' : "") +
     sourceCard(record) + (request ? requestCard(request) : "") +
     (issue ? `<p class="notice">${esc(issue)}</p>` : "") +
     (request?.status === "Chờ duyệt" && !mayReview ? '<p class="notice info">Đang chờ người có quyền duyệt. Kết quả hiện hành và bản bàn giao sáng được giữ nguyên.</p>' : "") +
@@ -332,21 +432,26 @@ $("tabs").onkeydown = (event) => {
   setView(keys[next[event.key]], true);
 };
 $("role").onchange = () => {
-  $("group").disabled = role() !== "management";
+  $("group").disabled = role() === "teacher";
   if ($("group").disabled) $("group").value = "A";
   render();
 };
 for (const id of ["group", "date", "period"]) $(id).onchange = render;
 $("date").innerHTML = Object.keys(dates).map((value) => option(value, dateText(value))).join("");
 $("date").value = "2026-10-13";
-$("period").innerHTML = option("2026-09", "09/2026") + option("2026-10", "10/2026");
+$("period").innerHTML = option("2026-09", "09/2026") + option("2026-10", "10/2026") +
+  option("w:2026-10-12", "Tuần 12–18/10/2026");
 $("period").value = "2026-10";
-$("role").value = ({ gv:"teacher", bgh:"management", cc:"delegate" })[DemoNav.params.get("role")] || "teacher";
-$("group").value = role() === "management" && DemoNav.params.get("group") === "B" ? "B" : "A";
-$("group").disabled = role() !== "management";
-const incomingDate = DemoNav.params.get("date");
+$("role").value = previousView?.role||({ gv:"teacher", bgh:"management", cc:"delegate" })[DemoNav.params.get("role")] || "teacher";
+$("group").value = role() !== "teacher" && (previousView?.group||DemoNav.params.get("group")) === "B" ? "B" : "A";
+$("group").disabled = role() === "teacher";
+const incomingDate = previousView?.date||DemoNav.params.get("date");
 if (Object.hasOwn(dates, incomingDate)) $("date").value = incomingDate;
-const incomingPeriod = DemoNav.params.get("period");
-if (["2026-09","2026-10"].includes(incomingPeriod)) $("period").value = incomingPeriod;
-setView(DemoNav.params.get("tab") === "period" ? "period" : "day");
+const incomingPeriod = previousView?.period||DemoNav.params.get("period");
+if (["2026-09","2026-10","w:2026-10-12"].includes(incomingPeriod)) $("period").value = incomingPeriod;
+setView(previousView?.view||(DemoNav.params.get("tab") === "period" ? "period" : "day"));
+DemoNav.tableAccess();
+const requestedChild=DemoNav.params.get("child");
+const requestedTrigger=Array.from($("list").querySelectorAll("[data-record]")).find(button=>button.dataset.record===day()+"-"+requestedChild);
+if(requestedTrigger)requestedTrigger.click();
 

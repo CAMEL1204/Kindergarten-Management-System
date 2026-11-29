@@ -63,9 +63,9 @@
       </section>
       <details class="panel policy">
         <summary>Quy tắc cần chốt trước khi nối dữ liệu thật</summary>
-        <p><strong>Từ chối hủy lượt trả.</strong> Demo đưa lượt về <strong>Hợp lệ</strong> và giữ trẻ <strong>Đã trả</strong>. Quyết định, lý do, người xử lý và thời điểm nằm trong lịch sử của lượt ở tab <strong>Tra cứu</strong>. Demo giới hạn người xem ở người đề nghị còn quyền xem lớp, BGH và người có quyền duyệt hủy đúng phạm vi. Cần chốt nơi lưu và quyền xem khi triển khai.</p>
-        <p><strong>Dùng lại yêu cầu nhận trẻ hộ.</strong> Schema hiện chặn trùng trên các lượt chưa hủy. Demo giữ căn cứ cũ trong lịch sử và yêu cầu xác minh, duyệt hồ sơ mới trước khi ghi lượt trả mới cho cùng người. Cần chốt quy tắc nghiệp vụ và ràng buộc lưu dữ liệu.</p>
-        <p><strong>Hủy báo nghỉ.</strong> Demo giữ bản ghi đã hủy cùng lý do. Cần chốt cách lưu vì bảng <code>BAO_NGHI</code> hiện chưa có trạng thái hủy.</p>
+        <p><strong>Từ chối hủy lượt trả.</strong> Demo đưa lượt về <strong>Hợp lệ</strong> và giữ trẻ <strong>Đã trả</strong>. Quyết định, lý do, người xử lý và thời điểm nằm trong lịch sử mẫu ở tab <strong>Tra cứu</strong>. Cần chốt nơi lưu lần đề nghị và quyết định từ chối vì các trường hủy trong <code>LUOT_GIAO_NHAN</code> không lưu đủ lịch sử nhiều lần đề nghị. Demo giới hạn người xem ở người đề nghị còn quyền xem lớp, BGH và người có quyền duyệt hủy đúng phạm vi.</p>
+        <p><strong>Dùng lại yêu cầu nhận trẻ hộ.</strong> Chỉ mục SQLite hiện chặn trùng trên các lượt chưa hủy. Demo yêu cầu xác minh và duyệt hồ sơ mới sau khi hủy lượt cũ. Cần chốt có dùng lại yêu cầu cũ được hay không, sau đó đồng bộ chỉ mục hoặc ràng buộc ghi lượt.</p>
+        <p><strong>Hủy báo nghỉ.</strong> Demo giữ bản ghi đã hủy cùng lý do. Bảng <code>BAO_NGHI</code> chưa có trạng thái hủy, người hủy hoặc thời điểm hủy. Cần chốt cách lưu và quy tắc cập nhật chuyên cần sau mốc khóa.</p>
       </details>
     </main>
   </div>
