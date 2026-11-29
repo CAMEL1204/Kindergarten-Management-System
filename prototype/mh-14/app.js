@@ -3,14 +3,21 @@
   const {mount,row,field,action,card,facts,note,month,link,e,badge}=Demo;
   const department={gv:"Lớp A",vp:"Văn phòng",kt:"Kế toán",bep:"Bếp"};
   const reports=[
-    {id:"BC01",name:"Sĩ số lớp B",owner:"vp",scope:"Lớp B",period:"2026-10",type:"Định kỳ",due:"2026-11-03",current:[],
-      versions:[{no:1,status:"Đã duyệt",value:0,sources:[],feedback:"Đã đối chiếu sĩ số.",approved:true}]},
+    // Chỉ tiêu là số biến động sĩ số lớp B trong kỳ (lọc LICH_SU_XEP_LOP theo lớp và kỳ). Phiên 1 gửi và duyệt ngày 12/10.
+    {id:"BC01",name:"Biến động sĩ số lớp B",owner:"vp",scope:"Lớp B",period:"2026-10",type:"Định kỳ",due:"2026-11-03",current:[],
+      versions:[{no:1,status:"Đã duyệt",value:0,sources:[],feedback:"Đã đối chiếu biến động đến 12/10.",approved:true}]},
     {id:"BC02",name:"Chuyên cần lớp A",owner:"gv",scope:"Lớp A",period:"2026-10",type:"Định kỳ",due:"2026-11-03",
       current:[{key:"CC-A-T01",v:2},{key:"CC-A-T02",v:1}],
       versions:[{no:1,status:"Đã gửi",value:2,sources:[{key:"CC-A-T01",v:2},{key:"CC-A-T02",v:1}]}]},
     {id:"BC03",name:"Đối soát học phí",owner:"kt",scope:"Kế toán",period:"2026-10",type:"Định kỳ",due:"2026-11-03",
       current:[{key:"PT01",v:1}],versions:[{no:1,status:"Nháp",value:1,sources:[]}]},
+    {id:"BC04",name:"Suất ăn tháng 9",owner:"bep",scope:"Bếp",period:"2026-09",type:"Định kỳ",due:"2026-10-03",
+      current:[{key:"CS-09",v:1}],versions:[{no:1,status:"Nháp",value:1,sources:[]}]},
   ];
+  const today=Scenario.clock("14")[0];
+  const nextMonth=(p)=>{const [y,m]=p.split("-").map(Number);return new Date(Date.UTC(y,m,1)).toISOString().slice(0,7);};
+  // Trễ hạn khi chưa từng gửi phiên nào mà đã qua hạn gửi.
+  const late=(report)=>report.due<today&&report.versions.every((v)=>v.status==="Nháp");
   const records=[];
   const tabs=[["mine","Báo cáo của tôi","vp gv kt bep"],["inbox","Hộp báo cáo nhận được","bgh"],["school","Tổng hợp toàn trường","bgh"]];
   for(const report of reports) append(report);
@@ -51,7 +58,7 @@
   }
   let next=10;
   mount({id:"14",title:"Báo cáo",section:"Báo cáo",roles:["vp","gv","kt","bep","bgh"],tabs,records,
-    contexts:[field("period","Kỳ báo cáo","2026-10",{choices:[["2026-10","10/2026"],["2026-11","11/2026"]]})],
+    contexts:[field("period","Kỳ báo cáo","2026-10",{choices:[["2026-09","09/2026"],["2026-10","10/2026"],["2026-11","11/2026"]]})],
     visible:(r,s)=>r.report.period===s.period&&(s.tab==="mine"?s.role===r.report.owner:
       s.tab==="inbox"?r.report.versions.some(v=>v.status!=="Nháp"):Boolean(approved(r.report))),
     summary:s=>{
@@ -64,7 +71,7 @@
     summaryRow:r=>{
       const report=r.report;
       const v=r.tab==="school"?approved(report):last(report);
-      return report.scope+" · Phiên "+v.no+" · Chỉ tiêu "+v.value+(v.status==="Nháp"&&report.due<"2026-11-04"?" · Trễ hạn":"");
+      return report.scope+" · Phiên "+v.no+" · Chỉ tiêu "+v.value+(late(report)?" · Trễ hạn":"");
     },
     create:s=>s.tab==="mine" ? action("Lập báo cáo",v=>{
       if(!v.name||!v.scope||(v.type==="Đột xuất"&&!v.event))return {error:"Nhập tên, phạm vi và mã sự việc nếu lập báo cáo đột xuất."};
@@ -75,7 +82,7 @@
       reports.push(r);append(r);
     },[field("name","Tên / loại báo cáo"),field("type","Hình thức","Định kỳ",{choices:["Định kỳ","Đột xuất"]}),
       field("scope","Phạm vi bộ phận",department[s.role],{choices:[department[s.role]]}),field("event","Mã sự việc","",{required:false}),
-      field("due","Hạn gửi","2026-11-03",{type:"date"})]):null,
+      field("due","Hạn gửi",nextMonth(s.period)+"-03",{type:"date"})]):null,
     details:(r,s)=>{
       const report=r.report;
       const chosen=r.tab==="school"?approved(report):r.tab==="inbox"?report.versions.filter(v=>v.status!=="Nháp").at(-1):last(report);
@@ -97,7 +104,7 @@
         if(v.status==="Yêu cầu bổ sung"||v.approved&&stale(report,v))return [action("Chụp và gửi phiên mới",()=>{
           const replacement={no:v.no+1};snapshot(report,replacement);report.versions.push(replacement);
         })];
-        if(report.id==="BC01"&&v.approved&&report.current.length===0)return [action("Mô phỏng hồi tố sĩ số",()=>{report.current=[{key:"XL-B-T05",v:2}];})];
+        if(report.id==="BC01"&&v.approved&&report.current.length===0)return [action("Mô phỏng ghi biến động XL01 (MH-05)",()=>{report.current=[{key:"XL01",v:1}];})];
       }
       if(s.tab==="inbox"&&s.role==="bgh"&&v.status==="Đã gửi")return [
         action("Duyệt báo cáo",()=>{

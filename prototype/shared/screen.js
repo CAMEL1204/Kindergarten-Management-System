@@ -46,6 +46,7 @@ window.Demo = (() => {
     const attrs = `name="${e(key)}" ${required ? "required" : ""}`;
     const input = f.choices ? `<select ${attrs}>${options(f.choices, value)}</select>` :
       type === "textarea" ? `<textarea ${attrs} maxlength="300" rows="3">${e(value)}</textarea>` :
+      type === "date" || type === "month" ? `<input ${attrs} type="text" ${nav.dateAttrs(type)} value="${e(nav.fromISO(value, type))}">` :
         `<input ${attrs} type="${e(type)}" value="${e(value)}" ${min !== undefined ? `min="${e(min)}"` : ""}
           ${max !== undefined ? `max="${e(max)}"` : ""} ${step ? `step="${e(step)}"` : ""}>`;
     return `<label>${e(label)}${input}</label>`;
@@ -204,10 +205,15 @@ window.Demo = (() => {
       const record = trigger && visibleRows().find(({ id }) => id === trigger.dataset.record);
       if (record) open(record, trigger);
     };
-    $("create").onclick = (event) => { if (config.create?.(state)) open(row("", "Tạo hồ sơ", ""), event.target); };
+    $("create").onclick = (event) => {
+      const create = config.create?.(state);
+      if (create) open(row("", create.label, ""), event.target);
+    };
     $("drawer-form").onsubmit = (event) => {
       event.preventDefault();
       const data = Object.fromEntries([...new FormData(event.currentTarget)].map(([key,value]) => [key,value.trim()]));
+      const invalid = nav.convertDates(event.currentTarget, data);
+      if (invalid) return error(invalid);
       apply(available().find(({ label }) => label === activeAction), data);
     };
     $("drawer").onclick = (event) => {

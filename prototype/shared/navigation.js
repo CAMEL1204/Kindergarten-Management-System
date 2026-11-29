@@ -33,7 +33,46 @@ window.DemoNav = (() => {
     const html = render(id, role, tab);
     document.getElementById("sidebar").innerHTML = html;
     document.getElementById(mobileId).innerHTML = html + '<div class="dialog-actions"><button type="button" data-close>Đóng menu</button></div>';
+    const heading = document.querySelector("main .heading > div");
+    if (window.Scenario && heading && !document.getElementById("clock-chip")) {
+      const chip = document.createElement("p");
+      chip.id = "clock-chip";
+      chip.className = "badge info clock-chip";
+      chip.textContent = Scenario.clockText(id);
+      heading.append(chip);
+    }
   }
-  return { roles, url, params, enc, paint };
+  // Ngày hiển thị và nhập theo dd/MM/yyyy, kỳ theo MM/yyyy; lưu nội bộ theo ISO.
+  function fromISO(value, kind = "date") {
+    if (!value) return "";
+    const parts = value.split("-");
+    return kind === "month" ? parts[1] + "/" + parts[0] : parts.reverse().join("/");
+  }
+  function toISO(text, kind = "date") {
+    const value = String(text || "").trim();
+    if (kind === "month") {
+      const match = /^(\d{2})\/(\d{4})$/.exec(value);
+      return match && +match[1] >= 1 && +match[1] <= 12 ? match[2] + "-" + match[1] : "";
+    }
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+    if (!match) return "";
+    const iso = match[3] + "-" + match[2] + "-" + match[1];
+    const date = new Date(iso + "T00:00:00Z");
+    return !Number.isNaN(+date) && date.toISOString().slice(0, 10) === iso ? iso : "";
+  }
+  const dateAttrs = (kind = "date") => kind === "month" ?
+    'inputmode="numeric" placeholder="mm/yyyy" pattern="\\d{2}/\\d{4}" data-kind="month" autocomplete="off"' :
+    'inputmode="numeric" placeholder="dd/mm/yyyy" pattern="\\d{2}/\\d{2}/\\d{4}" data-kind="date" autocomplete="off"';
+  // Đổi mọi ô ngày/kỳ trong form về ISO. Trả về chuỗi lỗi nếu có ô sai định dạng.
+  function convertDates(form, values) {
+    for (const input of form.querySelectorAll("[data-kind]")) {
+      if (!input.value.trim()) { values[input.name] = ""; continue; }
+      const iso = toISO(input.value, input.dataset.kind);
+      if (!iso) return input.dataset.kind === "month" ? "Kỳ phải theo dạng mm/yyyy." : "Ngày phải theo dạng dd/mm/yyyy và là ngày có thật.";
+      values[input.name] = iso;
+    }
+    return "";
+  }
+  return { roles, url, params, enc, paint, fromISO, toISO, dateAttrs, convertDates };
 })();
 

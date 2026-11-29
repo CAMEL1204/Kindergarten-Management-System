@@ -1,16 +1,17 @@
 
 (() => {
   const {mount,row,field,action,transition,reason,card,facts,note,month,money}=Demo;
-  const asOf="2026-10-31";
-  const people={T01:"Bảo An",T02:"Minh Anh"};
+  const asOf=Scenario.clock("13")[0];
+  const people={T01:Scenario.name("T01"),T02:Scenario.name("T02")};
+  // Cùng mã và số tiền với MH-12: học phí 3.700.000 đ, MG02 giảm 10% kỳ 10 của T02, quyết toán tiền ăn 09 của T01 vào kỳ 11.
   const bills=[
+    {child:"T02",id:"PT00",period:"2026-09",due:"2026-09-25",amount:3700000,paid:0},
     {child:"T01",id:"PT01",period:"2026-10",due:"2026-10-25",amount:3700000,paid:3700000},
-    {child:"T01",id:"PT11",period:"2026-11",due:"2026-11-25",amount:3700000,paid:0},
-    {child:"T02",id:"PT02",period:"2026-09",due:"2026-09-25",amount:350000,paid:0},
-    {child:"T02",id:"PT12",period:"2026-10",due:"2026-10-25",amount:3700000,paid:0},
+    {child:"T02",id:"PT02",period:"2026-10",due:"2026-10-25",amount:3330000,paid:0},
+    {child:"T01",id:"PT11",period:"2026-11",due:"2026-11-25",amount:3730000,paid:0},
   ];
   const receipts=[
-    row("BL01","Bảo An","Đã phát hành",{tab:"receipts",child:"T01",amount:4000000,channel:"Tiền mặt",
+    row("BL01",people.T01,"Đã phát hành",{tab:"receipts",child:"T01",amount:4000000,channel:"Chuyển khoản",
       allocations:[{id:"PT01",period:"2026-10",amount:3700000}],credit:300000,uses:[]}),
   ];
   const debts=bills.map(b=>row(b.id,people[b.child],"Còn nợ",{tab:"debts",...b,bill:b}));

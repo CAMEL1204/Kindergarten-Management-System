@@ -34,3 +34,16 @@
 - Node đã kiểm tra cú pháp, khởi tạo, tab, drawer, vai trò, đường dẫn và luồng mẫu từng màn. Ca liên màn kiểm tra gồm MH-09 → MH-08 theo trẻ/lớp/ngày và MH-10 ↔ MH-11 theo lớp/ngày/bữa/bảng chốt. Ca số liệu gồm chốt 0 rồi tăng 1, cấn/hoàn 300.000 đ và BC01 đổi nguồn 0 → 1 mà giữ phiên duyệt cũ.
 - Dữ liệu thay đổi lưu trong phiên của từng trang. Liên kết chéo truyền ngữ cảnh; các trang dùng dữ liệu mẫu độc lập, chưa nối SQLite. Bố cục và thao tác bàn phím còn cần rà trong trình duyệt thực.
 - Danh sách đã hoàn thành, hiện không có mục dở để tiếp tục.
+
+## Dữ liệu mẫu chung và thời điểm mẫu
+
+- `shared/scenario.js` là nguồn duy nhất cho mã trẻ, nhân sự, lớp (chỉ tiêu 25, trần 30), biểu phí 3.700.000 đ, đơn miễn giảm, báo nghỉ, nghỉ dài ngày, lưu ý ăn uống và chuyên cần mẫu. Màn nào cần tên, lớp theo ngày hay sĩ số thì đọc từ đây, không khai báo lại.
+- Lớp A có 26 trẻ, lớp B 28 trẻ (tính cả trẻ mẫu M01–M43). T05 sang lớp B từ 13/10 (XL01), T06 thôi học từ 14/10 (XL02), T09 nghỉ dài 12/10–16/10. T03, T04, T16 chưa vào lớp. Mã trẻ mới bắt đầu từ T17.
+- Mỗi màn là ảnh chụp tại một thời điểm mẫu, hiện dưới tiêu đề: MH-08 lúc 16/10 16:40, MH-09 lúc 19/10 08:45 (ngày 19/10 còn mở), MH-11 lúc 13/10 07:40, MH-12 lúc 19/10, MH-13 lúc 31/10, MH-14 lúc 04/11, các màn còn lại 13/10. Kiểm tra ngày quá khứ, quá hạn, hồi tố đều so với thời điểm của màn đó.
+- Ô ngày nhập và hiện theo dd/mm/yyyy (kỳ mm/yyyy) bằng `DemoNav.dateAttrs`, `DemoNav.convertDates`; không dùng ô `date` của trình duyệt vì định dạng theo máy.
+
+## Sửa sau rà soát 29/11/2026 (AUDIT_LOG C-01–C-26)
+
+- MH-05 kiểm trần tại mọi ngày từ ngày hiệu lực; chặn biến động sai trạng thái (quay lại khi đang học, thôi học lặp). MH-07 chặn một giáo viên đứng hai lớp cùng ca trong khoảng giao nhau và chặn giáo viên chưa đủ điều kiện. MH-08 không ghi lượt cho ngày chưa tới, giờ ngoài 07:00–17:30, giờ sau thời điểm mẫu; nhận trẻ hộ có hiệu lực từ lúc duyệt.
+- MH-12 đọc ngày có mặt đã khóa từ chuyên cần, treo khi kỳ chưa hết, còn ngày mở hoặc còn đề nghị chờ; quyết toán vào bảng nháp đầu tiên sau kỳ gốc; bỏ nhập tay số ngày và bỏ cấn dư có (chỉ MH-13 cấn). MH-11 chặn chốt/giao vượt sĩ số và thực nhận vượt thực giao, hiện lưu ý dị ứng. MH-10 ghi thông báo theo lớp; phiên cũ còn dùng tới khi phiên điều chỉnh được duyệt.
+- MH-02, MH-03 hiện ngày cuối còn hiệu lực, không hiện ngày lưu +1; phiên mới chỉ áp dụng từ sau thời điểm mẫu và kết thúc phiên cũ. MH-04 chỉ gắn `Tái nhập` cho trẻ đã thôi học. MH-01 thu hồi theo từng ca có ngày, chặn cấp quyền trùng ngày nghỉ.

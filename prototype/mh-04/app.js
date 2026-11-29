@@ -2,7 +2,7 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const sampleDay = "2026-10-13";
+const sampleDay = Scenario.clock("04")[0];
 const roles = { office: "Văn phòng", principal: "Hiệu trưởng", deputy: "Phó hiệu trưởng chuyên môn", teacher: "Giáo viên" };
 const views = { profile: "Hồ sơ trẻ", intake: "Đợt tiếp nhận", care: "Lưu ý chăm sóc" };
 const sections = { overview: "Tổng quan", intake: "Tiếp nhận", papers: "Giấy tờ", guardians: "Giám hộ / ủy quyền", care: "Lưu ý", history: "Lịch sử" };
@@ -25,7 +25,7 @@ const children = [
     updates: [{ key: "birth", before: "2022-03-12", value: "2022-03-21", basis: "Đề nghị miệng", state: "Từ chối", reason: "Thiếu căn cứ", actor: "Hiệu trưởng" }],
   },
   {
-    id: "T02", name: "Minh Anh", birth: "2022-07-10", group: "A", guardian: "Mẹ Minh Anh", enrolled: true,
+    id: "T02", name: "Minh Anh", birth: "2022-07-10", group: "A", guardian: "Hạnh (mẹ)", enrolled: true,
     intakes: [{ id: "TN03", kind: "Nhập mới", date: "2026-08-25", start: "2026-09-01", state: "Đã duyệt", papers: [{ name: "Bản sao khai sinh", state: "Đã đối chiếu" }] }],
     authorizations: [], notes: [{ text: "Phụ huynh báo dị ứng sữa", basis: "Thông tin từ phụ huynh", from: "2026-10-13", state: "Chờ xác nhận" }], updates: [],
   },
@@ -41,7 +41,23 @@ const children = [
       papers: [{ name: "Bản sao khai sinh", state: "Đã đối chiếu" }] }],
     authorizations: [], notes: [], updates: [],
   },
+  {
+    id: "T16", name: "Nhật Nam", birth: "2023-02-10", group: "", guardian: "Quân (bố)", enrolled: false,
+    intakes: [{ id: "TN06", kind: "Nhập mới", date: "2026-10-08", start: "2026-10-19", state: "Đã duyệt",
+      papers: [{ name: "Bản sao khai sinh", state: "Đã đối chiếu" }] }],
+    authorizations: [], notes: [], updates: [],
+  },
+  // Hồ sơ rút gọn của các trẻ còn lại trong dữ liệu mẫu chung, cùng mã, tên, lớp với MH-05, MH-08, MH-09.
+  ...["T05", "T06", "T07", "T08", "T09", "T10", "T11", "T12", "T13", "T14", "T15"].map((id) => {
+    const child = Scenario.children[id];
+    const state = { T14: "Thôi học", T15: "Bảo lưu" }[id];
+    return { id, name: child.name, birth: child.birth, group: Scenario.groupOn(id, sampleDay) || child.spans.at(-1)?.[0] || "",
+      guardian: child.guardian + " (" + child.relation.toLowerCase() + ")", enrolled: !state, state,
+      intakes: [{ id: "TN-" + id, kind: "Nhập mới", date: "2026-08-20", start: "2026-09-01", state: "Đã duyệt",
+        papers: [{ name: "Bản sao khai sinh", state: "Đã đối chiếu" }] }], authorizations: [], notes: [], updates: [] };
+  }),
 ];
+for (const child of children) if (Scenario.children[child.id] && child.enrolled) child.group = Scenario.groupOn(child.id, sampleDay);
 
 let view = "profile";
 let detail = "overview";
@@ -57,7 +73,8 @@ const visible = (child) => child && (!teacher() || child.group === "A");
 const latest = (child) => child.intakes.at(-1);
 const hasPapers = (intake) => intake.papers.every(({ state }) => state === "Đã đối chiếu");
 const readiness = (intake) => intake.state === "Đã duyệt" && hasPapers(intake) ? "Đủ điều kiện bắt đầu học" : "Chờ đủ điều kiện bắt đầu học";
-const profileState = (child) => child.enrolled ? "Đang học" : readiness(latest(child)) === "Đủ điều kiện bắt đầu học" ? "Chờ xếp lớp" : readiness(latest(child));
+const profileState = (child) => child.state || (child.enrolled ? "Đang học" :
+  readiness(latest(child)) === "Đủ điều kiện bắt đầu học" ? "Chờ xếp lớp" : readiness(latest(child)));
 const careState = (child) => child.notes.some(({ state }) => state === "Chờ xác nhận") ? "Chờ xác nhận" : child.notes.at(-1)?.state || "Chưa ghi";
 const className = (child) => child.group ? "Lớp " + child.group : "Chưa xếp";
 const date = (value) => value ? value.split("-").reverse().join("/") : "Chưa ghi";
@@ -69,7 +86,9 @@ const card = (title, status, body) => `<section class="record-card"><h3>${esc(ti
 const button = (id, label, primary = false) => `<button type="button" data-action="${id}" ${primary ? 'class="primary"' : ""}>${label}</button>`;
 const actions = (buttons) => buttons ? `<div class="record-actions">${buttons}</div>` : "";
 const options = (entries) => entries.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join("");
-const field = (label, name, value = "", type = "text") => `<label>${label}<input required name="${name}" type="${type}" value="${esc(value)}" maxlength="160"></label>`;
+const field = (label, name, value = "", type = "text") => type === "date" ?
+  `<label>${label}<input required name="${name}" type="text" ${DemoNav.dateAttrs()} value="${esc(DemoNav.fromISO(value))}"></label>` :
+  `<label>${label}<input required name="${name}" type="${type}" value="${esc(value)}" maxlength="160"></label>`;
 const noteField = (label, name) => `<label>${label}<textarea required rows="3" maxlength="300" name="${name}"></textarea></label>`;
 
 function renderMenu() {
@@ -255,7 +274,7 @@ function form(title, body, submitLabel, onSubmit) {
   element.onsubmit = (event) => {
     event.preventDefault();
     const values = Object.fromEntries([...new FormData(element)].map(([key, value]) => [key, value.trim()]));
-    const error = onSubmit(values);
+    const error = DemoNav.convertDates(element, values) || onSubmit(values);
     if (error) {
       const feedback = element.querySelector(".error");
       feedback.hidden = false;
@@ -387,7 +406,9 @@ $("compare").onclick = () => {
     });
 };
 
-let idSequence = 5;
+// Mã mới nối tiếp mã lớn nhất trong dữ liệu mẫu chung (T16, TN06) để không trùng màn khác.
+let childSequence = Math.max(...Object.keys(Scenario.named).map((id) => +id.slice(1)));
+let intakeSequence = 6;
 $("intake-new").onclick = () => {
   if (!office()) return;
   form("Lập đợt tiếp nhận", field("Họ tên trẻ", "name") + field("Ngày sinh", "birth", "", "date") +
@@ -396,13 +417,16 @@ $("intake-new").onclick = () => {
     "Lưu nháp", (v) => {
       if (!office() || !v.name || !v.guardian || !v.birth || !v.start || v.birth > sampleDay || v.start < sampleDay) return "Kiểm tra thông tin và các mốc ngày.";
       const match = children.find((child) => normalize(child.name) === normalize(v.name) && child.birth === v.birth);
-      if (match && (match.enrolled || latest(match).state !== "Từ chối")) {
+      if (match?.state === "Bảo lưu") return "Hồ sơ " + match.id + " đang bảo lưu. Dùng Quay lại ở MH-05 Xếp lớp, không lập đợt mới.";
+      if (match && match.state !== "Thôi học" && (match.enrolled || latest(match).state !== "Từ chối")) {
         return "Nghi trùng hồ sơ " + match.id + ". Đối chiếu hồ sơ hiện có trước khi lập đợt khác.";
       }
-      const code = () => String(++idSequence).padStart(2, "0");
-      const child = match || { id:"T" + code(), name:v.name, birth:v.birth, guardian:v.guardian, group:"",
+      // Tái nhập chỉ khi trẻ đã từng học (đã thôi học). Hồ sơ chỉ có đợt bị từ chối vẫn là nhập mới, giữ mã cũ.
+      const returning = match?.state === "Thôi học";
+      const child = match || { id:"T" + String(++childSequence).padStart(2, "0"), name:v.name, birth:v.birth, guardian:v.guardian, group:"",
         enrolled:false, intakes:[], authorizations:[], notes:[], updates:[] };
-      child.intakes.push({ id:"TN" + code(), kind:match?"Tái nhập":"Nhập mới", date:sampleDay, start:v.start,
+      if (returning) delete child.state;
+      child.intakes.push({ id:"TN" + String(++intakeSequence).padStart(2, "0"), kind:returning?"Tái nhập":"Nhập mới", date:sampleDay, start:v.start,
         channel:v.channel, state:"Nháp", papers:[{ name:"Bản sao khai sinh", state:"Thiếu giấy tờ", due:v.start }] });
       if (!match) children.push(child);
       selectView("intake");
@@ -420,7 +444,7 @@ function selectView(next, focus = false) {
 }
 function setRole() {
   renderMenu();
-  $("class-filter").innerHTML = options(teacher() ? [["A", "Lớp A"]] : [["", "Tất cả"], ["A", "Lớp A"], ["-", "Chưa xếp"]]);
+  $("class-filter").innerHTML = options(teacher() ? [["A", "Lớp A"]] : [["", "Tất cả"], ["A", "Lớp A"], ["B", "Lớp B"], ["-", "Chưa xếp"]]);
   $("class-filter").disabled = teacher();
   $("compare").hidden = !office();
   $("intake-new").hidden = !office();

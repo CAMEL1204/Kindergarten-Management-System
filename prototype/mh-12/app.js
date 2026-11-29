@@ -1,79 +1,93 @@
 
 (() => {
   const {mount,row,field,action,transition,reason,card,facts,note,month,money,link}=Demo;
-  const children={T01:"Bảo An",T02:"Minh Anh",T03:"Gia Hân"};
-  const fees={"2026-10":3500000,"2026-11":3500000};
-  const dayPrice=25000;
-  const waiver={child:"T01",from:"2026-10",until:"2026-12",percent:5,id:"MG01"};
-  const fund=[
-    row("PT01","Bảo An","Nháp",{tab:"charges",child:"T01",period:"2026-10",days:15,estimate:500000,closed:true,
-      pending:false,credit:300000,used:0,old:250000,reason:"Đối chiếu 15 ngày có mặt",longLeave:false}),
-    row("PT02","Minh Anh","Chờ duyệt",{tab:"charges",child:"T02",period:"2026-10",days:11,estimate:350000,closed:true,
-      pending:true,credit:0,used:0,old:0,reason:"Có đề nghị điều chỉnh có thể đổi Có mặt",longLeave:true}),
-    row("PT03","Gia Hân","Đã duyệt",{tab:"charges",child:"T03",period:"2026-10",days:8,estimate:200000,closed:true,
-      pending:false,credit:0,used:0,old:0,reason:"Đã đối chiếu",longLeave:false}),
-  ];
-  const accounts=fund.map((r)=>row(r.id,r.name,"Đã đối soát",{...r,tab:"meals",charge:r}));
-  const records=[...fund,...accounts];
-  const charge=r=>r.charge||r;
-  const held=r=>!r.closed||r.pending;
-  const estimate=r=>r.estimate;
-  const meal=r=>r.days*dayPrice;
-  const discount=r=>r.child===waiver.child&&r.period>=waiver.from&&r.period<waiver.until? Math.min(fees[r.period],Math.floor(fees[r.period]*waiver.percent/100)):0;
-  const sum=r=>fees[r.period]+(held(r)?estimate(r):meal(r))-discount(r);
-  let next=4;
+  const S=Scenario;
+  const today=S.clock("12")[0];
+  const attendance=S.attendance();
+  const nextMonth=(p)=>{const [y,m]=p.split("-").map(Number);return new Date(Date.UTC(y,m,1)).toISOString().slice(0,7);};
+  const fee=(p)=>p>=S.fees.from?S.fees.tuition:0;
+  const children=Object.keys(S.named).filter((id)=>S.named[id].spans.length);
+  const enrolledIn=(id,p)=>S.named[id].spans.some(([,from,until])=>from<nextMonth(p)+"-01"&&(!until||until>p+"-01"));
+  // Đối soát tiền ăn đọc chuyên cần MH-09: chỉ tính ngày Có mặt đã khóa; treo khi kỳ chưa hết, còn ngày mở hoặc còn đề nghị có thể đổi Có mặt.
+  function reconcile(child,p){
+    const rows=attendance.filter((r)=>r.child===child&&r.date.startsWith(p));
+    const reasons=[];
+    if(nextMonth(p)+"-01">today)reasons.push("Kỳ chưa kết thúc");
+    const open=rows.filter((r)=>S.lockStates[r.date]==="Mở");
+    if(open.length)reasons.push("Còn "+open.length+" ngày chưa khóa");
+    const pending=rows.filter(S.pendingProposal);
+    if(pending.length)reasons.push("Còn đề nghị chờ duyệt ngày "+pending.map((r)=>S.fmt(r.date).slice(0,5)).join(", "));
+    const days=rows.filter((r)=>S.lockStates[r.date]!=="Mở"&&r.result==="Có mặt").length;
+    return {days,reasons,held:reasons.length>0,amount:days*S.fees.mealPrice,processing:processing(child,p)};
+  }
+  const waiverOf=(child,p)=>S.waivers.find((w)=>w.child===child&&w.status==="Đã duyệt"&&p>=w.from&&(!w.until||p<w.until));
+  const discount=(child,p)=>{const w=waiverOf(child,p);return w?Math.min(fee(p),Math.floor(fee(p)*w.percent/100)):0;};
+  // Kỳ xử lý: bảng còn nháp đầu tiên sau kỳ gốc. Bảng đã trình giữ nguyên các khoản quyết toán đã gắn lúc trình.
+  function processing(child,p){
+    const frozen=charges.find((b)=>b.child===child&&b.settled?.includes(p));
+    if(frozen)return frozen.period;
+    for(let q=nextMonth(p);q<="2027-12";q=nextMonth(q)){
+      const b=charges.find((x)=>x.child===child&&x.period===q);
+      if(!b||b.status==="Nháp")return q;
+    }
+    return "";
+  }
+  const sourcePeriods=[...new Set(Object.keys(S.lockStates).map((d)=>d.slice(0,7)))];
+  const settlement=(child,p)=>sourcePeriods.filter((x)=>x<p&&processing(child,x)===p)
+    .map((x)=>({period:x,...reconcile(child,x)})).filter((x)=>!x.held);
+  const settledOf=(r)=>r.settled?settlement(r.child,r.period).filter((x)=>r.settled.includes(x.period)):settlement(r.child,r.period);
+  const total=(r)=>fee(r.period)-discount(r.child,r.period)+settledOf(r).reduce((n,x)=>n+x.amount,0);
+  // Bảng đã trình/duyệt/phát hành mang danh sách kỳ quyết toán cố định (settled).
+  const bill=(id,child,period,status,extra={})=>row(id,S.name(child),status,{tab:"charges",child,period,...(status==="Nháp"?{}:{settled:[]}),...extra});
+  const charges=[bill("PT00","T02","2026-09","Đã phát hành"),bill("PT01","T01","2026-10","Đã phát hành"),
+    bill("PT02","T02","2026-10","Chờ duyệt"),bill("PT03","T05","2026-10","Nháp"),bill("PT04","T09","2026-10","Nháp",{longLeave:true})];
+  const meals=[];
+  const addMeal=(b)=>meals.push(row(b.id,b.name,"Treo",{tab:"meals",child:b.child,period:b.period,charge:b}));
+  charges.forEach(addMeal);
+  const records=[...charges,...meals];
+  // Mã bảng mới bắt đầu từ PT11 (bảng kỳ 11/2026 của T01 ở MH-13).
+  let next=10;
   mount({id:"12",title:"Bảng phải thu & đối soát tiền ăn",section:"Học phí",roles:["kt","bgh"],
     tabs:[["charges","Bảng phải thu"],["meals","Đối soát tiền ăn"]],records,
-    contexts:[field("period","Kỳ thu","2026-10",{choices:[["2026-10","10/2026"],["2026-11","11/2026"],["2026-12","12/2026"]]})],
-    contextNote:s=>fees[s.period]?"Biểu phí đang áp dụng · "+money(fees[s.period]):"Thiếu biểu phí cho kỳ đã chọn.",
-    visible:(r,s)=>r.period===s.period,statusRow:r=>r.tab==="meals"?(held(charge(r))?"Treo":"Đã đối soát"):r.status,
-    summaryRow:r=>r.tab==="meals"?"Tạm thu "+money(r.estimate)+" · "+(held(charge(r))?"Chưa chốt":charge(r).days+" ngày có mặt"):money(sum(r)-r.used),
+    contexts:[field("period","Kỳ thu","2026-10",{choices:["2026-08","2026-09","2026-10","2026-11","2026-12"].map((p)=>[p,month(p)])})],
+    contextNote:s=>fee(s.period)?"Biểu phí BP01 đang áp dụng · "+money(fee(s.period)):"Thiếu biểu phí cho kỳ đã chọn.",
+    visible:(r,s)=>r.period===s.period,statusRow:r=>r.tab==="meals"?(reconcile(r.child,r.period).held?"Treo":"Đã đối soát"):r.status,
+    summaryRow:r=>{
+      if(r.tab==="charges")return money(total(r));
+      const x=reconcile(r.child,r.period);
+      return x.days+" ngày có mặt đã khóa · "+(x.held?x.reasons[0]:"quyết toán "+money(x.amount)+" vào kỳ "+month(x.processing));
+    },
     create:s=>s.role==="kt"&&s.tab==="charges"?action("Lập bảng phải thu",v=>{
-      if(!fees[s.period])return {error:"Chưa có biểu phí áp dụng cho kỳ này."};
-      if(fund.some((r)=>r.child===v.child&&r.period===s.period))return {error:"Trẻ đã có bảng phải thu trong kỳ."};
-      const days=Number(v.days);
-      if(!Number.isInteger(days)||days<0||days>31)return {error:"Số ngày có mặt phải từ 0 đến 31."};
-      const id="PT"+String(next++).padStart(2,"0");
-      const record=row(id,children[v.child],"Nháp",{tab:"charges",child:v.child,period:s.period,days,estimate:350000,closed:v.closed==="Đã khóa",
-        pending:false,used:0,credit:v.child==="T01"?300000:0,old:0,longLeave:false,reason:"Ngày chuyên cần chưa khóa"});
-      fund.push(record);records.push(record,row(id,record.name,"Treo",{...record,tab:"meals",charge:record}));
-    },[field("child","Trẻ","T01",{choices:Object.entries(children)}),field("days","Ngày có mặt",14,{type:"number",min:0,max:31}),
-      field("closed","Khóa chuyên cần","Đã khóa",{choices:["Đã khóa","Chưa khóa"]})]):null,
+      if(!fee(s.period))return {error:"Chưa có biểu phí áp dụng cho kỳ này."};
+      if(!enrolledIn(v.child,s.period))return {error:"Trẻ không thuộc diện đi học trong kỳ (MH-05)."};
+      if(charges.some((r)=>r.child===v.child&&r.period===s.period))return {error:"Trẻ đã có bảng phải thu trong kỳ."};
+      const record=bill("PT"+String(++next).padStart(2,"0"),v.child,s.period,"Nháp");
+      charges.push(record);records.push(record);addMeal(record);records.push(meals.at(-1));
+    },[field("child","Trẻ","T01",{choices:children.map((id)=>[id,id+" · "+S.name(id)])})]):null,
     details:(r,s)=>{
-      const b=charge(r);
-      const remain=b.credit-b.used;
-      return card("Căn cứ kỳ thu",facts([["Trẻ",b.child],["Kỳ gốc",month(b.period)],["Kỳ xử lý",month(b.processing||b.period)],
-        ["Ngày có mặt đã khóa",b.closed?b.days:"Chưa khóa hết"],["Tiền ăn tạm thu",money(estimate(b))],
-        ["Chênh lệch tiền ăn",held(b)?"Chưa chốt":money(meal(b)-estimate(b))],["Đối soát",held(b)?"Treo":"Đã đối soát"],["Lý do",held(b)?b.reason:b.comment]]))+
-        card("Khoản phải thu",facts([["Học phí",money(fees[b.period])],...(discount(b)?[["Miễn giảm · "+waiver.id,money(-discount(b))+" ("+waiver.percent+"%)"]]:[]),
-          ["Tiền ăn",money(held(b)?estimate(b):meal(b))],["Cấn từ dư có",money(b.used)],["Số phải nộp",money(sum(b)-b.used)],
-          ["Dư có còn dùng",money(remain)],["Nợ kỳ cũ · tham chiếu riêng",money(b.old)]]))+
-        (b.longLeave?note("Nghỉ dài ngày: giữ 100% học phí theo biểu phí mẫu."):"")+
-        (s.role==="bgh"?'<div class="demo-links">'+link("Xem tổng hợp chuyên cần","09",s.role,{tab:"period",period:b.period})+"</div>":"");
+      const b=r.charge||r;
+      const x=reconcile(b.child,b.period);
+      const w=waiverOf(b.child,b.period);
+      const settled=settledOf(b);
+      return card("Đối soát tiền ăn kỳ "+month(b.period),facts([["Trẻ",b.child+" · "+S.name(b.child)],["Kỳ gốc",month(b.period)],["Kỳ xử lý",month(x.processing)],
+        ["Ngày có mặt đã khóa",x.days],["Tạm tính tiền ăn",money(x.amount)],["Đối soát",x.held?"Treo":"Đã đối soát"],["Lý do treo",x.reasons.join(" · ")||"Không"]]))+
+        card("Khoản phải thu kỳ "+month(b.period),facts([["Học phí",money(fee(b.period))],...(w?[["Miễn giảm · "+w.id,money(-discount(b.child,b.period))+" ("+w.percent+"%)"]]:[]),
+          ...settled.map((t)=>["Quyết toán tiền ăn kỳ "+month(t.period),money(t.amount)+" ("+t.days+" ngày)"]),["Số phải nộp",money(total(b))]]))+
+        (b.child==="T01"?note("Dư có 300.000 đ từ biên lai BL01 được cấn ở MH-13, không cấn tại đây.","info"):"")+
+        (b.longLeave?note("Nghỉ dài ngày: giữ 100% học phí theo biểu phí."):"")+
+        '<div class="demo-links">'+(s.role==="bgh"?link("Xem chuyên cần kỳ","09",s.role,{tab:"period",period:b.period})+" ":"")+
+        link("Thu tiền & công nợ","13",s.role,{child:b.child})+"</div>";
     },
     actions:(r,s)=>{
-      const b=charge(r);
-      if(r.tab==="meals")return s.role==="kt"&&held(b)?[action("Cập nhật đối soát",v=>{
-        if(v.locked!=="Đã khóa hết"||v.pending!=="Đã xử lý")return {error:"Còn ngày chưa khóa hoặc đề nghị có thể đổi Có mặt."};
-        const days=Number(v.days);
-        if(!Number.isInteger(days)||days<0||days>31)return {error:"Nhập số ngày từ 0 đến 31."};
-        Object.assign(b,{days,closed:true,pending:false,processing:v.period});return "Đã đối soát";
-      },[field("locked","Các ngày liên quan","Còn ngày mở",{choices:["Còn ngày mở","Đã khóa hết"]}),
-        field("pending","Đề nghị liên quan","Còn chờ",{choices:["Còn chờ","Đã xử lý"]}),
-        field("days","Ngày có mặt",b.days,{type:"number",min:0,max:31}),field("period","Kỳ xử lý",b.period,{type:"month"})])]:[];
-      if(s.role==="kt"&&b.status==="Nháp"){
-        const actions=[transition("Trình duyệt","Chờ duyệt")];
-        if(b.credit>b.used)actions.push(action("Cấn dư có",v=>{
-          const amount=Number(v.amount);
-          if(!Number.isInteger(amount)||amount<1||amount>b.credit-b.used||amount>sum(b)-b.used)return {error:"Số cấn vượt dư còn dùng hoặc số phải nộp."};
-          b.used+=amount;
-        },[field("amount","Số tiền cấn",b.credit-b.used,{type:"number",min:1})]));
-        return actions;
-      }
-      if(s.role==="bgh"&&b.status==="Chờ duyệt")return [transition("Duyệt bảng","Đã duyệt"),reason("Trả về nháp","Nháp",v=>{b.comment=v;})];
+      const b=r.charge||r;
+      if(r.tab==="meals")return s.role==="kt"&&reconcile(b.child,b.period).held?[action("Đối soát lại từ chuyên cần",()=>{
+        const x=reconcile(b.child,b.period);
+        if(x.held)return {error:"Vẫn treo: "+x.reasons.join(" · ")+"."};
+      })]:[];
+      if(s.role==="kt"&&b.status==="Nháp")return [transition("Trình duyệt","Chờ duyệt",()=>{b.settled=settlement(b.child,b.period).map((x)=>x.period);})];
+      if(s.role==="bgh"&&b.status==="Chờ duyệt")return [transition("Duyệt bảng","Đã duyệt"),reason("Trả về nháp","Nháp",v=>{b.comment=v;delete b.settled;})];
       if(s.role==="kt"&&b.status==="Đã duyệt")return [transition("Phát hành thông báo","Đã phát hành")];
       return [];
     },
   });
 })();
-

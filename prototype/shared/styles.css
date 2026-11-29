@@ -60,6 +60,8 @@
 }
 
 
+.clock-chip { margin-top:var(--space-2); }
+
 .nav a { display:flex; align-items:center; min-height:var(--size-control); padding-inline:var(--space-3); border-inline-start:3px solid transparent;
   border-radius:var(--radius-control); color:var(--ink); font-size:14px; text-decoration:none; }
 .nav a:hover { background:var(--subtle); }

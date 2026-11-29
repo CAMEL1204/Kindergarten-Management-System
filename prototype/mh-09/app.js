@@ -2,12 +2,12 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const roles = { teacher: "Giáo viên lớp A", management: "Ban giám hiệu", delegate: "Người được giao duyệt" };
-const names = { T01: "Bảo An", T02: "Minh Anh", T03: "Gia Hân", T04: "Khánh Linh", T05: "Tuệ Nhi", T06: "Hoàng Minh" };
-const dates = {
-  "2026-09-30": "Khóa kỳ", "2026-10-12": "Khóa ngày", "2026-10-13": "Khóa ngày",
-  "2026-10-16": "Khóa ngày", "2026-10-19": "Mở",
-};
+const S = Scenario;
+const roles = { teacher: "Giáo viên lớp A · " + S.staff.GV01.name, management: "Ban giám hiệu", delegate: "Người được giao duyệt · " + S.staff.TT01.name };
+const names = Object.fromEntries(Object.keys(S.children).map((id) => [id, S.name(id)]));
+const dates = S.lockStates;
+// Giáo viên lớp A nghỉ ngắn 16/10 (DN01, MH-07): không thao tác lớp trong ngày đó.
+const teacherLeave = ["2026-10-16"];
 const lockedDays = new Set();
 const lockState = (date, group) => lockedDays.has(date + group) ? "Khóa ngày" : dates[date];
 const tones = {
@@ -17,49 +17,21 @@ const tones = {
 };
 
 const source = (id, kind, actual, recorded, evidence, proposal) => ({ id, kind, actual, recorded, evidence, proposal });
-const records = [
-  row("2026-09-30", "T01", "Có mặt", "Có mặt"),
-  row("2026-10-12", "T01", "Có mặt", "Có mặt",
-    [source("GN-01", "Lượt đón hợp lệ", "07:40", "07:41", "Sổ trực sáng.")]),
-  row("2026-10-12", "T02", "Vắng có phép", "Báo nghỉ"),
-  row("2026-10-13", "T01", "Có mặt", "Chưa ghi nhận", [
-    source("GN-03", "Lượt đón đã hủy", "08:31", "09:02", "Đối chiếu sổ trực."),
-    source("GN-04", "Lượt đón hợp lệ", "08:29", "09:03", "Sổ trực xác nhận trẻ đến lúc 08:29."),
-    source("GN-05", "Lượt trả", "16:20", "16:20", "Giờ trả chỉ dùng để đối chiếu."),
-  ]),
-  row("2026-10-13", "T02", "Vắng có phép", "Báo nghỉ",
-    [source("BN-01", "Báo nghỉ", "", "12/10–13/10", "Phụ huynh báo nghỉ qua điện thoại.")]),
-  row("2026-10-13", "T03", "Có mặt", "Có mặt", [
-    source("GN-M01", "Lượt đón đã hủy", "07:48", "09:20", "Sổ trực xác nhận ghi nhầm trẻ.", { result: "Vắng không phép", automatic: true }),
-  ]),
-  row("2026-10-13", "T04", "Chờ xác minh", "Chưa ghi nhận", [
-    source("BN-M01", "Báo nghỉ mới", "", "10:05", "Phụ huynh xác nhận trẻ nghỉ có phép.", { result: "Vắng có phép" }),
-  ]),
-  row("2026-10-13", "T05", "Có mặt", "Có mặt", [
-    source("XL-M01", "Chuyển lớp hồi tố", "", "14:00", "Quyết định chuyển từ lớp A sang lớp B có hiệu lực trong ngày.",
-      { group: "B" }),
-  ]),
-  row("2026-10-13", "T06", "Vắng không phép", "Chưa ghi nhận", [], "B"),
-  row("2026-10-16", "T01", "Chờ xác minh", "Chưa ghi nhận", [
-    source("GN-14", "Lượt đón hợp lệ", "09:00", "09:00", "Ghi nhận đúng mốc khóa.", { result: "Có mặt", late: true, automatic: true }),
-    source("GN-M02", "Lượt trả", "16:30", "16:30", "Trẻ đã trả. Đề nghị từ lượt đón vẫn chờ duyệt."),
-  ]),
-  row("2026-10-19", "T01", "Có mặt", "Có mặt"),
-  row("2026-10-19", "T02", "Chờ xác minh", "Chưa ghi nhận"),
-];
-function row(date, child, result, handoff, sources = [], group = "A") {
-  return { id: date + "-" + child, date, child, group, result, handoff, sources, late: false, version: 1, history: [] };
-}
+// Cùng dữ liệu với MH-08 (lượt đón/trả, báo nghỉ) và MH-12 (ngày có mặt đã khóa).
+const records = S.attendance();
 
 let seq = 0;
 const requests = [];
 function makeRequest(record, evidence, reason, author) {
   const { group, result, late } = evidence.proposal;
+  const before = evidence.proposal.before || { group: record.group, result: record.result, late: record.late };
   const request = {
-    id: "DC-" + String(++seq).padStart(2, "0"), record, evidence, reason, author, status: "Chờ duyệt", version: record.version,
-    before: { group: record.group, result: record.result, late: record.late },
+    id: "DC-" + String(++seq).padStart(2, "0"), record, evidence, reason, author, status: evidence.proposal.resolved || "Chờ duyệt",
+    version: evidence.proposal.resolved ? record.version - 1 : record.version,
+    before: { group: record.group, ...before },
     after: { group: group || record.group, result: result || record.result, late: result ? Boolean(late) : record.late },
   };
+  if (evidence.proposal.resolved) Object.assign(request, { reviewer: roles.management, decision: "Đủ căn cứ sổ trực." });
   requests.push(request);
   return request;
 }
@@ -77,7 +49,8 @@ let toastTimer;
 const role = () => $("role").value;
 const day = () => $("date").value;
 const group = () => $("group").value;
-const canSee = (group, date) => role() === "management" || (group === "A" && (role() === "teacher" || (date >= "2026-10-12" && date <= "2026-10-13")));
+const canSee = (group, date) => role() === "management" || (group === "A" &&
+  (role() === "teacher" ? !teacherLeave.includes(date) : date >= "2026-10-12" && date <= "2026-10-13"));
 const canReview = (request) => role() !== "teacher" && canSee(request.before.group, request.record.date) &&
   canSee(request.after.group, request.record.date) && request.status === "Chờ duyệt";
 const pendingFor = (record) => requests.find((request) => request.record === record && request.status === "Chờ duyệt");
@@ -124,13 +97,13 @@ function renderContext() {
     `<strong>Trạng thái chuyên cần ${scoped ? badge(lockState(day(), group())) : badge("Ngoài phạm vi")}</strong>
       <span>Bàn giao sáng 08:30 · Mốc khóa ngày 09:00</span>
       ${scoped && role() === "teacher" && lockState(day(), group()) === "Mở" ?
-        '<button type="button" id="lock-day">Khóa ngày mẫu</button>' : ""}`;
+        '<button type="button" id="lock-day">Mô phỏng tới mốc khóa 09:00</button>' : ""}`;
   if ($("lock-day")) $("lock-day").onclick = () => {
     if (role() !== "teacher" || !canSee(group(), day()) || lockState(day(), group()) !== "Mở") return;
     lockedDays.add(day() + group());
     render();
     $("date").focus();
-    toast("Đã khóa chuyên cần. Dòng Chờ xác minh được giữ trong kết quả khóa.");
+    toast("Đã tới mốc 09:00, ngày được khóa. Dòng Chờ xác minh được giữ trong kết quả khóa.");
   };
   $("metrics").hidden = inPeriod || !scoped;
   if (inPeriod || !scoped) return;
