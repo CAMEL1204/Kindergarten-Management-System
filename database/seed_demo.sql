@@ -14,13 +14,14 @@ INSERT INTO LOP (id, ma, nam_hoc, nhom_tuoi) VALUES
     (2, 'B', '2026-2027', '4-5 tuổi'),
     (3, 'Mầm', '2025-2026', '3-4 tuổi');
 
-INSERT INTO TAI_KHOAN (id, nhanSu, ten_dang_nhap, trang_thai) VALUES
-    (1, 1, 'gv.an', 'Hoạt động'),
-    (2, 2, 'bgh.lan', 'Hoạt động'),
-    (3, 3, 'gv.ha', 'Hoạt động'),
-    (4, 4, 'gv.mai', 'Hoạt động'),
-    (5, 5, 'kt.minh', 'Hoạt động'),
-    (6, 6, 'bep.thu', 'Hoạt động');
+-- '!chua-dat' là giá trị khóa: chưa đặt mật khẩu, backend sẽ ghi chuỗi băm khi lập trình.
+INSERT INTO TAI_KHOAN (id, nhanSu, ten_dang_nhap, mat_khau_bam, trang_thai) VALUES
+    (1, 1, 'gv.an', '!chua-dat', 'Hoạt động'),
+    (2, 2, 'bgh.lan', '!chua-dat', 'Hoạt động'),
+    (3, 3, 'gv.ha', '!chua-dat', 'Hoạt động'),
+    (4, 4, 'gv.mai', '!chua-dat', 'Hoạt động'),
+    (5, 5, 'kt.minh', '!chua-dat', 'Hoạt động'),
+    (6, 6, 'bep.thu', '!chua-dat', 'Hoạt động');
 
 INSERT INTO QUYEN (id, ma, he_thong_con, thao_tac) VALUES
     (1, 'GN', 'Đưa đón', 'Ghi lượt'),
@@ -35,10 +36,11 @@ INSERT INTO NHAT_KY_TAI_KHOAN (id, taiKhoan, thao_tac, luc_ghi, nguoi_thuc_hien,
 
 INSERT INTO DANH_MUC (id, loai, ma, phien, gia_tri, tu_ngay, den_ngay, trang_thai, chi_tieu, bo_phan, pham_vi, ky, han_gui) VALUES
     (1, 'Biểu phí', 'HP', 1, '3700000', '2026-09-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
-    (2, 'Báo cáo', 'SS', 1, 'Sĩ số cuối tháng', '2026-09-01', NULL, 'Đã duyệt', 'SS', 'Giáo vụ', 'B', '2026-10', '2026-11-02');
+    (2, 'Báo cáo', 'SS', 1, 'Sĩ số cuối tháng', '2026-09-01', NULL, 'Đã duyệt', 'SS', 'Giáo vụ', 'B', '2026-10', '2026-11-02'),
+    (3, 'Miễn giảm', 'MG-CS', 1, 'Con chính sách giảm 50% học phí', '2026-09-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL);
 
-INSERT INTO CAU_HINH (id, phien, don_tu, don_den, tra_tu, tra_den, ban_giao, khoa_ngay, chot_sang, chot_trua, chot_xe, tu_ngay, den_ngay, nguoi_duyet) VALUES
-    (1, 1, '07:00', '08:30', '16:00', '17:30', '08:30', '09:00', '07:45', '09:15', '14:00', '2026-09-01', NULL, 2);
+INSERT INTO CAU_HINH (id, phien, don_tu, don_den, tra_tu, tra_den, ban_giao, khoa_ngay, chot_sang, chot_trua, chot_xe, nguon_sang, nguon_trua, nguon_xe, dinh_muc_sang, dinh_muc_trua, dinh_muc_xe, tu_ngay, den_ngay, nguoi_duyet) VALUES
+    (1, 1, '07:00', '08:30', '16:00', '17:30', '08:30', '09:00', '07:45', '09:15', '14:00', 'Có mặt tại mốc chốt', 'Bản bàn giao', 'Bản bàn giao', '1 suất sáng chuẩn', '1 suất trưa chuẩn', '1 suất xế chuẩn', '2026-09-01', NULL, 2);
 
 INSERT INTO HIEU_LUC_LOP (id, lop, chi_tieu, trang_thai, tu_ngay, den_ngay, quyet_dinh) VALUES
     (1, 1, 25, 'Hoạt động', '2026-08-01', NULL, 'QĐ01'),
@@ -80,7 +82,8 @@ INSERT INTO GIAM_HO (id, tre, nguoi, quan_he, chinh, tu_ngay, den_ngay) VALUES
     (1, 1, 1, 'Mẹ', 1, '2026-04-01', NULL);
 
 INSERT INTO GIAY_UY_QUYEN (id, giamHo, nguoiNhan, so_giay, tu_ngay, den_ngay, luc_thu_hoi, can_cu) VALUES
-    (1, 1, 2, 'UQ01', '2026-09-01', '2026-10-12', NULL, 'Giấy ký bởi mẹ');
+    -- Giấy ghi đến hết 12/10/2026, lưu den_ngay = 13/10 (QT-HS-05).
+    (1, 1, 2, 'UQ01', '2026-09-01', '2026-10-13', NULL, 'Giấy ký bởi mẹ');
 
 INSERT INTO LUU_Y (id, tre, noi_dung, can_cu, tu_ngay, den_ngay, trang_thai) VALUES
     (1, 1, 'Dị ứng tôm', 'Phiếu phụ huynh', '2026-09-01', NULL, 'Đã xác nhận');
@@ -93,41 +96,49 @@ INSERT INTO LICH_SU_XEP_LOP (id, tre, lop, loai, dien_di_hoc, tu_ngay, den_ngay,
     (6, 1, 3, 'Xếp mới', 1, '2026-04-06', '2026-06-01', '2026-04-03', 'Đợt đầu', 'Đã duyệt');
 
 INSERT INTO DON_NGHI (id, nhanSu, tu_ngay, den_ngay, ly_do, quyet_dinh) VALUES
-    (1, 3, '2026-10-16', '2026-10-16', 'Nghỉ phép', 'Đã duyệt');
+    -- Nghỉ đúng ngày 16/10: cuối mở, lưu đến 17/10.
+    (1, 3, '2026-10-16', '2026-10-17', 'Nghỉ phép', 'Đã duyệt');
 
 INSERT INTO PHUONG_AN_PHAN_CONG (id, ma, nam_hoc, ngay_hieu_luc, trang_thai, nguoi_lap, luc_trinh, canh_bao, ly_do, nguoi_quyet_dinh, luc_quyet_dinh, y_kien) VALUES
     (1, 'PA01', '2026-2027', '2026-09-01', 'Đã duyệt', 1, '2026-08-27', NULL, NULL, 2, '2026-08-28', NULL),
     (2, 'PA02', '2026-2027', '2026-10-15', 'Chờ duyệt', 1, '2026-10-12', NULL, NULL, NULL, NULL, NULL);
 
-INSERT INTO PHAN_CONG (id, lop, giaoVien, phuongAn, thayCho, thayThe, donNghi, vai_tro, ca, bat_dau, ket_thuc, tu_ngay, den_ngay, nguoi_lap, nguoi_duyet, trang_thai) VALUES
-    (1, 1, 1, 1, NULL, NULL, NULL, 'Chủ nhiệm', 'Ngày', '07:00', '17:30', '2026-09-01', NULL, NULL, NULL, NULL),
-    (2, 1, 3, 2, NULL, 1, NULL, 'Chủ nhiệm', 'Ngày', '07:00', '17:30', '2026-10-15', NULL, NULL, NULL, NULL),
-    (3, 2, 1, 2, NULL, NULL, NULL, 'Chủ nhiệm', 'Ngày', '07:00', '17:30', '2026-10-15', NULL, NULL, NULL, NULL),
-    (4, 1, 4, NULL, 2, NULL, 1, 'Dạy thay', 'Ngày', '07:00', '17:30', '2026-10-16', '2026-10-17', 1, 2, 'Đã duyệt');
+INSERT INTO PHAN_CONG (id, lop, giaoVien, phuongAn, thayCho, thayThe, donNghi, bienDong, vai_tro, ca, bat_dau, ket_thuc, tu_ngay, den_ngay, nguoi_lap, nguoi_duyet, trang_thai) VALUES
+    (1, 1, 1, 1, NULL, NULL, NULL, NULL, 'Chủ nhiệm', 'Ngày', '07:00', '17:30', '2026-09-01', NULL, NULL, NULL, NULL),
+    (2, 1, 3, 2, NULL, 1, NULL, NULL, 'Chủ nhiệm', 'Ngày', '07:00', '17:30', '2026-10-15', NULL, NULL, NULL, NULL),
+    (3, 2, 1, 2, NULL, NULL, NULL, NULL, 'Chủ nhiệm', 'Ngày', '07:00', '17:30', '2026-10-15', NULL, NULL, NULL, NULL),
+    (4, 1, 4, NULL, 2, NULL, 1, NULL, 'Dạy thay', 'Ngày', '07:00', '17:30', '2026-10-16', '2026-10-17', 1, 2, 'Đã duyệt');
 
 -- Chốt tất cả dòng của PA02 và đóng dòng bị thay trong cùng giao dịch.
 UPDATE PHUONG_AN_PHAN_CONG SET trang_thai='Đã duyệt', nguoi_quyet_dinh=2,
     luc_quyet_dinh='2026-10-14' WHERE id=2;
 
 INSERT INTO BAO_NGHI (id, tre, tu_ngay, den_ngay, ly_do, luc_tiep_nhan, kenh, nguoi_bao, nguoi_ghi) VALUES
-    (1, 2, '2026-10-12', '2026-10-13', 'Về quê', '2026-10-11 18:30', 'Điện thoại', 'Mẹ Minh Anh', 1);
+    -- Nghỉ 12/10 và 13/10: cuối mở, lưu đến 14/10.
+    (1, 2, '2026-10-12', '2026-10-14', 'Về quê', '2026-10-11 18:30', 'Điện thoại', 'Mẹ Minh Anh', 1);
 
-INSERT INTO LUOT_GIAO_NHAN (id, xepLop, nguoi, giamHo, uyQuyen, nguoiGhi, loai, luc_thuc_te, luc_ghi, trang_thai, can_cu, nguoi_duyet, luc_duyet, ket_qua, ly_do, nguoi_huy, luc_huy, ly_do_huy) VALUES
-    (1, 2, 1, 1, NULL, 1, 'Đón', '2026-10-12 07:40', '2026-10-12 07:41', 'Hợp lệ', 'Mẹ giao trẻ', NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-    (2, 2, 2, NULL, 1, 1, 'Trả', '2026-10-12 16:10', '2026-10-12 16:11', 'Hợp lệ', 'Giấy UQ01 còn hiệu lực', NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-    (3, 2, 1, 1, NULL, 1, 'Đón', '2026-10-13 08:31', '2026-10-13 08:32', 'Đã hủy', 'Sai giờ nhập', NULL, NULL, NULL, NULL, 1, '2026-10-13 09:02', 'Đối chiếu sổ trực'),
-    (4, 2, 1, 1, NULL, 1, 'Đón', '2026-10-13 08:29', '2026-10-13 09:03', 'Hợp lệ', 'Sổ trực có chữ ký', NULL, NULL, NULL, NULL, NULL, NULL, NULL),
-    (5, 2, 3, NULL, NULL, 1, 'Trả', '2026-10-13 16:20', '2026-10-13 16:20', 'Hợp lệ', 'Đối chiếu giấy tờ DEMO03 và gọi lại mẹ', 2, '2026-10-13 16:18', 'Đồng ý', 'Mẹ ủy quyền riêng cho lần trả này', NULL, NULL, NULL);
+INSERT INTO LUOT_GIAO_NHAN (id, xepLop, nguoi, giamHo, uyQuyen, yeuCau, nguoiGhi, loai, luc_thuc_te, luc_ghi, trang_thai, ghi_chu, nguoi_huy, luc_huy, ly_do_huy, nguoi_duyet_huy, luc_duyet_huy) VALUES
+    (1, 2, 1, 1, NULL, NULL, 1, 'Đón', '2026-10-12 07:40', '2026-10-12 07:41', 'Hợp lệ', 'Mẹ giao trẻ', NULL, NULL, NULL, NULL, NULL),
+    (2, 2, 2, NULL, 1, NULL, 1, 'Trả', '2026-10-12 16:10', '2026-10-12 16:11', 'Hợp lệ', 'Giấy UQ01 còn hiệu lực', NULL, NULL, NULL, NULL, NULL),
+    (3, 2, 1, 1, NULL, NULL, 1, 'Đón', '2026-10-13 08:31', '2026-10-13 08:32', 'Đã hủy', 'Sai giờ nhập', 1, '2026-10-13 09:02', 'Đối chiếu sổ trực', NULL, NULL),
+    (4, 2, 1, 1, NULL, NULL, 1, 'Đón', '2026-10-13 08:29', '2026-10-13 09:03', 'Hợp lệ', 'Sổ trực có chữ ký', NULL, NULL, NULL, NULL, NULL);
+
+-- Nhận trẻ hộ đột xuất: danh tính người nhận lưu trên yêu cầu (D9), không ghi vào NGUOI_LIEN_HE.
+INSERT INTO YEU_CAU_NHAN_HO (id, luotDon, nguoiLap, ho_ten, quan_he, sdt, cccd, kenh_xac_nhan, luc_xac_nhan, noi_dung_xac_nhan, ket_qua_doi_chieu, nguoi_xac_minh, luc_xac_minh, trang_thai, ma_duyet, nguoi_duyet, luc_duyet, ly_do) VALUES
+    (1, 4, 1, 'Hải', 'Cậu', '0900000003', 'DEMO03', 'Điện thoại', '2026-10-13 16:05', 'Mẹ xác nhận cậu Hải nhận trẻ hộ', 'Khớp CCCD', 1, '2026-10-13 16:10', 'Đã duyệt', 'NH-2026-10-13-01', 2, '2026-10-13 16:18', 'Mẹ ủy quyền riêng cho lần trả này');
+
+INSERT INTO LUOT_GIAO_NHAN (id, xepLop, nguoi, giamHo, uyQuyen, yeuCau, nguoiGhi, loai, luc_thuc_te, luc_ghi, trang_thai, ghi_chu, nguoi_huy, luc_huy, ly_do_huy, nguoi_duyet_huy, luc_duyet_huy) VALUES
+    (5, 2, NULL, NULL, NULL, 1, 1, 'Trả', '2026-10-13 16:20', '2026-10-13 16:20', 'Hợp lệ', 'Theo yêu cầu NH-2026-10-13-01', NULL, NULL, NULL, NULL, NULL);
 
 INSERT INTO NGAY_LOP (id, lop, cauHinh, ngay_hoc, luc_ban_giao, trang_thai, luc_khoa_ngay, luc_khoa_ky) VALUES
     (1, 1, 1, '2026-10-12', '2026-10-12 08:30', 'Khóa ngày', '2026-10-12 09:00', NULL),
     (2, 1, 1, '2026-10-13', '2026-10-13 08:30', 'Khóa ngày', '2026-10-13 09:00', NULL);
 
-INSERT INTO CHUYEN_CAN_NGAY (id, ngayLop, xepLop, luotDon, baoNghi, ket_qua, den_muon, ban_giao, phien) VALUES
-    (1, 1, 2, 1, NULL, 'Có mặt', 0, 'Có mặt', 1),
-    (2, 1, 3, NULL, 1, 'Vắng có phép', 0, 'Báo nghỉ', 1),
-    (3, 2, 2, 4, NULL, 'Có mặt', 0, 'Chưa ghi nhận', 2),
-    (4, 2, 3, NULL, 1, 'Vắng có phép', 0, 'Báo nghỉ', 1);
+INSERT INTO CHUYEN_CAN_NGAY (id, ngayLop, xepLop, luotDon, baoNghi, tre, ngay_hoc, ket_qua, den_muon, co_mat_moc_sang, ban_giao, phien) VALUES
+    (1, 1, 2, 1, NULL, 1, '2026-10-12', 'Có mặt', 0, 1, 'Có mặt', 1),
+    (2, 1, 3, NULL, 1, 2, '2026-10-12', 'Vắng có phép', 0, 0, 'Báo nghỉ', 1),
+    (3, 2, 2, 4, NULL, 1, '2026-10-13', 'Có mặt', 0, 0, 'Chưa ghi nhận', 2),
+    (4, 2, 3, NULL, 1, 2, '2026-10-13', 'Vắng có phép', 0, 0, 'Báo nghỉ', 1);
 
 INSERT INTO DE_NGHI_DIEU_CHINH (id, chuyenCan, luotCanCu, truoc, sau, ly_do, chung_cu, nguoi_de_nghi, nguoi_duyet, luc_de_nghi, luc_duyet, trang_thai) VALUES
     (1, 3, 4, 'Có mặt, đến muộn', 'Có mặt, đúng giờ', 'Sửa giờ đến', 'Sổ trực 08:29', 1, 2, '2026-10-13 09:05', '2026-10-13 09:10', 'Đã duyệt');
@@ -148,8 +159,8 @@ INSERT INTO CHI_TIET_SUAT (id, bangChot, chuyenCan, phanHoi, co_suat, ly_do_loai
     (1, 1, 1, 1, 0, 'Về trước bữa'),
     (2, 1, 2, NULL, 0, 'Vắng có phép');
 
-INSERT INTO DIEU_CHINH_SUAT (id, chiTiet, muc, can_cu, nguoi_de_nghi, xac_nhan_bep, luc_xac_nhan) VALUES
-    (1, 1, 1, 'Mẹ báo hủy về sớm, thực đơn phù hợp', 1, 6, '2026-10-12 09:50');
+INSERT INTO DIEU_CHINH_SUAT (id, bangChot, chiTiet, chieu, so_de_nghi, so_xac_nhan, ly_do, luc_phat_sinh, nguoi_de_nghi, xac_nhan_bep, luc_xac_nhan, trang_thai) VALUES
+    (1, 1, 1, 'Tăng', 1, 1, 'Mẹ báo hủy về sớm, thực đơn phù hợp', '2026-10-12 09:45', 1, 6, '2026-10-12 09:50', 'Đã xác nhận');
 
 INSERT INTO PHIEU_GIAO_NHAN_SUAT (id, bangChot, can_giao, thuc_giao, thuc_nhan, ly_do_lech, ben_giao, ben_nhan, trang_thai) VALUES
     (1, 1, 1, 1, 1, NULL, 6, 1, 'Khớp');
@@ -170,11 +181,15 @@ INSERT INTO CAN_CU_NGAY (id, doiSoat, chuyenCan, phien_nguon, gia_tri, don_gia) 
     (1, 1, 1, 1, 'Có mặt', 30000),
     (2, 1, 3, 2, 'Có mặt', 30000);
 
-INSERT INTO KHOAN_PHAI_THU (id, bang, kyGoc, bieuPhi, doiSoat, loai, so_luong, don_gia, mien_giam, so_tien) VALUES
-    (1, 1, 1, 1, NULL, 'Học phí', 1, 3700000, 0, 3700000),
-    (2, 2, 1, 1, NULL, 'Học phí', 1, 3700000, 0, 3700000),
-    (3, 3, 2, 1, NULL, 'Học phí', 1, 3700000, 0, 3700000),
-    (4, 3, 1, NULL, 1, 'Quyết toán tiền ăn', 2, 30000, 0, 60000);
+-- Đơn miễn giảm của T01 từ kỳ 2026-12 đang chờ duyệt nên chưa sinh dòng miễn giảm nào.
+INSERT INTO MIEN_GIAM_TRE (id, tre, loai, muc_tien, ty_le, khoan_ap_dung, can_cu, tu_ky, den_ky, nguoi_lap, nguoi_duyet, luc_duyet, trang_thai) VALUES
+    (1, 1, 3, NULL, 50, 'Học phí', 'Đơn đề nghị và giấy xác nhận chính sách', '2026-12', NULL, 5, NULL, NULL, 'Chờ duyệt');
+
+INSERT INTO KHOAN_PHAI_THU (id, bang, kyGoc, bieuPhi, doiSoat, mienGiam, khoanApDung, loai, so_luong, don_gia, so_tien) VALUES
+    (1, 1, 1, 1, NULL, NULL, NULL, 'Học phí', 1, 3700000, 3700000),
+    (2, 2, 1, 1, NULL, NULL, NULL, 'Học phí', 1, 3700000, 3700000),
+    (3, 3, 2, 1, NULL, NULL, NULL, 'Học phí', 1, 3700000, 3700000),
+    (4, 3, 1, NULL, 1, NULL, NULL, 'Quyết toán tiền ăn', 2, 30000, 60000);
 
 INSERT INTO PHIEU_THU (id, tre, so_bien_lai, ngay_thu, so_tien, phuong_thuc, nguoi_thu, trang_thai) VALUES
     (1, 1, 'BL01', '2026-10-05', 4000000, 'Chuyển khoản', 5, 'Đã phát hành'),
@@ -188,8 +203,8 @@ INSERT INTO SO_DU_CO (id, phieuNguon, so_tien) VALUES
     (1, 1, 300000),
     (2, 2, 300000);
 
-INSERT INTO CHUNG_TU_DIEU_CHINH (id, khoanGoc, phieuGoc, doiSoat, loai, so_tien, ly_do, nguoi_lap, nguoi_duyet, ngay_hach_toan, trang_thai) VALUES
-    (1, NULL, 2, NULL, 'Hoàn', 300000, 'Thôi học, hoàn tiền chưa phân bổ', 5, 2, '2026-11-02', 'Đã duyệt');
+INSERT INTO CHUNG_TU_DIEU_CHINH (id, tre, khoanGoc, phieuGoc, doiSoat, loai, so_tien, ly_do, nguoi_lap, nguoi_duyet, ngay_hach_toan, trang_thai, ly_do_tu_choi) VALUES
+    (1, 2, NULL, 2, NULL, 'Hoàn số dư có', 300000, 'Thôi học, hoàn tiền chưa phân bổ', 5, 2, '2026-11-02', 'Đã duyệt', NULL);
 
 INSERT INTO SU_DUNG_SO_DU_CO (id, soDu, khoanDich, chungTu, loai, so_tien, luc_hach_toan) VALUES
     (1, 1, 3, NULL, 'Cấn trừ', 300000, '2026-11-01'),
@@ -210,28 +225,23 @@ SELECT 1,1,'SS','B',COUNT(*),'Cuối tháng 10'
 FROM LICH_SU_XEP_LOP WHERE lop=2 AND dien_di_hoc=1 AND quyet_dinh='Đã duyệt'
 AND tu_ngay <= '2026-10-31' AND (den_ngay IS NULL OR den_ngay > '2026-10-31');
 
-INSERT INTO NGUON_ANH_CHUP (id, dong, phienNguon, kho, loai_nguon, ky, pham_vi, dieu_kien) VALUES
-    (1, 1, NULL, 'D3', 'LICH_SU_XEP_LOP', '2026-10', 'B', 'Đang học tại ngày 2026-10-31');
-
-INSERT INTO PHIEN_NGUON_BAO_CAO (id, kho, loai_nguon, khoa_nguon, so_phien, luc_ghi, loai_thay_doi, pham_vi_truoc, pham_vi_sau) VALUES
-    (1, 'D3', 'LICH_SU_XEP_LOP', 2, 1, '2026-08-28', 'Thêm', NULL, 'T01/A/[2026-09-01,+∞)');
+INSERT INTO NGUON_ANH_CHUP (id, dong, kho, loai_nguon, ky, pham_vi, dieu_kien, khoa_nguon, phien_nguon) VALUES
+    (1, 1, 'D3', 'LICH_SU_XEP_LOP', '2026-10', 'B', 'Đang học tại ngày 2026-10-31', NULL, NULL);
 
 INSERT INTO PHAN_HOI_DUYET (id, phien, nguoiDuyet, quyet_dinh, noi_dung, luc_ghi) VALUES
     (1, 1, 2, 'Đã duyệt', 'Đủ căn cứ lúc gửi', '2026-11-01 10:00');
 
 -- Ghi nhận chuyển lớp ngày 03/11, hiệu lực hồi tố ngày 20/10.
+-- Rút ngắn khoảng cũ tăng phien_ghi của dòng 2; khoảng mới có phien_ghi 1. 10.0 chạy lại điều kiện lọc.
 UPDATE LICH_SU_XEP_LOP SET den_ngay='2026-10-20' WHERE id=2;
-INSERT INTO LICH_SU_XEP_LOP VALUES
+INSERT INTO LICH_SU_XEP_LOP (id, tre, lop, loai, dien_di_hoc, tu_ngay, den_ngay, luc_ghi, ly_do, quyet_dinh) VALUES
  (5,1,2,'Chuyển lớp',1,'2026-10-20',NULL,'2026-11-03','Bổ sung quyết định chuyển lớp','Đã duyệt');
-INSERT INTO PHIEN_NGUON_BAO_CAO VALUES
- (2,'D3','LICH_SU_XEP_LOP',2,2,'2026-11-03','Rút ngắn','T01/A/[2026-09-01,+∞)','T01/A/[2026-09-01,2026-10-20)'),
- (3,'D3','LICH_SU_XEP_LOP',5,1,'2026-11-03','Thêm',NULL,'T01/B/[2026-10-20,+∞)');
--- So sánh lại chỉ tiêu theo phạm vi đã lưu, kể cả khi ảnh cũ không có dẫn chứng.
+-- So sánh lại chỉ tiêu theo điều kiện lọc đã lưu, kể cả khi ảnh cũ không có dẫn chứng.
 UPDATE PHIEN_BAN_BAO_CAO AS v SET trang_thai='Cần cập nhật'
 WHERE trang_thai='Đã duyệt' AND EXISTS (
     SELECT 1 FROM ANH_CHUP a JOIN NGUON_ANH_CHUP n ON n.dong=a.id
     JOIN LOP l ON l.ma=n.pham_vi
-    WHERE a.phien=v.id AND a.chi_tieu='SS' AND n.phienNguon IS NULL
+    WHERE a.phien=v.id AND a.chi_tieu='SS' AND n.khoa_nguon IS NULL
       AND n.loai_nguon='LICH_SU_XEP_LOP' AND a.gia_tri <> (
         SELECT COUNT(*) FROM LICH_SU_XEP_LOP x WHERE x.lop=l.id
         AND x.dien_di_hoc=1 AND x.quyet_dinh='Đã duyệt'
@@ -245,7 +255,7 @@ INSERT INTO ANH_CHUP
  SELECT 2,4,'SS','B',COUNT(*),'Cuối tháng 10 sau hồi tố' FROM LICH_SU_XEP_LOP
  WHERE lop=2 AND dien_di_hoc=1 AND quyet_dinh='Đã duyệt'
  AND tu_ngay <= '2026-10-31' AND (den_ngay IS NULL OR den_ngay > '2026-10-31');
-INSERT INTO NGUON_ANH_CHUP VALUES
- (2,2,NULL,'D3','LICH_SU_XEP_LOP','2026-10','B','Đang học tại ngày 2026-10-31'),
- (3,2,3,'D3','LICH_SU_XEP_LOP','2026-10','B','Khoảng mới của T01');
+INSERT INTO NGUON_ANH_CHUP (id, dong, kho, loai_nguon, ky, pham_vi, dieu_kien, khoa_nguon, phien_nguon) VALUES
+ (2,2,'D3','LICH_SU_XEP_LOP','2026-10','B','Đang học tại ngày 2026-10-31',NULL,NULL),
+ (3,2,'D3','LICH_SU_XEP_LOP','2026-10','B','Khoảng mới của T01',5,(SELECT phien_ghi FROM LICH_SU_XEP_LOP WHERE id=5));
 COMMIT;

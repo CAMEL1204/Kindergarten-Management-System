@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bảng phải thu &amp; đối soát tiền ăn · Quản lý mầm non</title>
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../shared/styles.css">
+  <script src="../shared/scenario.js" defer></script>
+  <script src="../shared/navigation.js" defer></script>
+  <script src="../shared/screen.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Đến nội dung</a>
+  <aside id="sidebar" class="sidebar"></aside>
+  <dialog id="menu" class="drawer menu-drawer" aria-label="Menu"></dialog>
+  <div class="workspace">
+    <header class="topbar">
+      <button id="menu-open" class="mobile-menu" type="button">Menu</button>
+      <span id="crumb" class="breadcrumb"></span>
+      <label class="role-control">Vai trò mẫu <select id="role"></select></label>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="heading">
+        <div><p id="screen-id" class="eyebrow"></p><h1 id="title"></h1></div>
+        <button type="button" id="create" class="primary" hidden></button>
+      </div>
+      <section id="context" class="context panel demo-context" aria-label="Ngữ cảnh"><div id="context-fields" class="context-fields"></div></section>
+      <div id="summary" aria-live="polite"></div>
+      <section class="panel records demo-records" aria-label="Danh sách nghiệp vụ">
+        <div id="tabs" class="tabs demo-tabs" role="tablist" aria-label="Chế độ xem"></div>
+        <div id="results" role="tabpanel">
+          <div class="table-heading"><h2 id="list-title" tabindex="-1"></h2><span id="count" class="muted" role="status"></span></div>
+          <button type="button" id="filter-toggle" class="filter-toggle" aria-controls="filters" aria-expanded="false">Bộ lọc</button>
+          <div id="filters" class="filters">
+            <label class="search">Tìm trong danh sách <input id="query" type="search" placeholder="Nhập tên, mã hoặc trạng thái"></label>
+            <button type="button" id="clear" class="text-button">Xóa bộ lọc</button>
+          </div>
+          <div class="table-scroll" role="region" aria-label="Bảng dữ liệu" tabindex="0">
+            <table><thead><tr><th scope="col">Tên / Mã</th><th scope="col">Trạng thái</th><th scope="col" class="optional-col">Tóm tắt</th><th scope="col" class="action">Thao tác</th></tr></thead><tbody id="rows"></tbody></table>
+          </div>
+          <div id="paging" class="pagination" hidden><span id="page"></span><div><button type="button" id="prev">Trước</button> <button type="button" id="next">Sau</button></div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="drawer" class="drawer" aria-labelledby="drawer-title">
+    <header class="dialog-header"><div><p id="drawer-meta" class="eyebrow"></p><h2 id="drawer-title"></h2></div><button type="button" class="close" data-close aria-label="Đóng ngăn">×</button></header>
+    <form id="drawer-form" class="demo-form"><div id="drawer-content" class="dialog-body"></div><footer id="drawer-buttons" class="dialog-actions"></footer></form>
+  </dialog>
+  <p id="result-notice" class="toast" role="status" hidden></p>
+</body>
+</html>

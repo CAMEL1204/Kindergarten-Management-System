@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chuyên cần · Quản lý mầm non</title>
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../shared/styles.css">
+  <script src="../shared/scenario.js" defer></script>
+  <script src="../shared/navigation.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body data-screen="mh-09">
+  <a class="skip" href="#main">Đến nội dung</a>
+  <aside class="sidebar" id="sidebar"></aside>
+  <dialog id="menu" class="drawer menu-drawer" aria-label="Menu"></dialog>
+  <div class="workspace">
+    <header class="topbar">
+      <button class="mobile-menu" id="menu-button" type="button">Menu</button>
+      <span class="breadcrumb">Vận hành trong ngày <span aria-hidden="true">/</span> <strong>Chuyên cần</strong></span>
+      <label class="role-control">Vai trò mẫu
+        <select id="role">
+          <option value="teacher">Giáo viên · Lớp A</option>
+          <option value="management">Ban giám hiệu</option>
+          <option value="delegate">Người được giao duyệt · Lớp A</option>
+        </select>
+      </label>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="heading"><div><p class="eyebrow">MH-09 · VẬN HÀNH TRONG NGÀY</p><h1>Chuyên cần</h1></div></div>
+      <section class="context panel" aria-label="Ngữ cảnh chuyên cần">
+        <div class="context-fields">
+          <label id="date-label">Ngày<select id="date"></select></label>
+          <label id="period-label" hidden>Kỳ<select id="period"></select></label>
+          <label>Lớp<select id="group"><option value="A">Lớp A</option><option value="B">Lớp B</option></select></label>
+          <div class="hours" id="lock-info"></div>
+        </div>
+      </section>
+      <section class="metrics" id="metrics" aria-label="Tóm tắt chuyên cần"></section>
+      <section class="panel records" aria-label="Danh sách chuyên cần">
+        <div class="tabs" role="tablist" aria-label="Chế độ xem" id="tabs">
+          <button type="button" role="tab" id="tab-day" data-tab="day" aria-controls="results">Theo ngày</button>
+          <button type="button" role="tab" id="tab-period" data-tab="period" aria-controls="results">Tổng hợp kỳ</button>
+          <button type="button" role="tab" id="tab-requests" data-tab="requests" aria-controls="results">Điều chỉnh sau khóa</button>
+        </div>
+        <div id="results" role="tabpanel" tabindex="0">
+          <div class="table-heading"><h2 id="list-title"></h2><span id="count" class="muted" role="status"></span></div>
+          <div class="table-scroll attendance-table" role="region" aria-label="Bảng chuyên cần" tabindex="0">
+            <table id="list"></table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="drawer" class="drawer" aria-labelledby="drawer-title">
+    <header class="dialog-header">
+      <div><p id="drawer-context" class="eyebrow"></p><h2 id="drawer-title"></h2></div>
+      <button type="button" class="close" data-close aria-label="Đóng ngăn chi tiết">×</button>
+    </header>
+    <div class="dialog-body" id="drawer-body"></div>
+    <footer class="dialog-actions" id="drawer-actions"></footer>
+  </dialog>
+  <p id="toast" class="toast" role="status" hidden></p>
+</body>
+</html>

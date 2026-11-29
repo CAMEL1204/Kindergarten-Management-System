@@ -13,7 +13,7 @@
 
 1. Ban giám hiệu lập và ban hành các danh mục thuộc quyền của mình: năm học, kỳ học, lịch nghỉ của trường, nhóm tuổi kèm sĩ số tối đa theo Điều 15, ca làm việc và khung giờ, định mức giáo viên theo lớp hoặc nhóm tuổi, danh mục loại báo cáo gồm bộ phận lập, kỳ, hạn gửi, chỉ tiêu (YC-BC-05).
 2. Văn phòng lập hoặc cập nhật danh mục lớp: mã lớp, tên lớp, năm học, nhóm tuổi, mốc tính tuổi, chỉ tiêu vận hành, tình trạng hoạt động. Văn phòng trình Ban giám hiệu duyệt (YC-XL-01, QT-XL-01).
-3. Kế toán lập biểu phí mới (khoản thu, đơn giá, đơn vị tính, nhóm tuổi hoặc lớp áp dụng, ngày hiệu lực) và danh mục miễn giảm, rồi trình Ban giám hiệu duyệt (YC-HP-01, QT-HP-01). Bước này là chức năng F1.6.1 của NV06. Kế toán là chủ dữ liệu biểu phí và miễn giảm.
+3. Kế toán lập biểu phí mới (khoản thu, đơn giá, đơn vị tính, nhóm tuổi hoặc lớp áp dụng, ngày hiệu lực) và danh mục miễn giảm, rồi trình Ban giám hiệu duyệt (YC-HP-01, QT-HP-01). Bước này là chức năng F1.6.1 của NV06. Kế toán là chủ dữ liệu biểu phí và miễn giảm. Với đơn đề nghị miễn giảm của từng trẻ, Kế toán ghi trẻ, loại miễn giảm, mức giảm theo số tiền hoặc tỷ lệ, khoản áp dụng và kỳ áp dụng, rồi trình Ban giám hiệu duyệt theo trẻ (YC-HP-01, QT-HP-03).
 4. Ban giám hiệu kiểm tra, ghi quyết định duyệt và phát hành danh mục cho các phân hệ liên quan. Với biểu phí và miễn giảm, quyết định duyệt hoàn tất F1.6.1 và là căn cứ cho [UC-06](uc-06-lap-bang-phai-thu-theo-ky.md) (QT-HP-01, QT-HP-03).
 
 ## Luồng thay thế và ngoại lệ
@@ -27,7 +27,7 @@
 
 | Dữ liệu vào | Dữ liệu ra |
 | --- | --- |
-| Năm học, kỳ học, lịch nghỉ. Nhóm tuổi kèm trần Điều 15. Ca làm việc, định mức giáo viên (NV05). Danh mục lớp (NV02). Biểu phí và danh mục miễn giảm (NV06). Danh mục loại báo cáo (NV09). Quyết định duyệt. | Danh mục dùng chung ở trạng thái `Hoạt động` hoặc `Ngừng hoạt động`. Lịch sử phiên bản biểu phí và thông tin duyệt. |
+| Năm học, kỳ học, lịch nghỉ. Nhóm tuổi kèm trần Điều 15. Ca làm việc, định mức giáo viên (NV05). Danh mục lớp (NV02). Biểu phí và danh mục miễn giảm (NV06). Đơn đề nghị miễn giảm của trẻ: trẻ, loại, mức giảm, khoản và kỳ áp dụng (NV06). Danh mục loại báo cáo (NV09). Quyết định duyệt. | Danh mục dùng chung ở trạng thái `Hoạt động` hoặc `Ngừng hoạt động`. Lịch sử phiên bản biểu phí và thông tin duyệt. Miễn giảm theo trẻ ở trạng thái `Chờ duyệt`, `Đã duyệt`, `Từ chối` hoặc `Thu hồi`, lưu ở NV06. |
 
 ## Ca kiểm thử từ kịch bản
 

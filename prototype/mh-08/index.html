@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Đón trả & báo nghỉ · Quản lý mầm non</title>
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../shared/styles.css">
+  <script src="../shared/scenario.js" defer></script>
+  <script src="../shared/navigation.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Đến nội dung</a>
+  <aside class="sidebar" id="sidebar"></aside>
+  <dialog id="menu-dialog" class="drawer menu-drawer" aria-label="Menu"></dialog>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="top-start">
+        <button id="menu-open" class="mobile-menu">☰ Menu</button>
+        <span class="breadcrumb">Vận hành trong ngày <span aria-hidden="true">/</span> <strong>Đón trả &amp; báo nghỉ</strong></span>
+      </div>
+      <label class="role-control"><span>Vai trò mẫu</span><select id="role"></select></label>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="heading">
+        <div><p class="eyebrow">MH-08 · VẬN HÀNH TRONG NGÀY</p><h1>Đón trả &amp; báo nghỉ</h1></div>
+        <button id="primary" class="primary"></button>
+      </div>
+      <section class="context panel" aria-label="Ngữ cảnh giao nhận">
+        <div class="context-fields">
+          <label>Ngày <input id="date" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" pattern="\d{2}/\d{2}/\d{4}" autocomplete="off" required></label>
+          <label>Lớp <select id="class"></select></label>
+          <div class="hours"><strong>Khung giao nhận</strong><span>Đón 07:00–08:30 <span class="separator">·</span> Trả 16:00–17:30 <span class="separator">·</span> Khóa chuyên cần 09:00</span></div>
+        </div>
+        <div class="privacy" id="privacy"></div>
+      </section>
+      <section class="metrics" id="metrics" aria-label="Tóm tắt sĩ số"></section>
+      <div id="alerts" aria-live="polite"></div>
+      <section class="panel records" aria-label="Danh sách giao nhận">
+        <div class="tabs" role="tablist" aria-label="Giao nhận">
+          <button id="tab-don" role="tab" data-tab="Đón" aria-controls="records-panel">Đón</button>
+          <button id="tab-tra" role="tab" data-tab="Trả" aria-controls="records-panel">Trả</button>
+          <button id="tab-nghi" role="tab" data-tab="Báo nghỉ" aria-controls="records-panel">Báo nghỉ</button>
+          <button id="tab-tra-cuu" role="tab" data-tab="Tra cứu" aria-controls="records-panel">Tra cứu</button>
+        </div>
+        <div id="records-panel" role="tabpanel">
+          <div class="table-heading"><div><h2 id="list-title"></h2><p id="list-caption" class="muted"></p></div><span id="counter" class="muted"></span></div>
+          <button id="filter-toggle" class="filter-toggle" aria-controls="filters" aria-expanded="false">Bộ lọc</button>
+          <div id="filters" class="filters">
+            <label class="search">Tìm trẻ <input type="search" id="search" placeholder="Nhập tên hoặc mã trẻ"></label>
+            <label>Trạng thái <select id="status"></select></label>
+            <label id="recipient-filter">Người nhận <input type="search" id="recipient" placeholder="Nhập tên người nhận"></label>
+            <button class="text-button" id="clear">Xóa bộ lọc</button>
+          </div>
+          <div id="selection" class="selection" hidden></div>
+          <div id="feedback" aria-live="polite"></div>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng danh sách giao nhận">
+            <table><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+          </div>
+          <div class="pagination" id="pagination"></div>
+        </div>
+      </section>
+      <details class="panel policy">
+        <summary>Quy tắc cần chốt trước khi nối dữ liệu thật</summary>
+        <p><strong>Từ chối hủy lượt trả.</strong> Demo đưa lượt về <strong>Hợp lệ</strong> và giữ trẻ <strong>Đã trả</strong>. Quyết định, lý do, người xử lý và thời điểm nằm trong lịch sử mẫu ở tab <strong>Tra cứu</strong>. Cần chốt nơi lưu lần đề nghị và quyết định từ chối vì các trường hủy trong <code>LUOT_GIAO_NHAN</code> không lưu đủ lịch sử nhiều lần đề nghị. Demo giới hạn người xem ở người đề nghị còn quyền xem lớp, BGH và người có quyền duyệt hủy đúng phạm vi.</p>
+        <p><strong>Dùng lại yêu cầu nhận trẻ hộ.</strong> Chỉ mục SQLite hiện chặn trùng trên các lượt chưa hủy. Demo yêu cầu xác minh và duyệt hồ sơ mới sau khi hủy lượt cũ. Cần chốt có dùng lại yêu cầu cũ được hay không, sau đó đồng bộ chỉ mục hoặc ràng buộc ghi lượt.</p>
+        <p><strong>Hủy báo nghỉ.</strong> Demo giữ bản ghi đã hủy cùng lý do. Bảng <code>BAO_NGHI</code> chưa có trạng thái hủy, người hủy hoặc thời điểm hủy. Cần chốt cách lưu và quy tắc cập nhật chuyên cần sau mốc khóa.</p>
+      </details>
+    </main>
+  </div>
+  <dialog class="drawer" id="drawer" aria-labelledby="drawer-title"></dialog>
+  <dialog class="modal" id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" class="toast" hidden></div>
+</body>
+</html>
