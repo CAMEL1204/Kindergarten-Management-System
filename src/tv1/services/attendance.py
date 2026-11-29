@@ -1,0 +1,159 @@
+"""NV03 - Dịch vụ chuyên cần (MH-09). Cài AttendanceRecorder và AttendanceQuery cho TV2."""
+from ...shared.approval import ApprovalWorkflow
+from ...shared.commands import BGH, CLASS, DECISION, GV, PENDING, action, id_field
+from ...shared.contracts import AttendanceQuery, AttendanceRecorder
+from ...shared.errors import StaleState, rule
+from ...shared.events import SourceDataChanged
+from ..domain.attendance import (OPEN, RELOCATE, AdjustmentReview, AttendanceEvaluator, DailyAttendance)
+
+
+class AttendanceService(AttendanceRecorder, AttendanceQuery):
+    def __init__(self, attendance, placements, trips, events):
+        self.attendance, self.placements, self.trips, self.events = attendance, placements, trips, events
+        self.adjustments = AdjustmentApproval(self)
+
+    # ---- ngày lớp ----
+    def class_day(self, day_id):
+        return self.attendance.day(day_id)
+
+    def config(self, config_id):
+        return self.attendance.config(config_id)
+
+    def ensure_class_day(self, group, day):
+        existing = self.attendance.class_day(group, day)
+        if existing:
+            return existing
+        config = self.attendance.config_for(group, day)
+        return self.attendance.day(self.attendance.add_class_day(group, day, config))
+
+    def evaluate(self, placement, day_row):
+        config = self.attendance.config(day_row["cauHinh"])
+        day, child = day_row["ngay_hoc"], placement["tre"]
+        trip = self.trips.latest_trip(child, day, "Đón")
+        return AttendanceEvaluator.evaluate(day, trip, self.trips.absence_notice(child, day), config)
+
+    # ---- AttendanceRecorder (NV08 gọi qua hợp đồng) ----
+    def sync_after_trip(self, actor, placement, trip_id, reason):
+        day_row = self.ensure_class_day(placement["lop"], actor.day)
+        rules = DailyAttendance(day_row, self.attendance.config(day_row["cauHinh"]), actor.hour)
+        evaluated = self.evaluate(placement, day_row)
+        existing = self.attendance.record_for(placement["tre"], actor.day)
+        if not existing:
+            initial = rules.initial(evaluated)
+            key = self.attendance.add_record(ngayLop=day_row["id"], xepLop=placement["id"], tre=placement["tre"],
+                                             ngay_hoc=actor.day, ban_giao=initial["ket_qua"], **initial)
+            existing = self.attendance.record(key)
+        rule(existing["ngayLop"] == day_row["id"], "Chuyên cần ghi ở lớp khác; xử lý đối chiếu hồi tố trước.")
+        if rules.editable:
+            self.attendance.update_record(existing["id"], **rules.direct_update(evaluated), phien=existing["phien"] + 1)
+        elif DailyAttendance.changed(existing, evaluated):
+            self.attendance.add_adjustment(chuyenCan=existing["id"], luotCanCu=trip_id, phien_goc=existing["phien"],
+                                           truoc=existing["ket_qua"], sau=evaluated["ket_qua"], ly_do=reason,
+                                           chung_cu=f"Lượt giao nhận #{trip_id}", nguoi_de_nghi=actor.id,
+                                           luc_de_nghi=actor.stamp, trang_thai=PENDING)
+        self.events.publish(SourceDataChanged("D4", "Lượt đón đổi chuyên cần"))
+
+    # ---- AttendanceQuery (NV06 đọc qua hợp đồng) ----
+    def settled_record(self, child, day, group):
+        if not self.attendance.is_settled(child, day, group):
+            return None
+        return self.attendance.record_for(child, day)
+
+    # ---- Hồi tố khi xếp lớp lùi ngày (gọi từ NV02, cùng TV1) ----
+    def affected_by_move(self, child, start):
+        return self.attendance.affected_by_move(child, start)
+
+    def request_relocation(self, actor, move, affected):
+        for previous in affected:
+            target = self.ensure_class_day(move["lop"], previous["ngay_hoc"])
+            source = self.attendance.day(previous["ngayLop"])
+            if (target["trang_thai"] == OPEN and source["trang_thai"] != OPEN
+                    and not self.placements.roster_size(move["lop"], previous["ngay_hoc"])):
+                self.attendance.copy_lock_state(target["id"], source)
+            self.attendance.add_adjustment(
+                chuyenCan=previous["id"], luotCanCu=previous["luotDon"], ngayLopDich=target["id"], xepLopDich=move["id"],
+                loai=RELOCATE, phien_goc=previous["phien"], truoc=previous["ket_qua"], sau=previous["ket_qua"],
+                ly_do=move["ly_do"], chung_cu=f"Biến động xếp lớp #{move['id']}", nguoi_de_nghi=move["nguoi_lap"],
+                luc_de_nghi=actor.stamp, trang_thai=PENDING)
+
+    # ---- Lệnh MH-09 ----
+    def lock(self, actor, data):
+        group = data["lop"]
+        actor.require_group(group, actor.day, actor.hour)
+        day_row = self.ensure_class_day(group, actor.day)
+        DailyAttendance(day_row, self.attendance.config(day_row["cauHinh"]), actor.hour).ensure_lockable()
+        for placement in self.placements.roster(group, actor.day):
+            if not self.attendance.record_for(placement["tre"], actor.day):
+                values = self.evaluate(placement, day_row)
+                self.attendance.add_record(ngayLop=day_row["id"], xepLop=placement["id"], tre=placement["tre"],
+                                           ngay_hoc=actor.day, ban_giao=values["ket_qua"], **values)
+        if self.attendance.day(day_row["id"])["trang_thai"] != OPEN:
+            raise StaleState("Trạng thái đã đổi. Tải lại danh sách.")
+        self.attendance.lock_day(day_row["id"], actor.stamp)
+        self.events.publish(SourceDataChanged("D4", "Khóa ngày"))
+        return {"id": day_row["id"]}
+
+    def decide(self, actor, data):
+        result = self.adjustments.decide(actor, data["id"], data["quyet_dinh"], data.get("ly_do"))
+        self.events.publish(SourceDataChanged("D4", "Duyệt điều chỉnh"))
+        return result
+
+
+class AdjustmentApproval(ApprovalWorkflow):
+    """Duyệt đề nghị điều chỉnh sau khóa: đúng ngày, đúng phạm vi lớp, không tự duyệt."""
+
+    self_approval_message = "Không được tự duyệt đề nghị."
+
+    def __init__(self, service):
+        self.service = service
+        self.attendance = service.attendance
+
+    def load(self, record_id):
+        request = self.attendance.adjustment(record_id)
+        rule(request["chuyenCan"], "Đề nghị thiếu dòng chuyên cần gốc.")
+        return request
+
+    def check_scope(self, actor, request):
+        record = self.attendance.record(request["chuyenCan"])
+        rule(actor.day == record["ngay_hoc"], "Hãy mở đúng ngày chuyên cần.")
+        actor.require_group(self.attendance.day(record["ngayLop"])["lop"], record["ngay_hoc"], actor.hour)
+
+    def creators(self, request):
+        return (request["nguoi_de_nghi"],)
+
+    def before_approve(self, actor, request):
+        record = self.attendance.record(request["chuyenCan"])
+        AdjustmentReview.ensure_applicable(record, request, self.attendance.day(record["ngayLop"]))
+
+    def after_decision(self, actor, request, approved):
+        """Ghi kết quả mới sau khi đề nghị đã chuyển sang Đã duyệt (trigger cần thứ tự này)."""
+        if not approved:
+            return
+        record = self.attendance.record(request["chuyenCan"])
+        day_row = self.attendance.day(record["ngayLop"])
+        if request["loai"] == RELOCATE:
+            target = self.attendance.day(request["ngayLopDich"])
+            actor.require_group(target["lop"], target["ngay_hoc"], actor.hour)
+            self.attendance.update_record(record["id"], trang_thai_dong="Đã thay thế")
+            self.attendance.add_record(
+                ngayLop=target["id"], xepLop=request["xepLopDich"], thayThe=record["id"], tre=record["tre"],
+                ngay_hoc=record["ngay_hoc"], ket_qua=record["ket_qua"], ban_giao=record["ban_giao"],
+                luotDon=record["luotDon"], baoNghi=record["baoNghi"], den_muon=record["den_muon"],
+                co_mat_moc_sang=record["co_mat_moc_sang"], phien=record["phien"] + 1)
+        else:
+            placement = self.service.placements.placement(record["xepLop"])
+            current = self.service.evaluate(placement, day_row)
+            AdjustmentReview.ensure_same_result(current, request["sau"])
+            self.attendance.update_record(record["id"], **AdjustmentReview.keep_morning_flag(current, record),
+                                          phien=record["phien"] + 1)
+
+    def save(self, actor, request, status, reason):
+        self.attendance.decide_adjustment(request["id"], trang_thai=status, nguoi_duyet=actor.id,
+                                          luc_duyet=max(actor.stamp, request["luc_de_nghi"]), ly_do_tu_choi=reason)
+
+
+ACTIONS = [
+    action("09", "lock", "Chốt chuyên cần ngày", GV, "attendance.lock", CLASS),
+    action("09", "attendance_decide", "Quyết định điều chỉnh sau khóa", BGH + " cc", "attendance.decide",
+           id_field("ID đề nghị"), DECISION, ("ly_do?", "Lý do từ chối")),
+]

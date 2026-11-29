@@ -1,0 +1,85 @@
+"""NV08 - Truy cập LUOT_GIAO_NHAN, BAO_NGHI, YEU_CAU_NHAN_HO (kho D9). Cài TripQuery cho TV1."""
+from ...shared.contracts import TripQuery
+from ..domain.handoff import HANDOFF_ROLES
+
+ACTIVE = "x.dien_di_hoc=1 AND x.quyet_dinh='Đã duyệt' AND x.tu_ngay<=:day AND (x.den_ngay IS NULL OR :day<x.den_ngay)"
+
+
+class HandoffRepository(TripQuery):
+    def __init__(self, sql):
+        self.sql = sql
+
+    # TripQuery
+    def latest_trip(self, child, day, kind):
+        return self.sql.row("""
+            SELECT g.* FROM LUOT_GIAO_NHAN g JOIN LICH_SU_XEP_LOP x ON x.id=g.xepLop
+            WHERE x.tre=? AND substr(g.luc_thuc_te,1,10)=? AND g.loai=? AND g.trang_thai<>'Đã hủy'
+            ORDER BY g.id DESC LIMIT 1
+        """, (child, day, kind))
+
+    def trip(self, trip_id):
+        return self.sql.get("LUOT_GIAO_NHAN", trip_id)
+
+    def absence_notice(self, child, day):
+        return self.sql.scalar("SELECT id FROM BAO_NGHI WHERE tre=? AND tu_ngay<=? AND ?<den_ngay ORDER BY id DESC LIMIT 1",
+                               (child, day, day))
+
+    def savepoint(self):
+        return self.sql.savepoint("trip")
+
+    def add_trip(self, **values):
+        return self.sql.insert("LUOT_GIAO_NHAN", **values)
+
+    def update_trip(self, trip_id, **values):
+        self.sql.update("LUOT_GIAO_NHAN", trip_id, **values)
+
+    def absence_overlaps(self, child, start, end):
+        return self.sql.exists("SELECT 1 FROM BAO_NGHI WHERE tre=? AND tu_ngay<? AND den_ngay>?", (child, end, start))
+
+    def add_absence(self, **values):
+        return self.sql.insert("BAO_NGHI", **values)
+
+    def add_request(self, **values):
+        return self.sql.insert("YEU_CAU_NHAN_HO", **values)
+
+    def request(self, request_id):
+        return self.sql.get("YEU_CAU_NHAN_HO", request_id)
+
+    def update_request(self, request_id, **values):
+        self.sql.update("YEU_CAU_NHAN_HO", request_id, **values)
+
+
+class HandoffScreen:
+    """MH-08: danh sách trẻ, lượt đón, lượt trả, báo nghỉ, nhận trẻ hộ, căn cứ người nhận."""
+
+    def render(self, view):
+        view.panel("roster", "Danh sách trẻ", f"""SELECT t.id,t.ma,t.ho_ten,l.ma AS lop,x.lop AS _lop,
+                   CASE WHEN EXISTS (SELECT 1 FROM LUOT_GIAO_NHAN g JOIN LICH_SU_XEP_LOP y ON y.id=g.xepLop
+                        WHERE y.tre=t.id AND substr(g.luc_thuc_te,1,10)=:day AND g.loai='Trả' AND g.trang_thai<>'Đã hủy')
+                        THEN 'Đã trả'
+                        WHEN EXISTS (SELECT 1 FROM LUOT_GIAO_NHAN g JOIN LICH_SU_XEP_LOP y ON y.id=g.xepLop
+                        WHERE y.tre=t.id AND substr(g.luc_thuc_te,1,10)=:day AND g.loai='Đón' AND g.trang_thai='Hợp lệ')
+                        THEN 'Đã đón' ELSE 'Chưa đón' END AS trang_thai
+                   FROM TRE t JOIN LICH_SU_XEP_LOP x ON x.tre=t.id JOIN LOP l ON l.id=x.lop WHERE {ACTIVE}""", scoped=True)
+        for kind, key in (("Đón", "arrivals"), ("Trả", "departures")):
+            view.panel(key, kind, """SELECT g.id,t.ma,t.ho_ten,x.lop AS _lop,g.luc_thuc_te,g.luc_ghi,g.trang_thai,g.giamHo,
+                       g.uyQuyen,g.yeuCau,g.ghi_chu,g.ly_do_huy FROM LUOT_GIAO_NHAN g
+                       JOIN LICH_SU_XEP_LOP x ON x.id=g.xepLop JOIN TRE t ON t.id=x.tre
+                       WHERE substr(g.luc_thuc_te,1,10)=:day AND g.loai=:kind ORDER BY g.id""", scoped=True, kind=kind)
+        view.panel("absences", "Báo nghỉ", f"""SELECT b.id,t.ma,t.ho_ten,x.lop AS _lop,b.tu_ngay,b.den_ngay,b.ly_do,b.kenh
+                   FROM BAO_NGHI b JOIN TRE t ON t.id=b.tre JOIN LICH_SU_XEP_LOP x ON x.tre=b.tre WHERE {ACTIVE}
+                   AND b.tu_ngay<=:day AND :day<b.den_ngay""", scoped=True)
+        requests = view.panel("requests", "Nhận trẻ hộ", """SELECT q.id,q.luotDon,q.ho_ten,q.quan_he,q.cccd,q.trang_thai,
+                   q.ma_duyet,q.ly_do,x.lop AS _lop,x.lop AS id_lop FROM YEU_CAU_NHAN_HO q
+                   JOIN LUOT_GIAO_NHAN g ON g.id=q.luotDon JOIN LICH_SU_XEP_LOP x ON x.id=g.xepLop
+                   WHERE substr(g.luc_thuc_te,1,10)=:day""", scoped=True)
+        for row in requests:
+            group = row.pop("id_lop")
+            row["_can_reveal"] = view.actor.role in HANDOFF_ROLES and view.actor.has_grant(
+                "DOI_CHIEU_CCCD", group)
+        view.panel("recipients", "Căn cứ người nhận", f"""SELECT h.id AS giamHo,u.id AS uyQuyen,t.ma,n.ho_ten,
+                   (SELECT ho_ten FROM NGUOI_LIEN_HE WHERE id=u.nguoiNhan) AS nguoi_duoc_uy_quyen,
+                   x.lop AS _lop,u.tu_ngay,u.den_ngay,u.luc_thu_hoi FROM TRE t JOIN LICH_SU_XEP_LOP x ON x.tre=t.id
+                   JOIN GIAM_HO h ON h.tre=t.id LEFT JOIN GIAY_UY_QUYEN u ON u.giamHo=h.id
+                   JOIN NGUOI_LIEN_HE n ON n.id=h.nguoi WHERE {ACTIVE}
+                   AND h.tu_ngay<=:day AND (h.den_ngay IS NULL OR :day<h.den_ngay)""", scoped=True)

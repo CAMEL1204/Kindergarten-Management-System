@@ -1,0 +1,139 @@
+"""Máy chủ HTTP cục bộ: phục vụ prototype tĩnh và API JSON.
+
+Chạy: python prototype/server.py [--port 8000] [--config đường_dẫn.json]
+"""
+import argparse
+import json
+import logging
+import re
+import sys
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, quote, urlsplit
+
+from ..app import Application
+from ..shared.config import load_settings
+from ..shared.errors import AppError, NotFound, PermissionDenied, UnsupportedMedia, valid
+
+LOG = logging.getLogger("kms.http")
+LOCAL_HOST = re.compile(r"(localhost|127\.0\.0\.1)(:\d+)?")
+SCREEN = re.compile(r"/api/screens/(?:MH-)?(\d{2})", re.IGNORECASE)
+EXPORT = re.compile(r"/api/screens/(?:MH-)?(\d{2})/export", re.IGNORECASE)
+REVEAL = re.compile(r"/api/screens/08/pickup/(\d{1,12})/cccd")
+ACTION = re.compile(r"/api/screens/(?:MH-)?(\d{2})/actions/([a-z_]+)", re.IGNORECASE)
+
+
+class ApiHandler(SimpleHTTPRequestHandler):
+    """Một lớp con được tạo cho mỗi Application (xem make_handler)."""
+
+    app = None
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(self.app.settings.server.static_root), **kwargs)
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
+
+    def send_body(self, data, content_type, code=200, filename=None):
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        if filename:
+            self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(filename)}")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def json_response(self, body, code=200):
+        self.send_body(json.dumps(body, ensure_ascii=False).encode(), "application/json; charset=utf-8", code)
+
+    def do_GET(self):
+        if urlsplit(self.path).path.startswith("/api/"):
+            self.api("GET")
+        else:
+            super().do_GET()
+
+    def do_POST(self):
+        self.api("POST")
+
+    def read_json(self):
+        if self.headers.get_content_type() != "application/json":
+            raise UnsupportedMedia("Cần gửi JSON.")
+        size = int(self.headers.get("Content-Length", 0))
+        valid(0 < size <= self.app.settings.server.max_body_bytes, "Dữ liệu yêu cầu quá lớn hoặc rỗng.")
+        return json.loads(self.rfile.read(size))
+
+    def api(self, method):
+        try:
+            host = self.headers.get("Host", "")
+            if not LOCAL_HOST.fullmatch(host):
+                raise PermissionDenied("Máy chủ chỉ nhận yêu cầu cục bộ.")
+            origin = self.headers.get("Origin")
+            if origin and origin != "http://" + host:
+                raise PermissionDenied("Nguồn yêu cầu không hợp lệ.")
+            self.route(method)
+        except AppError as error:
+            if error.__cause__ is not None:
+                LOG.warning("%s: %s", type(error).__name__, error.__cause__)
+            self.json_response({"error": str(error)}, error.status)
+        except (ValueError, OverflowError):
+            self.json_response({"error": "Dữ liệu yêu cầu không hợp lệ."}, 400)
+
+    def route(self, method):
+        parsed = urlsplit(self.path)
+        context = {key: values[-1] for key, values in parse_qs(parsed.query, max_num_fields=20).items()}
+        path, role, token = parsed.path, self.headers.get("X-Demo-Role"), self.headers.get("X-Session-Token")
+        if method == "GET" and path == "/api/health":
+            return self.json_response(self.app.health())
+        if method == "GET" and path == "/api/demo":
+            return self.json_response(self.app.demo())
+        if method == "POST" and path == "/api/login":
+            body = self.read_json()
+            valid(isinstance(body, dict), "Dữ liệu yêu cầu không hợp lệ.")
+            return self.json_response(self.app.login(body.get("ten_dang_nhap"), body.get("mat_khau")))
+        if method == "POST" and path == "/api/logout":
+            self.app.logout(token)
+            return self.json_response({"ok": True})
+        if method == "GET" and (match := SCREEN.fullmatch(path)):
+            return self.json_response(self.app.screen_data(match[1], role, context, token))
+        if method == "GET" and (match := EXPORT.fullmatch(path)):
+            name, content_type, data = self.app.export(match[1], role, context, context.get("panel", ""),
+                                                      context.get("format", "xlsx"), token)
+            return self.send_body(data, content_type, filename=name)
+        if method == "GET" and (match := REVEAL.fullmatch(path)):
+            return self.json_response(self.app.reveal_pickup(role, context, int(match[1]), token))
+        if method == "POST" and (match := ACTION.fullmatch(path)):
+            return self.json_response(self.app.run_action(match[1], match[2], role, context, self.read_json(), token))
+        raise NotFound("API không tồn tại.")
+
+
+def make_handler(app, quiet=False):
+    """Tạo lớp xử lý gắn với một Application (không dùng biến toàn cục)."""
+    attributes = {"app": app}
+    if quiet:
+        attributes["log_message"] = lambda self, *args: None
+    return type("BoundApiHandler", (ApiHandler,), attributes)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, help="Ghi đè cổng trong tệp cấu hình")
+    parser.add_argument("--config", type=Path, help="Tệp cấu hình khác config/appsettings.json")
+    args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        # Console Windows mặc định cp1252 không in được tiếng Việt; thay ký tự lỗi thay vì dừng máy chủ.
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    settings = load_settings(args.config)
+    app = Application(settings)
+    app.prepare()
+    port = args.port if args.port is not None else settings.server.port
+    with ThreadingHTTPServer((settings.server.host, port), make_handler(app)) as server:
+        print(f"Hệ thống quản lý mầm non đang chạy tại http://{settings.server.host}:{server.server_port}/", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            print("Đã dừng máy chủ.", flush=True)
+    return 0

@@ -111,3 +111,16 @@
   #drawer .dialog-header::before { content:"Trường mầm non · Chứng từ in từ hệ thống"; display:block; font-size:12px; color:#475569; }
   #drawer-content::after { content:"Người nộp tiền                                Người thu tiền"; display:block; white-space:pre; margin-top:32px; font-weight:600; }
 }
+
+
+/* SQLite-backed tables reuse the prototype's tabs, drawer and tokens. */
+#api-records .tabs button[aria-pressed="true"] {
+  color: var(--primary-hover);
+  border-bottom-color: var(--primary);
+  background: var(--selected);
+}
+#api-records .api-selected { background: var(--selected); }
+#api-main-tabs { flex-wrap: wrap; }
+#api-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-2); }
+#api-fields > label { margin-bottom: var(--space-3); }
+#api-cccd { margin-inline-start: var(--space-2); }

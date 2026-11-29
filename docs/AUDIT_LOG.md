@@ -418,3 +418,56 @@ Lần trước ghi lỗi T14 nhưng chưa xét trẻ có ngày thôi học sau t
 - Chưa quét khổ 375/768 px sau lần sửa này (không đổi CSS).
 - Bước 0,1 và dạng ngày mới chạy trên ô thử, chưa chạy trên form thật của MH-03 và ô ngày MH-08.
 - Còn mở từ các lần trước: A-09, A-10, A-11, A-12, A-15, A-16, A-18, A-19, A-20; seed 117 dòng, dưới mức ≥120.
+
+## 2026-11-29 · Tái cấu trúc mã SQLite theo phiếu chấm (nhánh `code/member-2`)
+
+### Phạm vi
+
+- Bản nối SQLite với giao diện trong `Kindergarten-Management-System 3.rar` (gốc `ef03c4d`): `src/` 6 tệp, 1.870 dòng (`workflows.py` 1.006 dòng, 74 hàm), `database/test_service.py` 12 test, thay đổi chưa commit ở schema, seed, `test_constraints.py`, 14 `index.html`, `api-ui.js`, `bootstrap.js`, `styles.css`, `prototype/server.py`.
+- Đối chiếu với sheet "Nhóm 02 người" mục 1.2–1.4, 2.2–2.4, 3.2–3.3, 4.1–4.6, 5.1–5.3.
+- Kết quả: `src/` viết lại thành `shared/`, `infrastructure/`, `tv1/{domain,data,services}`, `tv2/{domain,data,services}`, `presentation/`, `app.py`; cấu hình ngoài `config/appsettings.json`; 163 test trong `tests/`. Phần TV1 (41 tệp, 2.184 dòng mã, 772 dòng test) chuyển thành tài liệu ngoài repo để TV1 tự tạo lại; repo giữ phần TV2.
+
+### Lượt đã làm
+
+| Lượt | Cách làm | Kết quả |
+| --- | --- | --- |
+| 1. Từng phần tử | Đọc từng hàm của bản cũ (74 lệnh, 14 mô hình đọc, `finance.py`, `reports.py`), ghi lại thứ tự kiểm tra và câu báo lỗi trước khi viết lại | Mỗi quy tắc cũ có một lớp domain hoặc bước Template Method tương ứng |
+| 2. Quan hệ | Bộ so vi sai: cùng 99 thao tác (24 thành công, 75 nhánh lỗi), 480 lượt mở màn hình (14 màn × mọi vai trò × 6 ngày, thêm phạm vi lớp B), toàn bộ bảng CSDL, chạy trên mã cũ và mã mới | Khớp tuyệt đối sau khi bỏ `luc_cap_nhat` (giờ máy) và lệnh mới "Đặt lại mật khẩu" |
+| 3. Biên và ngoại lệ | Unit test giá trị dưới, tại, trên biên; tiêm lỗi vào hợp đồng phân hệ kia; kiểm tra khứ hồi tài liệu TV1 | Xem các mục dưới |
+
+### Lỗi tìm thấy
+
+| Mã | Mức | Vị trí | Lỗi | Nguồn gốc | Cách sửa |
+| --- | --- | --- | --- | --- | --- |
+| D-01 | Cao | `src/server.py` cũ, `print` khi khởi động | Console Windows dùng cp1252: dòng in tiếng Việt làm máy chủ dừng ngay (`UnicodeEncodeError`), trong khi test không phát hiện vì test không gọi `main()` | Có từ bản RAR, bị bỏ sót vì chỉ chạy test, chưa chạy lệnh khởi động trên console mặc định | `http_server.main` đặt stdout, stderr UTF-8 `errors="replace"`. Kiểm bằng `preview_start` |
+| D-02 | Vừa | Bản cũ chỉ làm mới cờ báo cáo sau thao tác MH-05, 09, 11, 13 | Lượt đón MH-08 đổi chuyên cần (D4) nhưng không làm mới cờ "Cần cập nhật" của báo cáo CC đã duyệt | Có từ bản RAR | Chuyên cần phát `SourceDataChanged("D4")` mỗi lần ghi; bộ so vi sai không đổi vì seed chưa có báo cáo CC đã duyệt bị ảnh hưởng |
+| D-03 | Thấp | `dates.py`, `http_server.py` mới | Khối `except ...: pass` (phiếu chấm 2.2 cấm khối bắt lỗi rỗng) | Do lần viết lại này | Viết lại không cần `pass`; `tests/test_architecture.py` quét mọi khối except |
+| D-04 | Thấp | Docstring `contracts.py`, `tv1/domain/attendance.py`, `tv2/domain/reports.py` | Trích QT-DD-01 cho "lượt đón là nguồn duy nhất của Có mặt" (đúng là QT-DT-01, QT-DD-05) và QT-BC-03 cho cờ nguồn đổi (đúng là QT-BC-04) | Do lần viết lại này | Sửa; grep mọi `QT-` trong `src/` và đối chiếu bảng quy tắc ở `docs/survey/0N-*.md` |
+| D-05 | Thấp | Bản cũ | Một số dữ liệu sai chỉ bị CSDL chặn (409 "vi phạm ràng buộc"): ủy quyền, lưu ý, báo nghỉ có ngày cuối trước ngày đầu; miễn giảm có cả mức tiền lẫn tỷ lệ; lần cấp quyền kết thúc trước khi bắt đầu | Có từ bản RAR | Lớp domain kiểm trước, trả 400 với câu báo rõ. Các thao tác trong bộ so vi sai không chạm ca này nên vẫn khớp |
+
+### Ca biên đã xét (có test)
+
+- Ngày giờ: 29/02 năm nhuận và không nhuận, `2026-1-5`, `24:00`, `09:00:00`, kỳ `2026-00`/`2026-13`, 31/12 sang năm mới, khoảng ngày rỗng và đảo ngược.
+- Trường nhập: số 0/1/999.999.999.999/10^12, chuỗi `"007"`, `True`, số thực, văn bản đúng và vượt giới hạn, ô tùy chọn chỉ có khoảng trắng.
+- Mốc giờ: đến 08:30 (không muộn) và 08:31; sửa trực tiếp 08:59 và 09:00; bàn giao 08:44/08:45; chốt suất đúng mốc, lượt hủy đúng phút chốt, về sớm đúng giờ phục vụ; giờ thực tế bằng và sau giờ ghi.
+- Giới hạn: lớp 34/35/36 trẻ, chỉ tiêu 35/36; nghỉ ngắn 0, 1, 5, 6 ngày làm việc và khoảng 9 ngày lịch có 5 ngày làm việc; tạm nghỉ đúng 5 ngày bị chặn; đón nhóm 35/36 trẻ, trùng, `01`, ô trống; miễn giảm 0/1/100/101 %, làm tròn 0,4/0,5/2,5; phân bổ thu đúng, thiếu, thừa 1 đồng; rút phân bổ đúng bằng và vượt 1 đồng; điều chỉnh suất về 0 và lên bằng sĩ số; hạn gửi báo cáo đúng ngày và sau 1 ngày; phiên đăng nhập đúng giây hết hạn.
+- Trạng thái: duyệt lại bản ghi đã duyệt, tự duyệt, từ chối không lý do, trả lại về Nháp, quyền đã thu hồi, tài khoản khóa, vai trò không thuộc phiên đăng nhập.
+- Xuyên phân hệ: chuyên cần (TV1) lỗi khi NV08 ghi lượt đón → lượt đón không được lưu; bên nhận sự kiện báo cáo (TV2) lỗi khi duyệt xếp lớp hoặc thu tiền → quyết định, biên lai, phân bổ, dư có đều hoàn tác; đón nhóm có một trẻ lỗi → chỉ trẻ đó hoàn tác.
+- HTTP: Host lạ, Origin lạ, thân rỗng, JSON hỏng, thân 40 KB, sai Content-Type, mảng thay cho đối tượng, đường dẫn và màn hình không tồn tại.
+
+### Bằng chứng
+
+- `python -m unittest discover -s tests -t .`: 163 test OK (unit TV1 45, TV2 76; tích hợp TV1 22, TV2 14; kiến trúc 6). `python -I database/test_constraints.py`: ALL PASS.
+- Bộ so vi sai (script trong scratchpad, không đưa vào repo): 99/99 thao tác, 480/480 màn hình, mọi bảng CSDL khớp với mã cũ.
+- Khứ hồi tài liệu TV1: xóa 41 tệp TV1 trên bản sao repo → 90 test, 76 pass, 14 test tích hợp bỏ qua kèm lý do; dựng lại 41 tệp chỉ từ tài liệu → 163 test OK, mọi tệp `.py` giống repo từng byte.
+- Trình duyệt (`python prototype/server.py`): MH-13 vai Kế toán, nút "Xuất Excel" gọi `/api/screens/13/export` trả 200; MH-08 vai Giáo viên An chỉ có lớp A; không lỗi console.
+- `tests/test_architecture.py`: tv1 không import tv2 và ngược lại; `domain/`, `services/` không có SQL; không khối except rỗng.
+
+### Chưa kiểm chứng
+
+- Phần TV1 chưa có trong repo cho tới khi TV1 tạo lại từ tài liệu; test tích hợp trên nhánh này đang ở trạng thái bỏ qua.
+- Giao diện chưa có màn đăng nhập (API `/api/login` có test, giao diện vẫn chọn vai trò demo).
+- Chưa có sơ đồ UML lớp, Sequence/State, Package trong `docs/design/` (phiếu chấm 4.1–4.3); chưa có slide, video (1.4).
+- Seed 133 dòng nhưng chuyên cần và biên lai chỉ có kỳ 10/2026, bảng phải thu chỉ có trạng thái "Đã duyệt" (phiếu chấm 1.3 cần 2–3 kỳ và đủ trạng thái hủy, quá hạn, công nợ). Sửa seed phải sửa cùng ERD, DFD, schema, `screen-map.md`.
+- Quy ước đặt tên `frm_dm_`, `frm_nv_` của hướng dẫn (dành cho C#/WinForms) chưa áp dụng; cần hỏi giảng viên về việc dùng Python.
+- Chưa đo hiệu năng: mỗi sự kiện nguồn đổi chạy lại toàn bộ ảnh chụp đã duyệt (ít dòng trong seed). `SessionStore` giữ phiên trong bộ nhớ, mất khi khởi động lại.
