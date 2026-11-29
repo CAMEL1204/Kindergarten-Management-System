@@ -258,4 +258,25 @@ INSERT INTO ANH_CHUP
 INSERT INTO NGUON_ANH_CHUP (id, dong, kho, loai_nguon, ky, pham_vi, dieu_kien, khoa_nguon, phien_nguon) VALUES
  (2,2,'D3','LICH_SU_XEP_LOP','2026-10','B','Đang học tại ngày 2026-10-31',NULL,NULL),
  (3,2,'D3','LICH_SU_XEP_LOP','2026-10','B','Khoảng mới của T01',5,(SELECT phien_ghi FROM LICH_SU_XEP_LOP WHERE id=5));
+-- Tài khoản và quyền chuyên trách cho prototype.
+INSERT INTO NHAN_SU (id, ma, ho_ten, ngay_sinh, loai_giay, so_giay, chuc_danh, loai_nhan_su, hop_dong, ngay_tiep_nhan) VALUES (7, 'VP01', 'Ngọc', '1991-05-12', 'CCCD', 'NS07', 'Văn phòng', 'Nhân viên', 'Dài hạn', '2025-08-01');
+INSERT INTO NHAN_SU (id, ma, ho_ten, ngay_sinh, loai_giay, so_giay, chuc_danh, loai_nhan_su, hop_dong, ngay_tiep_nhan) VALUES (8, 'BG02', 'Hương', '1988-02-10', 'CCCD', 'NS08', 'Phó hiệu trưởng chuyên môn', 'Quản lý', 'Dài hạn', '2025-08-01');
+INSERT INTO TAI_KHOAN (id, nhanSu, ten_dang_nhap, mat_khau_bam, trang_thai) VALUES (7, 7, 'vp.ngoc', '!chua-dat', 'Hoạt động');
+INSERT INTO TAI_KHOAN (id, nhanSu, ten_dang_nhap, mat_khau_bam, trang_thai) VALUES (8, 8, 'bgh.huong', '!chua-dat', 'Hoạt động');
+INSERT INTO QUYEN (id, ma, he_thong_con, thao_tac) VALUES (3, 'TRUC_NV08', 'Đón trả', 'Trực NV08');
+INSERT INTO QUYEN (id, ma, he_thong_con, thao_tac) VALUES (4, 'DOI_CHIEU_CCCD', 'Đón trả', 'Đối chiếu CCCD');
+INSERT INTO QUYEN (id, ma, he_thong_con, thao_tac) VALUES (5, 'DUYET_HUY_TRA', 'Đón trả', 'Duyệt hủy lượt trả');
+INSERT INTO QUYEN (id, ma, he_thong_con, thao_tac) VALUES (6, 'DUYET_CHUYEN_CAN', 'Chuyên cần', 'Duyệt điều chỉnh chuyên cần');
+INSERT INTO QUYEN (id, ma, he_thong_con, thao_tac) VALUES (7, 'DUYET_THUC_DON', 'Thực đơn', 'Duyệt thực đơn');
+INSERT INTO CAP_QUYEN (id, taiKhoan, quyen, lop, vai_tro, pham_vi, tu_luc, den_luc, nguoi_cap, luc_thu_hoi) VALUES (3, 4, 3, 1, 'Nhân sự trực', 'A', '2026-10-01', NULL, 2, NULL);
+INSERT INTO CAP_QUYEN (id, taiKhoan, quyen, lop, vai_tro, pham_vi, tu_luc, den_luc, nguoi_cap, luc_thu_hoi) VALUES (4, 4, 4, 1, 'Nhân sự trực', 'A', '2026-10-01', NULL, 2, NULL);
+INSERT INTO CAP_QUYEN (id, taiKhoan, quyen, lop, vai_tro, pham_vi, tu_luc, den_luc, nguoi_cap, luc_thu_hoi) VALUES (5, 1, 4, 1, 'Giáo viên', 'A', '2026-10-01', NULL, 2, NULL);
+INSERT INTO CAP_QUYEN (id, taiKhoan, quyen, lop, vai_tro, pham_vi, tu_luc, den_luc, nguoi_cap, luc_thu_hoi) VALUES (6, 7, 2, 1, 'Duyệt nhận trẻ hộ', 'A', '2026-10-01', NULL, 2, NULL);
+INSERT INTO CAP_QUYEN (id, taiKhoan, quyen, lop, vai_tro, pham_vi, tu_luc, den_luc, nguoi_cap, luc_thu_hoi) VALUES (7, 7, 5, 1, 'Duyệt hủy lượt trả', 'A', '2026-10-01', NULL, 2, NULL);
+INSERT INTO CAP_QUYEN (id, taiKhoan, quyen, lop, vai_tro, pham_vi, tu_luc, den_luc, nguoi_cap, luc_thu_hoi) VALUES (8, 3, 6, 1, 'Duyệt chuyên cần', 'A', '2026-10-01', NULL, 2, NULL);
+INSERT INTO CAP_QUYEN (id, taiKhoan, quyen, lop, vai_tro, pham_vi, tu_luc, den_luc, nguoi_cap, luc_thu_hoi) VALUES (9, 8, 7, NULL, 'Duyệt thực đơn', 'Toàn trường', '2026-10-01', NULL, 2, NULL);
+
+UPDATE PHIEN_BAN_BAO_CAO SET nguoiLap=7
+WHERE nguoiLap=1 AND baoCao IN (SELECT id FROM BAO_CAO WHERE ma IN ('BC01','BC02','BC03'));
+
 COMMIT;

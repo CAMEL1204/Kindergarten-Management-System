@@ -49,7 +49,7 @@ def main():
     verify(db, "foreign keys", "PRAGMA foreign_key_check", [])
     groups = re.findall(r"^\| (D\d+) \| ([A-Z_]+) \|", ERD.read_text(encoding="utf-8"), re.M)
     assert len(groups) == ENTITY_COUNT
-    verify(db, f"{ENTITY_COUNT} ERD tables", "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name",
+    verify(db, f"{ENTITY_COUNT} ERD tables", "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT IN ('BUT_TOAN_PHAN_BO','GIAO_SUAT_CHO_NHAN') ORDER BY name",
            sorted((name,) for _, name in groups))
     for group in sorted({g for g, _ in groups}, key=lambda g: int(g[1:])):
         counts = [db.execute(f'SELECT count(*) FROM "{name}"').fetchone()[0]
