@@ -268,6 +268,8 @@ flowchart TD
     P5 -->|"Tổng hợp ca theo lớp"| VP
     D1 -->|"Trạng thái lớp tại ngày hiệu lực"| P5
     D6 -->|"Lịch phân công và nghỉ đã duyệt"| P5
+    P5 -->|"Phương án phân công nháp và chờ duyệt"| D6
+    D5 -->|"Tạm nghỉ đã xác nhận"| P5
 ```
 
 ### 7.0 Lập và thu học phí
@@ -699,6 +701,8 @@ flowchart TD
     L54 -->|"Tổng hợp ca theo lớp"| VP
     D1 -->|"Trạng thái lớp tại ngày hiệu lực"| L51
     D6 -->|"Lịch phân công và nghỉ đã duyệt"| L51
+    L51 -->|"Phương án phân công nháp và chờ duyệt"| D6
+    D5 -->|"Tạm nghỉ đã xác nhận"| L53
 ```
 
 | Tiến trình con | Lá BFD | Use Case |
@@ -990,6 +994,6 @@ flowchart TD
 | Miễn giảm, bảng phải thu và điều chỉnh chờ duyệt | Đơn miễn giảm của trẻ chờ duyệt · Bảng phải thu chờ duyệt · Phiếu điều chỉnh hoặc hoàn tiền chờ duyệt |
 | Yêu cầu nhận hộ và hủy lượt trả chờ duyệt | Yêu cầu nhận trẻ hộ chờ duyệt · Đề nghị hủy lượt trả chờ duyệt |
 
-Mức 0 có 19 gói theo tác nhân và chiều, tương ứng 101 luồng chi tiết với tác nhân ở mức 1. Khi thay mỗi tiến trình con bằng tiến trình cha, bỏ cạnh nội bộ và gộp thành phần theo bảng trên, mức 2 khôi phục đủ 199 cạnh phân biệt của mức 1. Cả 43 lá thuộc 10 tiến trình cha đều có đầu vào và đầu ra. Mỗi quyết định duyệt hoặc xác nhận của Ban giám hiệu, người duyệt điều chỉnh, người duyệt ngoại lệ và bếp đều có luồng yêu cầu chờ duyệt đi tới người đó từ cùng xử lý.
+Mức 0 có 19 gói theo tác nhân và chiều, tương ứng 101 luồng chi tiết với tác nhân ở mức 1. Khi thay mỗi tiến trình con bằng tiến trình cha, bỏ cạnh nội bộ và gộp thành phần theo bảng trên, mức 2 khôi phục đủ 201 cạnh phân biệt của mức 1. Cả 43 lá thuộc 10 tiến trình cha đều có đầu vào và đầu ra. Mỗi quyết định duyệt hoặc xác nhận của Ban giám hiệu, người duyệt điều chỉnh, người duyệt ngoại lệ và bếp đều có luồng yêu cầu chờ duyệt đi tới người đó từ cùng xử lý.
 
-Các thực thể ứng viên gồm Trẻ, Người giám hộ, Giấy ủy quyền, Lưu ý chăm sóc, Lớp, Lịch sử xếp lớp, Nhân sự, Phân công, Ca dạy thay, Tài khoản, Quyền theo phạm vi, Báo nghỉ, Lượt giao nhận, Yêu cầu nhận trẻ hộ, Chuyên cần ngày, Đề nghị điều chỉnh, Thực đơn, Bữa ăn, Chi tiết suất, Điều chỉnh suất, Phiếu giao nhận suất, Kỳ thu, Miễn giảm theo trẻ, Khoản phải thu, Phiếu thu, Phân bổ thanh toán, Chứng từ điều chỉnh, Báo cáo và Phiên bản báo cáo. Khi dựng quan hệ cần giữ ngày hiệu lực của xếp lớp, kỳ gốc của khoản nợ và phiên bản nguồn tại lúc gửi.
+Các thực thể ứng viên gồm Trẻ, Người giám hộ, Giấy ủy quyền, Lưu ý chăm sóc, Lớp, Lịch sử xếp lớp, Nhân sự, Phương án phân công, Phân công, Ca dạy thay, Tài khoản, Quyền theo phạm vi, Báo nghỉ, Lượt giao nhận, Yêu cầu nhận trẻ hộ, Chuyên cần ngày, Đề nghị điều chỉnh, Thực đơn, Bữa ăn, Chi tiết suất, Điều chỉnh suất, Phiếu giao nhận suất, Kỳ thu, Miễn giảm theo trẻ, Khoản phải thu, Phiếu thu, Phân bổ thanh toán, Số dư có và lần sử dụng, Chứng từ điều chỉnh, Báo cáo và Phiên bản báo cáo. Khi dựng quan hệ cần giữ ngày hiệu lực của xếp lớp, kỳ gốc của khoản nợ và phiên bản nguồn tại lúc gửi.
