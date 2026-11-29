@@ -373,3 +373,48 @@ Còn mở: A-09, A-10, A-11, A-12, A-15, A-16 (ERD đã có thuộc tính có m�
 - Hộp thoại in của trình duyệt thật và mở CSV bằng Excel chưa thử.
 - Liên màn qua `sessionStorage` sau nhiều thao tác nối tiếp (ví dụ duyệt biến động ở MH-05 rồi mở MH-08, MH-09) mới thử ở mức dữ liệu mẫu ban đầu.
 - Còn lệch có chủ ý với seed: tên nhân sự, câu chuyện T01 sang lớp B từ 20/10, BL02 của T02.
+
+## 2026-11-29 · Sửa hai lỗi prototype còn mở và kiểm lại nhánh TV1
+
+### Phạm vi
+
+- Hai mục ghi "mới thấy khi sửa, chưa sửa" ở lần kiểm tra giao diện: MH-04 hiện lớp cũ cho T14 đã thôi học; thông báo min/max của trình duyệt theo ngôn ngữ máy.
+- Nhánh TV1: sau `git fetch`, `origin/docs/analysis/member-1` (`00c59e8`) và `origin/feat/ui-prototype` (`52827ff`) đều là tổ tiên của `docs/analysis/member-2`. Không có commit mới cần gộp.
+- Đã đọc: `mh-04/app.js` (dữ liệu trẻ, trạng thái, lớp, bộ lọc, lập đợt tiếp nhận), `mh-05/app.js` (danh sách chờ xếp), `shared/screen.js` (form ngăn chi tiết), `shared/navigation.js`, `scenario.js` (`spans`, `moves`, `clocks`), mọi ô `type="number"`, `required`, `pattern` trong `prototype/`.
+
+### Lỗi tìm thấy
+
+| Mã | Mức | Vị trí | Lỗi | Kiểm chứng |
+| --- | --- | --- | --- | --- |
+| C-27 | Vừa | MH-04 `app.js:45–46, 98` | Lỗi T14 đã được sửa ở lần gộp `52827ff` (hiện "Chưa xếp"), nhưng cùng chỗ còn lỗi khác: MH-04 lấy cờ `enrolled:false` cố định, nên ngày 13/10 T06 hiện "Thôi học · Chưa xếp" trong khi XL02 thôi học có hiệu lực từ 14/10 (cuối mở) và MH-05 cùng ngày hiện "Đang học · Lớp A". Giáo viên lớp A không thấy T06. Bộ lọc "Chưa xếp" gộp trẻ đã thôi học với trẻ chờ xếp. Lập tái nhập T06 từ 20/10 khi trẻ vẫn đang học được chấp nhận. | Đã chạy |
+| C-28 | Thấp | MH-05 `app.js:10` | Tóm tắt T16 ghi đợt "TN06", trong khi MH-04 dùng TN06 cho T06 và TN07 cho T16. | Đọc mã, thấy trên màn |
+| C-29 | Thấp | `screen.js:50`, MH-04, MH-08, MH-09 | Ô số (`min`, `max`, `step`), ô bắt buộc và ô ngày có `pattern` dùng kiểm tra của trình duyệt, thông báo theo ngôn ngữ máy. | Đã chạy |
+
+Lần trước ghi lỗi T14 nhưng chưa xét trẻ có ngày thôi học sau thời điểm mẫu. Kiểm tra bổ sung: với mỗi trẻ có `ended`, so ngày đó với `Scenario.clock` của màn và với `Scenario.moves`.
+
+### Cách sửa
+
+| Mã | Cách sửa |
+| --- | --- |
+| C-27 | `enrolledNow`: trẻ còn học khi ngày mẫu trước ngày thôi học. `profileState` dùng `enrolledNow`; lớp lấy theo `Scenario.groupOn` khi hồ sơ không ghi lớp; trẻ "Thôi học" (kể cả theo biến động đã duyệt) không còn lớp, hiện "Đã rời lớp X" theo khoảng xếp lớp cuối. Bộ lọc lớp thêm "Đã rời lớp". Tái nhập bị chặn khi trẻ còn học. |
+| C-28 | Đổi thành TN07. |
+| C-29 | `navigation.js` bắt sự kiện `invalid` ở mọi màn, đặt thông báo tiếng Việt có tên ô (trống, chọn giá trị, số không hợp lệ, nhỏ nhất, lớn nhất, số nguyên/bước, dạng ngày dd/mm/yyyy, kỳ mm/yyyy, độ dài); xóa thông báo khi người dùng sửa ô. |
+
+### Ca biên đã xét
+
+- Ngày thôi học đúng ngày mẫu + 1 (T06: 14/10 so 13/10): còn học, lớp A, giáo viên lớp A thấy. Ngày thôi học trước ngày mẫu (T14: 01/10): "Thôi học", "Đã rời lớp B". Bảo lưu (T15) giữ "Lớp B · Bảo lưu" như MH-05.
+- Tái nhập: T06 còn học bị chặn; T14 đã thôi học lập được đợt nháp.
+- Ô số MH-11 "Ghi thực giao" (tối đa 26): trống, −1, 25/27 vượt, 2.5 (bước 1), đúng 24/26. Thông báo tiếng Việt hiện trong bong bóng trình duyệt (đã chụp màn hình); sửa về 23 thì lưu được ("Đã lưu · Ghi thực giao").
+- Ô thử dựng trong trang (cùng thuộc tính với ô thật): bước 0,1 nhập 0.15 → "Giá trị phải theo bước 0,1."; ô ngày nhập `2026-10-13` → "Ngày phải theo dạng dd/mm/yyyy."; ô kỳ nhập `10-2026` → "Kỳ phải theo dạng mm/yyyy.".
+
+### Bằng chứng
+
+- `node --check` sạch mọi tệp JS trong `prototype/`.
+- Quét 14 màn × mọi vai trò (khổ 1280 px, phiên trống): không lỗi console, không chữ `undefined`/`NaN`/`null`.
+- MH-04 vai Văn phòng: lọc "Chưa xếp" còn T03, T04, T16; lọc "Đã rời lớp" chỉ T14; vai Giáo viên có T06.
+
+### Chưa kiểm chứng
+
+- Chưa quét khổ 375/768 px sau lần sửa này (không đổi CSS).
+- Bước 0,1 và dạng ngày mới chạy trên ô thử, chưa chạy trên form thật của MH-03 và ô ngày MH-08.
+- Còn mở từ các lần trước: A-09, A-10, A-11, A-12, A-15, A-16, A-18, A-19, A-20; seed 117 dòng, dưới mức ≥120.

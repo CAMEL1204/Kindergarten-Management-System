@@ -63,6 +63,35 @@ window.DemoNav = (() => {
   const dateAttrs = (kind = "date") => kind === "month" ?
     'inputmode="numeric" placeholder="mm/yyyy" pattern="\\d{2}/\\d{4}" data-kind="month" autocomplete="off"' :
     'inputmode="numeric" placeholder="dd/mm/yyyy" pattern="\\d{2}/\\d{2}/\\d{4}" data-kind="date" autocomplete="off"';
+  // Thông báo kiểm tra hợp lệ bằng tiếng Việt thay cho thông báo theo ngôn ngữ máy của trình duyệt.
+  const viNumber = (value) => Number(value).toLocaleString("vi-VN", { maximumFractionDigits: 6 });
+  function fieldName(input) {
+    const label = input.closest("label");
+    const text = label ? [...label.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent).join(" ").replace(/\s+/g, " ").trim() : "";
+    return text || input.getAttribute("aria-label") || "";
+  }
+  function validityMessage(input) {
+    const v = input.validity;
+    const name = fieldName(input);
+    const kind = input.dataset.kind || (input.placeholder === "dd/mm/yyyy" ? "date" : input.placeholder === "mm/yyyy" ? "month" : "");
+    const step = input.getAttribute("step");
+    const message = v.valueMissing ? (input.tagName === "SELECT" ? "Chọn một giá trị." : "Không được để trống.") :
+      v.badInput ? "Nhập một số hợp lệ." :
+      v.rangeUnderflow ? "Giá trị nhỏ nhất là " + viNumber(input.min) + "." :
+      v.rangeOverflow ? "Giá trị lớn nhất là " + viNumber(input.max) + "." :
+      v.stepMismatch ? (!step || Number(step) === 1 ? "Chỉ nhập số nguyên." : "Giá trị phải theo bước " + viNumber(step) + ".") :
+      v.patternMismatch ? (kind === "month" ? "Kỳ phải theo dạng mm/yyyy." : kind === "date" ? "Ngày phải theo dạng dd/mm/yyyy." : "Giá trị không đúng định dạng.") :
+      v.tooLong ? "Tối đa " + input.maxLength + " ký tự." :
+      v.typeMismatch ? "Giá trị không đúng định dạng." : "Giá trị không hợp lệ.";
+    return name ? name + ": " + message : message;
+  }
+  document.addEventListener("invalid", (event) => {
+    const input = event.target;
+    input.setCustomValidity("");
+    if (!input.validity.valid) input.setCustomValidity(validityMessage(input));
+  }, true);
+  for (const type of ["input", "change"]) document.addEventListener(type, (event) => event.target.setCustomValidity?.(""), true);
   // Đổi mọi ô ngày/kỳ trong form về ISO. Trả về chuỗi lỗi nếu có ô sai định dạng.
   function convertDates(form, values) {
     for (const input of form.querySelectorAll("[data-kind]")) {

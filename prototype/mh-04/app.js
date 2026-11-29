@@ -89,16 +89,22 @@ const office = () => role() === "office";
 const principal = () => role() === "principal";
 const deputy = () => role() === "deputy";
 const placement = child => DemoNav.childPlacement(child.id,sampleDay);
-const childGroup = child => placement(child)?.target || child.group;
+// Ngày thôi học là ngày đầu không còn học (cuối mở): trước ngày đó trẻ vẫn đang học ở lớp cũ.
+const enrolledNow = child => child.enrolled || Boolean(child.ended && sampleDay < child.ended);
+const leftSchool = child => profileState(child) === "Thôi học";
+const lastGroup = child => Scenario.children[child.id]?.spans.at(-1)?.[0] || "";
+const childGroup = child => leftSchool(child) ? "" : placement(child)?.target || child.group || Scenario.groupOn(child.id,sampleDay) || "";
 const visible = (child) => child && (!teacher() || (childGroup(child) === "A" &&
   !["Bảo lưu","Thôi học"].includes(placement(child)?.after)));
 const latest = (child) => child.intakes.at(-1);
 const hasPapers = (intake) => intake.papers.every(({ state }) => state === "Đã đối chiếu");
 const readiness = (intake) => intake.state === "Đã duyệt" && hasPapers(intake) ? "Đủ điều kiện bắt đầu học" : "Chờ đủ điều kiện bắt đầu học";
-const profileState = (child) => placement(child)?.after || child.status || (child.enrolled ? "Đang học" : child.ended && latest(child).kind!=="Tái nhập" ? "Thôi học" :
+const profileState = (child) => placement(child)?.after || child.status || (enrolledNow(child) ? "Đang học" : child.ended && latest(child).kind!=="Tái nhập" ? "Thôi học" :
   readiness(latest(child)) === "Đủ điều kiện bắt đầu học" ? "Chờ xếp lớp" : readiness(latest(child)));
 const careState = (child) => child.notes.some(({ state }) => state === "Chờ xác nhận") ? "Chờ xác nhận" : child.notes.at(-1)?.state || "Chưa ghi";
-const className = (child) => childGroup(child) ? "Lớp " + childGroup(child) : "Chưa xếp";
+const className = (child) => childGroup(child) ? "Lớp " + childGroup(child) :
+  leftSchool(child) ? (lastGroup(child) ? "Đã rời lớp " + lastGroup(child) : "Đã rời lớp") : "Chưa xếp";
+const groupKey = (child) => childGroup(child) || (leftSchool(child) ? "x" : "-");
 const date = (value) => value ? value.split("-").reverse().join("/") : "Chưa ghi";
 const normalize = (value) => value.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/đ/g, "d").trim();
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -153,7 +159,7 @@ function renderList() {
   const filter = $("status-filter").value;
   const group = $("class-filter").value;
   const query = normalize($("query").value);
-  const rows = children.filter((child) => visible(child) && (!group || (childGroup(child) || "-") === group) &&
+  const rows = children.filter((child) => visible(child) && (!group || groupKey(child) === group) &&
     normalize(child.name + " " + child.id).includes(query)).flatMap((child) => {
     if (view === "intake") return [...child.intakes].reverse().map((entry) => ({ child, entry, state: entry.state }));
     return [{ child, state: view === "care" ? careState(child) : profileState(child) }];
@@ -447,7 +453,7 @@ $("compare").onclick = () => {
         return "";
       }
       $("match").innerHTML = matches.map((match) => card(match.name + " · " + match.id,
-        match.ended && !match.enrolled ? "Đã kết thúc theo học" : "Có hồ sơ",
+        match.ended && !enrolledNow(match) ? "Đã kết thúc theo học" : "Có hồ sơ",
         facts([["Người giám hộ", match.guardian], ["Đợt gần nhất", latest(match).id]]) +
         actions(button("match-" + match.id, "Xem đợt tiếp nhận")))).join("");
       for (const match of matches) {
@@ -478,7 +484,7 @@ $("intake-new").onclick = () => {
       const sameId=identifier&&children.find(child=>child.identifier===identifier);
       const mode=v.mode||"new";
       const match=mode==="return"?children.find(child=>child.id===v.oldId?.trim().toUpperCase()):null;
-      if(mode==="return"&&(!match||match.enrolled||!match.ended||v.start<match.ended||!v.comparison||
+      if(mode==="return"&&(!match||enrolledNow(match)||!match.ended||v.start<match.ended||!v.comparison||
         (!suspects.includes(match)&&sameId!==match)|| (sameId&&sameId!==match)||
         ["Nháp","Chờ duyệt"].includes(latest(match).state)))
         return "Chỉ tái nhập hồ sơ đã kết thúc học, đúng mã và có căn cứ; không tạo đợt khi đang chờ xử lý.";
@@ -505,7 +511,7 @@ function selectView(next, focus = false) {
 }
 function setRole() {
   renderMenu();
-  $("class-filter").innerHTML = options(teacher() ? [["A", "Lớp A"]] : [["", "Tất cả"], ["A", "Lớp A"], ["B", "Lớp B"], ["-", "Chưa xếp"]]);
+  $("class-filter").innerHTML = options(teacher() ? [["A", "Lớp A"]] : [["", "Tất cả"], ["A", "Lớp A"], ["B", "Lớp B"], ["-", "Chưa xếp"], ["x", "Đã rời lớp"]]);
   $("class-filter").disabled = teacher();
   $("compare").hidden = !office();
   $("intake-new").hidden = !office();

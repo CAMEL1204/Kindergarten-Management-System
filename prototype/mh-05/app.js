@@ -7,7 +7,7 @@
   const kid=(id,status,extra)=>row(id,S.name(id),status,{age:S.ageGroup(id),...extra});
   const waiting=[kid("T03","Chờ đủ điều kiện bắt đầu học",{tab:"waiting",summary:"TN04 đã duyệt · thiếu bản sao khai sinh"}),
     kid("T04","Chờ đủ điều kiện bắt đầu học",{tab:"waiting",summary:"TN05 chờ BGH duyệt tiếp nhận"}),
-    kid("T16","Chờ xếp",{tab:"waiting",intakeStart:"2026-10-19",summary:"TN06 đủ điều kiện · học từ 19/10/2026"})];
+    kid("T16","Chờ xếp",{tab:"waiting",intakeStart:"2026-10-19",summary:"TN07 đủ điều kiện · học từ 19/10/2026"})];
   const roster=[...["T01","T02","T05","T06","T07","T08","T09","T12","T13"].map(id=>kid(id,"Đang học",{tab:"roster",group:"A"})),
     kid("T10","Đang học",{tab:"roster",group:"B"}),kid("T11","Đang học",{tab:"roster",group:"B"}),
     kid("T14","Thôi học",{tab:"roster",group:"B",summary:"Thôi học từ 01/10/2026"}),kid("T15","Bảo lưu",{tab:"roster",group:"B",summary:"Bảo lưu từ 01/10/2026"})];
