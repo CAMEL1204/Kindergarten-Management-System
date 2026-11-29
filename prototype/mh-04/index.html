@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hồ sơ trẻ &amp; tiếp nhận · Quản lý mầm non</title>
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="../shared/styles.css">
+  <script src="../shared/navigation.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body data-screen="mh-04">
+  <a class="skip" href="#main">Đến nội dung</a>
+  <aside id="sidebar" class="sidebar"></aside>
+  <dialog id="menu" class="drawer menu-drawer" aria-label="Menu"></dialog>
+  <div class="workspace">
+    <header class="topbar">
+      <button id="open-menu" class="mobile-menu" type="button">Menu</button>
+      <span class="breadcrumb">Hồ sơ &amp; lớp <span aria-hidden="true">/</span> <strong>Hồ sơ trẻ</strong></span>
+      <label class="role-control">Vai trò mẫu
+        <select id="role">
+          <option value="office">Văn phòng</option>
+          <option value="principal">Hiệu trưởng</option>
+          <option value="deputy">Phó hiệu trưởng chuyên môn</option>
+          <option value="teacher">Giáo viên · Lớp A</option>
+        </select>
+      </label>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="heading">
+        <div><p class="eyebrow">MH-04 · HỒ SƠ &amp; LỚP</p><h1>Hồ sơ trẻ &amp; tiếp nhận</h1></div>
+        <div class="record-actions"><button id="compare" type="button">Đối chiếu hồ sơ</button>
+          <button id="intake-new" class="primary" type="button">Lập đợt tiếp nhận</button></div>
+      </div>
+      <section class="panel records" aria-label="Danh sách hồ sơ trẻ">
+        <div id="main-tabs" class="tabs" role="tablist" aria-label="Nhóm hồ sơ"></div>
+        <div id="results-panel" role="tabpanel">
+          <div id="profile-filters" class="filters">
+            <label class="search">Tìm trẻ <input id="query" type="search" placeholder="Nhập tên hoặc mã trẻ"></label>
+            <label>Lớp <select id="class-filter"></select></label>
+            <label>Trạng thái <select id="status-filter"></select></label>
+            <button id="clear" class="text-button" type="button">Xóa bộ lọc</button>
+          </div>
+          <div class="table-scroll" role="region" aria-label="Bảng hồ sơ trẻ" tabindex="0">
+            <table id="list"></table>
+          </div>
+          <div class="pagination"><span id="count" role="status"></span></div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="drawer" class="drawer" aria-labelledby="drawer-title">
+    <header class="dialog-header">
+      <div><p id="drawer-meta" class="eyebrow"></p><h2 id="drawer-title"></h2></div>
+      <button class="close" type="button" data-close aria-label="Đóng hồ sơ">×</button>
+    </header>
+    <div id="detail-tabs" class="tabs detail-tabs" role="tablist" aria-label="Chi tiết hồ sơ"></div>
+    <div id="detail-panel" class="dialog-body" role="tabpanel" tabindex="0"></div>
+    <footer class="dialog-actions"><button type="button" data-close>Đóng hồ sơ</button></footer>
+  </dialog>
+  <dialog id="modal" class="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

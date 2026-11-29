@@ -2,3 +2,6 @@
 *.db-journal
 *.db-wal
 *.db-shm
+
+# Local design skills
+/.agent/skills/
