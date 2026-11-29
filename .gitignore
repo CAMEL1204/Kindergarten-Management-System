@@ -5,3 +5,7 @@
 
 # Local design skills
 /.agent/skills/
+
+# Python
+__pycache__/
+*.pyc

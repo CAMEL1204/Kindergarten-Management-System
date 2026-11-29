@@ -1,0 +1,72 @@
+"""NV06 - Truy cập KY_THU, BANG_PHAI_THU, KHOAN_PHAI_THU, DOI_SOAT_TIEN_AN, CAN_CU_NGAY (kho D7)."""
+
+
+class BillingRepository:
+    def __init__(self, sql):
+        self.sql = sql
+
+    def period(self, period_id):
+        return self.sql.get("KY_THU", period_id)
+
+    def bill(self, bill_id):
+        return self.sql.get("BANG_PHAI_THU", bill_id)
+
+    def add_bill(self, child, period_id):
+        return self.sql.insert("BANG_PHAI_THU", tre=child, ky=period_id, trang_thai="Nháp")
+
+    def update_bill(self, bill_id, **values):
+        self.sql.update("BANG_PHAI_THU", bill_id, **values)
+
+    def add_charge(self, **values):
+        return self.sql.insert("KHOAN_PHAI_THU", **values)
+
+    def first_draft_after(self, child, day):
+        return self.sql.scalar("""
+            SELECT b.id FROM BANG_PHAI_THU b JOIN KY_THU y ON y.id=b.ky
+            WHERE b.tre=? AND b.trang_thai='Nháp' AND y.tu_ngay>=? ORDER BY y.tu_ngay LIMIT 1
+        """, (child, day))
+
+    def has_settlement(self, child, prior_id):
+        return self.sql.exists("""SELECT 1 FROM KHOAN_PHAI_THU WHERE doiSoat IN
+                                  (SELECT id FROM DOI_SOAT_TIEN_AN WHERE tre=? AND kyGoc=?)""", (child, prior_id))
+
+    def meal_estimate(self, child, period_id):
+        return self.sql.scalar("""
+            SELECT coalesce(sum(k.so_tien),0) FROM KHOAN_PHAI_THU k JOIN BANG_PHAI_THU b ON b.id=k.bang
+              WHERE b.tre=? AND b.ky=? AND k.loai='Tạm thu tiền ăn'
+        """, (child, period_id))
+
+    def next_reconciliation_round(self, child, prior_id):
+        return self.sql.scalar("SELECT coalesce(max(lan_tinh),0)+1 FROM DOI_SOAT_TIEN_AN WHERE tre=? AND kyGoc=?",
+                               (child, prior_id))
+
+    def add_reconciliation(self, **values):
+        return self.sql.insert("DOI_SOAT_TIEN_AN", **values)
+
+    def add_basis(self, **values):
+        return self.sql.insert("CAN_CU_NGAY", **values)
+
+
+class BillingScreen:
+    """MH-12: bảng theo kỳ, công nợ, đối soát tiền ăn, căn cứ chuyên cần."""
+
+    def render(self, view):
+        view.panel("bill", "Bảng theo kỳ", """SELECT b.id,t.ma,t.ho_ten,b.tre,y.ma AS ky,b.ky AS id_ky,
+                   CASE WHEN b.luc_phat_hanh IS NOT NULL THEN 'Đã phát hành' ELSE b.trang_thai END AS trang_thai,
+                   b.luc_phat_hanh FROM BANG_PHAI_THU b JOIN TRE t ON t.id=b.tre JOIN KY_THU y ON y.id=b.ky
+                   ORDER BY y.tu_ngay,b.id""")
+        debts_panel(view)
+        view.panel("reconcile", "Đối soát tiền ăn", """SELECT d.id,t.ma,y.ma AS ky_goc,d.ngay_du_kien,d.ngay_co_mat,
+                   d.tien_tam_thu,d.tien_quyet_toan,d.trang_thai,d.ly_do,d.lan_tinh FROM DOI_SOAT_TIEN_AN d
+                   JOIN TRE t ON t.id=d.tre JOIN KY_THU y ON y.id=d.kyGoc""")
+        view.panel("basis", "Căn cứ chuyên cần", """SELECT a.id,a.doiSoat,t.ma,c.ngay_hoc,c.ket_qua,a.phien_nguon,a.gia_tri,
+                   a.don_gia FROM CAN_CU_NGAY a JOIN CHUYEN_CAN_NGAY c ON c.id=a.chuyenCan JOIN TRE t ON t.id=c.tre""")
+        view.panel("periods", "Kỳ thu", "SELECT * FROM KY_THU ORDER BY tu_ngay")
+        view.panel("children", "Danh sách trẻ", "SELECT id,ma,ho_ten FROM TRE")
+
+
+def debts_panel(view):
+    view.panel("debts", "Khoản phải thu & công nợ", """SELECT k.id,t.ma,t.ho_ten,y.ma AS ky,k.bang,k.loai,k.so_tien,
+               h.phai_thu,h.da_phan_bo,h.da_can_tru,h.con_no,y.han_nop,k.khoanApDung FROM KHOAN_PHAI_THU k
+               JOIN KHOAN_HIEU_LUC h ON h.id=k.id JOIN BANG_PHAI_THU b ON b.id=k.bang
+               JOIN TRE t ON t.id=b.tre JOIN KY_THU y ON y.id=b.ky ORDER BY y.tu_ngay,k.id""")
