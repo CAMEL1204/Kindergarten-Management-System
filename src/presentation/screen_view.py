@@ -1,0 +1,53 @@
+"""Mô hình đọc của một màn hình: các bảng (panel), liên kết và lớp được chọn.
+
+Lớp này lọc dòng theo phạm vi lớp của người xem, che số giấy tờ và đổi mốc
+kết thúc lưu (+1 ngày) về "Đến hết ngày" mà người dùng đã nhập.
+"""
+from ..shared.dates import previous_day
+
+MASKED_FIELDS = ("cccd", "dinh_danh", "so_giay", "so_hieu")
+INCLUSIVE_END_PANELS = ("authorizations", "absences", "leave")
+
+
+def mask(value):
+    return "••••" + value[-2:]
+
+
+class ScreenView:
+    def __init__(self, actor, sql, group=None):
+        self.actor, self.sql, self.group = actor, sql, group
+        self.panels, self.links = [], []
+        self.params = {"day": actor.day, "staff": actor.staff, "account": actor.id}
+
+    def rows(self, sql, **extra):
+        return self.sql.dicts(sql, {**self.params, **extra})
+
+    def visible(self, group, day=None):
+        return (not self.group or self.group == group) and self.actor.group_allowed(group, day, self.actor.hour)
+
+    def panel(self, key, title, sql, scoped=False, **extra):
+        rows = self.rows(sql, **extra)
+        if scoped:
+            rows = [row for row in rows if self.visible(row["_lop"], row.get("_ngay"))]
+        for row in rows:
+            for field in list(row):
+                if field.startswith("_"):
+                    del row[field]
+                elif field in MASKED_FIELDS and row[field]:
+                    row[field] = mask(row[field])
+                elif field == "den_ngay" and row[field] and key in INCLUSIVE_END_PANELS:
+                    row[field] = previous_day(row[field])
+        return self.add_panel(key, title, rows)
+
+    def add_panel(self, key, title, rows):
+        self.panels.append({"key": key, "title": title, "rows": rows})
+        return rows
+
+    def replace_last_rows(self, rows):
+        self.panels[-1]["rows"] = rows
+
+    def link(self, screen, label, context):
+        self.links.append({"screen": screen, "label": label, "context": context})
+
+    def find_panel(self, key):
+        return next((panel for panel in self.panels if panel["key"] == key), None)
