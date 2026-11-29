@@ -13,7 +13,7 @@ const tones = {
   "Thiếu giấy tờ": "warning", "Nghi trùng": "warning", "Từ chối": "danger", "Thu hồi": "locked",
 };
 
-const children = [
+const children = DemoNav.readSession("child-profiles",[
   {
     id: "T01", name: "Bảo An", birth: "2022-03-12", group: "A", guardian: "Linh (mẹ)", enrolled: true,
     intakes: [
@@ -36,12 +36,33 @@ const children = [
     authorizations: [], notes: [], updates: [],
   },
   {
-    id: "T04", name: "Thiên Phúc", birth: "2022-11-06", group: "", guardian: "Huy (bố)", enrolled: false,
+    id: "T04", name: "Khánh Linh", birth: "2022-11-06", group: "", guardian: "Tuấn (bố)", enrolled: false,
     intakes: [{ id: "TN05", kind: "Nhập mới", date: "2026-10-12", start: "2026-10-19", state: "Chờ duyệt",
       papers: [{ name: "Bản sao khai sinh", state: "Đã đối chiếu" }] }],
     authorizations: [], notes: [], updates: [],
   },
-];
+  {
+    id:"T06", name:"Hoàng Minh", birth:"2022-08-08", group:"", guardian:"Hòa (bố)", enrolled:false,
+    ended:"2026-10-12", identifier:"DEMO-T06",
+    intakes:[{id:"TN06",kind:"Nhập mới",date:"2026-08-25",start:"2026-09-01",state:"Đã duyệt",
+      papers:[{name:"Bản sao khai sinh",state:"Đã đối chiếu"}]}],
+    authorizations:[],notes:[],updates:[],
+  },
+]);
+const saveProfiles=()=>DemoNav.writeSession("child-profiles",children.map(child=>({
+  ...child,notes:child.notes.filter(note=>!note.proposalId),
+})));
+const contacts=[["NLH-03","Vân (dì)"],["NLH-04","Hải (cậu)"],["NLH-05","Lan (bà ngoại)"]];
+const sharedAuthorizations=DemoNav.readSession("authorizations",null);
+if(sharedAuthorizations)for(const child of children){
+  if(Object.hasOwn(sharedAuthorizations,child.id))child.authorizations=sharedAuthorizations[child.id];
+}
+const saveAuthorizations=()=>DemoNav.writeSession("authorizations",Object.fromEntries(children.map(child=>[child.id,child.authorizations])));
+const proposals=DemoNav.readSession("care-proposals",[]);
+for(const proposal of proposals){
+  const child=children.find(r=>r.id===proposal.child);
+  if(child)child.notes.push({...proposal,proposalId:proposal.id,state:proposal.state||"Đã gửi"});
+}
 
 let view = "profile";
 let detail = "overview";
@@ -53,13 +74,17 @@ const teacher = () => role() === "teacher";
 const office = () => role() === "office";
 const principal = () => role() === "principal";
 const deputy = () => role() === "deputy";
-const visible = (child) => child && (!teacher() || child.group === "A");
+const placement = child => DemoNav.childPlacement(child.id,sampleDay);
+const childGroup = child => placement(child)?.target || child.group;
+const visible = (child) => child && (!teacher() || (childGroup(child) === "A" &&
+  !["Bảo lưu","Thôi học"].includes(placement(child)?.after)));
 const latest = (child) => child.intakes.at(-1);
 const hasPapers = (intake) => intake.papers.every(({ state }) => state === "Đã đối chiếu");
 const readiness = (intake) => intake.state === "Đã duyệt" && hasPapers(intake) ? "Đủ điều kiện bắt đầu học" : "Chờ đủ điều kiện bắt đầu học";
-const profileState = (child) => child.enrolled ? "Đang học" : readiness(latest(child)) === "Đủ điều kiện bắt đầu học" ? "Chờ xếp lớp" : readiness(latest(child));
+const profileState = (child) => placement(child)?.after || (child.enrolled ? "Đang học" : child.ended && latest(child).kind!=="Tái nhập" ? "Thôi học" :
+  readiness(latest(child)) === "Đủ điều kiện bắt đầu học" ? "Chờ xếp lớp" : readiness(latest(child)));
 const careState = (child) => child.notes.some(({ state }) => state === "Chờ xác nhận") ? "Chờ xác nhận" : child.notes.at(-1)?.state || "Chưa ghi";
-const className = (child) => child.group ? "Lớp " + child.group : "Chưa xếp";
+const className = (child) => childGroup(child) ? "Lớp " + childGroup(child) : "Chưa xếp";
 const date = (value) => value ? value.split("-").reverse().join("/") : "Chưa ghi";
 const normalize = (value) => value.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/đ/g, "d").trim();
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -69,7 +94,7 @@ const card = (title, status, body) => `<section class="record-card"><h3>${esc(ti
 const button = (id, label, primary = false) => `<button type="button" data-action="${id}" ${primary ? 'class="primary"' : ""}>${label}</button>`;
 const actions = (buttons) => buttons ? `<div class="record-actions">${buttons}</div>` : "";
 const options = (entries) => entries.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join("");
-const field = (label, name, value = "", type = "text") => `<label>${label}<input required name="${name}" type="${type}" value="${esc(value)}" maxlength="160"></label>`;
+const field = (label, name, value = "", type = "text", required = true) => `<label>${label}<input ${required?"required ":""}name="${name}" type="${type}" value="${esc(value)}" maxlength="160"></label>`;
 const noteField = (label, name) => `<label>${label}<textarea required rows="3" maxlength="300" name="${name}"></textarea></label>`;
 
 function renderMenu() {
@@ -111,7 +136,7 @@ function renderList() {
   const filter = $("status-filter").value;
   const group = $("class-filter").value;
   const query = normalize($("query").value);
-  const rows = children.filter((child) => visible(child) && (!group || (child.group || "-") === group) &&
+  const rows = children.filter((child) => visible(child) && (!group || (childGroup(child) || "-") === group) &&
     normalize(child.name + " " + child.id).includes(query)).flatMap((child) => {
     if (view === "intake") return [...child.intakes].reverse().map((entry) => ({ child, entry, state: entry.state }));
     return [{ child, state: view === "care" ? careState(child) : profileState(child) }];
@@ -157,6 +182,7 @@ function intakeCards() {
     ["Ngày đăng ký", date(entry.date)], ["Kênh tiếp nhận", entry.channel || "Trực tiếp"], ["Dự kiến học", date(entry.start)], ["Điều kiện nhập học", readiness(entry)],
   ]) + (entry.id === selectedIntake ? '<p class="muted">Đợt đang tra cứu</p>' : "") +
     (entry.reason ? `<p class="muted">${esc(entry.reason)}</p>` : "") +
+    (entry.comparison ? facts([["Căn cứ đối chiếu",entry.comparison]]) : "") +
     actions(office() && entry.state === "Nháp" ? button("submit-intake:" + entry.id, "Gửi duyệt", true) : principal() && entry.state === "Chờ duyệt" ?
       button("reject-intake:" + entry.id, "Từ chối") + button("approve-intake:" + entry.id, "Duyệt tiếp nhận", true) : ""))).join("");
 }
@@ -172,21 +198,25 @@ function guardians() {
       entry.revoked ? "Thu hồi" : sampleDay < entry.from ? "Sắp áp dụng" : sampleDay >= entry.until ? "Hết hiệu lực" : "Có hiệu lực",
       facts([["Từ ngày", date(entry.from)], ["Đến hết ngày", date(previousDay(entry.until))],
         ["Ngày tra hiệu lực", date(sampleDay)], ["Đối chiếu CCCD", "Đã ẩn"],
-        ...(entry.revoked ? [["Lý do thu hồi", entry.revoked]] : [])]) +
+        ["Mã người nhận",entry.contact||"NLH-03"],["Căn cứ",entry.basis||"Giấy ủy quyền mẫu đã đối chiếu"],
+        ...(entry.revoked ? [["Thời điểm thu hồi",entry.revokedAt],["Lý do thu hồi (ghi chú demo)", entry.revoked]] : [])]) +
         actions(office() && !entry.revoked && sampleDay < entry.until ? button("revoke-authorization:" + i, "Thu hồi ủy quyền") : ""))).join("") ||
       '<p class="muted">Chưa có giấy ủy quyền cố định.</p>') +
     actions(office() ? button("add-authorization", "Ghi giấy ủy quyền", true) : "");
 }
 function addAuthorization() {
   const child = current;
-  form("Ghi giấy ủy quyền", field("Người nhận trẻ", "person") + field("Số giấy", "code") +
+  form("Ghi giấy ủy quyền", `<label>Người nhận từ danh bạ mẫu<select name="contact" required>${options(contacts)}</select></label>` +
+    field("Số giấy", "code") + field("Căn cứ đối chiếu", "basis") +
     field("Từ ngày", "from", sampleDay, "date") + field("Đến hết ngày", "last", sampleDay, "date"), "Lưu giấy ủy quyền", (v) => {
     if (!office() || !visible(child)) return "Tài khoản không có quyền ghi.";
-    if (!v.person || !v.code || !v.from || !v.last || v.from > v.last) return "Kiểm tra người nhận, số giấy và khoảng hiệu lực.";
-    if (child.authorizations.some((entry) => entry.code === v.code)) return "Số giấy đã có trong hồ sơ.";
+    const contact=contacts.find(([id])=>id===v.contact);
+    if (!contact || !v.basis || !v.code || !v.from || !v.last || v.from > v.last) return "Kiểm tra người nhận, căn cứ, số giấy và khoảng hiệu lực.";
+    if (children.some(r=>r.authorizations.some(entry=>entry.code===v.code))) return "Số giấy ủy quyền đã được sử dụng.";
     const end = new Date(v.last + "T00:00:00Z");
     end.setUTCDate(end.getUTCDate() + 1);
-    child.authorizations.push({ name:v.person, code:v.code, from:v.from, until:end.toISOString().slice(0,10) });
+    child.authorizations.push({ name:contact[1],contact:contact[0],basis:v.basis,code:v.code,from:v.from,until:end.toISOString().slice(0,10) });
+    saveAuthorizations();
     finish("Đã ghi giấy ủy quyền.");
     return "";
   });
@@ -197,7 +227,11 @@ function previousDay(value) {
   return day.toISOString().slice(0, 10);
 }
 function careCards() {
-  return actions(office() || teacher() ? button("care-add", office() ? "Ghi lưu ý" : "Gửi đề nghị lưu ý", true) : "") +
+  const {params,url}=DemoNav;
+  const fromMenu=params.get("child")===current.id&&/^BUA\d+$/.test(params.get("record")||"");
+  return (fromMenu?'<div class="demo-links"><a href="'+esc(url("10","gv",{record:params.get("record"),week:params.get("week"),
+    meal:params.get("meal"),group:"A"}))+'">Về bữa trong thực đơn tuần</a></div>':"")+
+    actions(office() || teacher() ? button("care-add", office() ? "Ghi lưu ý" : "Gửi đề nghị lưu ý", true) : "") +
     ([...current.notes].reverse().map((note) => card("Lưu ý chăm sóc", note.state,
       `<p><strong>${esc(note.text)}</strong></p>${facts([["Căn cứ", note.basis], ["Áp dụng từ", date(note.from)],
         ...(note.reason ? [["Lý do", note.reason]] : [])])}${actions(
@@ -239,6 +273,7 @@ function toast(text) {
   toastTimer = setTimeout(() => { $("toast").hidden = true; }, 3200);
 }
 function finish(text) {
+  saveProfiles();
   if ($("modal").open) $("modal").close();
   refresh();
   if (current && $("drawer").open) renderDrawer(true);
@@ -307,6 +342,13 @@ function decide(title, record, allowed, state, apply) {
     if (!allowed()) return "Hồ sơ đã thay đổi hoặc ngoài quyền xử lý.";
     if (requiresReason && !reason) return "Nhập lý do trước khi xác nhận.";
     Object.assign(record, { state, reason, actor: roles[role()] });
+    if(record.proposalId){
+      const proposal=proposals.find(p=>p.id===record.proposalId);
+      if(proposal){
+        Object.assign(proposal,{state,reason});
+        DemoNav.writeSession("care-proposals",proposals);
+      }
+    }
     if (!reject) apply?.();
     finish("Đã lưu quyết định.");
     return "";
@@ -320,7 +362,12 @@ function detailAction(id) {
   if (action === "revoke-authorization" && office()) {
     const entry = current.authorizations[key];
     if (entry && !entry.revoked && sampleDay < entry.until) {
-      decide("Thu hồi ủy quyền", entry, () => office() && !entry.revoked, "Thu hồi", () => { entry.revoked = entry.reason; });
+      decide("Thu hồi ủy quyền", entry, () => office() && !entry.revoked, "Thu hồi", () => {
+        entry.revoked=entry.reason;
+        entry.revokedAt=sampleDay+"T"+new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",second:"2-digit",
+          hourCycle:"h23",timeZone:"Asia/Ho_Chi_Minh"}).format(new Date());
+        saveAuthorizations();
+      });
     }
   }
   if (action === "care-add" && (office() || teacher())) addCare();
@@ -368,42 +415,62 @@ function detailAction(id) {
 $("compare").onclick = () => {
   if (!office()) return;
   form("Đối chiếu hồ sơ nghi trùng",
-    field("Họ tên trẻ (bắt buộc)", "name", "Bảo An") + field("Ngày sinh (bắt buộc)", "birth", "2022-03-12") +
-    '<div id="match" aria-live="polite"></div>', "Tìm hồ sơ", ({ name, birth }) => {
+    field("Họ tên trẻ", "name", "Bảo An", "text", false) + field("Ngày sinh", "birth", "2022-03-12", "date", false) +
+    field("Mã trẻ cũ", "oldId", "", "text", false) + field("Định danh mẫu", "identifier", "", "text", false) +
+    '<div id="match" aria-live="polite"></div>', "Tìm hồ sơ", ({ name, birth, oldId, identifier }) => {
       if (!office()) return "Tài khoản không có quyền đối chiếu.";
-      const match = children.find((child) => normalize(child.name) === normalize(name) && child.birth === birth);
-      if (!match) {
-        $("match").textContent = "Không tìm thấy hồ sơ mẫu khớp họ tên và ngày sinh.";
+      const code = oldId?.trim().toUpperCase();
+      const identity = identifier?.trim().toUpperCase();
+      if (!code && !identity && !(name?.trim() && birth)) return "Nhập mã trẻ, định danh hoặc cặp họ tên và ngày sinh.";
+      const matches = children.filter((child) => code || identity
+        ? (!code || child.id === code) && (!identity || child.identifier === identity)
+        : normalize(child.name) === normalize(name) && child.birth === birth);
+      if (!matches.length) {
+        $("match").textContent = "Không tìm thấy hồ sơ mẫu khớp thông tin đã nhập.";
         return "";
       }
-      const entry = latest(match);
-      $("match").innerHTML = card(match.name + " · " + match.id, entry.kind === "Tái nhập" ? "Tái nhập" : "Nghi trùng",
-        `<p>Tìm thấy mã trẻ hiện có. Kiểm tra các đợt đã lưu trước khi tạo hồ sơ.</p>${actions(button("match-child", "Xem đợt tiếp nhận"))}`);
-      $("match").querySelector("button").onclick = () => {
-        $("modal").close();
-        openChild(match, "intake", $("compare"), entry.id);
-      };
+      $("match").innerHTML = matches.map((match) => card(match.name + " · " + match.id,
+        match.ended && !match.enrolled ? "Đã kết thúc theo học" : "Có hồ sơ",
+        facts([["Người giám hộ", match.guardian], ["Đợt gần nhất", latest(match).id]]) +
+        actions(button("match-" + match.id, "Xem đợt tiếp nhận")))).join("");
+      for (const match of matches) {
+        $("match").querySelector(`[data-action="match-${match.id}"]`).onclick = () => {
+          $("modal").close();
+          openChild(match, "intake", $("compare"), latest(match).id);
+        };
+      }
       return "";
     });
 };
 
-let idSequence = 5;
+let idSequence = 6;
 $("intake-new").onclick = () => {
   if (!office()) return;
   form("Lập đợt tiếp nhận", field("Họ tên trẻ", "name") + field("Ngày sinh", "birth", "", "date") +
     field("Giám hộ chính", "guardian") + field("Ngày dự kiến học", "start", "2026-10-19", "date") +
+    field("Mã trẻ cũ khi tái nhập","oldId","","text",false) + field("Định danh mẫu nếu có","identifier","","text",false) +
+    '<label>Kết quả đối chiếu<select name="mode"><option value="new">Nhập mới</option><option value="return">Xác nhận tái nhập</option><option value="separate">Xác nhận là trẻ khác</option></select></label>' +
+    field("Căn cứ xác minh khi tái nhập hoặc trùng thông tin","comparison","","text",false) +
     '<label>Kênh tiếp nhận<select name="channel"><option>Trực tiếp</option><option>Trực tuyến</option></select></label>',
     "Lưu nháp", (v) => {
       if (!office() || !v.name || !v.guardian || !v.birth || !v.start || v.birth > sampleDay || v.start < sampleDay) return "Kiểm tra thông tin và các mốc ngày.";
-      const match = children.find((child) => normalize(child.name) === normalize(v.name) && child.birth === v.birth);
-      if (match && (match.enrolled || latest(match).state !== "Từ chối")) {
-        return "Nghi trùng hồ sơ " + match.id + ". Đối chiếu hồ sơ hiện có trước khi lập đợt khác.";
-      }
+      const suspects=children.filter(child=>normalize(child.name)===normalize(v.name)&&child.birth===v.birth);
+      const identifier=v.identifier?.trim().toUpperCase();
+      const sameId=identifier&&children.find(child=>child.identifier===identifier);
+      const mode=v.mode||"new";
+      const match=mode==="return"?children.find(child=>child.id===v.oldId?.trim().toUpperCase()):null;
+      if(mode==="return"&&(!match||match.enrolled||!match.ended||v.start<match.ended||!v.comparison||
+        (!suspects.includes(match)&&sameId!==match)|| (sameId&&sameId!==match)||
+        ["Nháp","Chờ duyệt"].includes(latest(match).state)))
+        return "Chỉ tái nhập hồ sơ đã kết thúc học, đúng mã và có căn cứ; không tạo đợt khi đang chờ xử lý.";
+      if(mode!=="return"&&sameId)return "Định danh đã gắn với hồ sơ "+sameId.id+". Hãy đối chiếu lại.";
+      if(mode==="separate"&&(!suspects.length||!v.comparison))return "Cần có hồ sơ nghi trùng và căn cứ xác nhận đây là trẻ khác.";
+      if(mode==="new"&&suspects.length)return "Nghi trùng hồ sơ "+suspects.map(r=>r.id).join(", ")+". Chọn kết quả đối chiếu và ghi căn cứ.";
       const code = () => String(++idSequence).padStart(2, "0");
       const child = match || { id:"T" + code(), name:v.name, birth:v.birth, guardian:v.guardian, group:"",
-        enrolled:false, intakes:[], authorizations:[], notes:[], updates:[] };
+        enrolled:false, identifier, intakes:[], authorizations:[], notes:[], updates:[] };
       child.intakes.push({ id:"TN" + code(), kind:match?"Tái nhập":"Nhập mới", date:sampleDay, start:v.start,
-        channel:v.channel, state:"Nháp", papers:[{ name:"Bản sao khai sinh", state:"Thiếu giấy tờ", due:v.start }] });
+        channel:v.channel, comparison:v.comparison, state:"Nháp", papers:[{ name:"Bản sao khai sinh", state:"Thiếu giấy tờ", due:v.start }] });
       if (!match) children.push(child);
       selectView("intake");
       finish("Đã lưu đợt tiếp nhận nháp.");
@@ -420,7 +487,7 @@ function selectView(next, focus = false) {
 }
 function setRole() {
   renderMenu();
-  $("class-filter").innerHTML = options(teacher() ? [["A", "Lớp A"]] : [["", "Tất cả"], ["A", "Lớp A"], ["-", "Chưa xếp"]]);
+  $("class-filter").innerHTML = options(teacher() ? [["A", "Lớp A"]] : [["", "Tất cả"], ["A", "Lớp A"], ["B", "Lớp B"], ["-", "Chưa xếp"]]);
   $("class-filter").disabled = teacher();
   $("compare").hidden = !office();
   $("intake-new").hidden = !office();
@@ -466,5 +533,9 @@ $("drawer").addEventListener("close", () => {
 bindTabs("main-tabs", (next) => selectView(next, true));
 bindTabs("detail-tabs", (next) => { detail = next; renderDrawer(true); });
 $("role").value = ({ vp:"office", bgh:"principal", gv:"teacher" })[DemoNav.params.get("role")] || "office";
+if(DemoNav.params.get("tab")==="care")view="care";
 setRole();
+DemoNav.tableAccess();
+const requestedChild=children.find(child=>child.id===DemoNav.params.get("child"));
+if(visible(requestedChild)&&view==="care")openChild(requestedChild,"care",$("main-tabs-care"));
 

@@ -29,10 +29,11 @@ const children = [
 ].map(([id, name, group, guardian, relation]) => ({ id, name, group, guardian, relation }));
 
 function seedTrip(id, child, type, time, extra = {}) {
-  return { id, child, date: today, type, time, status: "Hợp lệ", actor: "gv", history: [], ...extra };
+  return { id, child, date: today, type, time, group:children.find(r=>r.id===child)?.group,
+    status: "Hợp lệ", actor: "gv", history: [], ...extra };
 }
 
-const trips = [
+const trips = DemoNav.readSession("handoff-trips",[
   seedTrip("GN-01", "T01", "Đón", "07:40", { date: "2026-10-12" }),
   seedTrip("GN-02", "T01", "Trả", "16:10", { date: "2026-10-12", recipient: "Vân", basis: "Ủy quyền cố định · UQ01" }),
   seedTrip("GN-03", "T01", "Đón", "08:31", { status: "Đã hủy", note: "Đối chiếu sổ trực" }),
@@ -50,17 +51,21 @@ const trips = [
   seedTrip("GN-14", "T01", "Đón", "09:00", { date: "2026-10-16" }),
   ...children.filter(({ id, group }) => group === "LA1" && id !== "T01" && id !== "T09")
     .map(({ id }) => seedTrip("GN-16-" + id, id, "Đón", "08:10", { date: "2026-10-16", actor: "thay" })),
-];
-const requests = [
-  { id: "NH-01", arrival: "GN-04", name: "Hải", relation: "Cậu", tail: "0003", status: "Đã duyệt", channel: "Điện thoại", time: "16:05", note: "Mẹ xác nhận cậu Hải đến nhận.", verifier: "gv", decision: { by: "bgh", time: "13/10/2026 16:18", day: today, effectiveTime: "16:18", reason: "Đủ căn cứ cho lượt này." } },
+]);
+const requests = DemoNav.readSession("handoff-requests",[
+  { id: "NH-01", arrival: "GN-04", name: "Hải", relation: "Cậu", tail: "0003", status: "Đã duyệt", channel: "Điện thoại", time: "16:05", note: "Mẹ xác nhận cậu Hải đến nhận.", verifier: "gv", decision: { by: "bgh", at: today+"T16:18", reason: "Đủ căn cứ cho lượt này." } },
   { id: "NH-02", arrival: "GN-06", name: "Nguyễn Thu Hà", relation: "Dì", tail: "0142", status: "Chờ duyệt", channel: "Điện thoại", time: "16:35", note: "Đã gọi lại số đăng ký. Mẹ xác nhận dì Hà đến nhận.", verifier: "truc" },
   { id: "NH-03", arrival: "GN-07", name: "Phạm Minh Đức", relation: "Chú", tail: "0286", status: "Chờ xác minh" },
-];
-const absences = [
+]);
+const absences = DemoNav.readSession("handoff-absences",[
   { id: "BN-01", child: "T02", from: "2026-10-12", until: "2026-10-14", reason: "Về quê", channel: "Điện thoại", reporter: "Mẹ Minh Anh", actor: "gv", status: "Hợp lệ" },
-];
-const adjustments = new Set(["GN-04", "GN-08", "GN-14"]);
-let sequence = 100;
+]);
+const adjustments = new Set(DemoNav.readSession("handoff-adjustments",["GN-04", "GN-08", "GN-14"]));
+let sequence = DemoNav.readSession("handoff-sequence",100);
+for(const move of DemoNav.readSession("child-moves",[])){
+  const {id,name}=move.subject;
+  if(move.status==="Đã duyệt"&&!children.some(c=>c.id===id))children.push({id,name,group:null,guardian:"Giám hộ",relation:"Giám hộ"});
+}
 let roleId = "gv";
 let tab = "Trả";
 let page = 0;
@@ -71,6 +76,7 @@ let reveal = false;
 let drawerData = null;
 let toastTimer;
 const pageSize = 25;
+const previousView=window.history?.state?.handoff;
 
 const statusTone = {
   "Chưa đón": "neutral", "Đã hủy": "neutral", "Nghỉ dài ngày": "neutral", "Hết hiệu lực": "neutral",
@@ -94,14 +100,32 @@ const activeTrips = (id, type) => trips.filter((trip) => trip.child === id && tr
 const arrival = (id) => activeTrips(id, "Đón")[0];
 const departure = (id) => activeTrips(id, "Trả")[0];
 const requestFor = (id) => requests.filter((request) => request.arrival === arrival(id)?.id).at(-1);
-const inScope = () => Boolean(day() && day() !== role().except && (!role().scope || role().scope === group()) &&
-  (!role().from || (day() >= role().from && day() <= role().until)));
-const can = (key) => inScope() && Boolean(role()[key]);
-const visibleChildren = () => inScope() ? children.filter((child) => child.group === group() &&
+const grantFor={truc:"Trực NV08",nh:"Duyệt nhận trẻ hộ",hy:"Duyệt hủy lượt trả"};
+const groupCode=()=>group()==="LA2"?"B":"A";
+const inScope = () => Boolean(day() && (grantFor[roleId]
+  ? DemoNav.hasGrant(grantFor[roleId],groupCode(),day())
+  : day()!==role().except&&(!role().scope||role().scope===group())&&
+    (!role().from||(day()>=role().from&&day()<=role().until))&&
+    (roleId!=="gv"||!DemoNav.staffUnavailable(DemoNav.demoStaff,day()))));
+const can = (key,time) => {
+  if(grantFor[roleId])return Boolean(role()[key])&&DemoNav.hasGrant(grantFor[roleId],groupCode(),day(),time)&&
+    (key!=="cccd"||DemoNav.hasGrant("Đối chiếu CCCD",groupCode(),day(),time));
+  return inScope()&&Boolean(role()[key]);
+};
+const canCompareCccd = (request, child) => can("cccd") && childrenVisible(child.id) &&
+  trips.some(trip=>trip.id===request.arrival&&inHistory(trip,child));
+const maskedCccd = (request, child) => canCompareCccd(request, child) ? "•••• •••• "+request.tail : "Đã ẩn";
+const inHistory=(trip,child)=>trip.child===child.id&&trip.date===day()&&(trip.group||child.group)===group();
+const visibleChildren = () => inScope() ? children.filter((child) => {
+  const move=DemoNav.childPlacement(child.id,day());
+  if(tab==="Tra cứu"&&trips.some(t=>inHistory(t,child)))return true;
+  return (move ? move.target===groupCode()&&!["Thôi học","Bảo lưu"].includes(move.after) : child.group === group()) &&
   (!child.id.startsWith("M") || day() === "2026-10-16") &&
-  !(child.id === "T02" && day() >= "2026-11-01")) : [];
+  !(child.id === "T02" && day() >= "2026-11-01");
+}) : [];
 const childStatus = (id) => departure(id) ? "Đã trả" : arrival(id) ? "Đã đón" : "Chưa đón";
-const longLeave = (id) => id === "T09" && day() >= "2026-10-12" && day() <= "2026-10-16";
+const longLeave = (id) => (DemoNav.childPlacement(id,day())?.after==="Nghỉ dài ngày") ||
+  id === "T09" && day() >= "2026-10-12" && day() <= "2026-10-16";
 const inPeriod = (entry) => day() >= entry.from && day() < entry.until;
 const noticeFor = (id) => absences.find((entry) => entry.child === id && inPeriod(entry) && entry.status === "Hợp lệ");
 const requestUsed = (request) => trips.some((trip) => trip.request === request.id);
@@ -151,8 +175,8 @@ function rowData() {
     if (tab === "Báo nghỉ") return absences.filter((entry) => entry.child === id && inPeriod(entry))
       .map((entry) => ({ ...base, key: entry.id, entry, type: "absence" }));
     if (tab === "Tra cứu") return [
-      ...trips.filter((trip) => trip.child === id && trip.date === day()).map((entry) => ({ ...base, key: entry.id, entry, type: "trip" })),
-      ...requests.filter((item) => trips.some((trip) => trip.id === item.arrival && trip.child === id && trip.date === day()))
+      ...trips.filter((trip) => inHistory(trip,child)).map((entry) => ({ ...base, key: entry.id, entry, type: "trip" })),
+      ...requests.filter((item) => trips.some((trip) => trip.id === item.arrival && inHistory(trip,child)))
         .map((entry) => ({ ...base, key: entry.id, entry, type: "request" })),
       ...absences.filter((entry) => entry.child === id && inPeriod(entry)).map((entry) => ({ ...base, key: entry.id, entry, type: "absence" })),
     ];
@@ -187,7 +211,7 @@ function rowMarkup(row) {
   const time = type === "absence" ? `${dateText(entry.from)} – ${dateText(nextDay(entry.until, -1))}` : escape(entry?.time || arrival(child.id)?.time || "Chưa ghi");
   let basis = entry?.basis || entry?.reason || entry?.note;
   if (entry?.recipient) basis = `${entry.recipient} · ${entry.basis}`;
-  if (type === "request") basis = `${entry.name} · CCCD •••• •••• ${entry.tail}`;
+  if (type === "request") basis = `${entry.name} · CCCD ${maskedCccd(entry, child)}`;
   if (type === "child" && tab === "Trả" && !entry && request && !requestUsed(request)) {
     basis = `${request.name} · Nhận trẻ hộ`;
   }
@@ -273,6 +297,10 @@ function renderTable() {
     syncSelection();
   };
   syncSelection();
+  window.history?.replaceState({...window.history.state,handoff:{
+    roleId,tab,page,sort,group:group(),date:day(),search:$("search").value,status:$("status").value,
+    recipient:$("recipient").value,expanded:$("filters").classList.contains("expanded"),
+  }},"");
 }
 
 function render() {
@@ -324,9 +352,10 @@ function toast(message) {
 
 function setContext() {
   const previous = group();
-  $("class").innerHTML = options(Object.entries(classes).filter(([id]) => !role().scope || role().scope === id));
+  const fixed=grantFor[roleId]?null:role().scope;
+  $("class").innerHTML = options(Object.entries(classes).filter(([id]) => !fixed || fixed === id));
   if ([...$("class").options].some((option) => option.value === previous)) $("class").value = previous;
-  $("class").disabled = Boolean(role().scope);
+  $("class").disabled = Boolean(fixed);
   clearFilters();
   feedback = "";
   render();
@@ -370,6 +399,11 @@ function openModal(title, body, button, handler, wide = false) {
 }
 
 function finish(messageText, target = "") {
+  DemoNav.writeSession("handoff-trips",trips);
+  DemoNav.writeSession("handoff-requests",requests);
+  DemoNav.writeSession("handoff-absences",absences);
+  DemoNav.writeSession("handoff-adjustments",[...adjustments]);
+  DemoNav.writeSession("handoff-sequence",sequence);
   if ($("modal").open) $("modal").close();
   render();
   if ($("drawer").open && drawerData) {
@@ -386,15 +420,21 @@ function finish(messageText, target = "") {
 function recipientChoices(id, at) {
   const child = childOf(id);
   const entries = [{ id: "guardian", name: child.guardian, basis: "Giám hộ · " + child.relation, ok: true }];
-  if (id === "T01") {
-    const valid = day() >= "2026-09-01" && day() < "2026-10-13";
-    entries.push({ id: "uq", name: "Vân", basis: "Ủy quyền cố định · UQ01 · đến hết 12/10/2026", ok: valid });
+  const authorizations=DemoNav.readSession("authorizations",null);
+  const defaults=id==="T01"?[{name:"Vân",code:"UQ01",from:"2026-09-01",until:"2026-10-13"}]:[];
+  for(const grant of authorizations?.[id]??defaults){
+    const revoked=Boolean(grant.revokedAt&&day()+"T"+(at||"00:00")+":00">=grant.revokedAt);
+    const valid=day()>=grant.from&&day()<grant.until&&!revoked;
+    entries.push({ id:grant.code==="UQ01"?"uq":"uq-"+grant.code,name:grant.name,
+      basis:"Ủy quyền cố định · "+grant.code+" · đến hết "+dateText(nextDay(grant.until,-1))+
+        (grant.revokedAt?.startsWith(day()+"T")?" · thu hồi lúc "+grant.revokedAt.slice(11,16):""),ok:valid,authorization:true,revoked });
   }
   const request = requestFor(id);
   if (request && request.status === "Đã duyệt" && !requestUsed(request)) {
-    const decisionDay = request.decision?.day;
-    const validTime = decisionDay === day() && at >= request.decision.effectiveTime;
-    entries.push({ id: request.id, name: request.name, basis: "Nhận trẻ hộ đã duyệt · " + request.id, ok: validTime, request: request.id });
+    const approvedAt = request.decision?.at;
+    const validTime = approvedAt?.slice(0, 10) === day() && (!at||day()+"T"+at>=approvedAt);
+    entries.push({ id: request.id, name: request.name, basis: "Nhận trẻ hộ đã duyệt · " + request.id,
+      ok: validTime, request: request.id, approvedAt });
   }
   return entries;
 }
@@ -405,9 +445,9 @@ function showGroup(ids, draft = {}) {
   const body = `<p>${classes[group()]} · ${dateText(day())} · ${ids.length} trẻ. Giờ thực tế dùng định dạng 24 giờ.</p>` +
     ids.map((id) => {
       const child = childOf(id);
-      const entries = recipientChoices(id, "23:59");
+      const entries = recipientChoices(id);
       const choices = entries.filter((entry) => entry.ok).map((entry) => [entry.id, `${entry.name} · ${entry.basis}`]);
-      const expired = entries.find((entry) => entry.id === "uq" && !entry.ok);
+      const expired = entries.filter((entry) => entry.authorization && !entry.ok);
       const request = requestFor(id);
       const restriction = request && requestUsed(request) ? "Yêu cầu nhận hộ cũ đã gắn với một lượt. Cần hồ sơ mới nếu tiếp tục nhận hộ." :
         request && request.status !== "Đã duyệt" ? "Yêu cầu · " + request.status : "";
@@ -415,7 +455,7 @@ function showGroup(ids, draft = {}) {
       return `<fieldset class="group-row"><legend>${escape(child.name)} · ${id}</legend>
         <label>Giờ ${type.toLowerCase()} thực tế<input type="time" name="time-${id}" value="${escape(draft["time-" + id] || "")}"></label>
         ${type === "Trả" ? `<label>Người nhận<select name="recipient-${id}">${options([["", "Chọn người đã đối chiếu"], ...choices])}</select></label>
-          ${expired ? meta(expired.name + " · " + expired.basis + " · Hết hiệu lực") : ""}${meta(restriction)}
+          ${expired.map(entry=>meta(entry.name+" · "+entry.basis+" · "+(entry.revoked?"Thu hồi":"Không còn hiệu lực tại giờ trả"))).join("")}${meta(restriction)}
           <button type="button" data-group-exception="${id}">Mở xác minh nhận trẻ hộ</button>` :
           `${absence ? badge("Báo nghỉ") : ""}${longLeave(id) ? badge("Nghỉ dài ngày") : ""}
           ${absence ? `<label class="check"><input type="checkbox" name="absence-${id}"> Đã đối chiếu báo nghỉ và xác nhận trẻ có mặt</label>` : ""}`}
@@ -433,14 +473,17 @@ function showGroup(ids, draft = {}) {
       else if (type === "Đón" && noticeFor(id) && !data["absence-" + id]) error = "Cần đối chiếu báo nghỉ.";
       else if (type === "Trả" && (!arrival(id) || departure(id))) error = "Thiếu lượt đón hoặc đã có lượt trả chưa hủy.";
       else if (!time) error = "Thiếu giờ thực tế.";
+      else if (!can("write",time)) error = "Giờ ghi nhận nằm ngoài ca được giao.";
       else if (type === "Trả") {
-        recipient = recipientChoices(id, time).find((item) => item.id === choice && item.ok);
+        recipient = recipientChoices(id, time).find((item) => item.id === choice);
         if (!choice) error = "Chưa chọn người nhận đủ điều kiện.";
-        else if (!recipient) error = "Căn cứ nhận trẻ không còn đủ điều kiện.";
+        else if (recipient?.approvedAt?.slice(0, 10) === day() && day()+"T"+time < recipient.approvedAt)
+          error = "Giờ trả trước giờ duyệt nhận trẻ hộ (" + recipient.approvedAt.slice(11) + ").";
+        else if (!recipient?.ok) error = "Căn cứ nhận trẻ không còn đủ điều kiện.";
         else if (time < arrival(id).time) error = "Giờ trả phải từ giờ đón thực tế.";
       }
       if (error) return { id, error };
-      const trip = seedTrip(nextId("GN"), id, type, time, { date: day(), actor: roleId });
+      const trip = seedTrip(nextId("GN"), id, type, time, { date: day(), actor: roleId, group:group() });
       if (recipient) Object.assign(trip, { recipient: recipient.name, basis: recipient.basis, request: recipient.request });
       if (type === "Đón" && isLocked()) adjustments.add(trip.id);
       trips.push(trip);
@@ -573,13 +616,19 @@ const mayDecideRequest = (request, child) => can("pickup") && request.status ===
 
 function decideException(request, child, approve) {
   const title = approve ? "Duyệt nhận trẻ hộ" : "Từ chối nhận trẻ hộ";
+  const defaultTime = request.time > "17:00" ? request.time : "17:00";
   openModal(title, facts([["Yêu cầu", request.id], ["Trẻ", child.name], ["Người nhận hộ", request.name]]) +
-    (approve ? message("Căn cứ chỉ mở cho người này ở lượt hiện tại. Trẻ vẫn Đã đón đến khi ghi trả.", "info") :
+    (approve ? message("Chỉ ghi lượt trả cho người này từ giờ duyệt trở đi. Trẻ vẫn Đã đón đến khi ghi trả.", "info") +
+      field("approvalTime", "Giờ duyệt ngày " + dateText(day()) + " (mô phỏng)", "time", defaultTime) :
       noteField("reason", "Lý do từ chối (bắt buộc)")), submit(title), (data) => {
     if (!mayDecideRequest(request, child)) return "Hồ sơ chưa đủ căn cứ hoặc đã thay đổi.";
+    if (approve && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(data.approvalTime) || data.approvalTime < request.time))
+      return "Giờ duyệt phải từ giờ giám hộ xác nhận trở đi.";
+    if(approve&&!can("pickup",data.approvalTime))return "Giờ duyệt nằm ngoài ca được giao.";
     if (!approve && !data.reason) return "Nhập lý do từ chối.";
     request.status = approve ? "Đã duyệt" : "Từ chối";
-    request.decision = { by: roleId, time: stamp(), day: day(), effectiveTime: request.time, reason: data.reason || "Đủ căn cứ cho lượt này." };
+    request.decision = { by: roleId, ...(approve ? {at:day()+"T"+data.approvalTime} : {time:stamp()}),
+      reason: data.reason || "Đủ căn cứ cho lượt này." };
     finish(approve ? "Đã duyệt. Người nhận xuất hiện trong xác nhận lượt trả." : "Đã từ chối. Trẻ vẫn được trông tại trường.");
     return "";
   });
@@ -593,17 +642,20 @@ function exceptionDetails(child, request, action) {
     if (canVerify) action("create-request", "Lập yêu cầu", () => editException(child), "primary");
     return body + message("Chưa có yêu cầu nhận hộ. Chỉ ghi lượt trả khi đủ căn cứ.", "info");
   }
+  const mayCompare = canCompareCccd(request, child);
   body += `<p>Yêu cầu ${request.id} · ${badge(request.status)}</p>` +
     facts([["Người nhận hộ", request.name], ["Quan hệ", request.relation]]) +
     `<section class="group-row"><strong>Đối chiếu CCCD</strong>
-      <p>${reveal && can("cccd") ? "0000 0000 " + request.tail + " (mẫu)" : "•••• •••• " + request.tail}</p>
-      ${can("cccd") ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? "Che CCCD" : "Hiện CCCD mẫu"}</button>` :
+      <p>${escape(reveal && mayCompare ? "0000 0000 " + request.tail + " (mẫu)" : maskedCccd(request, child))}</p>
+      ${mayCompare ? `<button type="button" id="reveal" aria-pressed="${reveal}">${reveal ? "Che CCCD" : "Hiện CCCD mẫu"}</button>` :
         '<p class="muted">Cần quyền đối chiếu để mở số đầy đủ.</p>'}</section>` +
     facts([["Kênh đã đăng ký", request.channel], ["Giờ xác nhận", request.time], ["Ghi chú xác minh", request.note],
       ["Kết quả đối chiếu", request.verifier ? "Khớp CCCD" : ""],
       ["Người xác minh", request.verifier ? actorName(request.verifier) : ""]]);
   if (request.decision) body += `<details><summary>Quyết định nhận trẻ hộ</summary>${facts([
-    ["Người quyết định", actorName(request.decision.by)], ["Thời điểm", request.decision.time], ["Ghi chú", request.decision.reason],
+    ["Người quyết định", actorName(request.decision.by)],
+    ["Thời điểm",request.decision.at ? dateText(request.decision.at.slice(0, 10))+" "+request.decision.at.slice(11) : request.decision.time],
+    ["Ghi chú", request.decision.reason],
   ])}</details>`;
   if (requestUsed(request)) {
     body += message("Yêu cầu đã gắn với một lượt trả. Nếu lượt cũ đã hủy, demo yêu cầu lập và duyệt hồ sơ mới.");
@@ -749,6 +801,7 @@ $("clear").onclick = () => { clearFilters(); renderTable(); $("search").focus();
 $("filter-toggle").onclick = () => {
   const open = $("filters").classList.toggle("expanded");
   $("filter-toggle").setAttribute("aria-expanded", open);
+  renderTable();
   if (open) $("search").focus();
 };
 for (const id of ["date", "class"]) $(id).onchange = () => {
@@ -758,22 +811,33 @@ for (const id of ["date", "class"]) $(id).onchange = () => {
 };
 $("menu-open").onclick = () => $("menu-dialog").showModal();
 $("role").innerHTML = options(Object.entries(roles).map(([id, item]) => [id, item.name]));
-const incoming = DemoNav.params.get("role");
+const incoming = previousView?.roleId||DemoNav.params.get("role");
 if (Object.hasOwn(roles, incoming)) roleId = incoming;
 $("role").value = roleId;
 $("role").onchange = (event) => {
   roleId = event.target.value;
   setContext();
 };
-const incomingDate = DemoNav.params.get("date");
+const incomingDate = previousView?.date||DemoNav.params.get("date");
 if (/^\d{4}-\d{2}-\d{2}$/.test(incomingDate || "")) $("date").value = incomingDate;
 setContext();
-const incomingGroup = ({ A:"LA1", B:"LA2" })[DemoNav.params.get("group")];
-if (!role().scope && incomingGroup) $("class").value = incomingGroup;
-setTab(DemoNav.params.get("tab") === "lookup" ? "Tra cứu" : tab);
+const incomingGroup = previousView?.group||({ A:"LA1", B:"LA2" })[DemoNav.params.get("group")];
+if ((!role().scope||grantFor[roleId]) && incomingGroup) $("class").value = incomingGroup;
+setTab(previousView?.tab||(DemoNav.params.get("tab") === "lookup" ? "Tra cứu" : tab));
 const incomingChild = DemoNav.params.get("child");
-if (incomingChild && visibleChildren().some(({ id }) => id === incomingChild)) {
+if(previousView){
+  for(const id of ["search","status","recipient"])$(id).value=previousView[id];
+  sort=previousView.sort;page=previousView.page;
+  if(previousView.expanded){
+    $("filters").classList.add("expanded");
+    $("filter-toggle").setAttribute("aria-expanded","true");
+  }
+  renderTable();
+} else if (incomingChild && visibleChildren().some(({ id }) => id === incomingChild)) {
   $("search").value = incomingChild;
+  $("filters").classList.add("expanded");
+  $("filter-toggle").setAttribute("aria-expanded","true");
   renderTable();
 }
+DemoNav.tableAccess();
 

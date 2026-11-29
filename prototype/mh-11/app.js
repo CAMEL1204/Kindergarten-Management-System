@@ -2,14 +2,14 @@
 (() => {
   const {mount,row,field,action,transition,reason,card,facts,note,date,link}=Demo;
   const incoming=DemoNav.params;
-  const counts=[
-    row("CS01","Lớp A · Bữa trưa","Đã chốt",{tab:"batches",day:"2026-10-12",meal:"trua",group:"A",original:0,adjustments:[],delivery:null,receive:null,
+  const counts=DemoNav.readSession("meal-counts",[
+    row("CS01","Lớp A · Bữa trưa","Đã chốt",{tab:"batches",day:"2026-10-12",meal:"trua",group:"A",original:0,adjustments:[],delivery:null,
       source:"Bản bàn giao sáng · trẻ về sớm"}),
     row("CS02","Lớp A · Bữa sáng","Dự kiến",{tab:"batches",day:"2026-10-13",meal:"sang",group:"A",planned:2,original:null,adjustments:[],
-      delivery:null,receive:null,source:"Có mặt lúc chốt sáng 07:45"}),
+      delivery:null,source:"Có mặt lúc chốt sáng 07:45"}),
     row("CS03","Lớp B · Bữa trưa","Đã chốt",{tab:"batches",day:"2026-10-12",meal:"trua",group:"B",original:4,
-      adjustments:[],delivery:null,receive:null,source:"Bản bàn giao sáng"}),
-  ];
+      adjustments:[],delivery:null,source:"Bản bàn giao sáng"}),
+  ]);
   const adjust=counts.map((r)=>row(r.id,r.name,r.status,{...r,id:r.id,tab:"adjust",batch:r}));
   const entries=[...counts,...adjust];
   const batch=r=>r.batch||r;
@@ -24,23 +24,40 @@
     field("meal","Bữa","trua",{choices:[["sang","Sáng"],["trua","Trưa"],["xe","Xế"]]}),
   ];
   mount({id:"11",title:"Suất ăn theo bữa",section:"Vận hành trong ngày",roles:["gv","bep"],records:entries,
-    tabs:[["batches","Bảng chốt và bàn giao"],["adjust","Điều chỉnh suất"]],contexts:contextFields,focusContext:true,
+    tabs:[["batches","Bảng chốt và bàn giao"],["adjust","Điều chỉnh suất"]],contexts:contextFields,
+    onApply:()=>DemoNav.writeSession("meal-counts",counts),
     onRole:s=>{if(s.role==="gv")s.group="A";},
     contextNote:s=>s.tab==="adjust"?"Đối chiếu số chốt trước khi lập đề nghị.":"Xem số cần giao, thực giao và thực nhận.",
     summary:s=>incoming.has("record")&&!counts.some((r)=>r.id===incoming.get("record")&&contextMatches(r,s)) ?
       note("Bảng chốt được tham chiếu nằm ngoài ngữ cảnh hiện tại. Kiểm tra lại lớp, ngày và bữa.","warning"):"",
     visible:(r,s)=>contextMatches(r,s),statusRow:(r)=>r.tab==="adjust"?adjustStatus(batch(r)):r.status,
-    summaryRow:r=>{const v=batch(r);return "Chốt gốc "+(v.original??"Chưa chốt")+" · Cần giao "+required(v);},
+    summaryRow:r=>{
+      const b=batch(r);
+      return "Chốt gốc "+(b.original??"Chưa chốt")+" · Cần giao "+required(b)+
+        (r.tab==="batches"&&b.delivery ? " · Giao nhận: "+(b.receipt?.status??"Chờ xác nhận thực nhận") : "");
+    },
     details:(r,s)=>{
       const b=batch(r);
-      const validReturn=incoming.get("returnRecord")==="BUA01"&&b.id==="CS01";
-      return card("Bảng chốt "+b.id,facts([["Lớp / ngày",b.group+" · "+date(b.day)],["Căn cứ",b.source],["Số chốt gốc",b.original],
-        ["Số cần giao",required(b)],["Số thực giao",b.delivery],["Số thực nhận",b.receive],
-        ["Phiếu giao nhận",b.receive==null?"Chưa lập":b.id+"-GN · "+(b.receive===b.delivery?"Khớp":"Chênh lệch")]]))+
+      const returnRecord=incoming.get("returnRecord");
+      const week=incoming.get("week");
+      const validReturn=/^BUA\d+$/.test(returnRecord||"")&&/^\d{4}-\d{2}-\d{2}$/.test(week||"")&&
+        incoming.get("record")===b.id&&incoming.get("group")===b.group&&incoming.get("date")===b.day&&
+        incoming.get("meal")===b.meal&&Date.parse(b.day)>=Date.parse(week)&&Date.parse(b.day)<Date.parse(week)+7*86400000;
+      const receipt=b.receipt;
+      const difference=receipt ? receipt.received-receipt.required : 0;
+      return card("Bảng chốt "+b.id,facts([["Trạng thái chốt suất",b.status],["Lớp / ngày",b.group+" · "+date(b.day)],
+        ["Căn cứ",b.source],["Số chốt gốc",b.original],["Số cần giao",required(b)]]))+
+        card("Phiếu giao nhận"+(receipt?" "+b.id+"-GN":""),facts([
+          ["Kết quả giao nhận",receipt?.status??(b.delivery?"Chờ xác nhận thực nhận":"Chưa lập")],
+          ["Số cần giao",receipt?.required??required(b)],["Số thực giao",b.delivery?.quantity],["Số thực nhận",receipt?.received],
+          ["Bên giao xác nhận",b.delivery?.confirmedBy],["Bên nhận xác nhận",receipt?.confirmedBy],
+          ...(difference?[["Chênh lệch so với số cần giao",(difference<0?"Thiếu ":"Thừa ")+Math.abs(difference)+" suất"],
+            ["Lý do chênh lệch",receipt.reason]]:[]),
+        ]))+
         b.adjustments.map((a,i)=>card("Điều chỉnh "+(i+1)+" · "+a.status,facts([["Trẻ / nhóm",a.child],["Chiều",a.sign>0?"Tăng":"Giảm"],
           ["Số đề nghị",a.amount],["Bếp xác nhận",a.approved],["Lý do",a.reason],["Ý kiến bếp",a.feedback]]))).join("")+
-        (b.receive!=null&&b.receive<b.delivery?note("Thiếu thực nhận "+(b.delivery-b.receive)+" suất so với phiếu giao.","warning"):"")+
-        (validReturn?'<div class="demo-links">'+link("Về thực đơn tuần · bữa trưa 12/10","10",s.role,{week:"2026-10-12",meal:"trua",group:b.group,record:"BUA01"})+"</div>":"");
+        (validReturn?'<div class="demo-links">'+link("Về thực đơn tuần","10",s.role,{week,meal:b.meal,group:b.group,
+          record:returnRecord,date:b.day})+"</div>":"");
     },
     actions:(r,s)=>{
       const b=batch(r);
@@ -68,12 +85,19 @@
       },[quantity(b.planned)])];
       if(s.role==="bep"&&b.original!=null&&!a&&b.delivery==null)return [action("Ghi thực giao",v=>{
         if(!Number.isInteger(+v.value)||+v.value<0)return {error:"Nhập số suất thực giao nguyên không âm."};
-        b.delivery=+v.value;return "Đã bàn giao";
+        b.delivery={quantity:+v.value,confirmedBy:DemoNav.roles[s.role]};
       },[quantity(required(b))])];
-      if(s.role==="gv"&&b.delivery!=null&&b.receive==null)return [action("Ghi thực nhận",v=>{
-        if(!Number.isInteger(+v.value)||+v.value<0)return {error:"Nhập số suất thực nhận nguyên không âm."};
-        b.receive=+v.value;return b.receive===b.delivery?"Khớp":"Chênh lệch";
-      },[quantity(b.delivery)])];
+      if(s.role==="gv"&&b.delivery!=null&&!b.receipt)return [action("Ghi thực nhận",v=>{
+        const received=Number(v.value);
+        if(!Number.isInteger(received)||received<0)return {error:"Nhập số suất thực nhận nguyên không âm."};
+        const expected=required(b);
+        const mismatch=received!==expected;
+        const discrepancyReason=v.reason?.trim();
+        if(mismatch&&!discrepancyReason)return {error:"Nhập lý do khi số thực nhận khác số cần giao."};
+        b.receipt={required:expected,received,status:mismatch?"Chênh lệch":"Khớp",
+          reason:mismatch?discrepancyReason:undefined,confirmedBy:DemoNav.roles[s.role]};
+        return "Đã bàn giao";
+      },[quantity(b.delivery.quantity),field("reason","Lý do nếu thực nhận khác số cần giao","",{type:"textarea",required:false})])];
       return [];
     },
   });

@@ -32,5 +32,58 @@
 - Đã ghép Sidebar theo vai trò cho 14 màn. Mở từ `prototype/index.html`, hoặc chọn từng mục có quyền trên Sidebar. MH-08 giữ luồng hiện có và nhận tham số tra cứu.
 - MH-04 bổ sung lập đợt tiếp nhận nháp và ghi/thu hồi giấy ủy quyền. MH-09 bổ sung xác minh trong ngày mở và thao tác khóa ngày mẫu.
 - Node đã kiểm tra cú pháp, khởi tạo, tab, drawer, vai trò, đường dẫn và luồng mẫu từng màn. Ca liên màn kiểm tra gồm MH-09 → MH-08 theo trẻ/lớp/ngày và MH-10 ↔ MH-11 theo lớp/ngày/bữa/bảng chốt. Ca số liệu gồm chốt 0 rồi tăng 1, cấn/hoàn 300.000 đ và BC01 đổi nguồn 0 → 1 mà giữ phiên duyệt cũ.
-- Dữ liệu thay đổi lưu trong phiên của từng trang. Liên kết chéo truyền ngữ cảnh; các trang dùng dữ liệu mẫu độc lập, chưa nối SQLite. Bố cục và thao tác bàn phím còn cần rà trong trình duyệt thực.
+- Các luồng liên màn và kết quả kiểm tra trình duyệt được ghi ở mục “Đồng bộ phiên và kiểm tra trình duyệt” bên dưới.
 - Danh sách đã hoàn thành, hiện không có mục dở để tiếp tục.
+
+## Hiệu chỉnh đối soát MH-11 và MH-12
+
+- MH-11 đối chiếu thực nhận với số cần giao, yêu cầu lý do nếu thiếu hoặc thừa và hiện bên giao/bên nhận xác nhận. Trạng thái bảng chốt và kết quả phiếu giao nhận được hiển thị riêng.
+- MH-12 giữ nội dung bảng đã duyệt/phát hành. Đối soát lại chỉ đưa chênh lệch còn lại sau các lần bù đã phát hành sang kỳ xử lý, kèm kỳ gốc. Nhãn Đã phát hành lấy từ `luc_phat_hanh`.
+- Đã kiểm tra bằng Node ca cần 1/giao 0/nhận 0, ca nhận thừa, ca chạy lại cùng căn cứ không bù hai lần và ca đổi căn cứ sau phát hành.
+
+## Hiệu chỉnh phân công, nhận trẻ hộ và ghi thu
+
+- MH-07 kiểm tra khoảng hiệu lực giao nhau khi lập, trình và duyệt phương án. Dạy thay đối chiếu lịch thường, lịch dạy thay, người thay và căn cứ vắng của đúng lớp/ca. Phương án thay thế chỉ kết thúc dòng lịch thường được chọn.
+- MH-08 dùng ngày/giờ của quyết định duyệt mô phỏng để kiểm tra lượt trả. Tra cứu chỉ hiện đuôi CCCD cho tài khoản có quyền đối chiếu đúng hồ sơ; số đầy đủ chỉ mở chủ động trong ngăn chi tiết.
+- MH-13 bổ sung ngày thu, người nộp và mã giao dịch. Chuyển khoản chỉ được phân bổ và cấp số biên lai sau khi Kế toán nhập căn cứ sao kê, mã giao dịch và số tiền khớp. Hồ sơ chờ đối chiếu, người nộp và căn cứ sao kê hiện lưu trong dữ liệu mô phỏng.
+- Đã kiểm tra bằng Node các ca chồng ca khác ngày bắt đầu, thay lịch hợp lệ, trả ngay trước và đúng giờ duyệt, che CCCD theo quyền, chuyển khoản thiếu/sai căn cứ và phân bổ sau xác nhận.
+
+## Rà điểm giao SQLite
+
+| Màn | Cập nhật prototype |
+| --- | --- |
+| MH-01 | Tạo tài khoản theo hồ sơ nhân sự mẫu; đọc biến động đã xác nhận từ MH-06 theo ngày hiệu lực và chặn mở/cấp quyền khi tài khoản bị khóa bởi biến động. |
+| MH-02 | DM02 lưu riêng người lập và người quyết định; hai tài khoản BGH mẫu kiểm tra phân tách quyền trình và duyệt. |
+| MH-03 | CH00 là phiên 1, CH01 là phiên 2. Ngày đã gắn phiên giữ nguyên căn cứ, phiên mới chỉ nhận ngày hiệu lực tương lai. |
+| MH-04 | Đối chiếu mã trẻ/định danh hoặc họ tên–ngày sinh; tái nhập giữ mã cũ khi đủ căn cứ. Giấy ủy quyền theo người liên hệ, thời hạn và thời điểm thu hồi. Văn phòng tiếp nhận phản hồi chăm sóc từ MH-10. |
+| MH-05 | Kiểm tra trạng thái/lớp tại ngày hiệu lực của biến động, kiểm tra lại khi duyệt và chặn ghi đè lịch sử đã duyệt. |
+| MH-06 · MH-07 | Biến động nhân sự có hiệu lực theo ngày, chia sẻ với MH-01 và MH-07. Nghỉ ngắn tính theo lịch làm việc mẫu có ngoại lệ do BGH xác nhận. |
+| MH-08 | Kiểm tra giấy ủy quyền từ MH-04 tại giờ trả; ghi rõ cách mô phỏng từ chối hủy trả, hủy báo nghỉ và duyệt yêu cầu nhận hộ mới sau khi hủy lượt cũ. |
+| MH-09 | Lưu riêng căn cứ bàn giao và cờ mốc sáng với kết quả chính thức/phiên điều chỉnh; lọc, khóa kỳ và xuất CSV tổng hợp theo UC-13. |
+| MH-10 · MH-11 | Duyệt và thông báo cả phiên tuần `THUC_DON`; tạo phiên sửa từ nguyên tuần. Đường về MH-10 mở đúng `returnRecord`. Phản hồi dị ứng qua MH-04, có trạng thái tiếp nhận và xác nhận mẫu. |
+| MH-13 | Hồ sơ chuyển khoản chờ sao kê tách khỏi phiếu thu. Chỉ phân bổ/cấp số biên lai khi đối chiếu khớp. Tab Chứng từ phân biệt hoàn số dư có với các nhánh điều chỉnh khác còn chờ mô phỏng. |
+| MH-14 | Báo cáo có chỉ tiêu và đơn vị theo loại, bộ lọc phạm vi, phiên và căn cứ nguồn; giữ bản đã duyệt trong lúc xử lý phiên mới. |
+
+- Cần chốt cách lưu căn cứ mốc sáng khi kết quả chuyên cần điều chỉnh khác `Có mặt`, vì `CHECK` hiện gắn hai trường trong cùng một bản ghi. Cần thống nhất nơi lưu mốc khóa kỳ và phiên tổng hợp.
+- Cần chốt thực thể/trường lưu giao dịch chờ, người nộp, mã chuyển khoản và căn cứ sao kê. `PHIEU_THU` hiện có trạng thái Nháp và Đã phát hành. Các nhánh sửa biên lai, điều chỉnh khoản và hoàn chênh lệch thôi học vẫn cần thao tác riêng trên prototype.
+- Cần chốt chỗ lưu quyết định từ chối hủy trả và phạm vi người xem; cách lưu trạng thái, người và giờ hủy báo nghỉ; có yêu cầu xác minh/duyệt lại khi dùng yêu cầu nhận hộ sau lượt đã hủy hay không. Prototype đang yêu cầu duyệt yêu cầu mới.
+- Cần đối chiếu cách chuyển lịch ca lặp của quyền mẫu thành các khoảng `tu_luc`/`den_luc`, hồ sơ phản hồi dị ứng trước khi cập nhật dữ liệu chăm sóc, và cách đặt mã báo cáo duy nhất qua các phiên của cùng một chỉ tiêu/sự kiện.
+- Liên màn chia sẻ các hồ sơ demo nêu trên trong cùng tab, khi chạy từ cùng nguồn trang. Chỉ tiêu MH-14 vẫn lấy từ dữ liệu mẫu; chưa có đồng bộ nguồn thực, giao dịch SQLite hoặc phân quyền phía máy chủ.
+
+## Đồng bộ phiên và kiểm tra trình duyệt
+
+- Dùng `sessionStorage` trong cùng tab và cùng nguồn trang. Để dùng thử, chạy `python -m http.server 8765 --bind 127.0.0.1 --directory prototype` từ thư mục dự án và mở `http://127.0.0.1:8765/`. Các màn dùng bộ dựng chung và MH-08/MH-09 giữ bộ lọc, tab và trang hiện tại khi dùng Back. Khi một trang được khôi phục từ bộ nhớ trình duyệt sau khi dữ liệu dùng chung đã đổi, trang đọc lại dữ liệu phiên.
+- Quyền cấp/thu hồi ở MH-01 dùng cho các vai trò được giao quyền ở MH-08/MH-09/MH-10, với tài khoản mẫu GV01. CCCD cần cả quyền trực và quyền đối chiếu riêng. MH-08 kiểm khung giờ thao tác khi ghi lượt hoặc duyệt nhận hộ. MH-09 dùng mốc demo 09:00 và MH-10 dùng 12:00 đầu tuần để kiểm tra ca duyệt. Biến động nhân sự đã xác nhận ảnh hưởng tài khoản và căn cứ phân công; liên kết từ MH-06 đến MH-01 mở ngày hiệu lực.
+- MH-05 đọc điều kiện tiếp nhận từ MH-04. Biến động đã duyệt cập nhật lớp vận hành của trẻ ở MH-08, giữ lớp gốc của lượt giao nhận trong tra cứu, và bổ sung căn cứ cho dòng chuyên cần hiện có ở MH-09. Biến động MH-08 bổ sung căn cứ giao nhận/báo nghỉ để MH-09 đối chiếu; kết quả đã khóa vẫn theo luồng điều chỉnh. Giấy ủy quyền có hiệu lực theo giờ trả, kể cả khi bị thu hồi trong cùng ngày.
+- MH-10 ↔ MH-11 giữ đúng bữa/phiên theo `returnRecord`; MH-10 ↔ MH-04 mở đúng hồ sơ phản hồi và quay về đúng bữa. Phiên cũng giữ các bước đang xử lý như giao nhận, điều chỉnh chuyên cần, phân công, bảng chốt suất và hồ sơ chuyển khoản chờ.
+- Đã kiểm tra trong trình duyệt với chiều cao 667 px. Cả 14 màn tải được ở cả 4 mốc, tổng 56 tổ hợp; không phát hiện tràn ngang toàn trang trong các trạng thái khởi tạo đã thử.
+
+| Chiều rộng | Kết quả kiểm tra |
+| --- | --- |
+| 375 px | Sidebar mở bằng Menu; MH-02/MH-09/MH-12/MH-13 giữ thông tin cột phụ ngay trong dòng; bảng MH-08 cuộn ngang bằng phím. |
+| 768 px | Menu thu gọn; cột phụ hiển thị trong bảng; Drawer và Modal hoạt động. |
+| 1024 px | Sidebar cố định; bảng và Drawer nằm trong khung màn hình. |
+| 1440 px | Cột phụ hiển thị một lần; nội dung dài ở Drawer MH-12/MH-13 có vùng cuộn riêng. |
+
+- Ở cả 4 mốc đã thử focus khi mở Drawer, trả focus sau Escape, cuộn Modal MH-04, phân trang, lọc rỗng và xóa tìm kiếm ở MH-08. Ca liên màn đã thử trong trình duyệt gồm thu hồi/cấp lại CCCD, MH-06 → MH-01, MH-05 → MH-08/MH-09, MH-10 ↔ MH-11 và MH-10 ↔ MH-04.
+- Khi nối SQLite, cần thay tài khoản, ca duyệt, lịch và dữ liệu mẫu bằng dữ liệu theo người dùng thật; thống nhất timestamp và ngày hiệu lực, cơ chế khóa/phiên, cùng các mô hình lưu lịch sử hủy, phản hồi dị ứng, giao dịch chờ đối chiếu và phiên báo cáo đã nêu ở mục trước. MH-12/MH-14 vẫn dùng bộ số liệu mẫu riêng.

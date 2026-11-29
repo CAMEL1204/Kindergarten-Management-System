@@ -73,6 +73,11 @@
 .demo-card { padding:var(--space-4); border:1px solid var(--border); border-radius:var(--radius-control); }
 .demo-card h3 { margin:0 0 var(--space-2); font-size:16px; }
 .demo-card .facts { margin-bottom:0; }
+.demo-records .row-summary { color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+.dialog-body, .table-scroll { overscroll-behavior:contain; }
+.dialog-actions button { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.dialog-header h2 { min-width:0; overflow-wrap:anywhere; }
+.dialog-header .close { flex:none; }
 .demo-links { display:flex; flex-wrap:wrap; gap:var(--space-3); }
 .demo-links a { color:var(--primary-hover); font-weight:600; }
 .demo-form { display:flex; flex-direction:column; min-height:0; }

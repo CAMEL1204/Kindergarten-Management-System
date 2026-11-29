@@ -69,6 +69,11 @@ window.Demo = (() => {
       const values = context.choices.map((entry) => Array.isArray(entry) ? entry[0] : entry);
       state[context.key] = values.includes(incoming) ? incoming : context.value ?? values[0];
     }
+    const previous=window.history?.state?.prototype;
+    if(previous?.id===id&&roles.includes(previous.state.role)){
+      Object.assign(state,previous.state);
+      if(!visibleTabs().some(([key])=>key===state.tab))chooseTab(null);
+    }
     const contextFields = () => contexts.filter((f) => !f.show || f.show(state));
     let selected;
     let activeAction = "";
@@ -102,15 +107,20 @@ window.Demo = (() => {
       const pages = Math.max(1, Math.ceil(rows.length / 25));
       state.page = Math.min(state.page, pages - 1);
       const section = rows.slice(state.page * 25, state.page * 25 + 25);
-      $("rows").innerHTML = section.map((r) => `<tr><td class="child"><b>${e(r.name)}</b><small>${e(r.id)}</small></td>
-        <td>${badge(config.statusRow?.(r, state) || r.status)}</td><td class="optional-col">${e(config.summaryRow?.(r, state) ?? r.summary ?? "")}</td>
-        <td><button type="button" data-record="${e(r.id)}" aria-label="Chi tiết ${e(r.name)}">Chi tiết</button></td></tr>`).join("") ||
+      $("rows").innerHTML = section.map((r) => {
+        const summary = e(config.summaryRow?.(r, state) ?? r.summary ?? "");
+        return `<tr><td class="child"><b>${e(r.name)}</b><small>${e(r.id)}</small>
+        ${summary ? `<span class="compact-only row-summary">${summary}</span>` : ""}</td>
+        <td>${badge(config.statusRow?.(r, state) || r.status)}</td><td class="optional-col">${summary}</td>
+        <td><button type="button" data-record="${e(r.id)}" aria-label="Chi tiết ${e(r.name)}">Chi tiết</button></td></tr>`;
+      }).join("") ||
         `<tr><td colspan="4" class="empty">${state.query ? "Không có kết quả theo bộ lọc." : "Chưa có dữ liệu trong ngữ cảnh này."}</td></tr>`;
       $("count").textContent = `${rows.length} kết quả`;
       $("paging").hidden = pages < 2;
       $("page").textContent = `Trang ${state.page + 1}/${pages}`;
       $("prev").disabled = state.page === 0;
       $("next").disabled = state.page + 1 >= pages;
+      window.history?.replaceState({...window.history.state,prototype:{id,state:{...state},filters:$("filters").classList?.contains("expanded")}},"");
     }
 
     function available() {
@@ -149,6 +159,7 @@ window.Demo = (() => {
       if (typeof result === "string") selected.status = result;
       const label = live.label;
       if (selected.id) (selected.history ??= []).push(nav.roles[state.role] + " · " + label);
+      config.onApply?.();
       activeAction = "";
       if (!selected.id) $("drawer").close();
       render();
@@ -166,9 +177,12 @@ window.Demo = (() => {
       opener = trigger;
       activeAction = record.id ? "" : available()[0]?.label;
       draw();
-      if (config.focusContext && nav.params.has("record")) $("drawer").querySelector("header").tabIndex = -1;
       $("drawer").showModal();
-      if (config.focusContext && nav.params.has("record")) $("drawer").querySelector("header").focus();
+      if (!record.id) $("drawer-content").querySelector("input, select, textarea")?.focus();
+      else {
+        $("drawer-title").tabIndex = -1;
+        $("drawer-title").focus();
+      }
     }
     $("screen-id").textContent = "MH-" + id + " · " + section;
     $("title").textContent = title;
@@ -181,7 +195,11 @@ window.Demo = (() => {
       render();
     };
     config.onRole?.(state);
-    $("context-fields").onchange = (event) => { state[event.target.name] = event.target.value; state.page = 0; render(); };
+    $("context-fields").onchange = (event) => {
+      const {name,value}=event.target;
+      state[name]=value;state.page=0;render();
+      $("context-fields").querySelector(`[name="${name}"]`)?.focus();
+    };
     function changeTab(key) { chooseTab(key); render(); $("tab-" + state.tab).focus(); }
     $("tabs").onclick = (event) => {
       const target = event.target.closest("[data-tab]");
@@ -197,8 +215,12 @@ window.Demo = (() => {
     };
     $("query").oninput = (event) => { state.query = event.target.value; state.page = 0; renderRows(); };
     $("clear").onclick = () => { $("query").value = ""; state.query = ""; state.page = 0; renderRows(); $("query").focus(); };
-    $("prev").onclick = () => { state.page--; renderRows(); };
-    $("next").onclick = () => { state.page++; renderRows(); };
+    function turnPage(delta) {
+      state.page+=delta;renderRows();
+      if (document.activeElement?.disabled) $(delta>0?"prev":"next").focus();
+    }
+    $("prev").onclick = () => turnPage(-1);
+    $("next").onclick = () => turnPage(1);
     $("rows").onclick = (event) => {
       const trigger = event.target.closest("[data-record]");
       const record = trigger && visibleRows().find(({ id }) => id === trigger.dataset.record);
@@ -229,7 +251,9 @@ window.Demo = (() => {
     };
     $("drawer").onclose = () => {
       const replacement = selected?.id && [...$("rows").querySelectorAll("[data-record]")].find((item) => item.dataset.record === selected.id);
-      (opener?.isConnected ? opener : replacement || $("list-title")).focus();
+      const fallback=$("list-title");
+      fallback.tabIndex=-1;
+      (opener?.isConnected ? opener : replacement || fallback).focus();
       selected = null;
     };
     $("menu-open").onclick = () => $("menu").showModal();
@@ -237,10 +261,18 @@ window.Demo = (() => {
     $("filter-toggle").onclick = () => {
       const expanded = $("filters").classList.toggle("expanded");
       $("filter-toggle").setAttribute("aria-expanded", expanded);
+      renderRows();
       if (expanded) $("query").focus();
     };
+    $("query").value=state.query;
+    if(previous?.filters){
+      $("filters").classList.add("expanded");
+      $("filter-toggle").setAttribute("aria-expanded","true");
+    }
     render();
-    const requested = visibleRows().find((r) => r.id === nav.params.get("record"));
+    nav.tableAccess();
+    const requested = visibleRows().find((r) => r.id === nav.params.get("record")) ||
+      config.resolveRecord?.(visibleRows(), state);
     if (requested) open(requested, null);
   }
   return { mount, row, field, action, transition, reason, facts, card, note, badge, date, month, money, link, e };
