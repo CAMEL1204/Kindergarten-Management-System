@@ -996,4 +996,238 @@ WHEN OLD.trang_thai='Đã phát hành'
 BEGIN
     SELECT RAISE(ABORT, 'Giữ nguyên lịch sử đã ghi');
 END;
+-- Kiểm tra ngữ cảnh liên bảng khi ghi hoặc đổi dữ liệu nguồn của dòng.
+CREATE TRIGGER ngu_canh_chuyen_can_ngay_insert
+AFTER INSERT ON CHUYEN_CAN_NGAY
+BEGIN
+    SELECT RAISE(ABORT, 'Chuyên cần trùng trẻ/ngày')
+    WHERE EXISTS (
+        SELECT 1 FROM CHUYEN_CAN_NGAY c
+        JOIN LICH_SU_XEP_LOP x ON x.id = c.xepLop
+        JOIN NGAY_LOP n ON n.id = c.ngayLop
+        WHERE c.id <> NEW.id
+          AND x.tre = (SELECT tre FROM LICH_SU_XEP_LOP WHERE id = NEW.xepLop)
+          AND n.ngay_hoc = (SELECT ngay_hoc FROM NGAY_LOP WHERE id = NEW.ngayLop)
+    );
+    SELECT RAISE(ABORT, 'Xếp lớp không khớp ngày chuyên cần')
+    WHERE NOT EXISTS (
+        SELECT 1 FROM NGAY_LOP n JOIN LICH_SU_XEP_LOP x ON x.lop = n.lop
+        WHERE n.id = NEW.ngayLop AND x.id = NEW.xepLop
+          AND x.dien_di_hoc = 1 AND x.quyet_dinh = 'Đã duyệt'
+          AND n.ngay_hoc >= x.tu_ngay
+          AND (x.den_ngay IS NULL OR n.ngay_hoc < x.den_ngay)
+    );
+    SELECT RAISE(ABORT, 'Lượt đón không khớp chuyên cần')
+    WHERE (NEW.ket_qua = 'Có mặt' AND NEW.luotDon IS NULL)
+       OR (NEW.luotDon IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM LUOT_GIAO_NHAN l JOIN LICH_SU_XEP_LOP x ON x.id = l.xepLop
+        JOIN LICH_SU_XEP_LOP cx ON cx.id = NEW.xepLop
+        JOIN NGAY_LOP n ON n.id = NEW.ngayLop
+        WHERE l.id = NEW.luotDon AND l.loai = 'Đón'
+          AND x.tre = cx.tre AND x.lop = n.lop AND date(l.luc_thuc_te) = n.ngay_hoc
+          AND (NEW.ket_qua <> 'Có mặt' OR l.trang_thai = 'Hợp lệ')
+    ));
+    SELECT RAISE(ABORT, 'Báo nghỉ không khớp chuyên cần')
+    WHERE NEW.baoNghi IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM BAO_NGHI b JOIN LICH_SU_XEP_LOP x ON x.id = NEW.xepLop
+        JOIN NGAY_LOP n ON n.id = NEW.ngayLop
+        WHERE b.id = NEW.baoNghi AND b.tre = x.tre
+          AND n.ngay_hoc BETWEEN b.tu_ngay AND b.den_ngay
+    );
+END;
+
+CREATE TRIGGER ngu_canh_chuyen_can_ngay_update
+AFTER UPDATE OF ngayLop, xepLop, luotDon, baoNghi, ket_qua ON CHUYEN_CAN_NGAY
+BEGIN
+    SELECT RAISE(ABORT, 'Chuyên cần trùng trẻ/ngày')
+    WHERE EXISTS (
+        SELECT 1 FROM CHUYEN_CAN_NGAY c
+        JOIN LICH_SU_XEP_LOP x ON x.id = c.xepLop
+        JOIN NGAY_LOP n ON n.id = c.ngayLop
+        WHERE c.id <> NEW.id
+          AND x.tre = (SELECT tre FROM LICH_SU_XEP_LOP WHERE id = NEW.xepLop)
+          AND n.ngay_hoc = (SELECT ngay_hoc FROM NGAY_LOP WHERE id = NEW.ngayLop)
+    );
+    SELECT RAISE(ABORT, 'Xếp lớp không khớp ngày chuyên cần')
+    WHERE NOT EXISTS (
+        SELECT 1 FROM NGAY_LOP n JOIN LICH_SU_XEP_LOP x ON x.lop = n.lop
+        WHERE n.id = NEW.ngayLop AND x.id = NEW.xepLop
+          AND x.dien_di_hoc = 1 AND x.quyet_dinh = 'Đã duyệt'
+          AND n.ngay_hoc >= x.tu_ngay
+          AND (x.den_ngay IS NULL OR n.ngay_hoc < x.den_ngay)
+    );
+    SELECT RAISE(ABORT, 'Lượt đón không khớp chuyên cần')
+    WHERE (NEW.ket_qua = 'Có mặt' AND NEW.luotDon IS NULL)
+       OR (NEW.luotDon IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM LUOT_GIAO_NHAN l JOIN LICH_SU_XEP_LOP x ON x.id = l.xepLop
+        JOIN LICH_SU_XEP_LOP cx ON cx.id = NEW.xepLop
+        JOIN NGAY_LOP n ON n.id = NEW.ngayLop
+        WHERE l.id = NEW.luotDon AND l.loai = 'Đón'
+          AND x.tre = cx.tre AND x.lop = n.lop AND date(l.luc_thuc_te) = n.ngay_hoc
+          AND (NEW.ket_qua <> 'Có mặt' OR l.trang_thai = 'Hợp lệ')
+    ));
+    SELECT RAISE(ABORT, 'Báo nghỉ không khớp chuyên cần')
+    WHERE NEW.baoNghi IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM BAO_NGHI b JOIN LICH_SU_XEP_LOP x ON x.id = NEW.xepLop
+        JOIN NGAY_LOP n ON n.id = NEW.ngayLop
+        WHERE b.id = NEW.baoNghi AND b.tre = x.tre
+          AND n.ngay_hoc BETWEEN b.tu_ngay AND b.den_ngay
+    );
+END;
+
+CREATE TRIGGER ngu_canh_de_nghi_dieu_chinh_insert
+AFTER INSERT ON DE_NGHI_DIEU_CHINH
+BEGIN
+    SELECT RAISE(ABORT, 'Lượt căn cứ không khớp chuyên cần')
+    WHERE NEW.luotCanCu IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM CHUYEN_CAN_NGAY c JOIN NGAY_LOP n ON n.id = c.ngayLop
+        JOIN LICH_SU_XEP_LOP x ON x.id = c.xepLop
+        JOIN LUOT_GIAO_NHAN l ON l.id = NEW.luotCanCu
+        JOIN LICH_SU_XEP_LOP lx ON lx.id = l.xepLop
+        WHERE c.id = NEW.chuyenCan AND l.loai = 'Đón'
+          AND lx.tre = x.tre AND lx.lop = n.lop AND date(l.luc_thuc_te) = n.ngay_hoc
+    );
+END;
+
+CREATE TRIGGER ngu_canh_de_nghi_dieu_chinh_update
+AFTER UPDATE OF chuyenCan, luotCanCu ON DE_NGHI_DIEU_CHINH
+BEGIN
+    SELECT RAISE(ABORT, 'Lượt căn cứ không khớp chuyên cần')
+    WHERE NEW.luotCanCu IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM CHUYEN_CAN_NGAY c JOIN NGAY_LOP n ON n.id = c.ngayLop
+        JOIN LICH_SU_XEP_LOP x ON x.id = c.xepLop
+        JOIN LUOT_GIAO_NHAN l ON l.id = NEW.luotCanCu
+        JOIN LICH_SU_XEP_LOP lx ON lx.id = l.xepLop
+        WHERE c.id = NEW.chuyenCan AND l.loai = 'Đón'
+          AND lx.tre = x.tre AND lx.lop = n.lop AND date(l.luc_thuc_te) = n.ngay_hoc
+    );
+END;
+
+CREATE TRIGGER ngu_canh_chot_suat_insert
+AFTER INSERT ON CHOT_SUAT
+BEGIN
+    SELECT RAISE(ABORT, 'Ngày bữa ăn không khớp ngày lớp')
+    WHERE NOT EXISTS (
+        SELECT 1 FROM BUA_AN b JOIN NGAY_LOP n ON n.ngay_hoc = b.ngay
+        WHERE b.id = NEW.bua AND n.id = NEW.ngayLop
+    );
+END;
+
+CREATE TRIGGER ngu_canh_chot_suat_update
+AFTER UPDATE OF bua, ngayLop ON CHOT_SUAT
+BEGIN
+    SELECT RAISE(ABORT, 'Ngày bữa ăn không khớp ngày lớp')
+    WHERE NOT EXISTS (
+        SELECT 1 FROM BUA_AN b JOIN NGAY_LOP n ON n.ngay_hoc = b.ngay
+        WHERE b.id = NEW.bua AND n.id = NEW.ngayLop
+    );
+END;
+
+CREATE TRIGGER ngu_canh_chi_tiet_suat_insert
+AFTER INSERT ON CHI_TIET_SUAT
+BEGIN
+    SELECT RAISE(ABORT, 'Chi tiết suất không khớp bảng chốt hoặc phản hồi')
+    WHERE NOT EXISTS (
+        SELECT 1 FROM CHOT_SUAT s JOIN CHUYEN_CAN_NGAY c ON c.ngayLop = s.ngayLop
+        JOIN LICH_SU_XEP_LOP x ON x.id = c.xepLop
+        WHERE s.id = NEW.bangChot AND c.id = NEW.chuyenCan
+          AND (NEW.phanHoi IS NULL OR EXISTS (
+            SELECT 1 FROM PHAN_HOI_BUA_AN f
+            WHERE f.id = NEW.phanHoi AND f.tre = x.tre AND f.bua = s.bua
+              AND f.luc_ghi <= s.luc_chot
+              AND (f.luc_thay_the IS NULL OR f.luc_thay_the > s.luc_chot)
+          ))
+    );
+END;
+
+CREATE TRIGGER ngu_canh_chi_tiet_suat_update
+AFTER UPDATE OF bangChot, chuyenCan, phanHoi ON CHI_TIET_SUAT
+BEGIN
+    SELECT RAISE(ABORT, 'Chi tiết suất không khớp bảng chốt hoặc phản hồi')
+    WHERE NOT EXISTS (
+        SELECT 1 FROM CHOT_SUAT s JOIN CHUYEN_CAN_NGAY c ON c.ngayLop = s.ngayLop
+        JOIN LICH_SU_XEP_LOP x ON x.id = c.xepLop
+        WHERE s.id = NEW.bangChot AND c.id = NEW.chuyenCan
+          AND (NEW.phanHoi IS NULL OR EXISTS (
+            SELECT 1 FROM PHAN_HOI_BUA_AN f
+            WHERE f.id = NEW.phanHoi AND f.tre = x.tre AND f.bua = s.bua
+              AND f.luc_ghi <= s.luc_chot
+              AND (f.luc_thay_the IS NULL OR f.luc_thay_the > s.luc_chot)
+          ))
+    );
+END;
+
+CREATE TRIGGER ngu_canh_can_cu_ngay_insert
+AFTER INSERT ON CAN_CU_NGAY
+BEGIN
+    SELECT RAISE(ABORT, 'Ngày chuyên cần không khớp trẻ hoặc kỳ đối soát')
+    WHERE NOT EXISTS (
+        SELECT 1 FROM DOI_SOAT_TIEN_AN d JOIN KY_THU k ON k.id = d.kyGoc
+        JOIN CHUYEN_CAN_NGAY c ON c.id = NEW.chuyenCan
+        JOIN LICH_SU_XEP_LOP x ON x.id = c.xepLop
+        JOIN NGAY_LOP n ON n.id = c.ngayLop
+        WHERE d.id = NEW.doiSoat AND x.tre = d.tre
+          AND n.ngay_hoc BETWEEN k.tu_ngay AND k.den_ngay
+    );
+END;
+
+CREATE TRIGGER ngu_canh_can_cu_ngay_update
+AFTER UPDATE OF doiSoat, chuyenCan ON CAN_CU_NGAY
+BEGIN
+    SELECT RAISE(ABORT, 'Ngày chuyên cần không khớp trẻ hoặc kỳ đối soát')
+    WHERE NOT EXISTS (
+        SELECT 1 FROM DOI_SOAT_TIEN_AN d JOIN KY_THU k ON k.id = d.kyGoc
+        JOIN CHUYEN_CAN_NGAY c ON c.id = NEW.chuyenCan
+        JOIN LICH_SU_XEP_LOP x ON x.id = c.xepLop
+        JOIN NGAY_LOP n ON n.id = c.ngayLop
+        WHERE d.id = NEW.doiSoat AND x.tre = d.tre
+          AND n.ngay_hoc BETWEEN k.tu_ngay AND k.den_ngay
+    );
+END;
+
+CREATE TRIGGER ngu_canh_khoan_phai_thu_insert
+AFTER INSERT ON KHOAN_PHAI_THU
+BEGIN
+    SELECT RAISE(ABORT, 'Khoản phải thu không khớp trẻ hoặc kỳ gốc đối soát')
+    WHERE NEW.doiSoat IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM DOI_SOAT_TIEN_AN d JOIN BANG_PHAI_THU b ON b.tre = d.tre
+        WHERE d.id = NEW.doiSoat AND b.id = NEW.bang AND d.kyGoc = NEW.kyGoc
+    );
+END;
+
+CREATE TRIGGER ngu_canh_khoan_phai_thu_update
+AFTER UPDATE OF doiSoat, bang, kyGoc ON KHOAN_PHAI_THU
+BEGIN
+    SELECT RAISE(ABORT, 'Khoản phải thu không khớp trẻ hoặc kỳ gốc đối soát')
+    WHERE NEW.doiSoat IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM DOI_SOAT_TIEN_AN d JOIN BANG_PHAI_THU b ON b.tre = d.tre
+        WHERE d.id = NEW.doiSoat AND b.id = NEW.bang AND d.kyGoc = NEW.kyGoc
+    );
+END;
+
+-- Bảo vệ khóa trẻ/ngày khi sửa bảng cha; vẫn cho phép kết thúc khoảng xếp lớp.
+CREATE TRIGGER giu_ngay_lop_da_diem_danh
+BEFORE UPDATE OF lop, ngay_hoc ON NGAY_LOP
+WHEN (NEW.lop <> OLD.lop OR NEW.ngay_hoc <> OLD.ngay_hoc)
+ AND (EXISTS (SELECT 1 FROM CHUYEN_CAN_NGAY WHERE ngayLop = OLD.id)
+      OR EXISTS (SELECT 1 FROM CHOT_SUAT WHERE ngayLop = OLD.id))
+BEGIN
+    SELECT RAISE(ABORT, 'Ngày lớp đã có chuyên cần hoặc bảng chốt');
+END;
+
+CREATE TRIGGER giu_xep_lop_da_diem_danh
+BEFORE UPDATE OF tre, lop, dien_di_hoc, quyet_dinh, tu_ngay, den_ngay ON LICH_SU_XEP_LOP
+WHEN EXISTS (
+    SELECT 1 FROM CHUYEN_CAN_NGAY c JOIN NGAY_LOP n ON n.id = c.ngayLop
+    WHERE c.xepLop = OLD.id
+      AND (NEW.tre <> OLD.tre OR NEW.lop IS NOT n.lop
+           OR NEW.dien_di_hoc <> 1 OR NEW.quyet_dinh <> 'Đã duyệt'
+           OR n.ngay_hoc < NEW.tu_ngay
+           OR (NEW.den_ngay IS NOT NULL AND n.ngay_hoc >= NEW.den_ngay))
+)
+BEGIN
+    SELECT RAISE(ABORT, 'Đổi xếp lớp làm sai ngữ cảnh chuyên cần');
+END;
+
+
 COMMIT;

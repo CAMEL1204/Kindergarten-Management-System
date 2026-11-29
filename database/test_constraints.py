@@ -104,6 +104,42 @@ def main():
     rejected(db, "missing basis", "UPDATE CHUNG_TU_DIEU_CHINH SET phieuGoc=NULL,khoanGoc=NULL WHERE id=1", "SQLITE_CONSTRAINT_CHECK")
     rejected(db, "duplicate periodic", "INSERT INTO BAO_CAO SELECT 9,'BC09',hinh_thuc,loai,ky,bo_phan,pham_vi FROM BAO_CAO WHERE id=1", "SQLITE_CONSTRAINT_UNIQUE")
     rejected(db, "spent credit", "INSERT INTO SU_DUNG_SO_DU_CO VALUES (3,1,3,NULL,'Cấn trừ',1,'2026-11-05')", "SQLITE_CONSTRAINT_TRIGGER")
+
+    db.executescript("""
+        INSERT INTO LICH_SU_XEP_LOP VALUES
+          (90,1,2,'Chuyển lớp',1,'2026-10-12','2026-10-13','2026-10-12','Kiểm thử','Đã duyệt'),
+          (91,2,2,'Chuyển lớp',1,'2026-10-12','2026-10-13','2026-10-12','Kiểm thử','Đã duyệt');
+        INSERT INTO NGAY_LOP (id,lop,cauHinh,ngay_hoc,luc_ban_giao,trang_thai)
+          VALUES (90,2,1,'2026-10-12','2026-10-12 08:30','Mở');
+    """)
+    rejected(db, "duplicate attendance across classes", """INSERT INTO CHUYEN_CAN_NGAY
+        (ngayLop,xepLop,ket_qua,ban_giao) VALUES (90,90,'Vắng không phép','Chưa ghi nhận')""",
+        "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "duplicate attendance via update", """UPDATE CHUYEN_CAN_NGAY
+        SET ngayLop=90,xepLop=90,baoNghi=NULL WHERE id=2""", "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "attendance wrong class", """INSERT INTO CHUYEN_CAN_NGAY
+        (ngayLop,xepLop,ket_qua,ban_giao) VALUES (2,91,'Vắng không phép','Chưa ghi nhận')""",
+        "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "attendance pickup wrong day", "UPDATE CHUYEN_CAN_NGAY SET luotDon=4 WHERE id=1",
+        "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "attendance leave wrong child", "UPDATE CHUYEN_CAN_NGAY SET baoNghi=1 WHERE id=1",
+        "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "adjustment pickup wrong day", "UPDATE DE_NGHI_DIEU_CHINH SET luotCanCu=1 WHERE id=1",
+        "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "meal close wrong day", "UPDATE CHOT_SUAT SET ngayLop=2 WHERE id=1",
+        "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "meal detail wrong day", "UPDATE CHI_TIET_SUAT SET chuyenCan=3 WHERE id=1",
+        "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "meal feedback wrong child", "UPDATE CHI_TIET_SUAT SET phanHoi=1 WHERE id=2",
+        "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "reconciliation evidence wrong child", "UPDATE CAN_CU_NGAY SET chuyenCan=2 WHERE id=1",
+        "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "charge wrong original period", "UPDATE KHOAN_PHAI_THU SET kyGoc=2 WHERE id=4",
+        "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "used school day changed", "UPDATE NGAY_LOP SET ngay_hoc='2026-10-14' WHERE id=1",
+        "SQLITE_CONSTRAINT_TRIGGER")
+    rejected(db, "used assignment changed", "UPDATE LICH_SU_XEP_LOP SET tre=2 WHERE id=2",
+        "SQLITE_CONSTRAINT_TRIGGER")
     db.close()
 
 
