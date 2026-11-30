@@ -78,7 +78,10 @@ class ApiHandler(SimpleHTTPRequestHandler):
         except AppError as error:
             if error.__cause__ is not None:
                 LOG.warning("%s: %s", type(error).__name__, error.__cause__)
-            self.json_response({"error": str(error)}, error.status)
+            body = {"error": str(error)}
+            if error.field:
+                body["field"] = error.field
+            self.json_response(body, error.status)
         except (ValueError, OverflowError):
             self.json_response({"error": "Dữ liệu yêu cầu không hợp lệ."}, 400)
 

@@ -1,5 +1,35 @@
 # Nhật ký kiểm tra
 
+## 2026-12-01 · MH-04 hồ sơ tiếp nhận: lưu nháp, bổ sung, trình duyệt; nhập lô cùng cách làm
+
+### Phạm vi và thay đổi
+
+- Lệnh `intake` đổi từ "Trình đợt tiếp nhận" (ghi thẳng `Chờ duyệt`, không có giám hộ và giấy tờ) thành "Lưu nháp hồ sơ tiếp nhận"; thêm `intake_submit`. Cả hai nhận một biểu mẫu ba phần: thông tin trẻ và đợt, giám hộ, danh sách giấy tờ (`RowsField`).
+- `IntakeChecklist` (domain) là nguồn duy nhất của "mục còn thiếu": dùng khi lưu nháp, khi trình duyệt, khi BGH duyệt (`IntakeApproval`), trên dòng trẻ và dòng đợt của MH-04, và trong xem trước tệp nhập. Quy tắc giữ đúng `papers_complete` cũ: cần ít nhất một giấy tờ đến hạn, mọi giấy tờ đến hạn đã đối chiếu và có ngày nhận; trẻ tái nhập đã có đợt duyệt không bắt buộc.
+- Nhập lô `intakes` gọi `ChildService.save_intake` thay vì tự ghi: hồ sơ thiếu vẫn lưu `Nháp`, có cột giấy tờ, dòng cùng mã đợt bổ sung cùng hồ sơ (kể cả lần nhập sau), lỗi dịch vụ trả về đúng cột nhờ `AppError.field`.
+- `api-ui.js`: nút Tạo hồ sơ tiếp nhận, biểu mẫu ba phần, Lưu nháp (Enter) và Trình duyệt, nút Mở hồ sơ để bổ sung trên dòng trẻ/đợt `Nháp`, dòng "Còn thiếu" trong bảng.
+
+### Ca biên đã kiểm
+
+| Nhóm | Ca | Bằng chứng |
+| --- | --- | --- |
+| Tạo hồ sơ | Thiếu từng trường bắt buộc (mã trẻ, họ tên, ngày sinh, mã đợt, kênh, ngày dự kiến) báo đúng trường; ngày sinh = ngày nghiệp vụ nhận, +1 ngày chặn | `test_creation_needs_child_and_intake_fields` |
+| Giám hộ | Điền hai trên bốn ô bị chặn, không lưu trẻ; người đầu tiên là giám hộ chính | `test_partial_guardian_and_unreceived_paper_are_rejected`, `test_draft_missing_items_reopen_supplement_and_submit` |
+| Giấy tờ | Đã đối chiếu thiếu ngày nhận bị chặn; giấy cùng loại (khác hoa thường) cập nhật, không thêm dòng; danh sách 0, 2, 3 dòng với giới hạn 2 | `test_draft_edits_new_child_and_paper_of_same_kind`, `RowsFieldLimits` |
+| Trạng thái | Trình duyệt khi thiếu: hoàn tác cả yêu cầu, không tạo trẻ; bổ sung hồ sơ đã `Chờ duyệt` báo `StaleState`; trình một bước khi đủ | `test_failed_submit_keeps_nothing`, `test_complete_record_submits_in_one_step` |
+| Trùng | Mỗi trẻ một hồ sơ `Nháp`/`Chờ duyệt`; mã đợt trùng không phân biệt hoa thường; tái nhập kèm họ tên khác hồ sơ gốc | `test_one_open_record_per_child_and_unique_codes` |
+| Nhập lô | Dòng sau cùng mã đợt khác mã trẻ, khác họ tên; một trẻ hai mã đợt; giám hộ thiếu cột; giấy tờ thiếu mốc nộp; thiếu kênh; nhập lại hồ sơ đã trình | `IntakeBulkDrafts` |
+| Giao diện | Tạo nháp, dòng hiện "Còn thiếu: Giám hộ chính; Giấy tờ", mở lại, trình khi giấy còn Thiếu báo lỗi giữ biểu mẫu, trình khi đủ chuyển `Chờ duyệt`; chế độ tái nhập tắt ô trẻ mới | Chạy tay trên `prototype/server.py` với CSDL tạm, vai Văn phòng |
+
+- `python -m unittest discover -s tests -t .`: 181/181 đạt. `database/test_constraints.py`: ALL PASS. `node --check prototype/shared/api-ui.js`: đạt.
+
+### Chưa kiểm chứng
+
+- Chưa thử tải tệp nhập thật qua giao diện (chỉ kiểm qua `Application.import_batch`), chưa thử Excel.
+- Phần giám hộ không lưu được khi chỉ có một phần thông tin vì `NGUOI_LIEN_HE` bắt buộc đủ cột; muốn giữ nháp từng ô cần đổi schema.
+- Bản demo mở bằng tệp (`mh-04/app.js`) giữ luồng "Lập đợt tiếp nhận" cũ. Ảnh `docs/slides/img/mh-04.png` chụp trước khi có nút mới.
+- Không xóa được giấy tờ hay giám hộ nhập nhầm trong hồ sơ nháp; chỉ sửa được.
+
 Mỗi lần kiểm tra ghi phạm vi, phần tử đã soát, các lượt đã làm, ca biên đã xét, bằng chứng và phần chưa kiểm chứng. Lần kiểm tra trước sạch không phải là bằng chứng.
 
 ## 2026-11-29 · DFD và ERD của TV1

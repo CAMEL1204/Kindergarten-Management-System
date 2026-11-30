@@ -116,6 +116,6 @@ python -m unittest discover -s tests -t .
 | Test tích hợp trên CSDL demo | 22 | 14 | RBAC 13 vai trò x 14 màn hình, đăng nhập, rollback tiêm lỗi xuyên phân hệ, báo cáo khớp số tính tay, xuất Excel, HTTP biên |
 | Kiến trúc | 6 | | Không import chéo, không SQL ngoài tầng data |
 
-Tổng 163 test. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do thay vì báo lỗi.
+Tổng 181 test. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do thay vì báo lỗi.
 
 Quy ước làm việc giữ nguyên: mỗi thành viên làm trên nhánh riêng, gộp vào `main` qua pull request có người còn lại xem xét; mã quy tắc `QT-<nghiệp vụ>-<số>`, mã yêu cầu `YC-<nghiệp vụ>-<số>`, mã chức năng BFD `F1.x.y`.

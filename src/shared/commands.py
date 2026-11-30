@@ -7,7 +7,7 @@ dịch vụ cụ thể nào xử lý.
 import re
 
 from .dates import parse_day, parse_month, parse_time
-from .errors import NotFound, valid
+from .errors import NotFound, ValidationError, valid
 
 MAX_NUMBER = 999_999_999_999
 _DIGITS = re.compile(r"[0-9]{1,12}")
@@ -41,24 +41,73 @@ class FieldSpec:
         if isinstance(value, str):
             value = value.strip()
         if value is None or value == "":
-            valid(not self.required, f"Thiếu {self.label}.")
+            valid(not self.required, f"Thiếu {self.label}.", self.name)
             return None
         if self.kind in ("number", "count"):
             if isinstance(value, str) and _DIGITS.fullmatch(value):
                 value = int(value)
             lowest = 1 if self.kind == "number" else 0
-            valid(type(value) is int and lowest <= value <= MAX_NUMBER, f"{self.label} phải là số nguyên hợp lệ.")
+            valid(type(value) is int and lowest <= value <= MAX_NUMBER, f"{self.label} phải là số nguyên hợp lệ.",
+                  self.name)
             return value
-        valid(isinstance(value, str) and len(value) <= self.text_limit, f"{self.label} không hợp lệ.")
+        valid(isinstance(value, str) and len(value) <= self.text_limit, f"{self.label} không hợp lệ.", self.name)
         if self.kind == "select":
-            valid(value in self.options, f"{self.label} không hợp lệ.")
-        elif self.kind == "date":
-            parse_day(value)
-        elif self.kind == "time":
-            parse_time(value)
-        elif self.kind == "month":
-            parse_month(value)
+            valid(value in self.options, f"{self.label} không hợp lệ.", self.name)
+        else:
+            parse = {"date": parse_day, "time": parse_time, "month": parse_month}.get(self.kind)
+            try:
+                if parse:
+                    parse(value)
+            except ValidationError as error:
+                raise ValidationError(str(error), field=self.name) from error
         return value
+
+
+class RowsField(FieldSpec):
+    """Danh sách dòng con nhập cùng một lệnh (ví dụ các giấy tờ của một hồ sơ).
+
+    Mỗi dòng là một đối tượng JSON, làm sạch theo các trường con; lỗi nêu số dòng.
+    """
+
+    def __init__(self, key, label, fields, max_rows=20):
+        super().__init__(key, label)
+        self.kind = "rows"
+        self.fields = [FieldSpec(*field) for field in fields]
+        self.text_limit = self._text_limit
+        self.max_rows = max_rows
+
+    @property
+    def text_limit(self):
+        return self._text_limit
+
+    @text_limit.setter
+    def text_limit(self, value):
+        self._text_limit = value
+        for field in getattr(self, "fields", ()):
+            field.text_limit = value
+
+    def describe(self):
+        return {**super().describe(), "fields": [field.describe() for field in self.fields]}
+
+    def clean(self, value):
+        if value is None or value == "" or value == []:
+            valid(not self.required, f"Thiếu {self.label}.", self.name)
+            return None
+        valid(isinstance(value, list) and len(value) <= self.max_rows,
+              f"{self.label} tối đa {self.max_rows} dòng.", self.name)
+        rows = []
+        for number, row in enumerate(value, 1):
+            valid(isinstance(row, dict), f"{self.label} dòng {number} không hợp lệ.", self.name)
+            cleaned = {}
+            for field in self.fields:
+                try:
+                    item = field.clean(row.get(field.name))
+                except ValidationError as error:
+                    raise ValidationError(f"{self.label} dòng {number}: {error}", field=self.name) from error
+                if item is not None:
+                    cleaned[field.name] = item
+            rows.append(cleaned)
+        return rows
 
 
 class ActionSpec:

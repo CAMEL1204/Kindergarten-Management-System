@@ -1,6 +1,7 @@
 """NV01 - Truy cập TRE, DOT_TIEP_NHAN, GIAY_TO_TIEP_NHAN, GIAM_HO, NGUOI_LIEN_HE,
 GIAY_UY_QUYEN, LUU_Y, LICH_SU_HO_SO (kho D2). Cài CustodyQuery cho TV2."""
 from ...shared.contracts import CustodyQuery
+from ..domain.children import IntakeChecklist
 
 
 class ChildRepository(CustodyQuery):
@@ -24,17 +25,29 @@ class ChildRepository(CustodyQuery):
     def add_child(self, code, full_name, birthdate, identifier):
         return self.sql.insert("TRE", ma=code, ho_ten=full_name, ngay_sinh=birthdate, dinh_danh=identifier)
 
-    def has_pending_intake(self, child):
-        return self.sql.exists("SELECT 1 FROM DOT_TIEP_NHAN WHERE tre=? AND trang_thai='Chờ duyệt'", (child,))
+    def open_intake(self, child, exclude=0):
+        """Hồ sơ tiếp nhận đang nháp hoặc chờ duyệt của trẻ: mỗi trẻ chỉ một hồ sơ đang xử lý."""
+        return self.sql.row("""SELECT * FROM DOT_TIEP_NHAN WHERE tre=? AND id<>?
+                               AND trang_thai IN ('Nháp','Chờ duyệt') ORDER BY id LIMIT 1""", (child, exclude))
+
+    def intake_by_code(self, code):
+        return self.sql.row("SELECT * FROM DOT_TIEP_NHAN WHERE ma=? COLLATE NOCASE", (code,))
+
+    def child_has_other_intake(self, child, intake_id):
+        return self.sql.exists("SELECT 1 FROM DOT_TIEP_NHAN WHERE tre=? AND id<>?", (child, intake_id))
+
+    def intake_checklist(self, intake_id, day):
+        record = self.intake(intake_id)
+        papers = self.sql.rows("SELECT loai,moc_nop,doi_chieu,ngay_nhan FROM GIAY_TO_TIEP_NHAN WHERE dot=? ORDER BY id",
+                               (intake_id,))
+        return IntakeChecklist(self.intake_has_prior_approval(record["tre"], intake_id),
+                               self.has_current_main_guardian(record["tre"], day), papers, day)
 
     def add_intake(self, **values):
         return self.sql.insert("DOT_TIEP_NHAN", **values)
 
     def intake(self, intake_id):
         return self.sql.get("DOT_TIEP_NHAN", intake_id)
-
-    def intake_code_exists(self, code):
-        return self.sql.exists("SELECT 1 FROM DOT_TIEP_NHAN WHERE ma=? COLLATE NOCASE", (code,))
 
     def decide_intake(self, intake_id, **values):
         self.sql.update("DOT_TIEP_NHAN", intake_id, **values)
@@ -55,6 +68,10 @@ class ChildRepository(CustodyQuery):
 
     def add_paper(self, **values):
         return self.sql.insert("GIAY_TO_TIEP_NHAN", **values)
+
+    def paper_by_type(self, intake_id, kind):
+        return self.sql.row("SELECT * FROM GIAY_TO_TIEP_NHAN WHERE dot=? AND loai=? COLLATE NOCASE ORDER BY id LIMIT 1",
+                            (intake_id, kind))
 
     def paper(self, key):
         return self.sql.row("""SELECT g.*,d.tre FROM GIAY_TO_TIEP_NHAN g JOIN DOT_TIEP_NHAN d ON d.id=g.dot
@@ -167,13 +184,21 @@ class ChildScreen:
     CARE = """u.id,t.ma,t.ho_ten,u.tre,u.noi_dung,u.can_cu,u.tu_ngay,u.den_ngay,
               CASE WHEN u.ly_do_tu_choi IS NOT NULL THEN 'Từ chối' ELSE u.trang_thai END AS trang_thai"""
 
+    @staticmethod
+    def _mark_missing(view, rows, key, status):
+        """Hồ sơ nháp hoặc chờ duyệt ghi rõ mục còn thiếu theo cùng quy tắc với lúc trình và lúc duyệt."""
+        repository = ChildRepository(view.sql)
+        for row in rows:
+            if row[status] in ("Nháp", "Chờ duyệt") and row[key]:
+                row["con_thieu"] = repository.intake_checklist(row[key], view.actor.day).text() or None
+
     def render(self, view):
         if view.actor.is_teacher:
             view.panel("care", "Lưu ý chăm sóc", f"""SELECT {self.CARE},x.lop AS _lop FROM LUU_Y u JOIN TRE t ON t.id=u.tre
                        JOIN LICH_SU_XEP_LOP x ON x.tre=t.id WHERE {ACTIVE} AND u.tu_ngay<=:day
                        AND (u.den_ngay IS NULL OR :day<u.den_ngay) AND u.ly_do_tu_choi IS NULL""", scoped=True)
             return
-        view.panel("children", "Hồ sơ trẻ", """WITH profiles AS (
+        children = view.panel("children", "Hồ sơ trẻ", """WITH profiles AS (
             SELECT t.id,t.ma,t.ho_ten,t.ngay_sinh,t.dinh_danh,
                    CASE WHEN x.dien_di_hoc=1 THEN l.ma END AS lop,
                    CASE WHEN x.dien_di_hoc=1 THEN l.id END AS _lop,
@@ -186,7 +211,8 @@ class ChildScreen:
                    CASE WHEN x.dien_di_hoc=1 THEN 'Đang học'
                         WHEN x.id IS NOT NULL THEN x.loai
                         WHEN d.trang_thai='Đã duyệt' OR d.id IS NULL THEN 'Chưa xếp lớp'
-                        ELSE d.trang_thai END AS trang_thai
+                        ELSE d.trang_thai END AS trang_thai,
+                   d.id AS dot,d.trang_thai AS tiep_nhan,NULL AS con_thieu
             FROM TRE t LEFT JOIN LICH_SU_XEP_LOP x ON x.id=(SELECT y.id FROM LICH_SU_XEP_LOP y
                 WHERE y.tre=t.id AND y.quyet_dinh='Đã duyệt' AND y.tu_ngay<=:day
                 AND (y.den_ngay IS NULL OR y.den_ngay>:day) ORDER BY y.tu_ngay DESC,y.id DESC LIMIT 1)
@@ -195,8 +221,11 @@ class ChildScreen:
             )
             SELECT * FROM profiles WHERE (:child_group IS NULL OR _lop=:child_group)
               AND (:child_status='' OR trang_thai=:child_status) ORDER BY ma""")
-        view.panel("intakes", "Đợt tiếp nhận", """SELECT d.id,d.ma,t.ma AS ma_tre,d.tre,d.ngay_dang_ky,d.ngay_du_kien,
-                   d.doi_chieu,d.trang_thai,d.ly_do FROM DOT_TIEP_NHAN d JOIN TRE t ON t.id=d.tre ORDER BY d.id""")
+        intakes = view.panel("intakes", "Đợt tiếp nhận", """SELECT d.id,d.ma,t.ma AS ma_tre,d.tre,t.ho_ten,t.ngay_sinh,
+                   t.dinh_danh,d.kenh,d.ngay_dang_ky,d.ngay_du_kien,d.doi_chieu,d.trang_thai,
+                   NULL AS con_thieu,d.ly_do FROM DOT_TIEP_NHAN d JOIN TRE t ON t.id=d.tre ORDER BY d.id""")
+        self._mark_missing(view, children, "dot", "tiep_nhan")
+        self._mark_missing(view, intakes, "id", "trang_thai")
         view.panel("papers", "Giấy tờ", """SELECT g.id,d.ma,g.dot,g.loai,g.moc_nop,g.doi_chieu,g.hen_bo_sung,g.ngay_nhan
                    FROM GIAY_TO_TIEP_NHAN g JOIN DOT_TIEP_NHAN d ON d.id=g.dot ORDER BY g.id""")
         view.panel("guardians", "Giám hộ", """SELECT h.id,t.ma,h.tre,h.nguoi,n.ho_ten,h.quan_he,h.chinh,n.dinh_danh,

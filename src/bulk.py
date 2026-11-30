@@ -14,13 +14,19 @@ from .tv1.domain.placement import ATTENDING_KINDS, PlacementChange, PlacementTim
 from .tv1.services.catalog import entry_end
 
 CONTACT = ("ho_ten_giam_ho", "quan_he", "sdt", "dinh_danh_giam_ho")
+PAPER = ("loai_giay", "moc_nop", "doi_chieu", "hen_bo_sung", "ngay_nhan")
+# Dòng nhập dùng cùng dịch vụ với biểu mẫu hồ sơ lẻ; lỗi của dịch vụ đổi về tên cột trong tệp.
+INTAKE_COLUMNS = {"ma": "ma_dot", "dot": "ma_dot", "tre": "ma_tre", "giay_to": "loai_giay"}
 KINDS = {
-    "intakes": ("04", "vp", "Hồ sơ trẻ và giám hộ", (
+    "intakes": ("04", "vp", "Hồ sơ trẻ, giám hộ và giấy tờ", (
         ("che_do", "Chế độ", ("Mới", "Tái nhập")), ("ma_tre", "Mã trẻ"),
         ("ho_ten?", "Họ tên trẻ"), ("ngay_sinh?", "Ngày sinh", "date"), ("dinh_danh?", "Định danh trẻ"),
-        ("ma_dot", "Mã đợt"), ("kenh", "Kênh", ("Trực tiếp", "Trực tuyến")),
-        ("ngay_du_kien", "Ngày học dự kiến", "date"), ("ho_ten_giam_ho?", "Họ tên giám hộ"),
+        ("ma_dot", "Mã đợt"), ("kenh?", "Kênh", ("Trực tiếp", "Trực tuyến")),
+        ("ngay_du_kien?", "Ngày học dự kiến", "date"), ("ho_ten_giam_ho?", "Họ tên giám hộ"),
         ("quan_he?", "Quan hệ"), ("sdt?", "Điện thoại"), ("dinh_danh_giam_ho?", "Định danh giám hộ"),
+        ("loai_giay?", "Loại giấy tờ"), ("moc_nop?", "Mốc nộp", "date"),
+        ("doi_chieu?", "Đối chiếu", ("Thiếu", "Đã đối chiếu")), ("hen_bo_sung?", "Hẹn bổ sung", "date"),
+        ("ngay_nhan?", "Ngày nhận", "date"),
     )),
     "placements": ("05", "vp", "Xếp lớp hàng loạt", (
         ("ma_tre", "Mã trẻ"), ("ma_lop", "Mã lớp"), ("loai", "Loại xếp lớp", ATTENDING_KINDS),
@@ -60,7 +66,7 @@ def _issue(row, column, reason):
 
 class RowIssue(ValidationError):
     def __init__(self, column, message):
-        super().__init__(message)
+        super().__init__(message, field=column)
         self.column = column
 
 
@@ -75,7 +81,7 @@ class BatchRollback(Exception):
 
 
 REFERENCE_TABLES = {
-    "intakes": ("TRE", "DOT_TIEP_NHAN", "NGUOI_LIEN_HE", "GIAM_HO", "LICH_SU_XEP_LOP"),
+    "intakes": ("TRE", "DOT_TIEP_NHAN", "GIAY_TO_TIEP_NHAN", "NGUOI_LIEN_HE", "GIAM_HO", "LICH_SU_XEP_LOP"),
     "placements": ("TRE", "DOT_TIEP_NHAN", "GIAY_TO_TIEP_NHAN", "LOP", "HIEU_LUC_LOP", "LICH_SU_XEP_LOP"),
     "catalog": ("DANH_MUC", "NGAY_LOP", "KY_THU", "BANG_PHAI_THU", "KHOAN_PHAI_THU"),
     "holidays": ("DANH_MUC", "NGAY_LOP", "KY_THU", "BANG_PHAI_THU", "KHOAN_PHAI_THU"),
@@ -137,6 +143,7 @@ class BulkImport:
 
     def _process(self, scope, actor, kind, columns, rows, preview):
         seen = {}
+        drafts = []
         for number, cells in rows:
             values, errors = self._clean(number, columns, cells)
             if errors:
@@ -146,7 +153,7 @@ class BulkImport:
                 self._deduplicate(kind, values, number, seen)
                 with scope.sql.savepoint("dong_nhap"):
                     if kind == "intakes":
-                        self._intake(scope, actor, values)
+                        drafts.append(self._intake(scope, actor, values))
                     elif kind == "placements":
                         self._placement(scope, actor, values)
                     else:
@@ -156,11 +163,19 @@ class BulkImport:
             except AppError as error:
                 if error.status >= 500:
                     raise
-                preview["errors"].append(_issue(number, {"intakes": "ma_tre", "placements": "ma_lop"}.get(kind, "ma"), error))
+                column = INTAKE_COLUMNS.get(error.field, error.field) if kind == "intakes" else None
+                if column not in columns:
+                    column = {"intakes": "ma_tre", "placements": "ma_lop"}.get(kind, "ma")
+                preview["errors"].append(_issue(number, column, error))
             else:
                 summary = {key: values[key] for key in ("ma_tre", "ma_dot", "ma_lop", "ma", "loai", "che_do",
-                           "ho_ten", "ho_ten_giam_ho", "quan_he", "gia_tri", "tu_ngay", "den_ngay") if key in values}
+                           "ho_ten", "ho_ten_giam_ho", "quan_he", "loai_giay", "gia_tri", "tu_ngay", "den_ngay")
+                           if key in values}
                 preview["rows"].append({"row": number, **summary})
+        # Mục còn thiếu tính sau dòng cuối, vì các dòng cùng mã đợt cùng bổ sung một hồ sơ nháp.
+        repository = scope.children.children
+        for row, key in zip(preview["rows"], drafts):
+            row["con_thieu"] = repository.intake_checklist(key, actor.day).text() or "Đủ, có thể trình duyệt"
 
     @staticmethod
     def _clean(number, columns, cells):
@@ -188,20 +203,13 @@ class BulkImport:
 
     @staticmethod
     def _deduplicate(kind, data, row, seen):
-        keys = []
-        if kind in {"intakes", "placements"}:
-            keys.append(("ma_tre", _normalize(data["ma_tre"])))
         if kind == "intakes":
-            keys.append(("ma_dot", _normalize(data["ma_dot"])))
-            if data["che_do"] == "Mới" and data.get("ho_ten") and data.get("ngay_sinh"):
-                keys.append(("ho_ten", (_normalize(data["ho_ten"]), data["ngay_sinh"])))
-            if data.get("dinh_danh"):
-                keys.append(("dinh_danh", data["dinh_danh"]))
-        collision = next(((key, seen[(key, value)]) for key, value in keys if (key, value) in seen), None)
-        for key, value in keys:
-            seen.setdefault((key, value), row)
-        if collision:
-            raise RowIssue(collision[0], f"Trùng với dòng {collision[1]} trong tệp.")
+            BulkImport._same_record(data, row, seen)
+        elif kind == "placements":
+            key = ("ma_tre", _normalize(data["ma_tre"]))
+            first = seen.setdefault(key, row)
+            if first != row:
+                raise RowIssue("ma_tre", f"Trùng với dòng {first} trong tệp.")
         if kind == "intakes" and all(data.get(key) for key in CONTACT):
             contact = ("giam_ho", data["dinh_danh_giam_ho"])
             identity = (_normalize(data["ho_ten_giam_ho"]), data["sdt"])
@@ -211,51 +219,61 @@ class BulkImport:
                 raise RowIssue(column, f"Cùng định danh giám hộ nhưng thông tin khác dòng {first}.")
 
     @staticmethod
+    def _same_record(data, row, seen):
+        """Các dòng cùng mã đợt là cùng một hồ sơ: dòng sau bổ sung giám hộ hoặc giấy tờ, thông tin trẻ
+        và đợt nếu ghi lại phải khớp dòng trước. Mỗi trẻ chỉ có một hồ sơ trong tệp."""
+        def value_key(column, value):
+            return _normalize(value) if column in ("ma_tre", "ho_ten") else value
+
+        dot, child = _normalize(data["ma_dot"]), _normalize(data["ma_tre"])
+        owners = [("ma_tre", ("tre", child), dot)]
+        if data["che_do"] == "Mới" and data.get("ho_ten") and data.get("ngay_sinh"):
+            owners.append(("ho_ten", ("ho_ten", _normalize(data["ho_ten"]), data["ngay_sinh"]), child))
+        if data.get("dinh_danh"):
+            owners.append(("dinh_danh", ("dinh_danh", data["dinh_danh"]), child))
+        shared = [(column, value_key(column, data[column])) for column in
+                  ("ma_tre", "che_do", "ho_ten", "ngay_sinh", "dinh_danh", "kenh", "ngay_du_kien") if data.get(column)]
+        group = seen.get(("dot", dot), {})
+        for column, value in shared:
+            if column in group and group[column][0] != value:
+                raise RowIssue(column, f"Khác dòng {group[column][1]} cùng mã đợt.")
+        for column, key, owner in owners:
+            if key in seen and seen[key][0] != owner:
+                raise RowIssue(column, f"Trùng với dòng {seen[key][1]} trong tệp.")
+        group = seen.setdefault(("dot", dot), {})
+        for column, value in shared:
+            group.setdefault(column, (value, row))
+        for _, key, owner in owners:
+            seen.setdefault(key, (owner, row))
+
+    @staticmethod
     def _intake(scope, actor, data):
+        """Một dòng tạo hồ sơ nháp, hoặc bổ sung vào đúng hồ sơ nháp cùng mã đợt (dòng trước trong tệp hoặc
+        lần nhập trước). Hồ sơ còn thiếu vẫn lưu; Văn phòng mở lại hồ sơ để bổ sung và trình duyệt."""
         repo = scope.children.children
-        child = repo.child_by_code(data["ma_tre"])
         reentry = data["che_do"] == "Tái nhập"
-        _check(not repo.intake_code_exists(data["ma_dot"]), "ma_dot", "Mã đợt đã có trong SQLite.")
-        _check(bool(child) == reentry, "ma_tre", "Tái nhập cần mã hồ sơ đã có." if reentry else "Mã trẻ đã có trong SQLite.")
-        if reentry:
-            for key in ("ho_ten", "ngay_sinh", "dinh_danh"):
-                _check(not data.get(key) or data[key] == child[key], key, "Giá trị không khớp hồ sơ gốc.")
-            _check(not repo.has_pending_intake(child["id"]), "ma_tre", "Trẻ đã có đợt tiếp nhận chờ duyệt.")
-            _check(not scope.children.enrollment.active_placement(child["id"], data["ngay_du_kien"]),
-                   "ngay_du_kien", "Trẻ đang có lớp hiệu lực vào ngày dự kiến.")
+        payload = {key: data[key] for key in ("ho_ten", "ngay_sinh", "dinh_danh", "kenh", "ngay_du_kien", *CONTACT)
+                   if data.get(key)}
+        payload["ma"] = data["ma_dot"]
+        draft = repo.intake_by_code(data["ma_dot"])
+        if draft:
+            _check(draft["trang_thai"] == "Nháp", "ma_dot", "Mã đợt đã trình duyệt hoặc đã có quyết định.")
+            _check(_normalize(repo.child(draft["tre"])["ma"]) == _normalize(data["ma_tre"]), "ma_tre",
+                   "Mã trẻ khác hồ sơ nháp cùng mã đợt.")
+            _check((draft["ly_do"] == "Tái nhập") == reentry, "che_do", "Chế độ khác hồ sơ nháp cùng mã đợt.")
+            payload["dot"] = draft["id"]
+            if not reentry:
+                payload["ma_tre"] = data["ma_tre"]
         else:
-            for key in ("ho_ten", "ngay_sinh", *CONTACT):
-                _check(data.get(key), key, "Bắt buộc với hồ sơ mới.")
-            _check(data["ngay_sinh"] <= actor.day, "ngay_sinh", "Ngày sinh sau ngày nghiệp vụ.")
-            _check(not repo.find_duplicate(data["ho_ten"], data["ngay_sinh"]), "ho_ten",
-                   "Họ tên và ngày sinh trùng hồ sơ trong SQLite.")
-        if data.get("dinh_danh") and not reentry:
-            _check(not repo.child_by_identity(data["dinh_danh"]), "dinh_danh", "Định danh trẻ đã có trong SQLite.")
-        result = scope.children.submit_intake(actor, {"tre": child["id"] if child else None, "ma": data["ma_dot"],
-            "ma_tre": data["ma_tre"], "ho_ten": data.get("ho_ten"), "ngay_sinh": data.get("ngay_sinh"),
-            "dinh_danh": data.get("dinh_danh"), "kenh": data["kenh"], "ngay_du_kien": data["ngay_du_kien"]})
-        if not any(data.get(key) for key in CONTACT):
-            return
-        for key in CONTACT:
-            _check(data.get(key), key, "Điền đủ thông tin giám hộ khi nhập liên hệ.")
-        person = repo.contact_by_identity(data["dinh_danh_giam_ho"])
-        first = not repo.has_current_main_guardian(result["tre"], actor.day)
-        if person:
-            _check(_normalize(person["ho_ten"]) == _normalize(data["ho_ten_giam_ho"]), "ho_ten_giam_ho",
-                   "Họ tên khác người liên hệ có cùng định danh trong SQLite hoặc lô này.")
-            link = repo.guardian_for_person(result["tre"], person["id"], actor.day)
-            if person["sdt"] != data["sdt"]:
-                _check(reentry and link, "sdt", "Điện thoại khác người liên hệ có cùng định danh.")
-                scope.children.edit_contact(actor, {"id": person["id"], "ho_ten": person["ho_ten"],
-                    "quan_he": person["quan_he"], "sdt": data["sdt"], "can_cu": "Đối chiếu tái nhập " + data["ma_dot"]})
-            if link:
-                _check(link["quan_he"] == data["quan_he"], "quan_he", "Quan hệ khác liên kết giám hộ hiện tại.")
-            else:
-                repo.add_guardian(result["tre"], person["id"], int(first), actor.day, data["quan_he"])
-        else:
-            scope.children.add_guardian(actor, {"tre": result["tre"], "chinh": int(first), "tu_ngay": actor.day,
-                "ho_ten": data["ho_ten_giam_ho"], "quan_he": data["quan_he"], "sdt": data["sdt"],
-                "dinh_danh": data["dinh_danh_giam_ho"]})
+            child = repo.child_by_code(data["ma_tre"])
+            _check(bool(child) == reentry, "ma_tre",
+                   "Tái nhập cần mã hồ sơ đã có." if reentry else "Mã trẻ đã có trong SQLite.")
+            payload["tre" if reentry else "ma_tre"] = child["id"] if reentry else data["ma_tre"]
+        if any(data.get(key) for key in PAPER):
+            for key in ("loai_giay", "moc_nop", "doi_chieu"):
+                _check(data.get(key), key, "Cần loại giấy tờ, mốc nộp và đối chiếu khi nhập giấy tờ.")
+            payload["giay_to"] = [{"loai": data["loai_giay"], **{key: data[key] for key in PAPER[1:] if data.get(key)}}]
+        return scope.children.save_intake(actor, payload)["id"]
 
     @staticmethod
     def _placement(scope, actor, data):

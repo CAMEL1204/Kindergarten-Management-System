@@ -9,9 +9,11 @@ class AppError(Exception):
 
     status = 500
 
-    def __init__(self, message, status=None):
+    def __init__(self, message, status=None, field=None):
         super().__init__(message)
         self.message = message
+        # Tên trường nhập gây lỗi (nếu biết) để biểu mẫu và tệp nhập chỉ đúng ô cần sửa.
+        self.field = field
         if status is not None:
             self.status = status
 
@@ -73,16 +75,16 @@ class InfrastructureError(AppError):
     status = 503
 
 
-def rule(condition, message):
+def rule(condition, message, field=None):
     """Báo vi phạm quy tắc nghiệp vụ khi điều kiện sai."""
     if not condition:
-        raise BusinessRuleViolation(message)
+        raise BusinessRuleViolation(message, field=field)
 
 
-def valid(condition, message):
+def valid(condition, message, field=None):
     """Báo dữ liệu nhập không hợp lệ khi điều kiện sai."""
     if not condition:
-        raise ValidationError(message)
+        raise ValidationError(message, field=field)
 
 
 def allowed(condition, message):

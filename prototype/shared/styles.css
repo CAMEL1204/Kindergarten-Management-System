@@ -124,6 +124,15 @@
 #api-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block: var(--space-2); }
 #api-fields > label { margin-bottom: var(--space-3); }
 #api-cccd { margin-inline-start: var(--space-2); }
+#api-records td .meta.missing { color: var(--warning-fg); }
+/* MH-04: hồ sơ tiếp nhận ba phần, mỗi giấy tờ một khối hai cột. */
+.intake-section > * + * { margin-top: var(--space-3); }
+.intake-section p { margin-bottom: 0; }
+.intake-list { margin: 0; padding-left: 20px; }
+.paper-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.paper-row + .paper-row { margin-top: var(--space-3); }
+.paper-row > label:first-child, .paper-row > p { grid-column: 1 / -1; }
 
 
 /* Server session controls and sign-in dialog */

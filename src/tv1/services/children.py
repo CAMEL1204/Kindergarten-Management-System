@@ -1,10 +1,15 @@
 """NV01 - Dịch vụ hồ sơ trẻ và tiếp nhận (MH-04)."""
 from ...shared.approval import ApprovalWorkflow
-from ...shared.commands import APPROVED, CHILD, DECISION, END, GV, PENDING, REJECTED, START, action, id_field
+from ...shared.commands import (APPROVED, CHILD, DECISION, DRAFT, END, GV, PENDING, REJECTED, START, RowsField,
+                                action, id_field)
 from ...shared.dates import next_day
-from ...shared.errors import StaleState, rule
+from ...shared.errors import StaleState, rule, valid
 from ...shared.security import require_active_child
-from ..domain.children import BirthdateChange, CareNote, GuardianLink, IntakeRequest, StandingAuthorization
+from ..domain.children import (BirthdateChange, CareNote, GuardianLink, IntakeChecklist, IntakeRequest,
+                               StandingAuthorization, guardian_entry, same_name)
+
+INTAKE_REQUIRED = (("ma", "Mã đợt"), ("kenh", "Kênh"), ("ngay_du_kien", "Ngày học dự kiến"))
+PAPER_KEYS = ("loai", "moc_nop", "doi_chieu", "hen_bo_sung", "ngay_nhan")
 
 
 class IntakeApproval(ApprovalWorkflow):
@@ -17,11 +22,8 @@ class IntakeApproval(ApprovalWorkflow):
         return self.children.intake(record_id)
 
     def before_approve(self, actor, record):
-        if not self.children.intake_has_prior_approval(record["tre"], record["id"]):
-            rule(self.children.has_current_main_guardian(record["tre"], actor.day),
-                 "Bổ sung giám hộ chính trước khi duyệt tiếp nhận.")
-            rule(self.children.papers_complete(record["id"], actor.day),
-                 "Bổ sung và đối chiếu giấy tờ đến hạn trước khi duyệt tiếp nhận.")
+        checklist = self.children.intake_checklist(record["id"], actor.day)
+        rule(checklist.complete, "Còn thiếu: " + checklist.text() + ". Bổ sung trước khi duyệt tiếp nhận.")
 
     def save(self, actor, record, status, reason):
         values = {"trang_thai": status, "nguoi_duyet": actor.id, "luc_duyet": actor.stamp}
@@ -120,7 +122,8 @@ class ChildService:
     def edit_paper(self, actor, data):
         row = self.children.paper(data["id"])
         values = {key: data.get(key) for key in ("loai", "moc_nop", "doi_chieu", "hen_bo_sung", "ngay_nhan")}
-        rule(values["doi_chieu"] != "Đã đối chiếu" or values["ngay_nhan"], "Cần ngày nhận giấy tờ đã đối chiếu.")
+        rule(values["doi_chieu"] != "Đã đối chiếu" or values["ngay_nhan"], "Cần ngày nhận giấy tờ đã đối chiếu.",
+             "ngay_nhan")
         return self._update(actor, "GIAY_TO_TIEP_NHAN", row, (row["tre"],), values, data["can_cu"])
 
     def request_main_guardian(self, actor, data):
@@ -136,29 +139,165 @@ class ChildService:
     def decide_main_guardian(self, actor, data):
         return self.main_guardians.decide(actor, data["id"], data["quyet_dinh"], data.get("ly_do"))
 
+    # ---- Hồ sơ tiếp nhận: một biểu mẫu gồm thông tin trẻ, giám hộ và liên hệ, giấy tờ ----
+    def save_intake(self, actor, data):
+        """Lưu nháp: tạo hồ sơ mới, hoặc gắn phần bổ sung vào đúng hồ sơ nháp đang mở lại (dot)."""
+        key, child = self._save_intake(actor, data)
+        return {"id": key, "tre": child, "con_thieu": self.children.intake_checklist(key, actor.day).items}
+
     def submit_intake(self, actor, data):
+        """Trình duyệt: lưu phần vừa nhập rồi chuyển Nháp sang Chờ duyệt khi đủ mục bắt buộc.
+
+        Còn thiếu thì cả yêu cầu hoàn tác; người dùng bấm Lưu nháp để giữ phần đã nhập.
+        """
+        if set(data) - {"dot"}:
+            key, child = self._save_intake(actor, data)
+        else:
+            valid(data.get("dot"), "Chọn hồ sơ cần trình duyệt.", "dot")
+            record = self._draft(data["dot"])
+            key, child = record["id"], record["tre"]
+        checklist = self.children.intake_checklist(key, actor.day)
+        rule(checklist.complete, "Còn thiếu: " + checklist.text() +
+             ". Bấm Lưu nháp để giữ phần đã nhập rồi bổ sung trước khi trình duyệt.")
+        self.children.decide_intake(key, trang_thai=PENDING)
+        return {"id": key, "tre": child, "con_thieu": []}
+
+    def _draft(self, key):
+        record = self.children.intake(key)
+        if record["trang_thai"] != DRAFT:
+            raise StaleState("Hồ sơ đã trình duyệt hoặc đã có quyết định. Chỉ hồ sơ nháp được bổ sung.", field="dot")
+        return record
+
+    def _save_intake(self, actor, data):
+        if data.get("dot"):
+            record = self._draft(data["dot"])
+            valid(data.get("tre") in (None, record["tre"]), "Hồ sơ nháp thuộc trẻ khác.", "tre")
+            key, child = record["id"], record["tre"]
+            self._revise_intake(actor, record, data)
+        else:
+            key, child = self._open_intake(actor, data)
+        basis = "Hồ sơ tiếp nhận " + self.children.intake(key)["ma"]
+        self._attach_guardian(actor, child, data, basis)
+        for paper in data.get("giay_to") or ():
+            self._attach_paper(actor, key, paper, basis)
+        return key, child
+
+    def _open_intake(self, actor, data):
+        for field, label in INTAKE_REQUIRED:
+            valid(data.get(field), f"Thiếu {label}.", field)
+        rule(not self.children.intake_by_code(data["ma"]),
+             "Mã đợt đã có. Mở lại hồ sơ đó từ danh sách để bổ sung.", "ma")
         request = IntakeRequest(data.get("tre"), data.get("ma_tre"), data.get("ho_ten"), data.get("ngay_sinh"))
         if request.reentry:
             row = self.children.child(request.child)
-            rule(not self.children.has_pending_intake(request.child), "Trẻ đã có đợt chờ duyệt.")
+            self._ensure_same_child(row, data)
+            self._ensure_single_open(request.child)
             rule(not self.enrollment.active_placement(request.child, data["ngay_du_kien"]),
-                 "Trẻ đã có lịch học hiệu lực tại ngày dự kiến.")
+                 "Trẻ đã có lịch học hiệu lực tại ngày dự kiến.", "ngay_du_kien")
             child, comparison = request.child, request.comparison(row["ma"])
         else:
-            duplicate = self.children.find_duplicate(data["ho_ten"], data["ngay_sinh"])
-            rule(not duplicate, f"Nghi trùng hồ sơ. Đối chiếu ID {duplicate or ''}.")
+            self._check_new_child(actor, data["ma_tre"], data["ho_ten"], data["ngay_sinh"], data.get("dinh_danh"))
             child = self.children.add_child(data["ma_tre"], data["ho_ten"], data["ngay_sinh"], data.get("dinh_danh"))
             comparison = request.comparison()
         key = self.children.add_intake(tre=child, ma=data["ma"], kenh=data["kenh"], ngay_dang_ky=actor.day,
-                                       doi_chieu=comparison, ngay_du_kien=data["ngay_du_kien"], trang_thai=PENDING,
+                                       doi_chieu=comparison, ngay_du_kien=data["ngay_du_kien"], trang_thai=DRAFT,
                                        ly_do=request.reason())
-        return {"id": key, "tre": child}
+        return key, child
+
+    def _revise_intake(self, actor, record, data):
+        child = self.children.child(record["tre"])
+        basis = "Bổ sung hồ sơ nháp " + record["ma"]
+        new_child = not self.children.child_has_other_intake(child["id"], record["id"])
+        if new_child:
+            # Trẻ mới chỉ có hồ sơ này: thông tin trẻ còn sửa được cho đến khi trình duyệt.
+            values = {"ma": data.get("ma_tre", child["ma"]), "ho_ten": data.get("ho_ten", child["ho_ten"]),
+                      "ngay_sinh": data.get("ngay_sinh", child["ngay_sinh"])}
+            if data.get("dinh_danh"):
+                values["dinh_danh"] = data["dinh_danh"]
+            if any(child[key] != value for key, value in values.items()):
+                self._check_new_child(actor, values["ma"], values["ho_ten"], values["ngay_sinh"],
+                                      values.get("dinh_danh"), child["id"])
+                self._update(actor, "TRE", child, (child["id"],), values, basis)
+        else:
+            self._ensure_same_child(child, data)
+        changes = {key: data[key] for key, _ in INTAKE_REQUIRED if data.get(key) and data[key] != record[key]}
+        if "ma" in changes:
+            other = self.children.intake_by_code(changes["ma"])
+            rule(not other or other["id"] == record["id"], "Mã đợt đã có ở hồ sơ khác.", "ma")
+        if "ngay_du_kien" in changes and not new_child:
+            rule(not self.enrollment.active_placement(child["id"], changes["ngay_du_kien"]),
+                 "Trẻ đã có lịch học hiệu lực tại ngày dự kiến.", "ngay_du_kien")
+        self.children.update_record("DOT_TIEP_NHAN", record["id"], changes)
+
+    def _check_new_child(self, actor, code, full_name, birthdate, identifier, exclude=0):
+        valid(birthdate <= actor.day, "Ngày sinh sau ngày nghiệp vụ.", "ngay_sinh")
+        same_code = self.children.child_by_code(code)
+        rule(not same_code or same_code["id"] == exclude,
+             "Mã trẻ đã có. Nếu là trẻ cũ quay lại, chọn trẻ đã có hồ sơ (tái nhập).", "ma_tre")
+        duplicate = self.children.find_duplicate(full_name, birthdate, exclude)
+        rule(not duplicate, f"Nghi trùng hồ sơ. Đối chiếu ID {duplicate or ''}.", "ho_ten")
+        if identifier:
+            same_identity = self.children.child_by_identity(identifier)
+            rule(not same_identity or same_identity["id"] == exclude, "Định danh trẻ đã có ở hồ sơ khác.", "dinh_danh")
+
+    @staticmethod
+    def _ensure_same_child(row, data):
+        """Tái nhập dùng lại hồ sơ gốc: thông tin trẻ nhập kèm (nếu có) phải khớp."""
+        checks = (("ma_tre", "ma", lambda a, b: a.casefold() == b.casefold()), ("ho_ten", "ho_ten", same_name),
+                  ("ngay_sinh", "ngay_sinh", str.__eq__), ("dinh_danh", "dinh_danh", str.__eq__))
+        for field, column, equal in checks:
+            if data.get(field):
+                rule(row[column] is not None and equal(data[field], row[column]),
+                     "Giá trị không khớp hồ sơ gốc.", field)
+
+    def _ensure_single_open(self, child, exclude=0):
+        other = self.children.open_intake(child, exclude)
+        rule(not other, "Trẻ đã có hồ sơ tiếp nhận " + (other["ma"] + " " + other["trang_thai"].lower() if other else "") +
+             ". Mở lại hồ sơ đó để bổ sung.", "tre")
+
+    def _attach_guardian(self, actor, child, data, basis):
+        """Gắn giám hộ vào hồ sơ: dùng lại người liên hệ cùng định danh, người đầu tiên là giám hộ chính."""
+        entry = guardian_entry(data)
+        if entry is None:
+            return
+        person = self.children.contact_by_identity(entry["dinh_danh_giam_ho"])
+        first = not self.children.has_current_main_guardian(child, actor.day)
+        if person is None:
+            self.add_guardian(actor, {"tre": child, "chinh": int(first), "tu_ngay": actor.day,
+                                      "ho_ten": entry["ho_ten_giam_ho"], "quan_he": entry["quan_he"],
+                                      "sdt": entry["sdt"], "dinh_danh": entry["dinh_danh_giam_ho"]})
+            return
+        rule(same_name(person["ho_ten"], entry["ho_ten_giam_ho"]),
+             "Họ tên khác người liên hệ có cùng định danh.", "ho_ten_giam_ho")
+        link = self.children.guardian_for_person(child, person["id"], actor.day)
+        if person["sdt"] != entry["sdt"]:
+            rule(link, "Điện thoại khác người liên hệ có cùng định danh. Sửa người liên hệ trước.", "sdt")
+            self.edit_contact(actor, {"id": person["id"], "ho_ten": person["ho_ten"], "quan_he": person["quan_he"],
+                                      "sdt": entry["sdt"], "can_cu": basis})
+        if link:
+            rule(link["quan_he"] == entry["quan_he"], "Quan hệ khác liên kết giám hộ hiện tại.", "quan_he")
+        else:
+            self.children.add_guardian(child, person["id"], int(first), actor.day, entry["quan_he"])
+
+    def _attach_paper(self, actor, key, paper, basis):
+        """Giấy tờ gắn vào đúng hồ sơ; dòng không có ID mà trùng loại thì cập nhật giấy tờ cùng loại đã có."""
+        if not paper.get("id"):
+            same_kind = self.children.paper_by_type(key, paper["loai"])
+            if same_kind is None:
+                self.add_paper(actor, {"dot": key, **paper})
+                return
+            paper = {**paper, "id": same_kind["id"], "loai": same_kind["loai"]}
+        row = self.children.paper(paper["id"])
+        rule(row["dot"] == key, "Giấy tờ thuộc hồ sơ khác.", "giay_to")
+        self.edit_paper(actor, {**paper, "can_cu": basis})
 
     def decide_intake(self, actor, data):
         return self.intakes.decide(actor, data["id"], data["quyet_dinh"], data.get("ly_do"))
 
     def add_paper(self, actor, data):
-        return {"id": self.children.add_paper(**data)}
+        valid(data.get("doi_chieu") != IntakeChecklist.RECONCILED or data.get("ngay_nhan"),
+              "Cần ngày nhận giấy tờ đã đối chiếu.", "ngay_nhan")
+        return {"id": self.children.add_paper(**{key: data.get(key) for key in ("dot", *PAPER_KEYS)})}
 
     def authorize(self, actor, data, activation=None):
         period = StandingAuthorization(data["tu_ngay"], data["den_ngay"])
@@ -261,6 +400,16 @@ PAPER_FIELDS = (("loai", "Loại giấy tờ"), ("moc_nop", "Mốc nộp", "date
 AUTH_FIELDS = (("giamHo", "ID giám hộ", "number"), ("nguoiNhan", "ID người nhận", "number"),
                ("so_giay", "Số giấy ủy quyền"), START, ("den_ngay", "Đến hết ngày", "date"), ("can_cu", "Căn cứ"))
 BASIS = ("can_cu", "Căn cứ")
+# Biểu mẫu hồ sơ tiếp nhận: ba phần Thông tin trẻ, Giám hộ và liên hệ, Giấy tờ. Mọi trường đều tùy chọn ở
+# tầng lệnh; dịch vụ tự đòi đủ mục khi tạo hồ sơ và kiểm tra mục còn thiếu khi trình duyệt.
+INTAKE_FIELDS = (
+    ("dot?", "ID hồ sơ nháp", "number"), ("tre?", "ID trẻ đã có (tái nhập)", "number"),
+    ("ma_tre?", "Mã trẻ"), ("ho_ten?", "Họ tên trẻ"), ("ngay_sinh?", "Ngày sinh", "date"),
+    ("dinh_danh?", "Định danh trẻ"), ("ma?", "Mã đợt"), ("kenh?", "Kênh", ("Trực tiếp", "Trực tuyến")),
+    ("ngay_du_kien?", "Ngày học dự kiến", "date"), ("ho_ten_giam_ho?", "Họ tên giám hộ"),
+    ("quan_he?", "Quan hệ với trẻ"), ("sdt?", "Điện thoại"), ("dinh_danh_giam_ho?", "Định danh giám hộ"),
+    RowsField("giay_to?", "Giấy tờ", (("id?", "ID giấy tờ", "number"), *PAPER_FIELDS)),
+)
 
 ACTIONS = [
     action("04", "child_edit", "Sửa hồ sơ trẻ", "vp", "children.edit_child", id_field("ID trẻ"),
@@ -280,10 +429,8 @@ ACTIONS = [
            id_field("ID lưu ý"), ("ly_do", "Lý do từ chối")),
     action("04", "care_end", "Kết thúc sớm lưu ý chăm sóc", "vp", "children.end_care_note", id_field("ID lưu ý"),
            ("den_ngay", "Đến hết ngày", "date"), ("ly_do", "Lý do")),
-    action("04", "intake", "Trình đợt tiếp nhận", "vp", "children.submit_intake", ("tre?", "ID trẻ đã có", "number"),
-           ("ma_tre?", "Mã trẻ mới"), ("ho_ten?", "Họ tên trẻ mới"), ("ngay_sinh?", "Ngày sinh trẻ mới", "date"),
-           ("dinh_danh?", "Định danh trẻ mới"), ("ma", "Mã đợt"), ("kenh", "Kênh", ("Trực tiếp", "Trực tuyến")),
-           ("ngay_du_kien", "Ngày học dự kiến", "date")),
+    action("04", "intake", "Lưu nháp hồ sơ tiếp nhận", "vp", "children.save_intake", *INTAKE_FIELDS),
+    action("04", "intake_submit", "Trình duyệt hồ sơ tiếp nhận", "vp", "children.submit_intake", *INTAKE_FIELDS),
     action("04", "intake_decide", "Quyết định tiếp nhận", "bgh", "children.decide_intake", id_field("ID đợt tiếp nhận"),
            DECISION, ("ly_do?", "Lý do từ chối")),
     action("04", "paper", "Bổ sung giấy tờ", "vp", "children.add_paper", ("dot", "ID đợt tiếp nhận", "number"),

@@ -62,7 +62,8 @@ class RegressionFlows(AppTestCase):
 
     def test_reentry_same_child(self):
         self.assertEqual([r["ma"] for r in self.panel("04", "vp", "intakes") if r["tre"] == 1], ["TN01", "TN02"])
-        intake = self.act("04", "intake", "vp", "2026-11-08", tre=2, ma="TN04", kenh="Trực tiếp", ngay_du_kien="2026-11-10")
+        intake = self.act("04", "intake_submit", "vp", "2026-11-08", tre=2, ma="TN04", kenh="Trực tiếp",
+                          ngay_du_kien="2026-11-10")
         self.assertEqual(intake["tre"], 2)
         self.act("04", "intake_decide", "bgh", "2026-11-09", id=intake["id"], quyet_dinh="Đã duyệt")
         placement = self.act("05", "placement", "vp", "2026-11-09", tre=2, lop=1, loai="Tái nhập",

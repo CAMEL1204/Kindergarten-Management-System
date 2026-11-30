@@ -1,6 +1,13 @@
 """NV01 - Hồ sơ trẻ, tiếp nhận, giám hộ, ủy quyền, lưu ý chăm sóc (UC-11, UC-12)."""
+import unicodedata
+
 from ...shared.dates import next_day
 from ...shared.errors import rule, valid
+
+
+def same_name(first, second):
+    """So họ tên không phân biệt hoa thường và cách gõ dấu (NFC)."""
+    return unicodedata.normalize("NFC", first).casefold() == unicodedata.normalize("NFC", second).casefold()
 
 
 class IntakeRequest:
@@ -9,7 +16,9 @@ class IntakeRequest:
     def __init__(self, existing_child, new_code=None, full_name=None, birthdate=None):
         self.reentry = existing_child is not None
         if not self.reentry:
-            rule(all((new_code, full_name, birthdate)), "Cần đủ mã, họ tên và ngày sinh.")
+            missing = [key for key, value in (("ma_tre", new_code), ("ho_ten", full_name), ("ngay_sinh", birthdate))
+                       if not value]
+            rule(not missing, "Cần đủ mã, họ tên và ngày sinh.", missing[0] if missing else None)
         self.child = existing_child
 
     def comparison(self, existing_code=None):
@@ -17,6 +26,55 @@ class IntakeRequest:
 
     def reason(self):
         return "Tái nhập" if self.reentry else None
+
+
+GUARDIAN_FIELDS = (("ho_ten_giam_ho", "họ tên"), ("quan_he", "quan hệ"), ("sdt", "điện thoại"),
+                   ("dinh_danh_giam_ho", "định danh"))
+
+
+def guardian_entry(data):
+    """Phần giám hộ của hồ sơ: để trống cả phần thì bổ sung sau, đã điền thì phải đủ bốn trường
+    vì NGUOI_LIEN_HE không nhận ô trống."""
+    values = {key: data.get(key) for key, _ in GUARDIAN_FIELDS}
+    if not any(values.values()):
+        return None
+    missing = [(key, label) for key, label in GUARDIAN_FIELDS if not values[key]]
+    valid(not missing, "Giám hộ còn thiếu " + ", ".join(label for _, label in missing) +
+          ". Điền đủ hoặc để trống cả phần giám hộ rồi bổ sung sau.", missing[0][0] if missing else None)
+    return values
+
+
+class IntakeChecklist:
+    """Mục còn thiếu của hồ sơ tiếp nhận (QT-HS-01), dùng chung khi lưu nháp, trình duyệt và duyệt.
+
+    Trẻ tái nhập đã có đợt được duyệt dùng lại hồ sơ cũ nên không bắt buộc bổ sung.
+    Trẻ mới cần giám hộ chính và ít nhất một giấy tờ đến hạn; mọi giấy tờ đến hạn
+    phải đã đối chiếu và có ngày nhận. Giấy tờ chưa đến hạn đi theo hẹn bổ sung.
+    """
+
+    RECONCILED = "Đã đối chiếu"
+
+    def __init__(self, has_prior_approval, has_main_guardian, papers, day):
+        self.items = []
+        if has_prior_approval:
+            return
+        if not has_main_guardian:
+            self.items.append("Giám hộ chính")
+        due = [paper for paper in papers if paper["moc_nop"] <= day]
+        if not papers:
+            self.items.append("Giấy tờ")
+        elif not due:
+            self.items.append("Giấy tờ đến hạn")
+        for paper in due:
+            if paper["doi_chieu"] != self.RECONCILED or not paper["ngay_nhan"]:
+                self.items.append(paper["loai"] + " chưa đối chiếu")
+
+    @property
+    def complete(self):
+        return not self.items
+
+    def text(self):
+        return "; ".join(self.items)
 
 
 class StandingAuthorization:

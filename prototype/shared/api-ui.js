@@ -23,6 +23,9 @@
     so_xac_nhan: "Số xác nhận", so_de_nghi: "Số đề nghị", khoanDich: "ID khoản đích",
     quyet_dinh: "Quyết định", donNghi: "ID đơn nghỉ", bienDong: "ID biến động",
     nam_hoc: "Năm học", chuc_danh: "Chức danh", ghi_chu: "Ghi chú", luotDon: "ID lượt đón",
+    dot: "ID hồ sơ tiếp nhận", tiep_nhan: "Hồ sơ tiếp nhận", con_thieu: "Còn thiếu", kenh: "Kênh",
+    ngay_sinh: "Ngày sinh", ngay_du_kien: "Ngày học dự kiến", ngay_dang_ky: "Ngày đăng ký", doi_chieu: "Đối chiếu",
+    loai_giay: "Loại giấy tờ", ho_ten_giam_ho: "Họ tên giám hộ", che_do: "Chế độ", ma_dot: "Mã đợt",
   };
   const label = (key) => names[key] || key.replaceAll("_", " ");
   const format = (value) => Array.isArray(value) ? value.join(", ") : typeof value === "number" ?
@@ -120,6 +123,7 @@
     if (!response.ok) {
       const error = new Error(result.error || "Yêu cầu không thành công.");
       error.status = response.status;
+      error.field = result.field;
       throw error;
     }
     return result;
@@ -247,7 +251,8 @@
         <header class="dialog-header"><h2 id="api-drawer-title"></h2><button type="button" id="api-close" class="close" aria-label="Đóng">×</button></header>
         <form id="api-form" class="demo-form"><div class="dialog-body" id="api-fields"></div>
           <p id="api-error" class="notice" role="alert" hidden></p>
-          <footer class="dialog-actions"><button type="submit" class="primary" id="api-save">Lưu vào SQLite</button></footer>
+          <footer class="dialog-actions"><button type="submit" class="primary" id="api-save">Lưu vào SQLite</button>
+            <button type="submit" id="api-save-alt" hidden></button></footer>
         </form>
       </dialog>`;
     $("api-close").onclick = () => $("api-drawer").close();
@@ -323,7 +328,10 @@
   }
 
   const importHelp = {
-    intakes:"Chế độ Mới cần họ tên, ngày sinh và đủ bốn trường giám hộ. Tái nhập dùng lại mã trẻ. Đợt tiếp nhận được lưu ở trạng thái Chờ duyệt.",
+    intakes:"Mỗi mã đợt là một hồ sơ, lưu ở trạng thái Nháp. Hồ sơ mới cần mã trẻ, họ tên, ngày sinh, kênh và ngày học dự kiến. " +
+      "Giám hộ và giấy tờ có thể để trống rồi bổ sung sau; nếu điền giám hộ thì điền đủ bốn cột. Thêm dòng cùng mã đợt và mã trẻ " +
+      "để ghi thêm giấy tờ hoặc giám hộ cho cùng hồ sơ. Xem trước cho biết mục còn thiếu của từng hồ sơ. " +
+      "Sau khi lưu, mở lại hồ sơ từ danh sách trẻ để bổ sung và trình duyệt.",
     placements:"Điền mã trẻ và mã lớp. Các loại hỗ trợ gồm Xếp mới, Tái nhập, Chuyển lớp và Quay lại. Biến động được lưu ở trạng thái Chờ duyệt.",
     catalog:"Mỗi dòng tạo một mục nháp. Loại báo cáo cần chỉ tiêu, bộ phận, phạm vi, kỳ và hạn gửi.",
     holidays:"Mỗi dòng tạo một lịch nghỉ nháp. Bỏ trống den_ngay cho lịch nghỉ một ngày.",
@@ -454,10 +462,13 @@
     filter.innerHTML = '<option value="">Tất cả lớp được phép</option>' +
       data.groups.map(g => '<option value="' + g.id + '">' + esc(g.ma) + "</option>").join("");
     filter.value = group;
-    $("api-imports").innerHTML = data.imports.map(profile =>
+    $("api-imports").innerHTML = (screen === "04" && can("intake") ?
+      '<button type="button" class="primary" id="api-intake-new">Tạo hồ sơ tiếp nhận</button> ' : "") +
+      data.imports.map(profile =>
       '<button type="button" data-import="' + esc(profile.key) + '">' + esc(profile.title) + '</button>').join(" ");
     $("api-imports").querySelectorAll("[data-import]").forEach(button => button.onclick = () =>
       openImport(data.imports.find(profile => profile.key === button.dataset.import)));
+    if ($("api-intake-new")) $("api-intake-new").onclick = () => openIntake();
     const next = {
       "04": ["05", "unassigned", "Mở xếp lớp"], "08": ["09", "attendance", "Mở chuyên cần"],
       "09": ["11", "batches", "Mở suất ăn"], "12": ["13", "receipts", "Mở thu tiền và biên lai"],
@@ -538,7 +549,9 @@
       $("api-tabs").querySelector('[aria-pressed="true"]').focus();
     });
     // MH-08 ghi đón, trả và báo nghỉ ngay trên dòng của trẻ, không nhập ID qua danh sách thao tác.
-    const actions = data.actions.filter(a => !statusOnly.has(a.key) && !(screen === "08" && onRow.has(a.key)));
+    // MH-04 lập và bổ sung hồ sơ tiếp nhận bằng biểu mẫu riêng (nút Tạo hồ sơ tiếp nhận, Mở hồ sơ trên dòng).
+    const actions = data.actions.filter(a => !statusOnly.has(a.key) && !(screen === "08" && onRow.has(a.key)) &&
+      !(screen === "04" && intakeForm.has(a.key)));
     $("api-actions-label").hidden = !actions.length;
     $("api-actions").innerHTML = '<option value="">Chọn thao tác</option>' +
       actions.map(a => '<option value="' + esc(a.key) + '">' + esc(a.title) + "</option>").join("");
@@ -578,7 +591,7 @@
     $("api-title").textContent = panel.title;
     $("api-count").textContent = rows.length + " bản ghi";
     const cols = Object.keys(panel.rows[0] || {}).filter(key => !key.startsWith("_"));
-    const summary = cols.filter(k => !["id","ma","ho_ten","trang_thai","quyet_dinh","ket_qua"].includes(k)).slice(0,3);
+    const summary = cols.filter(k => !["id","ma","ho_ten","trang_thai","quyet_dinh","ket_qua","con_thieu"].includes(k)).slice(0,3);
     $("api-head").innerHTML = '<tr><th scope="col">Tên / Mã</th><th scope="col">Trạng thái</th>' +
       '<th scope="col" class="optional-col">Tóm tắt</th><th scope="col">Thao tác</th></tr>';
     $("api-rows").innerHTML = rows.map((row, index) => {
@@ -588,7 +601,9 @@
       return '<tr' + (String(row[identifier]) === currentRecord ? ' class="api-selected"' : "") +
         '><td><strong>' + esc(main) + '</strong><span class="meta">' + esc(sub) + '</span></td><td>' +
         (status ? '<span class="badge ' + (/^(Đã|Hoạt động|Khớp|Có mặt)/.test(status) ? "success" : "neutral") +
-          '">' + esc(status) + "</span>" : "—") + '</td><td class="optional-col">' + summary.map(col =>
+          '">' + esc(status) + "</span>" : "—") +
+        (row.con_thieu ? '<span class="meta missing">Còn thiếu: ' + esc(row.con_thieu) + "</span>" : "") +
+        '</td><td class="optional-col">' + summary.map(col =>
           row[col] == null ? "" : '<span class="meta">' + esc(label(col) + " · " + format(row[col])) + '</span>').join("") +
         '</td><td><button type="button" data-row="' + index + '">Chi tiết</button></td></tr>';
     }).join("") || '<tr><td colspan="4">Chưa có bản ghi phù hợp.</td></tr>';
@@ -836,12 +851,141 @@
         (values.den_ngay !== values.tu_ngay ? "–" + dmy(values.den_ngay) : "") + " · #" + result.id);
   }
 
+  // ---- MH-04: hồ sơ tiếp nhận gồm Thông tin trẻ, Giám hộ và liên hệ, Giấy tờ; lưu nháp hoặc trình duyệt một lần ----
+  const intakeForm = new Set(["intake", "intake_submit"]);
+  const panelRows = (key) => data.panels.find(p => p.key === key)?.rows || [];
+
+  function intakeInput(name, text, value = "", type = "text", extra = "") {
+    return '<label>' + esc(text) + ' <input name="' + name + '" type="' + type + '" value="' + esc(value ?? "") + '"' +
+      extra + "></label>";
+  }
+
+  function paperRow(paper = {}) {
+    const choice = (value) => '<option' + (paper.doi_chieu === value ? " selected" : "") + ">" + value + "</option>";
+    const field = (key, text, type = "text") => '<label>' + text + ' <input data-key="' + key + '" type="' + type +
+      '" value="' + esc(paper[key] ?? "") + '"></label>';
+    return '<div class="paper-row"' + (paper.id ? ' data-paper="' + esc(paper.id) + '"' : " data-paper") + ">" +
+      field("loai", "Loại giấy tờ") + field("moc_nop", "Mốc nộp", "date") +
+      '<label>Đối chiếu <select data-key="doi_chieu">' + choice("Thiếu") + choice("Đã đối chiếu") + "</select></label>" +
+      field("ngay_nhan", "Ngày nhận", "date") + field("hen_bo_sung", "Hẹn bổ sung", "date") +
+      (paper.id ? '<p class="meta">Giấy tờ #' + esc(paper.id) + " đã lưu</p>" :
+        '<p><button type="button" class="text-button" data-remove-paper>Bỏ dòng này</button></p>') + "</div>";
+  }
+
+  function openIntake(key) {
+    const record = key ? panelRows("intakes").find(row => row.id === key) : null;
+    if (key && (!record || record.trang_thai !== "Nháp")) {
+      return message("Hồ sơ tiếp nhận #" + key + " không còn ở trạng thái Nháp. Tải lại danh sách.", true);
+    }
+    const reentry = record?.ly_do === "Tái nhập";
+    const guardians = record ? panelRows("guardians").filter(row => row.tre === record.tre &&
+      (!row.den_ngay || row.den_ngay > day)) : [];
+    const papers = record ? panelRows("papers").filter(row => row.dot === record.id) : [];
+    const hasMain = guardians.some(row => Number(row.chinh) === 1);
+    const children = panelRows("children");
+    const status = record ? (record.con_thieu ? '<p class="notice">Còn thiếu: ' + esc(record.con_thieu) +
+      ". Bổ sung rồi bấm Lưu nháp, hoặc bấm Trình duyệt khi đã đủ.</p>" :
+      '<p class="notice info">Hồ sơ đã đủ mục bắt buộc. Bấm Trình duyệt để chuyển cho Hiệu trưởng.</p>') :
+      '<p class="muted">Nhập tất cả thông tin đang có. Còn thiếu thì bấm Lưu nháp; hồ sơ ghi rõ mục còn thiếu và mở lại được từ danh sách trẻ.</p>';
+    const child = !record ? '<label>Loại hồ sơ <select id="api-intake-mode"><option value="new">Trẻ mới</option>' +
+        '<option value="reentry">Tái nhập · trẻ đã có hồ sơ</option></select></label>' +
+        '<label data-mode="reentry" hidden>Trẻ đã có hồ sơ <select name="tre" disabled required><option value="">Chọn trẻ</option>' +
+        children.map(row => '<option value="' + esc(row.id) + '">' + esc(row.ma + " · " + row.ho_ten + " · " +
+          (row.trang_thai || "")) + "</option>").join("") + "</select></label>" +
+        '<div data-mode="new">' + intakeInput("ma_tre", "Mã trẻ", "", "text", " required") +
+        intakeInput("ho_ten", "Họ tên trẻ", "", "text", " required") +
+        intakeInput("ngay_sinh", "Ngày sinh", "", "date", ' required max="' + esc(day) + '"') +
+        intakeInput("dinh_danh", "Định danh trẻ (nếu có)") + "</div>" :
+      reentry ? facts([["Trẻ", record.ho_ten + " · " + record.ma_tre], ["Ngày sinh", dmy(record.ngay_sinh)],
+          ["Đối chiếu", record.doi_chieu]]) :
+        intakeInput("ma_tre", "Mã trẻ", record.ma_tre, "text", " required") +
+        intakeInput("ho_ten", "Họ tên trẻ", record.ho_ten, "text", " required") +
+        intakeInput("ngay_sinh", "Ngày sinh", record.ngay_sinh, "date", ' required max="' + esc(day) + '"') +
+        intakeInput("dinh_danh", "Định danh trẻ", "", "text", record.dinh_danh ?
+          ' placeholder="Đã lưu ' + esc(record.dinh_danh) + ', để trống để giữ"' : "");
+    const existing = guardians.map(row => '<li>' + esc(row.ho_ten + " · " + row.quan_he + " · " +
+      (Number(row.chinh) === 1 ? "giám hộ chính" : "giám hộ phụ") + " · " + (row.sdt || "")) + "</li>").join("");
+    const content = status + '<fieldset class="group-row intake-section"><legend>Thông tin trẻ</legend>' + child +
+        intakeInput("ma", "Mã đợt tiếp nhận", record?.ma, "text", " required") +
+        '<label>Kênh tiếp nhận <select name="kenh" required>' + ["Trực tiếp", "Trực tuyến"].map(option =>
+          "<option" + (record?.kenh === option ? " selected" : "") + ">" + option + "</option>").join("") + "</select></label>" +
+        intakeInput("ngay_du_kien", "Ngày học dự kiến", record?.ngay_du_kien, "date", " required") + "</fieldset>" +
+      '<fieldset class="group-row intake-section"><legend>Giám hộ và liên hệ</legend>' +
+        (existing ? '<ul class="intake-list">' + existing + "</ul>" : "") +
+        '<p class="meta">' + (hasMain ? "Đã có giám hộ chính. Điền dưới đây để thêm giám hộ khác." :
+          "Người đầu tiên được ghi là giám hộ chính.") + " Điền đủ bốn ô hoặc để trống để bổ sung sau.</p>" +
+        intakeInput("ho_ten_giam_ho", "Họ tên giám hộ") + intakeInput("quan_he", "Quan hệ với trẻ") +
+        intakeInput("sdt", "Điện thoại", "", "tel") + intakeInput("dinh_danh_giam_ho", "Định danh giám hộ (CCCD)") +
+      "</fieldset>" +
+      '<fieldset class="group-row intake-section"><legend>Giấy tờ</legend>' +
+        '<p class="meta">Giấy tờ đến hạn cần đối chiếu và có ngày nhận. Giấy chưa nộp ghi Thiếu kèm hẹn bổ sung.</p>' +
+        '<div id="api-papers">' + (papers.length ? papers.map(paperRow).join("") : paperRow()) + "</div>" +
+        '<p><button type="button" id="api-paper-add">Thêm giấy tờ</button></p></fieldset>';
+    showDrawer(record ? "Hồ sơ tiếp nhận " + record.ma + " · " + record.ho_ten : "Tạo hồ sơ tiếp nhận", content, true);
+    const form = $("api-form");
+    const save = $("api-save");
+    const submit = $("api-save-alt");
+    // Enter trong ô nhập luôn là Lưu nháp (nút gửi đầu tiên); hồ sơ đã đủ thì Trình duyệt là nút chính.
+    const ready = record && !record.con_thieu;
+    save.textContent = "Lưu nháp";
+    submit.textContent = "Trình duyệt";
+    submit.hidden = !can("intake_submit");
+    save.className = ready ? "" : "primary";
+    submit.className = ready ? "primary" : "";
+    if ($("api-intake-mode")) $("api-intake-mode").onchange = (event) => {
+      for (const part of form.querySelectorAll("[data-mode]")) {
+        part.hidden = part.dataset.mode !== event.target.value;
+        part.querySelectorAll("input,select").forEach(input => input.disabled = part.hidden);
+      }
+    };
+    $("api-paper-add").onclick = () => {
+      $("api-papers").insertAdjacentHTML("beforeend", paperRow());
+      $("api-papers").lastElementChild.querySelector("input").focus();
+    };
+    $("api-papers").onclick = (event) => {
+      if (event.target.matches("[data-remove-paper]")) event.target.closest(".paper-row").remove();
+    };
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const submitting = event.submitter === submit;
+      const values = Object.fromEntries([...new FormData(form)].filter(([, value]) => String(value).trim() !== ""));
+      values.giay_to = [...form.querySelectorAll(".paper-row")].map(row => {
+        const item = row.dataset.paper ? { id: Number(row.dataset.paper) } : {};
+        row.querySelectorAll("[data-key]").forEach(input => { if (input.value.trim()) item[input.dataset.key] = input.value.trim(); });
+        return item;
+      }).filter(item => item.id || ["loai", "moc_nop", "ngay_nhan", "hen_bo_sung"].some(name => item[name]));
+      if (record) values.dot = record.id;
+      save.disabled = submit.disabled = true;
+      $("api-error").hidden = true;
+      try {
+        const result = await api(urlFor(submitting ? "intake_submit" : "intake"), values);
+        $("api-drawer").close();
+        currentRecord = String(panelKey === "intakes" ? result.id : result.tre);
+        await load();
+        const code = values.ma || record?.ma || "#" + result.id;
+        message(submitting ? "Đã trình duyệt hồ sơ " + code + " cho Hiệu trưởng." :
+          "Đã lưu nháp hồ sơ " + code + ". " + (result.con_thieu.length ? "Còn thiếu: " + result.con_thieu.join("; ") +
+            ". Mở lại hồ sơ từ danh sách trẻ để bổ sung." : "Hồ sơ đã đủ mục bắt buộc, có thể trình duyệt."));
+      } catch (error) {
+        drawerError(error);
+        const target = error.field === "giay_to" ? form.querySelector(".paper-row [data-key]") :
+          error.field ? form.elements[error.field] : null;
+        if (target && !target.disabled) target.focus();
+      } finally {
+        save.disabled = submit.disabled = false;
+      }
+    };
+    form.querySelector("input:not([disabled]),select:not([disabled])")?.focus();
+  }
+
   function showDrawer(title, content, editing) {
     $("api-drawer-title").textContent = title;
     $("api-fields").innerHTML = content;
     $("api-error").hidden = true;
     $("api-save").hidden = !editing;
     $("api-save").textContent = "Lưu vào SQLite";
+    $("api-save").className = "primary";
+    $("api-save-alt").hidden = true;
     if (!$("api-drawer").open) $("api-drawer").showModal();
   }
 
@@ -868,10 +1012,15 @@
       && (a.key !== "period_close" || !row.bang_chua_hoan_tat)
       && (a.key !== "catalog_end" || row.hieu_luc !== "Hết hiệu lực")
       && (a.key !== "revoke" && a.key !== "authorization_revoke" || !row.luc_thu_hoi));
+    // MH-04: hồ sơ tiếp nhận nháp mở lại đúng hồ sơ đó để bổ sung, đủ mục bắt buộc thì trình duyệt ngay.
+    const draft = screen === "04" && can("intake") ? (panel.key === "intakes" && row.trang_thai === "Nháp" ? row.id :
+      panel.key === "children" && row.tiep_nhan === "Nháp" ? row.dot : null) : null;
     showDrawer(panel.title + (row.id != null ? " · #" + row.id : ""), '<dl class="facts">' +
       Object.entries(row).filter(([k]) => !k.startsWith("_"))
         .map(([k,v]) => "<dt>" + esc(label(k)) + "</dt><dd>" + esc(format(v) || "—") + "</dd>").join("") +
-      "</dl>" + allowedOptions.map(a => '<button type="button" data-op="' + esc(a.key) + '">' + esc(a.title) + "</button> ").join("") +
+      "</dl>" + (draft ? '<p><button type="button" class="primary" id="api-intake-open">Mở hồ sơ để bổ sung</button>' +
+        (!row.con_thieu && can("intake_submit") ? ' <button type="button" id="api-intake-submit">Trình duyệt</button>' : "") +
+        "</p>" : "") + allowedOptions.map(a => '<button type="button" data-op="' + esc(a.key) + '">' + esc(a.title) + "</button> ").join("") +
       (canReveal ? '<button id="api-reveal" type="button">Đối chiếu CCCD</button><output id="api-cccd"></output>' : "") +
       (panel.key === "finance_follow_up" && screen === "12" ?
          '<p><a href="' + esc(href("13", {tab:"finance_follow_up"})) + '">Mở xử lý tài chính</a></p>' : "") +
@@ -882,6 +1031,19 @@
       openAction(options.find(a => a.key === button.dataset.op), {
         ...row, dinh_danh:"", so_giay:"", so_hieu:"", bangChot:row.id, luotDon:row.id,
       }));
+    if ($("api-intake-open")) $("api-intake-open").onclick = () => openIntake(draft);
+    if ($("api-intake-submit")) $("api-intake-submit").onclick = async () => {
+      $("api-intake-submit").disabled = true;
+      try {
+        await api(urlFor("intake_submit"), { dot: draft });
+        $("api-drawer").close();
+        await load();
+        message("Đã trình duyệt hồ sơ tiếp nhận #" + draft + " cho Hiệu trưởng.");
+      } catch (error) {
+        drawerError(error);
+        $("api-intake-submit").disabled = false;
+      }
+    };
     if ($("api-print")) $("api-print").onclick = () => printReceipt(row);
     $("api-fields").querySelectorAll("[data-receipt]").forEach(button => button.onclick = async () => {
       try { await download(button.dataset.receipt, row.id); }
