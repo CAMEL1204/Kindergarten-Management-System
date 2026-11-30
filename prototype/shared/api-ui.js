@@ -53,6 +53,7 @@
   }
 
   const context = new URLSearchParams({ date:day, time, ...(group ? {group} : {}) });
+  if (screen === "04" && q.get("status")) context.set("status", q.get("status"));
   const url = "/api/screens/" + screen;
   const urlFor = (action) => url + (action ? "/actions/" + action : "") + "?" + context;
 
@@ -95,7 +96,7 @@
       const kept = Object.fromEntries(q);
       delete kept.group;
       delete kept.role;
-      if (target !== screen) for (const key of ["record","tab","returnRecord","week"]) delete kept[key];
+      if (target !== screen) for (const key of ["record","tab","returnRecord","week","status"]) delete kept[key];
       location.href = href(target, kept, select.value);
     };
     if ($("crumb")) $("crumb").textContent = "MH-" + screen;
@@ -107,6 +108,11 @@
         <label>Ngày nghiệp vụ <input name="date" type="date" value="${esc(day)}" required></label>
         <label>Giờ demo <input name="time" type="time" value="${esc(time)}" required></label>
         <label id="api-group-label" hidden>Lớp <select name="group" id="api-group"><option value="">Tất cả lớp được phép</option></select></label>
+        <label id="api-status-label" hidden>Trạng thái <select id="api-status" name="status" disabled>
+          <option value="">Tất cả trạng thái</option><option>Đang học</option><option>Chưa xếp lớp</option>
+          <option>Chờ duyệt</option><option>Nháp</option><option>Từ chối</option><option>Nghỉ dài ngày</option>
+          <option>Bảo lưu</option><option>Thôi học</option><option>Nghỉ học</option>
+        </select></label>
         <button type="submit">Áp dụng</button>
       </div></form>
       <p id="api-message" role="status" hidden></p>
@@ -118,6 +124,7 @@
           <span class="export-actions"><button type="button" class="text-button" data-export="xlsx">Xuất Excel</button>
           <button type="button" class="text-button" data-export="csv">Xuất CSV</button></span></div>
         <div class="filters"><label class="search">Tìm trong danh sách <input id="api-search" type="search"></label>
+          <span id="api-imports"></span>
           <label id="api-actions-label" hidden>Thao tác <select id="api-actions"></select></label></div>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng dữ liệu">
           <table><thead id="api-head"></thead><tbody id="api-rows"></tbody></table>
@@ -131,6 +138,7 @@
         </form>
       </dialog>`;
     $("api-close").onclick = () => $("api-drawer").close();
+    $("api-status").value = q.get("status") || "";
     $("api-context").onsubmit = (event) => {
       event.preventDefault();
       const fields = Object.fromEntries(new FormData(event.currentTarget));
@@ -151,26 +159,139 @@
   }
 
   // Xuất đúng bảng đang xem, theo phạm vi của vai trò hiện tại (máy chủ lọc và che số giấy tờ).
-  async function download(format) {
+  async function download(format, receipt) {
     const params = new URLSearchParams({ ...Object.fromEntries(context), panel: panelKey || "", format });
-    const response = await fetch(url + "/export?" + params, { headers: { "X-Demo-Role": role || "" } });
+    if (receipt != null) params.set("receipt", receipt);
+    else params.set("q", $("api-search").value.trim());
+    await downloadFile(url + "/export?" + params, "bang." + format);
+  }
+
+  async function downloadFile(address, fallback) {
+    const response = await fetch(address, { headers: { "X-Demo-Role": role || "" } });
     if (!response.ok) {
       const result = await response.json().catch(() => ({}));
       throw new Error(result.error || "Không xuất được bảng.");
     }
     const header = response.headers.get("Content-Disposition") || "";
-    const name = decodeURIComponent(header.match(/filename\*=UTF-8''([^;]+)/)?.[1] || "bang." + format);
+    const name = decodeURIComponent(header.match(/filename\*=UTF-8''([^;]+)/)?.[1] || fallback);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(await response.blob());
     link.download = name;
     link.click();
-    URL.revokeObjectURL(link.href);
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
   function message(text, error = false) {
     $("api-message").hidden = !text;
     $("api-message").className = error ? "notice error" : "notice";
     $("api-message").textContent = text;
+  }
+
+  function drawerError(error) {
+    $("api-error").textContent = error.message;
+    $("api-error").hidden = false;
+  }
+
+  function filePayload(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Không đọc được tệp."));
+      reader.onload = () => resolve({name:file.name, file:reader.result.split(",")[1]});
+      reader.readAsDataURL(file);
+    });
+  }
+
+  const importHelp = {
+    intakes:"Chế độ Mới cần họ tên, ngày sinh và đủ bốn trường giám hộ. Tái nhập dùng lại mã trẻ. Đợt tiếp nhận được lưu ở trạng thái Chờ duyệt.",
+    placements:"Điền mã trẻ và mã lớp. Các loại hỗ trợ gồm Xếp mới, Tái nhập, Chuyển lớp và Quay lại. Biến động được lưu ở trạng thái Chờ duyệt.",
+    catalog:"Mỗi dòng tạo một mục nháp. Loại báo cáo cần chỉ tiêu, bộ phận, phạm vi, kỳ và hạn gửi.",
+    holidays:"Mỗi dòng tạo một lịch nghỉ nháp. Bỏ trống den_ngay cho lịch nghỉ một ngày.",
+  };
+
+  function openImport(profile) {
+    const base = url + "/imports/" + profile.key + "/";
+    const address = (step, extra = {}) => base + step + "?" + new URLSearchParams({
+      ...Object.fromEntries(context), ...extra,
+    });
+    showDrawer(profile.title, '<p>' + esc(importHelp[profile.key]) +
+      '</p><p>Nhập ngày theo YYYY-MM-DD. Trong Excel, đặt cột điện thoại và định danh ở dạng văn bản.</p>' +
+      '<p><button type="button" data-template="csv">Tải mẫu CSV</button> ' +
+      '<button type="button" data-template="xlsx">Tải mẫu Excel</button></p>' +
+      '<label>Tệp nhập <input id="api-import-file" type="file" accept=".csv,.xlsx" required></label>' +
+      '<div id="api-preview" aria-live="polite"></div>', true);
+    const file = $("api-import-file");
+    const save = $("api-save");
+    let checked;
+    save.textContent = "Xem trước";
+    file.onchange = () => {
+      checked = null;
+      $("api-preview").replaceChildren();
+      $("api-error").hidden = true;
+      save.textContent = "Xem trước";
+    };
+    $("api-fields").querySelectorAll("[data-template]").forEach(button => button.onclick = async () => {
+      try {
+        const format = button.dataset.template;
+        await downloadFile(address("template", {format}), "mau." + format);
+      } catch (error) {
+        drawerError(error);
+      }
+    });
+    $("api-form").onsubmit = async event => {
+      event.preventDefault();
+      save.disabled = true;
+      file.disabled = true;
+      $("api-error").hidden = true;
+      try {
+        const selected = file.files[0];
+        if (!selected || selected.size > 1048576) throw new Error("Chọn tệp có dung lượng tối đa 1 MiB.");
+        const payload = await filePayload(selected);
+        const result = await api(address(checked ? "commit" : "preview"), {...payload, preview:checked});
+        if (result.saved) {
+          $("api-drawer").close();
+          await load();
+          message("Đã lưu " + result.saved + " dòng vào SQLite.");
+          return;
+        }
+        checked = result.preview;
+        showPreview(result);
+        save.textContent = checked ? "Xác nhận lưu cả lô" : "Xem trước";
+      } catch (error) {
+        checked = null;
+        save.textContent = "Xem trước";
+        drawerError(error);
+      } finally {
+        save.disabled = false;
+        file.disabled = false;
+      }
+    };
+  }
+
+  function showPreview(result) {
+    const table = (rows, columns, title) => rows.length ?
+      '<h3>' + esc(title) + '</h3><div class="table-scroll" tabindex="0" role="region" aria-label="' + esc(title) +
+      '"><table><thead><tr>' + columns.map(key => '<th scope="col">' +
+        esc(({row:"Dòng", column:"Tên cột", reason:"Lý do"})[key] || label(key)) + "</th>").join("") +
+      '</tr></thead><tbody>' + rows.map(row => '<tr>' + columns.map(key => "<td>" +
+        esc(row[key]) + "</td>").join("") + '</tr>').join("") + "</tbody></table></div>" : "";
+    $("api-preview").innerHTML = '<p>' + result.rows.length + " / " + result.total + ' dòng hợp lệ.</p>' +
+      table(result.errors, ["row","column","reason"], "Lỗi cần sửa") +
+      table(result.rows, [...new Set(result.rows.flatMap(Object.keys))], "Dữ liệu xem trước");
+  }
+
+  function printReceipt(row) {
+    const page = window.open("", "_blank", "popup,width=800,height=650");
+    if (!page) return drawerError(new Error("Trình duyệt đang chặn cửa sổ in."));
+    page.opener = null;
+    const fields = ["ma","ho_ten","ngay_thu","phuong_thuc","so_tien","so_thu","da_phan_bo","du_con_lai","nguoi_thu","trang_thai"];
+    page.document.write('<!doctype html><html lang="vi"><meta charset="utf-8"><title>Biên lai ' +
+      esc(row.so_bien_lai) + '</title><style>body{font:16px system-ui;margin:3rem;color:#171717}dl{display:grid;' +
+      'grid-template-columns:12rem auto;gap:.7rem}dt{font-weight:600}dd{margin:0}</style><main><h1>Biên lai thu tiền</h1>' +
+      '<p>Số biên lai ' + esc(row.so_bien_lai) + '</p><dl>' + fields.map(key => "<dt>" + esc(label(key)) +
+        "</dt><dd>" + esc(format(row[key])) + "</dd>").join("") + "</dl></main></html>");
+    page.document.close();
+    page.focus();
+    page.print();
   }
 
   async function load() {
@@ -181,6 +302,10 @@
     filter.innerHTML = '<option value="">Tất cả lớp được phép</option>' +
       data.groups.map(g => '<option value="' + g.id + '">' + esc(g.ma) + "</option>").join("");
     filter.value = group;
+    $("api-imports").innerHTML = data.imports.map(profile =>
+      '<button type="button" data-import="' + esc(profile.key) + '">' + esc(profile.title) + '</button>').join(" ");
+    $("api-imports").querySelectorAll("[data-import]").forEach(button => button.onclick = () =>
+      openImport(data.imports.find(profile => profile.key === button.dataset.import)));
     let links = data.links.map(link => '<a class="text-button" href="' + esc(href(link.screen, link.context)) +
       '">' + esc(link.label) + "</a>");
     if (screen === "11" && q.get("returnRecord")) {
@@ -193,16 +318,24 @@
   }
 
   const rowActions = {
-    accounts:{account_state:"Hoạt động|Khóa"}, grants:{revoke:"*"}, catalog:{catalog_submit:"Nháp",catalog_approve:"Chờ duyệt"},
-    classes:{class_approve:"Chờ duyệt"}, waivers:{waiver_decide:"Chờ duyệt"}, intakes:{intake_decide:"Chờ duyệt"},
-    history:{birthdate_decide:"Chờ duyệt"},
-    authorizations:{authorization_revoke:"*"}, care:{care_confirm:"Chờ xác nhận"}, moves:{placement_decide:"Chờ duyệt"},
+    accounts:{account_state:"Hoạt động|Khóa"}, grants:{revoke:"*"},
+    catalog:{catalog_submit:"Nháp",catalog_approve:"Chờ duyệt",catalog_end:"Đã duyệt",catalog_cancel:"Nháp"},
+    classes:{class_approve:"Chờ duyệt",class_cancel:"Chờ duyệt",class_end:"Hoạt động",class_revise:"Hoạt động|Ngừng"},
+    waivers:{waiver_decide:"Chờ duyệt",waiver_revoke:"Đã duyệt"}, intakes:{intake_decide:"Chờ duyệt"},
+    history:{birthdate_decide:"Chờ duyệt",guardian_main_decide:"Chờ duyệt"},
+    children:{child_edit:"*"}, contacts:{contact_edit:"*"}, papers:{paper_edit:"*"},
+    guardians:{guardian_edit:"*",guardian_main_request:"*"},
+    authorizations:{authorization_revoke:"*",authorization_replace:"*"},
+    care:{care_confirm:"Chờ xác nhận",care_reject:"Chờ xác nhận",care_end:"Đã xác nhận"},
+    staff:{staff_edit:"*"}, credentials:{credential_edit:"*"}, staff_papers:{staff_paper_edit:"*"},
+    moves:{placement_decide:"Chờ duyệt"},
     changes:{staff_confirm:"Chờ xác nhận"}, plans:{plan_submit:"Nháp",plan_decide:"Chờ duyệt"},
     schedule:{substitute_decide:"Chờ duyệt"}, leave:{leave_decide:"Chờ duyệt"},
     arrivals:{cancel:"Hợp lệ"}, departures:{cancel:"Hợp lệ",cancel_decide:"Chờ duyệt hủy"},
-    requests:{pickup_verify:"Chờ xác minh",pickup_decide:"Chờ duyệt"},
+    requests:{pickup_verify:"Chờ xác minh",pickup_decide:"Chờ duyệt"}, absences:{absence_cancel:"Đã ghi"},
     adjustments:{attendance_decide:"Chờ duyệt"}, menu:{menu_submit:"Nháp",menu_decide:"Chờ duyệt",announce:"Đã duyệt"},
     adjust:{meal_confirm:"Chờ xác nhận"}, bill:{bill_submit:"Nháp",bill_decide:"Chờ duyệt",bill_publish:"Đã duyệt",reconcile:"Nháp"},
+    meals:{dish_edit:"Nháp"}, periods:{period_edit:"Đang mở",period_close:"Đang mở"},
     vouchers:{voucher_decide:"Chờ duyệt"}, inbox:{report_decide:"Đã gửi"}, mine:{report_send:"Nháp"},
   };
   const statusOnly = new Set(Object.values(rowActions).flatMap(group => Object.keys(group)));
@@ -221,6 +354,9 @@
   function drawTable() {
     const panel = data?.panels.find(p => p.key === panelKey);
     if (!panel) return;
+    const showStatus = screen === "04" && !role.startsWith("gv");
+    $("api-status-label").hidden = !showStatus;
+    $("api-status").disabled = !showStatus;
     const activeTab = handoffTabs.find(tab => tab.keys.includes(panelKey));
     if (screen === "08") {
       $("api-main-tabs").hidden = false;
@@ -244,7 +380,8 @@
     $("api-actions").innerHTML = '<option value="">Chọn thao tác</option>' +
       actions.map(a => '<option value="' + esc(a.key) + '">' + esc(a.title) + "</option>").join("");
     const search = $("api-search").value.trim().toLocaleLowerCase("vi");
-    const filtered = panel.rows.filter(row => Object.values(row).join(" ").toLocaleLowerCase("vi").includes(search));
+    const filtered = panel.rows.filter(row => Object.entries(row).filter(([key]) => !key.startsWith("_"))
+      .map(([, value]) => value).join(" ").toLocaleLowerCase("vi").includes(search));
     const identifier = panel.key === "adjust" ? "bangChot" : "id";
     const rows = currentRecord ? [...filtered].sort((a,b) =>
       Number(String(b[identifier]) === currentRecord) - Number(String(a[identifier]) === currentRecord)) : filtered;
@@ -256,7 +393,7 @@
       '<th scope="col" class="optional-col">Tóm tắt</th><th scope="col">Thao tác</th></tr>';
     $("api-rows").innerHTML = rows.map((row, index) => {
       const status = row.trang_thai || row.quyet_dinh || row.ket_qua || "";
-      const main = row.ho_ten || row.so_bien_lai || row.ma || row.bua || row.loai || row.thao_tac || "Bản ghi";
+      const main = row.so_bien_lai || row.ho_ten || row.ma || row.bua || row.loai || row.thao_tac || "Bản ghi";
       const sub = [row.id != null ? "#" + row.id : "", row.ho_ten ? row.ma : ""].filter(Boolean).join(" · ");
       return '<tr' + (String(row[identifier]) === currentRecord ? ' class="api-selected"' : "") +
         '><td><strong>' + esc(main) + '</strong><span class="meta">' + esc(sub) + '</span></td><td>' +
@@ -273,6 +410,7 @@
     $("api-fields").innerHTML = content;
     $("api-error").hidden = true;
     $("api-save").hidden = !editing;
+    $("api-save").textContent = "Lưu vào SQLite";
     if (!$("api-drawer").open) $("api-drawer").showModal();
   }
 
@@ -290,15 +428,28 @@
     const canReveal = panel.key === "requests" && row._can_reveal;
     const allowedOptions = options.filter(a => (a.key !== "pickup_verify" || canReveal)
       && (a.key !== "birthdate_decide" || row.truong === "ngay_sinh")
+      && (a.key !== "guardian_main_decide" || row.truong === "chinh")
+      && (a.key !== "guardian_main_request" || Number(row.chinh) === 0)
+      && (a.key !== "catalog_end" || row.hieu_luc !== "Hết hiệu lực")
       && (a.key !== "revoke" && a.key !== "authorization_revoke" || !row.luc_thu_hoi)
       && (a.key !== "announce" || !row.luc_thong_bao));
     showDrawer(panel.title + (row.id != null ? " · #" + row.id : ""), '<dl class="facts">' +
       Object.entries(row).filter(([k]) => !k.startsWith("_"))
         .map(([k,v]) => "<dt>" + esc(label(k)) + "</dt><dd>" + esc(format(v) || "—") + "</dd>").join("") +
       "</dl>" + allowedOptions.map(a => '<button type="button" data-op="' + esc(a.key) + '">' + esc(a.title) + "</button> ").join("") +
-      (canReveal ? '<button id="api-reveal" type="button">Đối chiếu CCCD</button><output id="api-cccd"></output>' : ""), false);
+      (canReveal ? '<button id="api-reveal" type="button">Đối chiếu CCCD</button><output id="api-cccd"></output>' : "") +
+      (panel.key === "receipts" ? '<p><button id="api-print" type="button">In biên lai</button> ' +
+        '<button data-receipt="xlsx" type="button">Xuất biên lai Excel</button> ' +
+        '<button data-receipt="csv" type="button">Xuất biên lai CSV</button></p>' : ""), false);
     $("api-fields").querySelectorAll("[data-op]").forEach(button => button.onclick = () =>
-      openAction(options.find(a => a.key === button.dataset.op), { id: row.id, bangChot:row.id, luotDon:row.id }));
+      openAction(options.find(a => a.key === button.dataset.op), {
+        ...row, dinh_danh:"", so_giay:"", so_hieu:"", bangChot:row.id, luotDon:row.id,
+      }));
+    if ($("api-print")) $("api-print").onclick = () => printReceipt(row);
+    $("api-fields").querySelectorAll("[data-receipt]").forEach(button => button.onclick = async () => {
+      try { await download(button.dataset.receipt, row.id); }
+      catch (error) { drawerError(error); }
+    });
     if (canReveal) $("api-reveal").onclick = async () => {
       try {
         const value = await api(url + "/pickup/" + row.id + "/cccd?" + context);
@@ -317,7 +468,8 @@
       nguoiNhan:["contacts"], thucDon:["menu"], bua:["meals"], bangChot:["batches"], chiTiet:["details"],
       soDu:["credit"], khoanDich:["debts"], khoanGoc:["debts"], phieuGoc:["receipts"],
       ky:["periods"], kyGoc:["periods"], luotDon:["arrivals"], yeuCau:["requests"] };
-    return data.panels.find(p => panels[field]?.includes(p.key))?.rows.filter(row => row.id != null) || [];
+    return data.panels.find(p => panels[field]?.includes(p.key))?.rows.filter(row =>
+      row.id != null && (field !== "ky" || row.dang_mo === 1)) || [];
   }
 
   function openAction(action, row = {}) {
@@ -328,18 +480,41 @@
       if (f.name === "bangChot" && !value && screen === "11") value = q.get("record") || "";
       if (f.name === "gio") value = time;
       if (f.type === "select") return '<label>' + esc(f.label) + ' <select name="' + esc(f.name) + '"' + req +
-        '><option value="">Chọn</option>' + f.options.map(o => '<option>' + esc(o) + '</option>').join("") + "</select></label>";
+        '><option value="">Chọn</option>' + f.options.map(o => '<option' + (o === value ? " selected" : "") +
+          '>' + esc(o) + '</option>').join("") + "</select></label>";
       const choices = f.type === "number" ? choicesFor(f.name) : [];
-      if (choices.length) return '<label>' + esc(f.label) + ' <select name="' + esc(f.name) + '"' + req +
+      if (choices.length || (f.type === "number" && f.name === "ky")) return '<label>' + esc(f.label) + ' <select name="' + esc(f.name) + '"' + req +
         '><option value="">Chọn</option>' + choices.map(option => '<option value="' + esc(option.id) + '"' +
           (String(option.id) === String(value) ? " selected" : "") + '>' + esc("#" + option.id + " · " +
           [option.ma, option.ho_ten || option.so_bien_lai || option.bua || option.loai || option.thao_tac].filter(Boolean).join(" · ")) +
           '</option>').join("") + '</select></label>';
+      const kind = ({nam_hoc:"Năm học", nhom_tuoi:"Nhóm tuổi"})[f.name];
+      const referencePanel = data.panels.find(p => p.key === "class_references" || p.key === "catalog");
+      if (kind && referencePanel) {
+        const codes = [...new Set(referencePanel.rows.filter(item => item.loai === kind &&
+          (item.trang_thai == null || item.trang_thai === "Đã duyệt")).map(item => item.ma))];
+        return '<label>' + esc(f.label) + ' <select name="' + esc(f.name) + '"' + req +
+          '><option value="">Chọn mã</option>' + codes.map(code => '<option' + (code === value ? " selected" : "") +
+          '>' + esc(code) + '</option>').join("") + '</select></label>';
+      }
       const type = f.type === "count" ? "number" : f.type;
       return '<label>' + esc(f.label) + ' <input name="' + esc(f.name) + '" type="' + esc(type) + '" value="' + esc(value) +
         '"' + req + (type === "number" ? ' min="' + (f.type === "count" ? 0 : 1) + '" step="1"' : "") + '></label>';
     }).join("");
     showDrawer(action.title, fields, true);
+    if (action.key === "catalog") {
+      const kind = $("api-form").elements.loai;
+      const value = $("api-form").elements.gia_tri;
+      const configureValue = () => {
+        const numeric = ["Biểu phí", "Nhóm tuổi"].includes(kind.value);
+        value.type = numeric ? "number" : "text";
+        value.min = kind.value === "Nhóm tuổi" ? 1 : 0;
+        value.max = 999999999999;
+        value.step = 1;
+      };
+      kind.onchange = configureValue;
+      configureValue();
+    }
     $("api-form").onsubmit = async (event) => {
       event.preventDefault();
       $("api-save").disabled = true;
@@ -350,7 +525,7 @@
         await load();
         message(result.rows ? result.rows.map(row => "#" + row.tre + " " +
           (row.error ? row.error : "đã ghi lượt #" + row.id)).join(" · ") :
-          "Đã ghi vào SQLite" + (result.id != null ? " · #" + result.id : "") + ".");
+          "Đã ghi vào SQLite" + (result.id != null ? " · #" + result.id : "") + ". " + (result.warning || ""));
       } catch (error) {
         $("api-error").textContent = error.message;
         $("api-error").hidden = false;

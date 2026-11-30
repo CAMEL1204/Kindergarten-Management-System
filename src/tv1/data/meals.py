@@ -86,4 +86,5 @@ class MealScreen:
                    WHERE n.ngay_hoc=:day""", scoped=True)
         view.panel("care", "Lưu ý ăn uống", f"""SELECT u.id,t.ma,t.ho_ten,u.noi_dung,u.trang_thai,x.lop AS _lop
                    FROM LUU_Y u JOIN TRE t ON t.id=u.tre JOIN LICH_SU_XEP_LOP x ON x.tre=u.tre
-                   WHERE {ACTIVE} AND u.tu_ngay<=:day AND (u.den_ngay IS NULL OR :day<u.den_ngay)""", scoped=True)
+                   WHERE {ACTIVE} AND u.tu_ngay<=:day AND (u.den_ngay IS NULL OR :day<u.den_ngay)
+                   AND u.ly_do_tu_choi IS NULL""", scoped=True)

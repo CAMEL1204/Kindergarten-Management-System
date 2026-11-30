@@ -21,8 +21,9 @@ class HandoffRepository(TripQuery):
         return self.sql.get("LUOT_GIAO_NHAN", trip_id)
 
     def absence_notice(self, child, day):
-        return self.sql.scalar("SELECT id FROM BAO_NGHI WHERE tre=? AND tu_ngay<=? AND ?<den_ngay ORDER BY id DESC LIMIT 1",
-                               (child, day, day))
+        return self.sql.scalar("""SELECT id FROM BAO_NGHI WHERE tre=? AND tu_ngay<=? AND ?<den_ngay
+                               AND (luc_huy IS NULL OR ?<substr(luc_huy,1,10)) ORDER BY id DESC LIMIT 1""",
+                               (child, day, day, day))
 
     def savepoint(self):
         return self.sql.savepoint("trip")
@@ -34,10 +35,27 @@ class HandoffRepository(TripQuery):
         self.sql.update("LUOT_GIAO_NHAN", trip_id, **values)
 
     def absence_overlaps(self, child, start, end):
-        return self.sql.exists("SELECT 1 FROM BAO_NGHI WHERE tre=? AND tu_ngay<? AND den_ngay>?", (child, end, start))
+        return self.sql.exists("""SELECT 1 FROM BAO_NGHI WHERE tre=? AND tu_ngay<?
+            AND min(den_ngay,coalesce(substr(luc_huy,1,10),den_ngay))>?
+            AND (luc_huy IS NULL OR substr(luc_huy,1,10)>tu_ngay)""", (child, end, start))
 
     def add_absence(self, **values):
         return self.sql.insert("BAO_NGHI", **values)
+
+    def absence(self, key):
+        return self.sql.get("BAO_NGHI", key)
+
+    def absence_has_protected_attendance(self, notice, start, day, hour):
+        return self.sql.exists("""SELECT 1 FROM CHUYEN_CAN_NGAY c JOIN NGAY_LOP n ON n.id=c.ngayLop
+            JOIN CAU_HINH h ON h.id=n.cauHinh WHERE c.baoNghi=? AND c.ngay_hoc>=?
+              AND (c.ngay_hoc<>? OR n.trang_thai<>'Mở' OR ?>=h.khoa_ngay OR c.trang_thai_dong<>'Hiệu lực')
+            UNION ALL SELECT 1 FROM NGAY_LOP n JOIN LICH_SU_XEP_LOP x ON x.lop=n.lop AND x.tre=?
+            WHERE n.ngay_hoc>=? AND n.ngay_hoc<? AND n.trang_thai<>'Mở' AND x.quyet_dinh='Đã duyệt'
+              AND x.dien_di_hoc=1 AND x.tu_ngay<=n.ngay_hoc AND (x.den_ngay IS NULL OR x.den_ngay>n.ngay_hoc)""",
+            (notice["id"], start, day, hour, notice["tre"], start, notice["den_ngay"]))
+
+    def cancel_absence(self, key, actor, stamp, reason):
+        self.sql.update("BAO_NGHI", key, nguoi_huy=actor, luc_huy=stamp, ly_do_huy=reason)
 
     def add_request(self, **values):
         return self.sql.insert("YEU_CAU_NHAN_HO", **values)
@@ -66,9 +84,10 @@ class HandoffScreen:
                        g.uyQuyen,g.yeuCau,g.ghi_chu,g.ly_do_huy FROM LUOT_GIAO_NHAN g
                        JOIN LICH_SU_XEP_LOP x ON x.id=g.xepLop JOIN TRE t ON t.id=x.tre
                        WHERE substr(g.luc_thuc_te,1,10)=:day AND g.loai=:kind ORDER BY g.id""", scoped=True, kind=kind)
-        view.panel("absences", "Báo nghỉ", f"""SELECT b.id,t.ma,t.ho_ten,x.lop AS _lop,b.tu_ngay,b.den_ngay,b.ly_do,b.kenh
+        view.panel("absences", "Báo nghỉ", f"""SELECT b.id,t.ma,t.ho_ten,x.lop AS _lop,b.tu_ngay,b.den_ngay,b.ly_do,b.kenh,
+                   b.luc_huy,b.ly_do_huy,CASE WHEN b.luc_huy IS NULL THEN 'Đã ghi' ELSE 'Đã hủy' END AS trang_thai
                    FROM BAO_NGHI b JOIN TRE t ON t.id=b.tre JOIN LICH_SU_XEP_LOP x ON x.tre=b.tre WHERE {ACTIVE}
-                   AND b.tu_ngay<=:day AND :day<b.den_ngay""", scoped=True)
+                   AND :day<b.den_ngay""", scoped=True)
         requests = view.panel("requests", "Nhận trẻ hộ", """SELECT q.id,q.luotDon,q.ho_ten,q.quan_he,q.cccd,q.trang_thai,
                    q.ma_duyet,q.ly_do,x.lop AS _lop,x.lop AS id_lop FROM YEU_CAU_NHAN_HO q
                    JOIN LUOT_GIAO_NHAN g ON g.id=q.luotDon JOIN LICH_SU_XEP_LOP x ON x.id=g.xepLop
@@ -82,4 +101,6 @@ class HandoffScreen:
                    x.lop AS _lop,u.tu_ngay,u.den_ngay,u.luc_thu_hoi FROM TRE t JOIN LICH_SU_XEP_LOP x ON x.tre=t.id
                    JOIN GIAM_HO h ON h.tre=t.id LEFT JOIN GIAY_UY_QUYEN u ON u.giamHo=h.id
                    JOIN NGUOI_LIEN_HE n ON n.id=h.nguoi WHERE {ACTIVE}
-                   AND h.tu_ngay<=:day AND (h.den_ngay IS NULL OR :day<h.den_ngay)""", scoped=True)
+                   AND ((h.tu_ngay<=:day AND (h.den_ngay IS NULL OR :day<h.den_ngay))
+                     OR (u.tu_ngay<=:day AND :day<u.den_ngay
+                         AND (u.luc_thu_hoi IS NULL OR substr(u.luc_thu_hoi,1,10)>=:day)))""", scoped=True)

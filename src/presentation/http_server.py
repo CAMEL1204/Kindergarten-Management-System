@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
 
 from ..app import Application
+from ..infrastructure.importers import MAX_UPLOAD_BYTES
 from ..shared.config import load_settings
 from ..shared.errors import AppError, NotFound, PermissionDenied, UnsupportedMedia, valid
 
@@ -21,6 +22,7 @@ SCREEN = re.compile(r"/api/screens/(?:MH-)?(\d{2})", re.IGNORECASE)
 EXPORT = re.compile(r"/api/screens/(?:MH-)?(\d{2})/export", re.IGNORECASE)
 REVEAL = re.compile(r"/api/screens/08/pickup/(\d{1,12})/cccd")
 ACTION = re.compile(r"/api/screens/(?:MH-)?(\d{2})/actions/([a-z_]+)", re.IGNORECASE)
+IMPORT = re.compile(r"/api/screens/(\d{2})/imports/([a-z_]+)/(template|preview|commit)")
 
 
 class ApiHandler(SimpleHTTPRequestHandler):
@@ -57,11 +59,11 @@ class ApiHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         self.api("POST")
 
-    def read_json(self):
+    def read_json(self, limit=None):
         if self.headers.get_content_type() != "application/json":
             raise UnsupportedMedia("Cần gửi JSON.")
         size = int(self.headers.get("Content-Length", 0))
-        valid(0 < size <= self.app.settings.server.max_body_bytes, "Dữ liệu yêu cầu quá lớn hoặc rỗng.")
+        valid(0 < size <= (limit or self.app.settings.server.max_body_bytes), "Dữ liệu yêu cầu quá lớn hoặc rỗng.")
         return json.loads(self.rfile.read(size))
 
     def api(self, method):
@@ -103,6 +105,15 @@ class ApiHandler(SimpleHTTPRequestHandler):
             return self.send_body(data, content_type, filename=name)
         if method == "GET" and (match := REVEAL.fullmatch(path)):
             return self.json_response(self.app.reveal_pickup(role, context, int(match[1]), token))
+        if match := IMPORT.fullmatch(path):
+            screen, kind, step = match.groups()
+            if method == "GET" and step == "template":
+                name, content_type, data = self.app.import_template(screen, kind, role, context,
+                                                                  context.get("format", "csv"), token)
+                return self.send_body(data, content_type, filename=name)
+            if method == "POST" and step in ("preview", "commit"):
+                return self.json_response(self.app.import_batch(screen, kind, role, context,
+                    self.read_json(MAX_UPLOAD_BYTES), commit=step == "commit", token=token))
         if method == "POST" and (match := ACTION.fullmatch(path)):
             return self.json_response(self.app.run_action(match[1], match[2], role, context, self.read_json(), token))
         raise NotFound("API không tồn tại.")

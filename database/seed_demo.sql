@@ -37,7 +37,17 @@ INSERT INTO NHAT_KY_TAI_KHOAN (id, taiKhoan, thao_tac, luc_ghi, nguoi_thuc_hien,
 INSERT INTO DANH_MUC (id, loai, ma, phien, gia_tri, tu_ngay, den_ngay, trang_thai, chi_tieu, bo_phan, pham_vi, ky, han_gui) VALUES
     (1, 'Biểu phí', 'HP', 1, '3700000', '2026-09-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
     (2, 'Báo cáo', 'SS', 1, 'Sĩ số cuối tháng', '2026-09-01', NULL, 'Đã duyệt', 'SS', 'Giáo vụ', 'B', '2026-10', '2026-11-02'),
-    (3, 'Miễn giảm', 'MG-CS', 1, 'Con chính sách giảm 50% học phí', '2026-09-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL);
+    (3, 'Miễn giảm', 'MG-CS', 1, 'Con chính sách giảm 50% học phí', '2026-09-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
+    (4, 'Biểu phí', 'TA', 1, '30000', '2026-09-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
+    (5, 'Năm học', '2026-2027', 1, '2026–2027', '2026-08-01', '2027-08-01', 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
+    (6, 'Năm học', '2025-2026', 1, '2025–2026', '2025-08-01', '2026-08-01', 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
+    (7, 'Nhóm tuổi', '4-5 tuổi', 1, '30', '2025-08-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
+    (8, 'Nhóm tuổi', '3-4 tuổi', 1, '25', '2025-08-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
+    (9, 'Nhóm tuổi', 'Nhà trẻ', 1, '20', '2025-08-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
+    (10, 'Nhóm tuổi', '5-6 tuổi', 1, '35', '2025-08-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL);
+
+UPDATE LOP SET namHoc=(SELECT id FROM DANH_MUC WHERE loai='Năm học' AND ma=LOP.nam_hoc),
+               nhomTuoi=(SELECT id FROM DANH_MUC WHERE loai='Nhóm tuổi' AND ma=LOP.nhom_tuoi);
 
 INSERT INTO CAU_HINH (id, phien, don_tu, don_den, tra_tu, tra_den, ban_giao, khoa_ngay, chot_sang, chot_trua, chot_xe, nguon_sang, nguon_trua, nguon_xe, dinh_muc_sang, dinh_muc_trua, dinh_muc_xe, tu_ngay, den_ngay, nguoi_duyet) VALUES
     (1, 1, '07:00', '08:30', '16:00', '17:30', '08:30', '09:00', '07:45', '09:15', '14:00', 'Có mặt tại mốc chốt', 'Bản bàn giao', 'Bản bàn giao', '1 suất sáng chuẩn', '1 suất trưa chuẩn', '1 suất xế chuẩn', '2026-09-01', NULL, 2);
@@ -166,8 +176,8 @@ INSERT INTO PHIEU_GIAO_NHAN_SUAT (id, bangChot, can_giao, thuc_giao, thuc_nhan, 
     (1, 1, 1, 1, 1, NULL, 6, 1, 'Khớp');
 
 INSERT INTO KY_THU (id, ma, tu_ngay, den_ngay, han_nop) VALUES
-    (1, '2026-10', '2026-10-01', '2026-10-31', '2026-10-10'),
-    (2, '2026-11', '2026-11-01', '2026-11-30', '2026-11-10');
+    (1, '2026-10', '2026-10-01', '2026-11-01', '2026-10-10'),
+    (2, '2026-11', '2026-11-01', '2026-12-01', '2026-11-10');
 
 INSERT INTO BANG_PHAI_THU (id, ky, tre, trang_thai, luc_phat_hanh) VALUES
     (1, 1, 1, 'Đã duyệt', '2026-10-01'),

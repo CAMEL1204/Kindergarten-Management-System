@@ -7,6 +7,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 ERD = ROOT.parent / "docs/analysis/diagrams/erd-he-thong.md"
 ENTITY_COUNT = 52
+IMPLEMENTATION_TABLES = ("BUT_TOAN_PHAN_BO", "GIAO_SUAT_CHO_NHAN", "GIAY_TO_NHAN_SU", "LICH_SU_LIEN_HE",
+                         "LICH_SU_NHAN_SU")
 D2_D9 = range(2, 10)
 
 
@@ -49,8 +51,9 @@ def main():
     verify(db, "foreign keys", "PRAGMA foreign_key_check", [])
     groups = re.findall(r"^\| (D\d+) \| ([A-Z_]+) \|", ERD.read_text(encoding="utf-8"), re.M)
     assert len(groups) == ENTITY_COUNT
-    verify(db, f"{ENTITY_COUNT} ERD tables", "SELECT name FROM sqlite_schema WHERE type='table' AND name NOT IN ('BUT_TOAN_PHAN_BO','GIAO_SUAT_CHO_NHAN') ORDER BY name",
-           sorted((name,) for _, name in groups))
+    verify(db, f"{ENTITY_COUNT} ERD tables and implementation tables",
+           "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name",
+           sorted([(name,) for _, name in groups] + [(name,) for name in IMPLEMENTATION_TABLES]))
     for group in sorted({g for g, _ in groups}, key=lambda g: int(g[1:])):
         counts = [db.execute(f'SELECT count(*) FROM "{name}"').fetchone()[0]
                   for g, name in groups if g == group]

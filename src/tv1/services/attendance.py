@@ -53,6 +53,17 @@ class AttendanceService(AttendanceRecorder, AttendanceQuery):
                                            luc_de_nghi=actor.stamp, trang_thai=PENDING)
         self.events.publish(SourceDataChanged("D4", "Lượt đón đổi chuyên cần"))
 
+    def sync_after_absence_cancel(self, actor, placement, notice_id):
+        record = self.attendance.record_for(placement["tre"], actor.day)
+        if not record or record["baoNghi"] != notice_id:
+            return
+        day_row = self.attendance.day(record["ngayLop"])
+        rules = DailyAttendance(day_row, self.attendance.config(day_row["cauHinh"]), actor.hour)
+        rule(day_row["lop"] == placement["lop"] and rules.editable, "Chuyên cần không còn sửa trực tiếp được.")
+        values = rules.direct_update(self.evaluate(placement, day_row))
+        self.attendance.update_record(record["id"], **values, phien=record["phien"] + 1)
+        self.events.publish(SourceDataChanged("D4", "Hủy báo nghỉ đổi chuyên cần"))
+
     # ---- AttendanceQuery (NV06 đọc qua hợp đồng) ----
     def settled_record(self, child, day, group):
         if not self.attendance.is_settled(child, day, group):

@@ -3,6 +3,7 @@
 Mỗi yêu cầu mở một giao dịch và một AppScope: mọi repository, dịch vụ, bus sự
 kiện được tạo mới và tiêm qua hàm khởi tạo (Constructor Injection).
 """
+from .bulk import BatchRollback, BulkImport, batch_types
 from .infrastructure.database import Database
 from .infrastructure.exporters import ExporterFactory
 from .infrastructure.schema import prepare_database
@@ -91,6 +92,7 @@ class Application:
         self.hasher = PasswordHasher(settings.security.password_min_length, settings.security.scrypt_n)
         self.sessions = accounts.SessionStore(settings.security.session_minutes)
         self.actions = ActionCatalog(settings.rules.text_max_length)
+        self.bulk = BulkImport()
         for module in ACTION_MODULES:
             self.actions.register(*module.ACTIONS)
 
@@ -132,12 +134,34 @@ class Application:
             if group and (actor.is_teacher or actor.role in GRANTED_ROLES) and screen in CLASS_SCOPED_SCREENS:
                 actor.require_group(group, actor.day, actor.hour)
             view = ScreenView(actor, sql, group)
+            if screen == "04":
+                status = context.get("status", "")
+                valid(status in ("", "Đang học", "Thôi học", "Nghỉ học", "Nghỉ dài ngày", "Bảo lưu",
+                                 "Chưa xếp lớp", "Nháp", "Chờ duyệt", "Từ chối"), "Trạng thái hồ sơ không hợp lệ.")
+                view.params.update(child_status=status, child_group=group)
             scope.screens[screen].render(view)
             classes = scope.catalog_repo.classes()
             if screen in CLASS_SCOPED_SCREENS:
                 classes = [c for c in classes if actor.group_allowed(c["id"], hour=actor.hour)]
             return {"screen": screen, "title": SCREENS[screen][0], "actor": actor.role, "panels": view.panels,
-                    "actions": self.actions.visible(screen, actor.role), "groups": classes, "links": view.links}
+                    "actions": self.actions.visible(screen, actor.role), "groups": classes, "links": view.links,
+                    "imports": batch_types(screen, actor.role)}
+
+    def import_template(self, screen, kind, role, context, extension, token=None):
+        with self.database.transaction(write=False) as sql:
+            actor = self._actor(AppScope(self, sql), role, context, token)
+            actor.allow_screen(screen)
+            return self.bulk.template(screen, kind, actor, extension)
+
+    def import_batch(self, screen, kind, role, context, payload, commit=False, token=None):
+        try:
+            with self.database.transaction() as sql:
+                scope = AppScope(self, sql)
+                actor = self._actor(scope, role, context, token)
+                actor.allow_screen(screen)
+                return self.bulk.run(scope, actor, screen, kind, payload, commit)
+        except BatchRollback as rollback:
+            return rollback.preview
 
     def reveal_pickup(self, role, context, request_id, token=None):
         with self.database.transaction(write=False) as sql:
@@ -153,11 +177,24 @@ class Application:
         panel = next((p for p in data["panels"] if p["key"] == panel_key), None)
         if panel is None:
             raise NotFound("Không có bảng cần xuất trên màn hình này.")
-        keys = []
-        for row in panel["rows"]:
-            keys.extend(key for key in row if key not in keys and not key.startswith("_"))
-        content = exporter.export(panel["title"], [(key, key.replace("_", " ")) for key in keys], panel["rows"])
-        return f"MH-{screen}-{panel_key}.{exporter.extension}", exporter.content_type, content
+        rows = panel["rows"]
+        search = context.get("q", "").strip().lower()
+        if search:
+            rows = [row for row in rows if search in " ".join(
+                "" if value is None else str(value) for key, value in row.items() if not key.startswith("_")).lower()]
+        receipt = context.get("receipt")
+        if receipt:
+            valid(screen == "13" and panel_key == "receipts" and receipt.isascii() and receipt.isdecimal(),
+                  "Biên lai không hợp lệ.")
+            rows = [row for row in rows if str(row["id"]) == receipt]
+            if not rows:
+                raise NotFound("Không tìm thấy biên lai.")
+        keys = list(dict.fromkeys(key for row in panel["rows"] for key in row if not key.startswith("_")))
+        if not keys:
+            keys = panel.get("columns") or []
+        content = exporter.export(panel["title"], [(key, key.replace("_", " ")) for key in keys], rows)
+        suffix = f"-{receipt}" if receipt else ""
+        return f"MH-{screen}-{panel_key}{suffix}.{exporter.extension}", exporter.content_type, content
 
     def login(self, username, password):
         with self.database.transaction(write=False) as sql:

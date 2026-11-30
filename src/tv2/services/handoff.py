@@ -92,6 +92,18 @@ class HandoffService:
         return {"id": self.handoff.add_absence(**dict(data, den_ngay=notice.end), luc_tiep_nhan=actor.stamp,
                                                nguoi_ghi=actor.id)}
 
+    def cancel_absence(self, actor, data):
+        notice = self.handoff.absence(data["id"])
+        start = max(actor.day, notice["tu_ngay"])
+        rule(not notice["luc_huy"] and actor.day < notice["den_ngay"], "Báo nghỉ đã hủy hoặc hết hạn.")
+        placement = require_active_child(actor, self.enrollment, notice["tre"], start)
+        rule(not self.handoff.absence_has_protected_attendance(notice, start, actor.day, actor.hour),
+             "Báo nghỉ ảnh hưởng chuyên cần đã ghi ở ngày khác hoặc đã tới mốc khóa.")
+        self.handoff.cancel_absence(notice["id"], actor.id, actor.stamp, data["ly_do"])
+        if start == actor.day:
+            self.attendance.sync_after_absence_cancel(actor, placement, notice["id"])
+        return {"id": notice["id"]}
+
     def record_trip(self, actor, data):
         child = data["tre"]
         placement = require_active_child(actor, self.enrollment, child)
@@ -179,6 +191,7 @@ class HandoffService:
 
 
 ACTIONS = [
+    action("08", "absence_cancel", "Hủy báo nghỉ", "vp " + GV, "handoff.cancel_absence", id_field("ID báo nghỉ"), REASON),
     action("08", "absence", "Ghi báo nghỉ", "vp " + GV, "handoff.record_absence", CHILD, START, END_REQUIRED, REASON,
            ("kenh", "Kênh tiếp nhận"), ("nguoi_bao", "Người báo")),
     action("08", "trip", "Ghi lượt đón hoặc trả", GV + " truc", "handoff.record_trip", CHILD,

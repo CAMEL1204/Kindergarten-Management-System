@@ -4,14 +4,23 @@ from contextlib import closing
 
 # Cột thêm sau khi bản demo đầu tiên đã phát cho nhóm.
 ADDED_COLUMNS = {
+    "KY_THU": {"dang_mo": "INTEGER NOT NULL DEFAULT 1 CHECK (dang_mo IN (0,1))"},
+    "LOP": {"namHoc": "INTEGER REFERENCES DANH_MUC(id)", "nhomTuoi": "INTEGER REFERENCES DANH_MUC(id)"},
+    "MIEN_GIAM_TRE": {"nguoi_thu_hoi": "INTEGER REFERENCES TAI_KHOAN(id)", "luc_thu_hoi": "TEXT", "ly_do_thu_hoi": "TEXT"},
+    "NHAN_SU": {"sdt": "TEXT", "email": "TEXT", "dia_chi": "TEXT", "gioi_tinh": "TEXT"},
+    "VAN_BANG": {"ten": "TEXT", "chuyen_nganh": "TEXT"},
+    "LUU_Y": {"ly_do_tu_choi": "TEXT"},
+    "GIAY_UY_QUYEN": {"luc_hieu_luc": "TEXT"},
+    "BAO_NGHI": {"luc_huy": "TEXT", "nguoi_huy": "INTEGER REFERENCES TAI_KHOAN(id)", "ly_do_huy": "TEXT"},
     "CHUNG_TU_DIEU_CHINH": {"chieu_dieu_chinh": "TEXT", "chenh_lech_thu": "INTEGER", "giam_chua_thu": "INTEGER"},
     "THUC_DON": {"ghi_chu_duyet": "TEXT"},
     "DE_NGHI_DIEU_CHINH": {"ly_do_tu_choi": "TEXT"},
     "LICH_SU_XEP_LOP": {"nguoi_lap": "INTEGER REFERENCES TAI_KHOAN(id)"},
 }
 REFRESHED_TRIGGERS = {"kiem_tra_phan_bo", "kiem_tra_so_du", "kiem_tra_su_dung",
-                      "ngu_canh_chuyen_can_ngay_insert", "ngu_canh_chuyen_can_ngay_update"}
-ADDED_OBJECTS = {"BUT_TOAN_PHAN_BO", "GIAO_SUAT_CHO_NHAN", "idx_but_toan_phieu", "idx_but_toan_khoan",
+                      "ngu_canh_chuyen_can_ngay_insert", "ngu_canh_chuyen_can_ngay_update", "ngu_canh_luot_tra_insert"}
+ADDED_OBJECTS = {"GIAY_TO_NHAN_SU", "LICH_SU_NHAN_SU", "LICH_SU_LIEN_HE", "bieu_phi_insert", "bieu_phi_update", "ky_thu_mo_insert",
+                 "BUT_TOAN_PHAN_BO", "GIAO_SUAT_CHO_NHAN", "idx_but_toan_phieu", "idx_but_toan_khoan",
                  "PHAN_BO_HIEU_LUC", "PHIEU_HIEU_LUC", "KHOAN_HIEU_LUC", "giu_but_toan_phan_bo_update",
                  "giu_but_toan_phan_bo_delete", "kiem_tra_but_toan_phan_bo",
                  "giu_chung_tu_da_hach_toan_delete", "giu_chung_tu_da_hach_toan"}
@@ -59,4 +68,24 @@ def prepare_database(settings):
         db.execute("""UPDATE PHIEN_BAN_BAO_CAO SET nguoiLap=(SELECT id FROM TAI_KHOAN WHERE ten_dang_nhap='vp.ngoc')
                       WHERE nguoiLap=1 AND baoCao IN (SELECT id FROM BAO_CAO WHERE ma IN ('BC01','BC02','BC03')
                       AND bo_phan='Giáo vụ')""")
+        db.execute("""INSERT INTO DANH_MUC(loai,ma,gia_tri,tu_ngay,trang_thai)
+                      SELECT 'Biểu phí','TA','30000','2026-09-01','Đã duyệt'
+                      WHERE NOT EXISTS (SELECT 1 FROM DANH_MUC WHERE loai='Biểu phí' AND ma='TA')
+                        AND EXISTS (SELECT 1 FROM DANH_MUC WHERE loai='Biểu phí' AND ma='HP'
+                                    AND gia_tri='3700000' AND tu_ngay='2026-09-01')""")
+        if not model.execute("SELECT 1 FROM DANH_MUC LIMIT 1").fetchone():
+            model.executescript(seed)
+        for entry in model.execute("""SELECT loai,ma,gia_tri,tu_ngay,den_ngay FROM DANH_MUC
+                                      WHERE loai IN ('Năm học','Nhóm tuổi')"""):
+            db.execute("""INSERT INTO DANH_MUC(loai,ma,gia_tri,tu_ngay,den_ngay,trang_thai)
+                          SELECT ?,?,?,?,?,'Đã duyệt'
+                          WHERE NOT EXISTS (SELECT 1 FROM DANH_MUC WHERE loai=? AND ma=?)""", (*entry, *entry[:2]))
+        for field, legacy, kind in (("namHoc", "nam_hoc", "Năm học"), ("nhomTuoi", "nhom_tuoi", "Nhóm tuổi")):
+            db.execute(f"""UPDATE LOP SET {field}=(SELECT d.id FROM DANH_MUC d WHERE d.loai=?
+                           AND d.ma=LOP.{legacy} AND d.trang_thai='Đã duyệt' ORDER BY d.phien LIMIT 1)
+                           WHERE {field} IS NULL""", (kind,))
+        for code, start, legacy_end, end in (("2026-10", "2026-10-01", "2026-10-31", "2026-11-01"),
+                                              ("2026-11", "2026-11-01", "2026-11-30", "2026-12-01")):
+            db.execute("UPDATE KY_THU SET den_ngay=? WHERE ma=? AND tu_ngay=? AND den_ngay=?",
+                       (end, code, start, legacy_end))
     return "upgraded"

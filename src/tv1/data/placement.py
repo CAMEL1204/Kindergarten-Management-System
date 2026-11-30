@@ -53,13 +53,33 @@ class PlacementRepository:
         return self.sql.exists("SELECT 1 FROM TRE WHERE id=?", (child,))
 
     def class_by_code(self, code):
-        return self.sql.scalar("SELECT id FROM LOP WHERE ma=? ORDER BY nam_hoc DESC LIMIT 1", (code,))
+        return self.sql.scalar("SELECT id FROM LOP WHERE ma=? COLLATE NOCASE ORDER BY nam_hoc DESC LIMIT 1", (code,))
 
     def active_class_term(self, group, day):
         return self.sql.row("""
             SELECT * FROM HIEU_LUC_LOP WHERE lop=? AND trang_thai='Hoạt động' AND tu_ngay<=?
             AND (den_ngay IS NULL OR ?<den_ngay) ORDER BY tu_ngay DESC LIMIT 1
         """, (group, day, day))
+
+    def pending_for(self, child):
+        return self.sql.exists("SELECT 1 FROM LICH_SU_XEP_LOP WHERE tre=? AND quyet_dinh='Chờ duyệt'", (child,))
+
+    def capacity_conflict(self, group, child, start, end, cap, include_pending=False):
+        return self.sql.row("""WITH terms AS (
+            SELECT tu_ngay,den_ngay,chi_tieu FROM HIEU_LUC_LOP WHERE lop=? AND trang_thai='Hoạt động'
+              AND (den_ngay IS NULL OR den_ngay>?) AND (? IS NULL OR tu_ngay<?)
+        ), roster AS (
+            SELECT tre,tu_ngay,den_ngay FROM LICH_SU_XEP_LOP WHERE lop=? AND tre<>? AND dien_di_hoc=1
+              AND (quyet_dinh='Đã duyệt' OR (? AND quyet_dinh='Chờ duyệt'))
+              AND (den_ngay IS NULL OR den_ngay>?) AND (? IS NULL OR tu_ngay<?)
+        ), boundaries(day) AS (
+            SELECT ? UNION SELECT tu_ngay FROM roster WHERE tu_ngay>? UNION SELECT tu_ngay FROM terms WHERE tu_ngay>?
+        )
+        SELECT b.day,min(t.chi_tieu,?) AS target
+        FROM boundaries b JOIN terms t ON t.tu_ngay<=b.day AND (t.den_ngay IS NULL OR t.den_ngay>b.day)
+        LEFT JOIN roster r ON r.tu_ngay<=b.day AND (r.den_ngay IS NULL OR r.den_ngay>b.day)
+        GROUP BY b.day,t.chi_tieu HAVING count(DISTINCT r.tre)>=target ORDER BY b.day LIMIT 1""",
+        (group, start, end, end, group, child, include_pending, start, end, end, start, start, start, cap))
 
     def next_approved_start(self, child, start):
         return self.sql.scalar("""SELECT min(tu_ngay) FROM LICH_SU_XEP_LOP
