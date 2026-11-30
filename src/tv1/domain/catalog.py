@@ -3,7 +3,7 @@ from ...shared.dates import month_after
 from ...shared.errors import allowed, rule, valid
 
 FEE_KINDS = ("Biểu phí", "Loại miễn giảm")
-CATALOG_KINDS = ("Biểu phí", "Loại miễn giảm", "Lịch nghỉ", "Loại báo cáo", "Danh mục trường")
+CATALOG_KINDS = ("Biểu phí", "Loại miễn giảm", "Lịch nghỉ", "Loại báo cáo", "Danh mục trường", "Năm học", "Nhóm tuổi")
 WAIVER_KINDS = ("Miễn giảm", "Loại miễn giảm")
 
 

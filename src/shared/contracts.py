@@ -109,6 +109,10 @@ class AttendanceRecorder(ABC):
     def sync_after_trip(self, actor, placement, trip_id, reason):
         """Cập nhật chuyên cần trước mốc khóa, sau mốc khóa thì lập đề nghị điều chỉnh."""
 
+    @abstractmethod
+    def sync_after_absence_cancel(self, actor, placement, notice_id):
+        """Tính lại dòng chuyên cần còn mở đang dùng báo nghỉ vừa hủy."""
+
 
 # ---- TV2 cài, TV1 dùng -------------------------------------------------------
 

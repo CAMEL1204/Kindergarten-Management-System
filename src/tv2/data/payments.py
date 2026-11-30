@@ -81,9 +81,10 @@ class PaymentScreen:
 
     def render(self, view):
         debts_panel(view)
-        view.panel("receipts", "Biên lai", """SELECT p.id,t.ma,p.so_bien_lai,p.ngay_thu,p.phuong_thuc,p.so_tien,h.so_thu,
-                   h.da_phan_bo,h.da_hoan_chenh_lech,h.du_con_lai,p.trang_thai FROM PHIEU_THU p
-                   JOIN PHIEU_HIEU_LUC h ON h.id=p.id JOIN TRE t ON t.id=p.tre ORDER BY p.ngay_thu,p.id""")
+        view.panel("receipts", "Biên lai", """SELECT p.id,t.ma,t.ho_ten,p.so_bien_lai,p.ngay_thu,p.phuong_thuc,p.so_tien,h.so_thu,
+                   h.da_phan_bo,h.da_hoan_chenh_lech,h.du_con_lai,p.trang_thai,n.ho_ten AS nguoi_thu
+                   FROM PHIEU_THU p JOIN PHIEU_HIEU_LUC h ON h.id=p.id JOIN TRE t ON t.id=p.tre
+                   JOIN TAI_KHOAN a ON a.id=p.nguoi_thu JOIN NHAN_SU n ON n.id=a.nhanSu ORDER BY p.ngay_thu,p.id""")
         view.panel("allocations", "Phân bổ hiệu lực", "SELECT phieu,khoan,so_tien FROM PHAN_BO_HIEU_LUC ORDER BY phieu,khoan")
         view.panel("credit", "Dư có", """SELECT s.id,s.phieuNguon,p.so_bien_lai,t.ma,s.so_tien,h.da_su_dung_du,h.du_con_lai
                    FROM SO_DU_CO s JOIN PHIEU_THU p ON p.id=s.phieuNguon JOIN TRE t ON t.id=p.tre

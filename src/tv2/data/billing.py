@@ -8,6 +8,21 @@ class BillingRepository:
     def period(self, period_id):
         return self.sql.get("KY_THU", period_id)
 
+    def period_overlap(self, start, end, exclude):
+        return self.sql.exists("""SELECT 1 FROM KY_THU WHERE id<>? AND tu_ngay<? AND den_ngay>?""",
+                               (exclude, end, start))
+
+    def period_used(self, period_id):
+        return self.sql.exists("""SELECT 1 FROM BANG_PHAI_THU WHERE ky=?
+            UNION ALL SELECT 1 FROM DOI_SOAT_TIEN_AN WHERE kyGoc=?
+            UNION ALL SELECT 1 FROM KHOAN_PHAI_THU WHERE kyGoc=?""", (period_id,) * 3)
+
+    def save_period(self, period_id, **values):
+        if period_id:
+            self.sql.update("KY_THU", period_id, **values)
+            return period_id
+        return self.sql.insert("KY_THU", **values)
+
     def bill(self, bill_id):
         return self.sql.get("BANG_PHAI_THU", bill_id)
 
@@ -61,7 +76,8 @@ class BillingScreen:
                    JOIN TRE t ON t.id=d.tre JOIN KY_THU y ON y.id=d.kyGoc""")
         view.panel("basis", "Căn cứ chuyên cần", """SELECT a.id,a.doiSoat,t.ma,c.ngay_hoc,c.ket_qua,a.phien_nguon,a.gia_tri,
                    a.don_gia FROM CAN_CU_NGAY a JOIN CHUYEN_CAN_NGAY c ON c.id=a.chuyenCan JOIN TRE t ON t.id=c.tre""")
-        view.panel("periods", "Kỳ thu", "SELECT * FROM KY_THU ORDER BY tu_ngay")
+        view.panel("periods", "Kỳ thu", """SELECT *,CASE WHEN dang_mo=1 THEN 'Đang mở' ELSE 'Đã đóng' END AS trang_thai
+                   FROM KY_THU ORDER BY tu_ngay""")
         view.panel("children", "Danh sách trẻ", "SELECT id,ma,ho_ten FROM TRE")
 
 

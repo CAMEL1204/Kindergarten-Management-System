@@ -9,6 +9,8 @@ CREATE TABLE LOP (
     ma TEXT NOT NULL UNIQUE,
     nam_hoc TEXT NOT NULL,
     nhom_tuoi TEXT NOT NULL,
+    namHoc INTEGER REFERENCES DANH_MUC(id),
+    nhomTuoi INTEGER REFERENCES DANH_MUC(id),
     UNIQUE(ma,nam_hoc)
 ) STRICT;
 
@@ -104,6 +106,37 @@ CREATE INDEX idx_danh_muc_tu_ngay ON DANH_MUC (tu_ngay);
 CREATE INDEX idx_danh_muc_den_ngay ON DANH_MUC (den_ngay);
 CREATE INDEX idx_danh_muc_trang_thai ON DANH_MUC (trang_thai);
 CREATE INDEX idx_danh_muc_ky ON DANH_MUC (ky);
+
+CREATE TRIGGER bieu_phi_insert BEFORE INSERT ON DANH_MUC
+WHEN NEW.loai='Biểu phí'
+BEGIN
+    SELECT RAISE(ABORT, 'Đơn giá phải là số nguyên không âm, tối đa 12 chữ số')
+      WHERE length(NEW.gia_tri) NOT BETWEEN 1 AND 12 OR NEW.gia_tri GLOB '*[^0-9]*';
+    SELECT RAISE(ABORT, 'Biểu phí chồng khoảng hiệu lực')
+      WHERE NEW.trang_thai='Đã duyệt' AND EXISTS (
+        SELECT 1 FROM DANH_MUC d WHERE d.loai=NEW.loai AND d.ma=NEW.ma COLLATE NOCASE AND d.trang_thai='Đã duyệt'
+          AND (d.den_ngay IS NULL OR d.den_ngay>NEW.tu_ngay) AND (NEW.den_ngay IS NULL OR d.tu_ngay<NEW.den_ngay)
+      );
+END;
+
+CREATE TRIGGER bieu_phi_update BEFORE UPDATE ON DANH_MUC
+WHEN NEW.loai='Biểu phí' OR OLD.loai='Biểu phí'
+BEGIN
+    SELECT RAISE(ABORT, 'Đơn giá phải là số nguyên không âm, tối đa 12 chữ số')
+      WHERE NEW.loai='Biểu phí' AND (length(NEW.gia_tri) NOT BETWEEN 1 AND 12 OR NEW.gia_tri GLOB '*[^0-9]*');
+    SELECT RAISE(ABORT, 'Biểu phí chồng khoảng hiệu lực')
+      WHERE NEW.loai='Biểu phí' AND NEW.trang_thai='Đã duyệt' AND EXISTS (
+        SELECT 1 FROM DANH_MUC d WHERE d.id<>OLD.id AND d.loai=NEW.loai AND d.ma=NEW.ma COLLATE NOCASE
+          AND d.trang_thai='Đã duyệt' AND (d.den_ngay IS NULL OR d.den_ngay>NEW.tu_ngay)
+          AND (NEW.den_ngay IS NULL OR d.tu_ngay<NEW.den_ngay)
+      );
+    SELECT RAISE(ABORT, 'Biểu phí đã dùng phải giữ nguyên căn cứ của kỳ thu')
+      WHERE OLD.loai='Biểu phí' AND EXISTS (
+        SELECT 1 FROM KHOAN_PHAI_THU k JOIN KY_THU y ON y.id=k.kyGoc WHERE k.bieuPhi=OLD.id
+          AND (NEW.loai<>OLD.loai OR NEW.ma<>OLD.ma OR NEW.gia_tri<>OLD.gia_tri OR NEW.tu_ngay<>OLD.tu_ngay
+               OR NEW.trang_thai<>OLD.trang_thai OR (NEW.den_ngay IS NOT NULL AND NEW.den_ngay<=y.tu_ngay))
+      );
+END;
 
 CREATE TABLE CAU_HINH (
     id INTEGER PRIMARY KEY,
@@ -221,6 +254,17 @@ CREATE TABLE NGUOI_LIEN_HE (
     dinh_danh TEXT NOT NULL
 ) STRICT;
 
+CREATE TABLE LICH_SU_LIEN_HE (
+    id INTEGER PRIMARY KEY,
+    nguoi INTEGER NOT NULL REFERENCES NGUOI_LIEN_HE(id),
+    truong TEXT NOT NULL,
+    gia_tri_truoc TEXT NOT NULL,
+    gia_tri_sau TEXT NOT NULL,
+    can_cu TEXT NOT NULL,
+    nguoi_thuc_hien INTEGER NOT NULL REFERENCES TAI_KHOAN(id),
+    luc_thuc_hien TEXT NOT NULL
+) STRICT;
+
 
 CREATE TABLE GIAM_HO (
     id INTEGER PRIMARY KEY,
@@ -252,6 +296,7 @@ CREATE TABLE GIAY_UY_QUYEN (
     den_ngay TEXT NOT NULL,
     luc_thu_hoi TEXT,
     can_cu TEXT NOT NULL,
+    luc_hieu_luc TEXT,
     CHECK (tu_ngay < den_ngay),
     FOREIGN KEY (giamHo) REFERENCES GIAM_HO(id),
     FOREIGN KEY (nguoiNhan) REFERENCES NGUOI_LIEN_HE(id)
@@ -271,6 +316,7 @@ CREATE TABLE LUU_Y (
     tu_ngay TEXT NOT NULL,
     den_ngay TEXT,
     trang_thai TEXT NOT NULL CHECK (trang_thai IN ('Chờ xác nhận', 'Đã xác nhận')),
+    ly_do_tu_choi TEXT,
     CHECK (tu_ngay < den_ngay),
     FOREIGN KEY (tre) REFERENCES TRE(id)
 ) STRICT;
@@ -413,7 +459,11 @@ CREATE TABLE NHAN_SU (
     chuc_danh TEXT NOT NULL,
     loai_nhan_su TEXT NOT NULL,
     hop_dong TEXT NOT NULL,
-    ngay_tiep_nhan TEXT NOT NULL
+    ngay_tiep_nhan TEXT NOT NULL,
+    sdt TEXT,
+    email TEXT,
+    dia_chi TEXT,
+    gioi_tinh TEXT
 ) STRICT;
 
 
@@ -427,9 +477,34 @@ CREATE TABLE VAN_BANG (
     ngay_cap TEXT NOT NULL,
     han_dung TEXT,
     doi_chieu TEXT NOT NULL,
+    ten TEXT,
+    chuyen_nganh TEXT,
     FOREIGN KEY (nhanSu) REFERENCES NHAN_SU(id)
 ) STRICT;
 CREATE INDEX idx_van_bang_nhanSu ON VAN_BANG (nhanSu);
+
+CREATE TABLE GIAY_TO_NHAN_SU (
+    id INTEGER PRIMARY KEY,
+    nhanSu INTEGER NOT NULL REFERENCES NHAN_SU(id),
+    loai TEXT NOT NULL,
+    doi_chieu TEXT NOT NULL CHECK (doi_chieu IN ('Thiếu', 'Đã đối chiếu')),
+    ngay_nhan TEXT,
+    CHECK (doi_chieu<>'Đã đối chiếu' OR ngay_nhan IS NOT NULL),
+    UNIQUE (nhanSu,loai)
+) STRICT;
+
+CREATE TABLE LICH_SU_NHAN_SU (
+    id INTEGER PRIMARY KEY,
+    nhanSu INTEGER NOT NULL REFERENCES NHAN_SU(id),
+    doi_tuong TEXT NOT NULL,
+    khoa_ban_ghi INTEGER NOT NULL,
+    truong TEXT NOT NULL,
+    gia_tri_truoc TEXT,
+    gia_tri_sau TEXT,
+    can_cu TEXT NOT NULL,
+    nguoi_thuc_hien INTEGER NOT NULL REFERENCES TAI_KHOAN(id),
+    luc_thuc_hien TEXT NOT NULL
+) STRICT;
 
 CREATE TABLE BIEN_DONG_NHAN_SU (
     id INTEGER PRIMARY KEY,
@@ -557,6 +632,7 @@ CREATE TABLE KY_THU (
     tu_ngay TEXT NOT NULL,
     den_ngay TEXT NOT NULL,
     han_nop TEXT NOT NULL,
+    dang_mo INTEGER NOT NULL DEFAULT 1 CHECK (dang_mo IN (0, 1)),
     CHECK (tu_ngay <= den_ngay)
 ) STRICT;
 CREATE INDEX idx_ky_thu_tu_ngay ON KY_THU (tu_ngay);
@@ -577,6 +653,12 @@ CREATE TABLE BANG_PHAI_THU (
 CREATE INDEX idx_bang_phai_thu_ky ON BANG_PHAI_THU (ky);
 CREATE INDEX idx_bang_phai_thu_tre ON BANG_PHAI_THU (tre);
 CREATE INDEX idx_bang_phai_thu_trang_thai ON BANG_PHAI_THU (trang_thai);
+
+CREATE TRIGGER ky_thu_mo_insert BEFORE INSERT ON BANG_PHAI_THU
+WHEN EXISTS (SELECT 1 FROM KY_THU WHERE id=NEW.ky AND dang_mo=0)
+BEGIN
+    SELECT RAISE(ABORT, 'Kỳ thu đã đóng');
+END;
 
 CREATE TABLE DOI_SOAT_TIEN_AN (
     id INTEGER PRIMARY KEY,
@@ -631,6 +713,9 @@ CREATE TABLE MIEN_GIAM_TRE (
     nguoi_duyet INTEGER,
     luc_duyet TEXT,
     trang_thai TEXT NOT NULL DEFAULT 'Chờ duyệt' CHECK (trang_thai IN ('Chờ duyệt', 'Đã duyệt', 'Từ chối', 'Thu hồi')),
+    nguoi_thu_hoi INTEGER REFERENCES TAI_KHOAN(id),
+    luc_thu_hoi TEXT,
+    ly_do_thu_hoi TEXT,
     FOREIGN KEY (tre) REFERENCES TRE(id),
     FOREIGN KEY (loai) REFERENCES DANH_MUC(id),
     FOREIGN KEY (nguoi_lap) REFERENCES TAI_KHOAN(id),
@@ -932,6 +1017,9 @@ CREATE TABLE BAO_NGHI (
     kenh TEXT NOT NULL,
     nguoi_bao TEXT NOT NULL,
     nguoi_ghi INTEGER NOT NULL,
+    luc_huy TEXT,
+    nguoi_huy INTEGER REFERENCES TAI_KHOAN(id),
+    ly_do_huy TEXT,
     CHECK (tu_ngay < den_ngay),
     FOREIGN KEY (tre) REFERENCES TRE(id),
     FOREIGN KEY (nguoi_ghi) REFERENCES TAI_KHOAN(id)
@@ -1235,6 +1323,7 @@ BEGIN
         SELECT 1 FROM BAO_NGHI b
         WHERE b.id = NEW.baoNghi AND b.tre = NEW.tre
           AND NEW.ngay_hoc >= b.tu_ngay AND NEW.ngay_hoc < b.den_ngay
+          AND (b.luc_huy IS NULL OR NEW.ngay_hoc<substr(b.luc_huy,1,10))
     );
     SELECT RAISE(ABORT, 'Dòng thay thế phải cùng trẻ, cùng ngày và đã chuyển sang Đã thay thế')
     WHERE NEW.thayThe IS NOT NULL AND NOT EXISTS (
@@ -1281,6 +1370,7 @@ BEGIN
         SELECT 1 FROM BAO_NGHI b
         WHERE b.id = NEW.baoNghi AND b.tre = NEW.tre
           AND NEW.ngay_hoc >= b.tu_ngay AND NEW.ngay_hoc < b.den_ngay
+          AND (b.luc_huy IS NULL OR NEW.ngay_hoc<substr(b.luc_huy,1,10))
     );
 END;
 
@@ -1569,6 +1659,7 @@ BEGIN
         JOIN LICH_SU_XEP_LOP x ON x.id = NEW.xepLop
         WHERE u.id = NEW.uyQuyen AND g.tre = x.tre AND u.nguoiNhan IS NEW.nguoi
           AND date(NEW.luc_thuc_te) >= u.tu_ngay AND date(NEW.luc_thuc_te) < u.den_ngay
+          AND (u.luc_hieu_luc IS NULL OR NEW.luc_thuc_te >= u.luc_hieu_luc)
           AND (u.luc_thu_hoi IS NULL OR NEW.luc_thuc_te < u.luc_thu_hoi)
     );
     SELECT RAISE(ABORT, 'Yêu cầu nhận hộ chưa duyệt hoặc thuộc lượt đón khác')

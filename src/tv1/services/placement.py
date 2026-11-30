@@ -68,6 +68,8 @@ class PlacementApproval(ApprovalWorkflow):
             self.capacity.ensure_room(self.placements.class_size_without(row["lop"], child, start))
         new_end = PlacementTimeline.end_before_next(start, self.placements.next_approved_start(child, start),
                                                     row["den_ngay"])
+        if row["dien_di_hoc"]:
+            self.check_capacity(row["lop"], child, start, new_end or row["den_ngay"])
         if new_end:
             self.placements.set_end(row["id"], new_end)
         affected = self.attendance.affected_by_move(child, start)
@@ -78,6 +80,11 @@ class PlacementApproval(ApprovalWorkflow):
     def save(self, actor, record, status, reason):
         self.placements.set_decision(record["id"], status)
 
+    def check_capacity(self, group, child, start, end, include_pending=False):
+        conflict = self.placements.capacity_conflict(group, child, start, end, self.capacity.cap, include_pending)
+        if conflict:
+            rule(False, f"Lớp sẽ vượt chỉ tiêu {conflict['target']} trẻ vào ngày {conflict['day']}.")
+
 
 class PlacementService:
     def __init__(self, placements, children, attendance, events, class_cap):
@@ -86,6 +93,8 @@ class PlacementService:
 
     def submit(self, actor, data):
         change = PlacementChange(data["loai"], data.get("lop"), data["tu_ngay"], data.get("den_ngay"))
+        if change.attending:
+            rule(self.placements.active_class_term(change.group, change.start), "Lớp chưa hoạt động vào ngày hiệu lực.")
         return {"id": self.placements.add(tre=data["tre"], lop=change.group, loai=change.kind, tu_ngay=change.start,
                                           den_ngay=change.end, ly_do=data["ly_do"], dien_di_hoc=int(change.attending),
                                           luc_ghi=actor.stamp, quyet_dinh=PENDING, nguoi_lap=actor.id)}

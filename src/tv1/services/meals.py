@@ -45,6 +45,12 @@ class MenuService:
         menu.ensure_in_week(data["ngay"])
         return {"id": self.menus.add_meal(**data)}
 
+    def edit_dish(self, actor, data):
+        meal = self.menus.meal(data["id"])
+        WeeklyMenu(self.menus.menu(meal["thucDon"])).ensure_draft()
+        self.menus.update_dish(meal["id"], data["mon"])
+        return {"id": meal["id"]}
+
     def submit(self, actor, data):
         rule(self.menus.has_meals(data["id"]), "Cần có ít nhất một bữa.")
         row = self.menus.menu(data["id"])
@@ -149,6 +155,8 @@ class MealService:
 
 
 ACTIONS = [
+    action("10", "dish_edit", "Sửa món trong thực đơn nháp", "bep", "menus.edit_dish",
+           id_field("ID bữa ăn"), ("mon", "Món ăn")),
     action("10", "menu", "Lập phiên thực đơn", "bep", "menus.create", ("tuan", "Ngày thứ hai đầu tuần", "date")),
     action("10", "meal", "Thêm bữa ăn vào thực đơn", "bep", "menus.add_meal", ("thucDon", "ID thực đơn", "number"),
            ("ngay", "Ngày phục vụ", "date"), ("bua", "Bữa", MEAL_KINDS), ("mon", "Danh sách món")),

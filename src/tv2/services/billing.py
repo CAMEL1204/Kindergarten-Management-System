@@ -3,8 +3,9 @@
 Đọc ngày đi học, chuyên cần đã khóa, biểu phí và miễn giảm của TV1 qua hợp đồng.
 """
 from ...shared.approval import ApprovalWorkflow
-from ...shared.commands import BGH, CHILD, DECISION, DRAFT, PENDING, action, id_field
-from ...shared.errors import NotFound, StaleState
+from ...shared.commands import BGH, CHILD, DECISION, DRAFT, END_REQUIRED, PENDING, START, action, id_field
+from ...shared.dates import next_day
+from ...shared.errors import NotFound, StaleState, rule
 from ..domain.billing import MEAL_SETTLEMENT, WAIVER, BillLifecycle, BillPlan, MealReconciliation, WaiverCalculator
 
 
@@ -31,11 +32,32 @@ class BillingService:
         self.billing, self.enrollment, self.attendance, self.catalog = billing, enrollment, attendance, catalog
         self.approval = BillApproval(billing)
 
+    def save_period(self, actor, data):
+        values = dict(data)
+        period_id = values.pop("id", 0)
+        rule(values["tu_ngay"] <= values["den_ngay"], "Ngày kết thúc phải từ ngày bắt đầu trở đi.")
+        values["den_ngay"] = next_day(values["den_ngay"])
+        if period_id:
+            current = self.billing.period(period_id)
+            rule(current["dang_mo"], "Kỳ thu đã đóng.")
+            if self.billing.period_used(period_id):
+                rule(all(current[key] == values[key] for key in ("ma", "tu_ngay", "den_ngay")),
+                     "Kỳ đã có nghiệp vụ, chỉ được sửa hạn nộp.")
+        rule(not self.billing.period_overlap(values["tu_ngay"], values["den_ngay"], period_id),
+             "Khoảng ngày trùng với kỳ thu khác.")
+        return {"id": self.billing.save_period(period_id, **values)}
+
+    def close_period(self, actor, data):
+        period_id = data["id"]
+        rule(self.billing.period(period_id)["dang_mo"], "Kỳ thu đã đóng.")
+        return {"id": self.billing.save_period(period_id, dang_mo=0)}
+
     def create(self, actor, data):
         child = data["tre"]
         if not self.enrollment.child_exists(child):
             raise NotFound("Không tìm thấy bản ghi.")
         period = self.billing.period(data["ky"])
+        rule(dict(period).get("dang_mo", 1), "Kỳ thu đã đóng, hãy chọn kỳ khác.")
         days = self.enrollment.school_days(child, period["tu_ngay"], period["den_ngay"])
         BillPlan.ensure_school_days(days)
         tuition = self.catalog.fee("HP", period["tu_ngay"])
@@ -93,7 +115,12 @@ class BillingService:
         return {"id": bill["id"]}
 
 
+PERIOD_FIELDS = (("ma", "Mã kỳ", "month"), START, END_REQUIRED, ("han_nop", "Hạn nộp", "date"))
+
 ACTIONS = [
+    action("12", "period_add", "Tạo kỳ thu", "kt", "billing.save_period", *PERIOD_FIELDS),
+    action("12", "period_edit", "Cập nhật kỳ thu", "kt", "billing.save_period", id_field("ID kỳ thu"), *PERIOD_FIELDS),
+    action("12", "period_close", "Đóng kỳ thu", "kt", "billing.close_period", id_field("ID kỳ thu")),
     action("12", "bill", "Lập bảng phải thu", "kt", "billing.create", CHILD, ("ky", "ID kỳ thu", "number")),
     action("12", "reconcile", "Đối soát tiền ăn vào bảng nháp", "kt", "billing.reconcile", id_field("ID bảng kỳ xử lý"),
            ("kyGoc", "ID kỳ gốc", "number")),

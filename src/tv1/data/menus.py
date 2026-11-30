@@ -25,6 +25,9 @@ class MenuRepository:
     def meal(self, meal_id):
         return self.sql.get("BUA_AN", meal_id)
 
+    def update_dish(self, meal_id, dish):
+        self.sql.update("BUA_AN", meal_id, mon=dish)
+
     def has_meals(self, menu_id):
         return self.sql.exists("SELECT 1 FROM BUA_AN WHERE thucDon=?", (menu_id,))
 
@@ -59,7 +62,8 @@ class MenuScreen:
                    scoped=True)
         view.panel("care", "Cảnh báo ăn uống", f"""SELECT u.id,t.ma,t.ho_ten,u.noi_dung,u.trang_thai,x.lop AS _lop
                    FROM LUU_Y u JOIN TRE t ON t.id=u.tre JOIN LICH_SU_XEP_LOP x ON x.tre=u.tre
-                   WHERE {ACTIVE} AND u.tu_ngay<=:day AND (u.den_ngay IS NULL OR :day<u.den_ngay)""", scoped=True)
+                   WHERE {ACTIVE} AND u.tu_ngay<=:day AND (u.den_ngay IS NULL OR :day<u.den_ngay)
+                   AND u.ly_do_tu_choi IS NULL""", scoped=True)
         for row in view.rows("""SELECT c.id,b.id AS bua,b.bua AS label,m.tuan,n.lop,l.ma FROM CHOT_SUAT c
                    JOIN NGAY_LOP n ON n.id=c.ngayLop JOIN BUA_AN b ON b.id=c.bua JOIN THUC_DON m ON m.id=b.thucDon
                    JOIN LOP l ON l.id=n.lop WHERE n.ngay_hoc=:day"""):
