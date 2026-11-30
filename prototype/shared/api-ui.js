@@ -30,8 +30,8 @@
   const initial = { "01":"bgh", "02":"bgh", "03":"bgh", "04":"vp", "05":"vp", "06":"vp", "07":"vp",
     "08":"gv", "09":"gv", "10":"gv", "11":"gv", "12":"kt", "13":"kt", "14":"bgh" };
   const defaults = { fees:"catalog", directory:"classes", week:"menu", day:"attendance", mine:"mine",
-    don:"arrivals", tra:"departures", nghi:"absences", history:"roster" };
-  const startingPanel = { "08":"arrivals", "09":"attendance", "11":"batches" };
+    don:"checkin", tra:"checkout", nghi:"absences", history:"roster" };
+  const startingPanel = { "08":"checkin", "09":"attendance", "11":"batches" };
   const selectionKey = "kindergarten-api-role";
   const sessionKey = "kindergarten-session";
   let token = sessionStorage.getItem(sessionKey);
@@ -40,7 +40,8 @@
   let facet = "", facetValue = "";
   const day = q.get("date") || "2026-10-12";
   const time = q.get("time") || "16:15";
-  const group = ({ A:"1", B:"2" })[q.get("group")] || q.get("group") || "";
+  let group = ({ A:"1", B:"2" })[q.get("group")] || q.get("group") || "";
+  const dmy = (iso) => String(iso || "").split("-").reverse().join("/");
 
   function href(target, context = {}, as = role) {
     const params = new URLSearchParams({ role: as, date: day, time, ...context });
@@ -225,6 +226,7 @@
         </select></label>
         <button type="submit">Áp dụng</button>
       </div></form>
+      <p id="api-scope" class="notice info" role="status" hidden></p>
       <p id="api-message" role="status" hidden></p>
       <div id="api-links"></div>
       <section class="panel records" id="api-records" aria-label="Dữ liệu nghiệp vụ" hidden>
@@ -236,6 +238,7 @@
         <div class="filters"><label class="search">Tìm trong danh sách <input id="api-search" type="search"></label>
           <span id="api-facets"></span><span id="api-imports"></span>
           <label id="api-actions-label" hidden>Thao tác <select id="api-actions"></select></label></div>
+        <div id="api-selection" class="selection" hidden></div>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng dữ liệu">
           <table><thead id="api-head"></thead><tbody id="api-rows"></tbody></table>
         </div>
@@ -270,7 +273,9 @@
 
   // Xuất đúng bảng đang xem, theo phạm vi của vai trò hiện tại (máy chủ lọc và che số giấy tờ).
   async function download(format, receipt) {
-    const params = new URLSearchParams({ ...Object.fromEntries(context), panel: panelKey || "", format });
+    // Danh sách đón/trả theo lớp dựng từ bảng roster nên xuất bảng roster.
+    const exported = data?.panels.find(p => p.key === panelKey)?.exportAs || panelKey || "";
+    const params = new URLSearchParams({ ...Object.fromEntries(context), panel: exported, format });
     if (receipt != null) params.set("receipt", receipt);
     else {
       params.set("q", $("api-search").value.trim());
@@ -423,7 +428,26 @@
   }
 
   async function load() {
-    data = await api(urlFor());
+    let outOfScope = "";
+    try {
+      data = await api(urlFor());
+    } catch (error) {
+      // MH-08: lớp đang chọn không còn trong phạm vi ở ngày hoặc giờ mới. Mở các lớp được giao và nói rõ vì sao.
+      if (screen !== "08" || error.status !== 403 || !group) throw error;
+      outOfScope = "Lớp " + (classCodes()[group] || (/^\D/.test(q.get("group") || "") ? q.get("group") : "đã chọn")) +
+        " nằm ngoài phạm vi ngày " + dmy(day) + " lúc " + time + ".";
+      context.delete("group");
+      group = "";
+      data = await api(urlFor());
+    }
+    if (screen === "08") {
+      rememberClassCodes(data.groups);
+      const roster = data.panels.find(p => p.key === "roster");
+      if (roster) data.panels.unshift(
+        { key:"checkin", title:"Đón theo danh sách lớp", rows:roster.rows, exportAs:"roster" },
+        { key:"checkout", title:"Trả theo danh sách lớp", rows:roster.rows, exportAs:"roster" });
+      drawScope(outOfScope);
+    }
     if (!data.panels.some(p => p.key === panelKey)) panelKey = data.panels[0]?.key;
     const filter = $("api-group");
     $("api-group-label").hidden = !["04","08","09","10","11"].includes(screen) || !data.groups.length;
@@ -475,7 +499,8 @@
   };
   const statusOnly = new Set(Object.values(rowActions).flatMap(group => Object.keys(group)));
   const handoffTabs = [
-    { title:"Đón", keys:["arrivals"] }, { title:"Trả", keys:["departures","requests","recipients","late_pickup"] },
+    { title:"Đón", keys:["checkin","arrivals"] },
+    { title:"Trả", keys:["checkout","departures","requests","recipients","late_pickup"] },
     { title:"Báo nghỉ", keys:["absences"] }, { title:"Tra cứu", keys:["roster"] },
   ];
 
@@ -483,6 +508,7 @@
     panelKey = key;
     currentRecord = null;
     facet = facetValue = "";
+    picked.clear();
     $("api-search").value = "";
     drawTable();
   }
@@ -511,7 +537,8 @@
       pickPanel(button.dataset.panel);
       $("api-tabs").querySelector('[aria-pressed="true"]').focus();
     });
-    const actions = data.actions.filter(a => !statusOnly.has(a.key));
+    // MH-08 ghi đón, trả và báo nghỉ ngay trên dòng của trẻ, không nhập ID qua danh sách thao tác.
+    const actions = data.actions.filter(a => !statusOnly.has(a.key) && !(screen === "08" && onRow.has(a.key)));
     $("api-actions-label").hidden = !actions.length;
     $("api-actions").innerHTML = '<option value="">Chọn thao tác</option>' +
       actions.map(a => '<option value="' + esc(a.key) + '">' + esc(a.title) + "</option>").join("");
@@ -539,6 +566,8 @@
         $("api-facet-value").onchange = event => { facetValue = event.target.value; drawTable(); };
       }
     }
+    $("api-selection").hidden = true;
+    if (panel.exportAs) return drawHandoff(panel);
     const search = $("api-search").value.trim().toLocaleLowerCase("vi");
     const filtered = panel.rows.filter(row => !facetValue || String(row[facet]) === facetValue)
       .filter(row => Object.entries(row).filter(([key]) => !key.startsWith("_"))
@@ -564,6 +593,247 @@
         '</td><td><button type="button" data-row="' + index + '">Chi tiết</button></td></tr>';
     }).join("") || '<tr><td colspan="4">Chưa có bản ghi phù hợp.</td></tr>';
     $("api-rows").querySelectorAll("[data-row]").forEach(button => button.onclick = () => openDetail(panel, rows[button.dataset.row]));
+  }
+
+  // ---- MH-08: đón, trả, báo nghỉ ngay trên danh sách lớp ----
+  const onRow = new Set(["trip", "group_arrival", "absence"]);
+  const picked = new Set();
+  const results = new Map();
+  const codesKey = "kindergarten-class-codes";
+  const can = (key) => data.actions.some(a => a.key === key);
+  const tone = { "Đã đón":"success", "Đã trả":"success", "Báo nghỉ":"warning", "Đã ghi":"success", "Chưa ghi":"danger" };
+  const badge = (text) => '<span class="badge ' + (tone[text] || "neutral") + '">' + esc(text) + "</span>";
+  const facts = (items) => '<dl class="facts">' + items.map(([key, value]) =>
+    "<dt>" + esc(key) + "</dt><dd>" + esc(value || "—") + "</dd>").join("") + "</dl>";
+
+  function classCodes() {
+    try { return JSON.parse(sessionStorage.getItem(codesKey)) || {}; }
+    catch (error) { return {}; }
+  }
+
+  function rememberClassCodes(groups) {
+    const codes = classCodes();
+    for (const item of groups) codes[item.id] = item.ma;
+    sessionStorage.setItem(codesKey, JSON.stringify(codes));
+  }
+
+  // Câu phạm vi theo ngày: giáo viên đọc từ phân công trong ngày, vai trò khác đọc các lớp được phép.
+  function drawScope(outOfScope) {
+    const who = demo.roles[role] || role;
+    const lines = data.panels.find(p => p.key === "my_scope")?.rows;
+    let text = "Ngày " + dmy(day) + ", " + who;
+    if (lines) {
+      const active = lines.filter(line => line.trang_thai === "Phụ trách");
+      const away = lines.find(line => line.trang_thai !== "Phụ trách");
+      if (active.length) {
+        text += " phụ trách " + active.map(line => "lớp " + line.lop + " (" + line.vai_tro.toLowerCase() + ", ca " +
+          line.ca.toLowerCase() + " " + line.bat_dau + "–" + line.ket_thuc + ")").join("; ") + ".";
+        if (!active.some(line => line.bat_dau <= time && time < line.ket_thuc)) {
+          text += " Giờ " + time + " nằm ngoài ca được giao.";
+        }
+      } else if (away) text += " " + away.trang_thai.toLowerCase() + ", không phụ trách lớp nào.";
+      else text += " chưa được phân công lớp nào.";
+    } else {
+      text += data.groups.length ? " xem được lớp " + data.groups.map(item => item.ma).join(", ") + "." :
+        " không có lớp nào trong phạm vi lúc " + time + ".";
+    }
+    $("api-scope").className = "notice" + (outOfScope ? "" : " info");
+    $("api-scope").textContent = (outOfScope ? outOfScope + " " : "") + text;
+    $("api-scope").hidden = false;
+  }
+
+  function drawHandoff(panel) {
+    const checkin = panel.key === "checkin";
+    const grouped = checkin && can("group_arrival");
+    const search = $("api-search").value.trim().toLocaleLowerCase("vi");
+    const rows = panel.rows.filter(row => [row.ma, row.ho_ten, row.lop, row.trang_thai].join(" ")
+      .toLocaleLowerCase("vi").includes(search));
+    // Đón nhóm chỉ cho trẻ chưa đón và không có báo nghỉ; trẻ có báo nghỉ đón riêng để xác nhận có mặt.
+    const selectable = (row) => grouped && row.trang_thai === "Chưa đón" && !row.bao_nghi;
+    for (const id of [...picked]) if (!panel.rows.some(row => row.id === id && selectable(row))) picked.delete(id);
+    const pickable = rows.filter(selectable);
+    $("api-title").textContent = panel.title;
+    $("api-count").textContent = rows.length + " trẻ";
+    $("api-head").innerHTML = "<tr>" + (grouped ? '<th scope="col" class="check-cell"><label><input type="checkbox" ' +
+      'id="api-pick-all" aria-label="Chọn tất cả trẻ chưa đón đang hiện"' + (pickable.length ? "" : " disabled") +
+      "></label></th>" : "") + '<th scope="col">Trẻ</th><th scope="col">Trạng thái</th>' +
+      '<th scope="col" class="time">Giờ đón</th><th scope="col" class="time">Giờ trả</th>' +
+      '<th scope="col" class="action">Thao tác</th></tr>';
+    $("api-rows").innerHTML = rows.map(row => {
+      const result = results.get(panel.key + ":" + row.id);
+      const buttons = [];
+      if (checkin && row.trang_thai === "Chưa đón") {
+        if (can("trip")) buttons.push('<button type="button" data-arrive="' + row.id + '">Đón</button>');
+        if (can("absence") && !row.bao_nghi) buttons.push('<button type="button" data-absence="' + row.id + '">Báo nghỉ</button>');
+      }
+      if (!checkin && row.trang_thai === "Đã đón" && can("trip")) {
+        buttons.push('<button type="button" class="primary" data-depart="' + row.id + '">Trả</button>');
+      }
+      const hint = !checkin && row.trang_thai === "Chưa đón" ? '<span class="meta">Chưa có lượt đón</span>' : "";
+      return "<tr" + (picked.has(row.id) ? " data-selected" : "") + ">" +
+        (grouped ? '<td class="check-cell">' + (selectable(row) ? '<label><input type="checkbox" data-pick="' + row.id +
+          '" aria-label="Chọn ' + esc(row.ho_ten) + '"' + (picked.has(row.id) ? " checked" : "") + "></label>" : "") +
+          "</td>" : "") +
+        '<td class="child"><b>' + esc(row.ho_ten) + "</b><small>" + esc(row.ma + " · Lớp " + row.lop) + "</small></td>" +
+        "<td>" + badge(row.trang_thai) + (row.bao_nghi ? " " + badge("Báo nghỉ") : "") +
+          (result ? '<span class="meta">' + badge(result.ok ? "Đã ghi" : "Chưa ghi") + " " + esc(result.text) + "</span>" : "") +
+        '</td><td class="time">' + esc(row.gio_don || "—") + '</td><td class="time">' + esc(row.gio_tra || "—") +
+        '</td><td class="action">' + (buttons.join(" ") || hint) + "</td></tr>";
+    }).join("") || '<tr><td class="empty" colspan="' + (grouped ? 6 : 5) +
+      '">Không có trẻ trong lớp được phép theo ngày và bộ lọc này.</td></tr>';
+    drawSelection(grouped, pickable);
+    $("api-rows").onclick = (event) => {
+      const button = event.target.closest("[data-arrive],[data-depart],[data-absence]");
+      if (!button) return;
+      const row = panel.rows.find(item => String(item.id) === (button.dataset.arrive || button.dataset.depart ||
+        button.dataset.absence));
+      if (button.dataset.arrive) openArrival(row);
+      else if (button.dataset.depart) openDeparture(row);
+      else openAbsence(row);
+    };
+    $("api-rows").onchange = (event) => {
+      const id = Number(event.target.dataset.pick);
+      if (!id) return;
+      if (event.target.checked) picked.add(id);
+      else picked.delete(id);
+      event.target.closest("tr").toggleAttribute("data-selected", event.target.checked);
+      drawSelection(grouped, pickable);
+    };
+    if ($("api-pick-all")) $("api-pick-all").onchange = (event) => {
+      for (const row of pickable) {
+        if (event.target.checked) picked.add(row.id);
+        else picked.delete(row.id);
+      }
+      drawHandoff(panel);
+      $("api-pick-all").focus();
+    };
+  }
+
+  function drawSelection(grouped, pickable) {
+    const bar = $("api-selection");
+    bar.hidden = !grouped || !pickable.length && !picked.size;
+    if (bar.hidden) return;
+    const all = $("api-pick-all");
+    if (all) {
+      const count = pickable.filter(row => picked.has(row.id)).length;
+      all.checked = count > 0 && count === pickable.length;
+      all.indeterminate = count > 0 && count < pickable.length;
+    }
+    const keep = bar.querySelector("#api-group-time")?.value || time;
+    bar.innerHTML = "<strong>" + (picked.size ? "Đã chọn " + picked.size + " trẻ" : "Tích chọn trẻ đã đến để ghi đón") +
+      '</strong><label>Giờ đón <input type="time" id="api-group-time" value="' + esc(keep) + '" required></label>' +
+      '<button type="button" class="primary" id="api-group-save"' + (picked.size ? "" : " disabled") + ">Ghi đón" +
+      (picked.size ? " " + picked.size + " trẻ" : "") + "</button>" +
+      (picked.size ? '<button type="button" class="text-button" id="api-unpick">Bỏ chọn</button>' : "");
+    $("api-group-save").onclick = () => saveGroup();
+    if ($("api-unpick")) $("api-unpick").onclick = () => { picked.clear(); drawTable(); $("api-search").focus(); };
+  }
+
+  async function saveGroup() {
+    const button = $("api-group-save");
+    const hour = $("api-group-time").value;
+    if (!hour) return message("Nhập giờ đón cho nhóm.", true);
+    const ids = [...picked];
+    button.disabled = true;
+    try {
+      const result = await api(urlFor("group_arrival"), { ds_tre: ids.join(","), gio: hour });
+      picked.clear();
+      for (const row of result.rows) {
+        results.set("checkin:" + row.tre, row.error ? { ok:false, text:row.error } : { ok:true, text:"Lượt đón #" + row.id + " lúc " + hour });
+        if (row.error) picked.add(row.tre);
+      }
+      await load();
+      const done = result.rows.filter(row => !row.error).length;
+      message("Đã ghi đón " + done + "/" + result.rows.length + " trẻ." +
+        (done < result.rows.length ? " Trẻ chưa ghi vẫn được chọn, xem lý do trên từng dòng." : ""), done < result.rows.length);
+    } catch (error) {
+      message(error.message, true);
+      button.disabled = false;
+    }
+  }
+
+  // Mở biểu mẫu của một trẻ, gửi một thao tác, ghi kết quả lên dòng của trẻ đó.
+  function rowForm(title, content, saveLabel, actionKey, build, resultKey, success) {
+    showDrawer(title, content, true);
+    $("api-save").textContent = saveLabel;
+    $("api-form").onsubmit = async (event) => {
+      event.preventDefault();
+      $("api-save").disabled = true;
+      $("api-error").hidden = true;
+      try {
+        const values = Object.fromEntries(new FormData(event.currentTarget));
+        const result = await api(urlFor(actionKey), build(values));
+        $("api-drawer").close();
+        const text = success(result, values);
+        results.set(resultKey, { ok:true, text });
+        await load();
+        message(title.split(" · ").pop() + " · " + text);
+      } catch (error) {
+        $("api-error").textContent = error.message;
+        $("api-error").hidden = false;
+      } finally {
+        $("api-save").disabled = false;
+      }
+    };
+    $("api-form").querySelector("input:not([type=hidden]),select")?.focus();
+  }
+
+  function openArrival(row) {
+    rowForm("Ghi đón · " + row.ho_ten, facts([["Trẻ", row.ho_ten + " · " + row.ma], ["Lớp / ngày", row.lop + " · " + dmy(day)]]) +
+      (row.bao_nghi ? '<p class="notice">Trẻ có báo nghỉ #' + esc(row.bao_nghi) + ' trong ngày này.</p>' +
+        '<label class="check"><input type="checkbox" name="xac_nhan" required> Đã đối chiếu báo nghỉ, trẻ có mặt</label>' : "") +
+      '<label>Giờ đón thực tế <input name="gio" type="time" value="' + esc(time) + '" required></label>' +
+      '<label>Ghi chú <input name="ghi_chu" maxlength="300"></label>',
+      "Ghi đón", "trip", values => ({ tre: row.id, loai: "Đón", gio: values.gio, ghi_chu: values.ghi_chu ||
+        (row.bao_nghi ? "Có mặt dù có báo nghỉ #" + row.bao_nghi : "") }),
+      "checkin:" + row.id, (result, values) => "Đón lúc " + values.gio + " · lượt #" + result.id);
+  }
+
+  function pickupBasis(person) {
+    const sameDay = (stamp) => stamp && stamp.slice(0, 10) === day ? stamp.slice(11, 16) : "";
+    if (person.loai === "Giám hộ") return "Giám hộ";
+    if (person.loai === "Nhận hộ") return "Nhận trẻ hộ đã duyệt #" + person.can_cu + " lúc " + person.tu_luc.slice(11, 16);
+    return "Ủy quyền cố định #" + person.can_cu + (sameDay(person.tu_luc) ? " · hiệu lực từ " + sameDay(person.tu_luc) : "") +
+      (sameDay(person.thu_hoi) ? " · thu hồi lúc " + sameDay(person.thu_hoi) : "");
+  }
+
+  function openDeparture(row) {
+    const people = (data.panels.find(p => p.key === "pickup_people")?.rows || []).filter(person => person.tre === row.id);
+    const request = can("pickup_request") && row.luot_don ?
+      '<p><button type="button" id="api-new-pickup">Người khác đến nhận · Lập yêu cầu nhận trẻ hộ</button></p>' : "";
+    // Ô người nhận để trống ban đầu (screen-map MH-08): người ghi chọn đúng người đã đối chiếu.
+    const choice = people.length ? '<label>Người nhận <select name="nguoi" required>' +
+      '<option value="">Chọn người đã đối chiếu</option>' +
+      people.map(person => '<option value="' + esc(person.truong + ":" + person.can_cu) + '">' +
+        esc(person.ho_ten + " · " + person.quan_he + " · " + pickupBasis(person)) + "</option>").join("") + "</select></label>" :
+      '<p class="notice">Chưa có người nhận hợp lệ trong ngày. Lập yêu cầu nhận trẻ hộ và chờ duyệt trước khi trả.</p>';
+    rowForm("Trả trẻ · " + row.ho_ten, facts([["Trẻ", row.ho_ten + " · " + row.ma],
+      ["Lớp / ngày", row.lop + " · " + dmy(day)], ["Giờ đón", row.gio_don]]) + choice +
+      '<label>Giờ trả thực tế <input name="gio" type="time" value="' + esc(time) + '" min="' + esc(row.gio_don || "") +
+      '" required></label><label>Ghi chú <input name="ghi_chu" maxlength="300"></label>' + request,
+      "Ghi trả", "trip", values => {
+        const [field, id] = String(values.nguoi || "").split(":");
+        return { tre: row.id, loai: "Trả", gio: values.gio, ghi_chu: values.ghi_chu, ...(field ? { [field]: id } : {}) };
+      }, "checkout:" + row.id, (result, values) => {
+        const person = people.find(item => item.truong + ":" + item.can_cu === values.nguoi);
+        return "Trả cho " + (person?.ho_ten || "người nhận") + " lúc " + values.gio + " · lượt #" + result.id;
+      });
+    $("api-save").hidden = !people.length;
+    if ($("api-new-pickup")) $("api-new-pickup").onclick = () =>
+      openAction(data.actions.find(a => a.key === "pickup_request"), { luotDon: row.luot_don });
+  }
+
+  function openAbsence(row) {
+    rowForm("Báo nghỉ · " + row.ho_ten, facts([["Trẻ", row.ho_ten + " · " + row.ma], ["Lớp", row.lop]]) +
+      '<label>Từ ngày <input name="tu_ngay" type="date" value="' + esc(day) + '" required></label>' +
+      '<label>Đến hết ngày <input name="den_ngay" type="date" value="' + esc(day) + '" required></label>' +
+      '<label>Lý do <input name="ly_do" maxlength="300" required></label>' +
+      '<label>Người báo <input name="nguoi_bao" maxlength="120" required></label>' +
+      '<label>Kênh tiếp nhận <select name="kenh" required><option>Điện thoại</option><option>Tin nhắn</option>' +
+      "<option>Trực tiếp</option></select></label>",
+      "Lưu báo nghỉ", "absence", values => ({ tre: row.id, ...values }), "checkin:" + row.id,
+      (result, values) => "Báo nghỉ " + dmy(values.tu_ngay) +
+        (values.den_ngay !== values.tu_ngay ? "–" + dmy(values.den_ngay) : "") + " · #" + result.id);
   }
 
   function showDrawer(title, content, editing) {

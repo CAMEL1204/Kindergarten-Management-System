@@ -41,6 +41,41 @@ class CrossSubsystemRollback(AppTestCase):
                                         AND loai='Đón'"""), 2)
 
 
+class HandoffRowData(AppTestCase):
+    """MH-08 ghi trên dòng của trẻ: danh sách có giờ đón/trả, người nhận theo tên, phân công trong ngày."""
+
+    def test_roster_shows_times_and_absence_for_row_actions(self):
+        self.act("08", "trip", "gv", "2026-10-14", hour="16:40", tre=1, loai="Đón", gio="07:50")
+        self.act("08", "trip", "gv", "2026-10-14", hour="16:40", tre=1, loai="Trả", gio="16:30", giamHo=1)
+        rows = {row["ma"]: row for row in self.panel("08", "gv", "roster", "2026-10-14", time="16:40")}
+        self.assertEqual((rows["T01"]["trang_thai"], rows["T01"]["gio_don"], rows["T01"]["gio_tra"]),
+                         ("Đã trả", "07:50", "16:30"))
+        self.assertEqual((rows["T02"]["trang_thai"], rows["T02"]["luot_don"]), ("Chưa đón", None))
+        # Báo nghỉ seed 12/10–13/10 (lưu den_ngay 14/10): có ở 13/10, không còn ở 14/10.
+        self.assertIsNone(rows["T02"]["bao_nghi"])
+        on_leave = {row["ma"]: row for row in self.panel("08", "gv", "roster", "2026-10-13", time="08:00")}
+        self.assertIsNotNone(on_leave["T02"]["bao_nghi"])
+
+    def test_pickup_people_follow_authorization_end_and_approved_request(self):
+        def people(day):
+            return {(row["ma"], row["loai"], row["ho_ten"]) for row in self.panel("08", "gv", "pickup_people", day,
+                                                                                 time="16:40")}
+        # UQ01 đến hết 12/10 (lưu 13/10); NH-01 duyệt 13/10 cho lượt đón cùng ngày, đã dùng ở lượt trả GN-05.
+        self.assertIn(("T01", "Ủy quyền", "Vân"), people("2026-10-12"))
+        self.assertNotIn(("T01", "Ủy quyền", "Vân"), people("2026-10-13"))
+        self.assertIn(("T01", "Giám hộ", "Linh"), people("2026-10-13"))
+        self.assertFalse(any(kind == "Nhận hộ" for _, kind, _ in people("2026-10-13")))
+
+    def test_teacher_scope_names_class_and_shift_for_the_day(self):
+        def scope(role, day):
+            return [(row["lop"], row["trang_thai"], row["bat_dau"], row["ket_thuc"])
+                    for row in self.panel("08", role, "my_scope", day, time="08:00")]
+        self.assertEqual(scope("gv", "2026-10-14"), [("A", "Phụ trách", "07:00", "17:30")])
+        self.assertEqual(scope("gv", "2026-10-15"), [("B", "Phụ trách", "07:00", "17:30")])
+        self.assertEqual(scope("gv2", "2026-10-16"), [("A", "Nghỉ phép", "07:00", "17:30")])
+        self.assertNotIn("my_scope", [panel["key"] for panel in self.screen("08", "vp", "2026-10-15")["panels"]])
+
+
 class ReportsMatchHandCount(AppTestCase):
     def send(self, role, code, metric, scope, day="2026-11-06"):
         draft = self.act("14", "report", role, day, ma=code, hinh_thuc="Đột xuất", loai=metric, ky="2026-10",
