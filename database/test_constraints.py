@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent
 ERD = ROOT.parent / "docs/analysis/diagrams/erd-he-thong.md"
 ENTITY_COUNT = 52
 IMPLEMENTATION_TABLES = ("BUT_TOAN_PHAN_BO", "GIAO_SUAT_CHO_NHAN", "GIAY_TO_NHAN_SU", "LICH_SU_LIEN_HE",
-                         "LICH_SU_NHAN_SU")
+                         "LICH_SU_NHAN_SU", "THEO_DOI_TRA_MUON", "THONG_BAO_THUC_DON")
 D2_D9 = range(2, 10)
 
 

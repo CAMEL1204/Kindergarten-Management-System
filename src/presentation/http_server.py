@@ -89,7 +89,7 @@ class ApiHandler(SimpleHTTPRequestHandler):
         if method == "GET" and path == "/api/health":
             return self.json_response(self.app.health())
         if method == "GET" and path == "/api/demo":
-            return self.json_response(self.app.demo())
+            return self.json_response(self.app.demo(token, context))
         if method == "POST" and path == "/api/login":
             body = self.read_json()
             valid(isinstance(body, dict), "Dữ liệu yêu cầu không hợp lệ.")

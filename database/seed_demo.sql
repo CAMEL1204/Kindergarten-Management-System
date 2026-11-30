@@ -14,14 +14,14 @@ INSERT INTO LOP (id, ma, nam_hoc, nhom_tuoi) VALUES
     (2, 'B', '2026-2027', '4-5 tuổi'),
     (3, 'Mầm', '2025-2026', '3-4 tuổi');
 
--- '!chua-dat' là giá trị khóa: chưa đặt mật khẩu, backend sẽ ghi chuỗi băm khi lập trình.
+-- Tài khoản nghiệm thu cục bộ dùng mật khẩu mẫu Kms-UAT-2026.
 INSERT INTO TAI_KHOAN (id, nhanSu, ten_dang_nhap, mat_khau_bam, trang_thai) VALUES
-    (1, 1, 'gv.an', '!chua-dat', 'Hoạt động'),
-    (2, 2, 'bgh.lan', '!chua-dat', 'Hoạt động'),
-    (3, 3, 'gv.ha', '!chua-dat', 'Hoạt động'),
-    (4, 4, 'gv.mai', '!chua-dat', 'Hoạt động'),
-    (5, 5, 'kt.minh', '!chua-dat', 'Hoạt động'),
-    (6, 6, 'bep.thu', '!chua-dat', 'Hoạt động');
+    (1, 1, 'gv.an', 'scrypt$ba3f163f89a7f982e531ab2b651cc072$72906a11faeebd247c5cb9259b6f7ea0bc90b5a9b64f8a9089e567694ecdad2067888a795ff25552dbff46b19c1fd155933cd9354309fe948b74386a069f7778', 'Hoạt động'),
+    (2, 2, 'bgh.lan', 'scrypt$4fb0a9bbac78eea7d663570e5e7c1ae5$eca9af958db61e31ca03ed95435c4c91ae2bc43b88cf57a4d5f40557d9ae252833432d44662e35d83da392a1ed35f0964665be60262b4cdf5a0bbd4f30be087d', 'Hoạt động'),
+    (3, 3, 'gv.ha', 'scrypt$18464c48467efcf2cf92efa6396ab18f$2ed9f294e019dcf37b83950d952c1f63906519cc9a735af7515c946cc08d6340fda65d2874dc11579dc4b2aa3068fe2de4e3cb10530637545c25f328c2f084d8', 'Hoạt động'),
+    (4, 4, 'gv.mai', 'scrypt$e9551bda49cfcc9db6899bbfb2380751$ff03d0db8ab9dee40b0f5f207fed7c5a467d0967d6d3c467d0bf277bca2a521a3ca58125132c9f215bb0c600f548a1a348801773895cd5ae9ac3323ced82301b', 'Hoạt động'),
+    (5, 5, 'kt.minh', 'scrypt$8382a900621173edc1664babaa9270b9$6dfa16c5ea15661221f5107c43899e1a57ab506090b26e3b8fa3c7abafa6f3557517a4b9dce6ae00937e896912667db0783b581f5b4d592392c7a702cfb52c4c', 'Hoạt động'),
+    (6, 6, 'bep.thu', 'scrypt$62830ede7bae29caa0f0078bed58ae87$37f3085f80a26900d9162ae34708dc80fb8f2648eee3808214f1770b839cdfcf47d8fb127b9b5a29ec17b8eb8f17637ab8ff4afe9267dd01eb0e1beb0d81e700', 'Hoạt động');
 
 INSERT INTO QUYEN (id, ma, he_thong_con, thao_tac) VALUES
     (1, 'GN', 'Đưa đón', 'Ghi lượt'),
@@ -271,8 +271,8 @@ INSERT INTO NGUON_ANH_CHUP (id, dong, kho, loai_nguon, ky, pham_vi, dieu_kien, k
 -- Tài khoản và quyền chuyên trách cho prototype.
 INSERT INTO NHAN_SU (id, ma, ho_ten, ngay_sinh, loai_giay, so_giay, chuc_danh, loai_nhan_su, hop_dong, ngay_tiep_nhan) VALUES (7, 'VP01', 'Ngọc', '1991-05-12', 'CCCD', 'NS07', 'Văn phòng', 'Nhân viên', 'Dài hạn', '2025-08-01');
 INSERT INTO NHAN_SU (id, ma, ho_ten, ngay_sinh, loai_giay, so_giay, chuc_danh, loai_nhan_su, hop_dong, ngay_tiep_nhan) VALUES (8, 'BG02', 'Hương', '1988-02-10', 'CCCD', 'NS08', 'Phó hiệu trưởng chuyên môn', 'Quản lý', 'Dài hạn', '2025-08-01');
-INSERT INTO TAI_KHOAN (id, nhanSu, ten_dang_nhap, mat_khau_bam, trang_thai) VALUES (7, 7, 'vp.ngoc', '!chua-dat', 'Hoạt động');
-INSERT INTO TAI_KHOAN (id, nhanSu, ten_dang_nhap, mat_khau_bam, trang_thai) VALUES (8, 8, 'bgh.huong', '!chua-dat', 'Hoạt động');
+INSERT INTO TAI_KHOAN (id, nhanSu, ten_dang_nhap, mat_khau_bam, trang_thai) VALUES (7, 7, 'vp.ngoc', 'scrypt$50f4c3b140acea66d87f8c2ddb7c284c$13fed47ec53f08ab9ffb8a22127f57beed11f5e1d6fef0f7ad449b912340e9ea079405faebfdbdfd433c157e44b6cf76bf3a6c157be5858251929bc80cd6a3f2', 'Hoạt động');
+INSERT INTO TAI_KHOAN (id, nhanSu, ten_dang_nhap, mat_khau_bam, trang_thai) VALUES (8, 8, 'bgh.huong', 'scrypt$82b0cb82c95b6f06d562c7aa2180c6eb$b62af52edcdf50d7a145a7768618e64e50844f4e877ec36499f34408461b3c62f0fb28aa230f2f3d3bfd365eaae02c8489ac8519e2da41ec0e933fd9ca8094c6', 'Hoạt động');
 INSERT INTO QUYEN (id, ma, he_thong_con, thao_tac) VALUES (3, 'TRUC_NV08', 'Đón trả', 'Trực NV08');
 INSERT INTO QUYEN (id, ma, he_thong_con, thao_tac) VALUES (4, 'DOI_CHIEU_CCCD', 'Đón trả', 'Đối chiếu CCCD');
 INSERT INTO QUYEN (id, ma, he_thong_con, thao_tac) VALUES (5, 'DUYET_HUY_TRA', 'Đón trả', 'Duyệt hủy lượt trả');
@@ -290,3 +290,9 @@ UPDATE PHIEN_BAN_BAO_CAO SET nguoiLap=7
 WHERE nguoiLap=1 AND baoCao IN (SELECT id FROM BAO_CAO WHERE ma IN ('BC01','BC02','BC03'));
 
 COMMIT;
+
+
+UPDATE TAI_KHOAN SET vai_tro_co_ban=CASE ten_dang_nhap
+    WHEN 'gv.an' THEN 'gv' WHEN 'bgh.lan' THEN 'bgh' WHEN 'gv.ha' THEN 'gv2' WHEN 'gv.mai' THEN 'gv3'
+    WHEN 'kt.minh' THEN 'kt' WHEN 'bep.thu' THEN 'bep' WHEN 'vp.ngoc' THEN 'vp'
+    WHEN 'bgh.huong' THEN 'deputy' END;

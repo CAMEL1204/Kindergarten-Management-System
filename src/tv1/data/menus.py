@@ -43,6 +43,12 @@ class MenuRepository:
                                   WHERE s.bua=? AND n.lop=?""", (meal_id, group))
 
 
+    def mark_announced(self, menu, group, account, stamp):
+        self.sql.execute("""INSERT INTO THONG_BAO_THUC_DON(thucDon,lop,nguoi_ghi,luc_ghi)
+                            VALUES (?,?,?,?) ON CONFLICT(thucDon,lop) DO NOTHING""",
+                         (menu,group,account,stamp))
+
+
 class MenuScreen:
     """MH-10: giáo viên chỉ thấy thực đơn đã duyệt; bếp, giáo viên thấy phản hồi và lối sang MH-11."""
 
@@ -51,6 +57,18 @@ class MenuScreen:
         condition = " WHERE trang_thai='Đã duyệt'" if teacher else ""
         view.panel("menu", "Phiên thực đơn", "SELECT id,tuan,phien,trang_thai,luc_duyet,luc_thong_bao,ghi_chu_duyet "
                    "FROM THUC_DON" + condition + " ORDER BY tuan DESC,phien DESC")
+        view.panel("menu_notices", "Thông báo thực đơn theo lớp", """
+            SELECT a.id,m.tuan,m.phien,l.ma AS lop,a.lop AS _lop,a.luc_ghi
+            FROM THONG_BAO_THUC_DON a JOIN THUC_DON m ON m.id=a.thucDon JOIN LOP l ON l.id=a.lop
+            ORDER BY m.tuan DESC,m.phien DESC,l.ma""", scoped=True)
+        view.panel("changed_meals", "Bữa thay đổi sau thông báo", """
+            SELECT n.id,m.tuan,m.phien,n.ngay,n.bua,o.mon AS mon_cu,n.mon AS mon_moi
+            FROM THUC_DON m JOIN BUA_AN n ON n.thucDon=m.id
+            JOIN THUC_DON p ON p.id=(SELECT id FROM THUC_DON WHERE tuan=m.tuan AND phien<m.phien
+                 AND luc_thong_bao IS NOT NULL ORDER BY phien DESC LIMIT 1)
+            LEFT JOIN BUA_AN o ON o.thucDon=p.id AND o.ngay=n.ngay AND o.bua=n.bua
+            WHERE m.trang_thai='Đã duyệt' AND (o.id IS NULL OR o.mon<>n.mon)
+            ORDER BY m.tuan DESC,n.ngay,n.bua""")
         condition = " WHERE m.trang_thai='Đã duyệt'" if teacher else ""
         view.panel("meals", "Bữa trong tuần", """SELECT b.id,m.tuan,b.thucDon,b.ngay,b.bua,b.mon,m.trang_thai
                    FROM BUA_AN b JOIN THUC_DON m ON m.id=b.thucDon""" + condition + " ORDER BY b.ngay,b.id")

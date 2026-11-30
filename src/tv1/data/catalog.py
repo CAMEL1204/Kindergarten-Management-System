@@ -168,6 +168,9 @@ class CatalogRepository(CatalogQuery):
                         luc_thu_hoi=stamp, ly_do_thu_hoi=reason)
 
     # Cấu hình
+    def last_configured_school_day(self, start):
+        return self.sql.scalar("SELECT max(ngay_hoc) FROM NGAY_LOP WHERE ngay_hoc>=?", (start,))
+
     def latest_config(self):
         return self.sql.row("SELECT * FROM CAU_HINH ORDER BY tu_ngay DESC LIMIT 1")
 

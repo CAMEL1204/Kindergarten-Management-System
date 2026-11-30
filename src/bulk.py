@@ -74,6 +74,14 @@ class BatchRollback(Exception):
         self.preview = preview
 
 
+REFERENCE_TABLES = {
+    "intakes": ("TRE", "DOT_TIEP_NHAN", "NGUOI_LIEN_HE", "GIAM_HO", "LICH_SU_XEP_LOP"),
+    "placements": ("TRE", "DOT_TIEP_NHAN", "GIAY_TO_TIEP_NHAN", "LOP", "HIEU_LUC_LOP", "LICH_SU_XEP_LOP"),
+    "catalog": ("DANH_MUC", "NGAY_LOP", "KY_THU", "BANG_PHAI_THU", "KHOAN_PHAI_THU"),
+    "holidays": ("DANH_MUC", "NGAY_LOP", "KY_THU", "BANG_PHAI_THU", "KHOAN_PHAI_THU"),
+}
+
+
 class BulkImport:
     def __init__(self):
         self._key = secrets.token_bytes(32)
@@ -89,18 +97,24 @@ class BulkImport:
         extension, raw = decode_file(payload)
         context = json.dumps([actor.id, actor.role, actor.stamp, screen, kind, extension]).encode()
         token = hmac.new(self._key, context + b"\0" + hashlib.sha256(raw).digest(), "sha256").hexdigest()
+        reference = json.dumps(scope.sql.table_snapshot(REFERENCE_TABLES[kind]), ensure_ascii=False).encode()
+        revision = hmac.new(self._key, reference, "sha256").hexdigest()
+        preview_token = token + "." + revision
+        supplied = payload.get("preview")
         if commit:
-            supplied = payload.get("preview")
-            valid(isinstance(supplied, str) and supplied.isascii() and hmac.compare_digest(supplied, token),
+            valid(isinstance(supplied, str) and supplied.isascii() and "." in supplied
+                  and hmac.compare_digest(supplied.split(".", 1)[0], token),
                   "Hãy xem trước đúng tệp trước khi xác nhận.")
         header, *rows = read_rows(extension, raw)
         columns, issues = self._columns(fields, *header)
         preview = {"total": len(rows), "rows": [], "errors": issues, "saved": 0}
         if not issues:
             self._process(scope, actor, kind, columns, rows, preview)
+        if commit and not issues and not hmac.compare_digest(supplied, preview_token):
+            issues.append(_issue(header[0], "Dữ liệu nền", "Dữ liệu nền đã đổi. Hãy xem trước lại."))
         if issues or not commit:
             if not issues:
-                preview["preview"] = token
+                preview["preview"] = preview_token
             raise BatchRollback(preview)
         preview["saved"] = len(rows)
         return preview

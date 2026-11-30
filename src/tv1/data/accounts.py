@@ -8,7 +8,7 @@ class AccountRepository(AccountDirectory, GrantQuery):
 
     # AccountDirectory
     def account(self, account_id):
-        row = self.sql.row("SELECT id,nhanSu,ten_dang_nhap,trang_thai FROM TAI_KHOAN WHERE id=?", (account_id,))
+        row = self.sql.row("SELECT id,nhanSu,ten_dang_nhap,trang_thai,vai_tro_co_ban FROM TAI_KHOAN WHERE id=?", (account_id,))
         return dict(row) if row else None
 
     # GrantQuery
@@ -26,9 +26,9 @@ class AccountRepository(AccountDirectory, GrantQuery):
     def get(self, account_id):
         return self.sql.get("TAI_KHOAN", account_id)
 
-    def create(self, staff, username, password_hash):
+    def create(self, staff, username, password_hash, role=None):
         return self.sql.insert("TAI_KHOAN", nhanSu=staff, ten_dang_nhap=username, mat_khau_bam=password_hash,
-                               trang_thai="Hoạt động")
+                               trang_thai="Hoạt động", vai_tro_co_ban=role)
 
     def set_status(self, account_id, status):
         self.sql.update("TAI_KHOAN", account_id, trang_thai=status)
@@ -62,10 +62,19 @@ class AccountScreen:
     """MH-01: tài khoản, quyền đã cấp, danh sách quyền, nhân sự, nhật ký."""
 
     def render(self, view):
-        view.panel("accounts", "Tài khoản", """SELECT t.id,n.ma,n.ho_ten,t.ten_dang_nhap,t.trang_thai FROM TAI_KHOAN t
+        view.panel("accounts", "Tài khoản", """SELECT t.id,n.ma,n.ho_ten,t.ten_dang_nhap,t.trang_thai,t.vai_tro_co_ban FROM TAI_KHOAN t
                    JOIN NHAN_SU n ON n.id=t.nhanSu ORDER BY t.id""")
         view.panel("grants", "Quyền đã cấp", """SELECT c.id,c.taiKhoan,q.ma,q.thao_tac,c.pham_vi,c.tu_luc,c.den_luc,
                    c.luc_thu_hoi FROM CAP_QUYEN c JOIN QUYEN q ON q.id=c.quyen ORDER BY c.id""")
         view.panel("rights", "Danh sách quyền", "SELECT * FROM QUYEN ORDER BY id")
         view.panel("staff", "Nhân sự", "SELECT id,ma,ho_ten,chuc_danh FROM NHAN_SU ORDER BY id")
+        view.panel("account_follow_up", "Tài khoản cần đối chiếu", """
+                   SELECT t.id,n.ma,n.ho_ten,b.trang_thai AS bien_dong,b.tu_ngay,t.trang_thai,
+                          CASE WHEN t.trang_thai='Khóa' THEN 'Xem xét mở' ELSE 'Xem xét khóa' END AS xu_ly
+                   FROM TAI_KHOAN t JOIN NHAN_SU n ON n.id=t.nhanSu
+                   JOIN BIEN_DONG_NHAN_SU b ON b.id=(
+                       SELECT id FROM BIEN_DONG_NHAN_SU WHERE nhanSu=n.id AND nguoi_xac_nhan IS NOT NULL
+                         AND tu_ngay<=:day AND (den_ngay IS NULL OR :day<den_ngay) ORDER BY tu_ngay DESC,id DESC LIMIT 1)
+                   WHERE (b.trang_thai IN ('Tạm nghỉ','Nghỉ') AND t.trang_thai='Hoạt động')
+                      OR (b.trang_thai='Hết tạm nghỉ' AND t.trang_thai='Khóa')""")
         view.panel("log", "Nhật ký", "SELECT * FROM NHAT_KY_TAI_KHOAN ORDER BY id DESC")

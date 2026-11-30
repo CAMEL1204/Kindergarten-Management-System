@@ -16,6 +16,13 @@ class IntakeApproval(ApprovalWorkflow):
     def load(self, record_id):
         return self.children.intake(record_id)
 
+    def before_approve(self, actor, record):
+        if not self.children.intake_has_prior_approval(record["tre"], record["id"]):
+            rule(self.children.has_current_main_guardian(record["tre"], actor.day),
+                 "Bổ sung giám hộ chính trước khi duyệt tiếp nhận.")
+            rule(self.children.papers_complete(record["id"], actor.day),
+                 "Bổ sung và đối chiếu giấy tờ đến hạn trước khi duyệt tiếp nhận.")
+
     def save(self, actor, record, status, reason):
         values = {"trang_thai": status, "nguoi_duyet": actor.id, "luc_duyet": actor.stamp}
         if reason:

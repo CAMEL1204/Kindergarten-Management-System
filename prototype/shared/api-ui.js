@@ -33,8 +33,11 @@
     don:"arrivals", tra:"departures", nghi:"absences", history:"roster" };
   const startingPanel = { "08":"arrivals", "09":"attendance", "11":"batches" };
   const selectionKey = "kindergarten-api-role";
+  const sessionKey = "kindergarten-session";
+  let token = sessionStorage.getItem(sessionKey);
   let demo, data, panelKey = defaults[q.get("tab")] || q.get("tab") || startingPanel[screen], role;
   let currentRecord = q.get("record");
+  let facet = "", facetValue = "";
   const day = q.get("date") || "2026-10-12";
   const time = q.get("time") || "16:15";
   const group = ({ A:"1", B:"2" })[q.get("group")] || q.get("group") || "";
@@ -44,11 +47,80 @@
     return "../mh-" + target + "/index.html?" + params;
   }
 
+  function sessionHeaders() {
+    return token ? { "X-Session-Token": token, "X-Demo-Role": role || "" } : { "X-Demo-Role": role || "" };
+  }
+
+  function clearSession() {
+    token = null;
+    sessionStorage.removeItem(sessionKey);
+  }
+
+  function openLogin(initialMessage = "") {
+    const dialog = document.createElement("dialog");
+    dialog.className = "modal session-dialog";
+    dialog.setAttribute("aria-labelledby", "session-title");
+    dialog.innerHTML = `<form class="session-form">
+      <header class="dialog-header"><h2 id="session-title">Đăng nhập</h2></header>
+      <div class="dialog-body session-fields">
+        <label>Tên tài khoản <input name="ten_dang_nhap" autocomplete="username" required autofocus></label>
+        <label>Mật khẩu <input name="mat_khau" type="password" autocomplete="current-password" required></label>
+        <p class="session-message" role="status" aria-live="polite"></p>
+      </div>
+      <footer class="dialog-actions">
+        <button type="button" data-cancel>Hủy</button>
+        <button class="primary" type="submit">Đăng nhập</button>
+      </footer>
+    </form>`;
+    document.body.append(dialog);
+    const form = dialog.querySelector("form");
+    const submit = form.querySelector('[type="submit"]');
+    const cancel = form.querySelector("[data-cancel]");
+    const status = form.querySelector(".session-message");
+    status.textContent = initialMessage;
+    cancel.onclick = () => dialog.close();
+    dialog.addEventListener("cancel", event => { if (submit.disabled) event.preventDefault(); });
+    dialog.addEventListener("close", () => dialog.remove());
+    form.onsubmit = async event => {
+      event.preventDefault();
+      submit.disabled = cancel.disabled = true;
+      status.classList.remove("session-error");
+      status.textContent = "Đang đăng nhập…";
+      try {
+        const result = await api("/api/login", Object.fromEntries(new FormData(form)));
+        sessionStorage.setItem(sessionKey, result.token);
+        location.reload();
+      } catch (error) {
+        status.textContent = error.message;
+        status.classList.add("session-error");
+        submit.disabled = cancel.disabled = false;
+      }
+    };
+    dialog.showModal();
+  }
+
+  function signedOut(initialMessage = "") {
+    $("sidebar").replaceChildren();
+    const topbar = document.querySelector(".topbar");
+    topbar.innerHTML = '<strong>Quản lý mầm non</strong>';
+    $("main").innerHTML = '<div class="heading"><h1>Đăng nhập để tiếp tục</h1></div>';
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Đăng nhập";
+    button.onclick = () => openLogin();
+    topbar.append(button);
+    openLogin(initialMessage);
+  }
+
   async function api(url, body) {
-    const response = await fetch(url, { headers: { "X-Demo-Role": role || "", "Content-Type": "application/json" },
+    const response = await fetch(url, { headers: { ...sessionHeaders(), "Content-Type": "application/json" },
       ...(body ? { method:"POST", body:JSON.stringify(body) } : {}) });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Yêu cầu không thành công.");
+    if (!response.ok) {
+      const error = new Error(result.error || "Yêu cầu không thành công.");
+      error.status = response.status;
+      throw error;
+    }
     return result;
   }
 
@@ -82,22 +154,60 @@
   }
 
   function shell() {
-    let select = $("role");
-    if (!(select instanceof HTMLSelectElement)) {
-      document.querySelector(".topbar").insertAdjacentHTML("beforeend", '<label class="role-control">Vai trò demo <select id="api-role"></select></label>');
-      select = $("api-role");
+    const topbar = document.querySelector(".topbar");
+    const originalRole = $("role")?.closest(".role-control");
+    const session = document.createElement("div");
+    session.className = "session-controls";
+    if (token) {
+      originalRole?.remove();
+      const identity = document.createElement("div");
+      identity.className = "session-identity";
+      const username = document.createElement("strong");
+      username.textContent = demo.username;
+      const activeRole = document.createElement("span");
+      activeRole.textContent = ["gv", "gv2", "gv3"].includes(role) ? "Giáo viên" : demo.roles[role];
+      identity.append(username, activeRole);
+      session.append(identity);
     }
-    select.innerHTML = Object.entries(demo.roles).map(([key, name]) => '<option value="' + key + '">' + esc(name) + "</option>").join("");
-    select.value = role;
-    select.onchange = () => {
-      sessionStorage.setItem(selectionKey, select.value);
-      const target = demo.screens[screen].roles.includes(select.value) ? screen :
-        Object.keys(demo.screens).find(id => demo.screens[id].roles.includes(select.value));
-      const kept = Object.fromEntries(q);
-      delete kept.group;
-      delete kept.role;
-      if (target !== screen) for (const key of ["record","tab","returnRecord","week","status"]) delete kept[key];
-      location.href = href(target, kept, select.value);
+
+    if (!token || Object.keys(demo.roles).length > 1) {
+      const control = document.createElement("label");
+      control.className = "role-control";
+      control.textContent = token ? "Đổi vai trò được cấp" : "Vai trò mẫu";
+      const select = document.createElement("select");
+      for (const [key, name] of Object.entries(demo.roles)) select.add(new Option(name, key));
+      select.value = role;
+      control.append(select);
+      originalRole?.remove();
+      session.append(control);
+      select.onchange = () => {
+        sessionStorage.setItem(selectionKey, select.value);
+        const target = demo.screens[screen].roles.includes(select.value) ? screen :
+          Object.keys(demo.screens).find(id => demo.screens[id].roles.includes(select.value));
+        const kept = Object.fromEntries(q);
+        delete kept.group;
+        delete kept.role;
+        if (target !== screen) for (const key of ["record","tab","returnRecord","week","status"]) delete kept[key];
+        location.href = href(target, kept, select.value);
+      };
+    }
+
+    const sessionButton = document.createElement("button");
+    sessionButton.type = "button";
+    sessionButton.textContent = token ? "Đăng xuất" : "Đăng nhập";
+    session.append(sessionButton);
+    topbar.append(session);
+    sessionButton.onclick = async () => {
+      if (!token) return openLogin();
+      sessionButton.disabled = true;
+      try {
+        await api("/api/logout", {});
+        clearSession();
+        location.reload();
+      } catch (error) {
+        message(error.message, true);
+        sessionButton.disabled = false;
+      }
     };
     if ($("crumb")) $("crumb").textContent = "MH-" + screen;
     nav();
@@ -124,7 +234,7 @@
           <span class="export-actions"><button type="button" class="text-button" data-export="xlsx">Xuất Excel</button>
           <button type="button" class="text-button" data-export="csv">Xuất CSV</button></span></div>
         <div class="filters"><label class="search">Tìm trong danh sách <input id="api-search" type="search"></label>
-          <span id="api-imports"></span>
+          <span id="api-facets"></span><span id="api-imports"></span>
           <label id="api-actions-label" hidden>Thao tác <select id="api-actions"></select></label></div>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng dữ liệu">
           <table><thead id="api-head"></thead><tbody id="api-rows"></tbody></table>
@@ -162,12 +272,18 @@
   async function download(format, receipt) {
     const params = new URLSearchParams({ ...Object.fromEntries(context), panel: panelKey || "", format });
     if (receipt != null) params.set("receipt", receipt);
-    else params.set("q", $("api-search").value.trim());
+    else {
+      params.set("q", $("api-search").value.trim());
+      if (facet && facetValue) {
+        params.set("facet", facet);
+        params.set("value", facetValue);
+      }
+    }
     await downloadFile(url + "/export?" + params, "bang." + format);
   }
 
   async function downloadFile(address, fallback) {
-    const response = await fetch(address, { headers: { "X-Demo-Role": role || "" } });
+    const response = await fetch(address, { headers: sessionHeaders() });
     if (!response.ok) {
       const result = await response.json().catch(() => ({}));
       throw new Error(result.error || "Không xuất được bảng.");
@@ -281,8 +397,20 @@
 
   function printReceipt(row) {
     const page = window.open("", "_blank", "popup,width=800,height=650");
-    if (!page) return drawerError(new Error("Trình duyệt đang chặn cửa sổ in."));
-    page.opener = null;
+    if (!page) {
+      const frame = document.createElement("iframe");
+      frame.title = "Bản in biên lai";
+      frame.style.cssText = "position:fixed;width:1px;height:1px;left:-10000px;border:0";
+      document.body.append(frame);
+      writeReceipt(frame.contentWindow, row);
+      frame.contentWindow.addEventListener("afterprint", () => frame.remove(), { once: true });
+      return;
+    }
+    writeReceipt(page, row);
+  }
+
+  function writeReceipt(page, row) {
+    if (page.opener) page.opener = null;
     const fields = ["ma","ho_ten","ngay_thu","phuong_thuc","so_tien","so_thu","da_phan_bo","du_con_lai","nguoi_thu","trang_thai"];
     page.document.write('<!doctype html><html lang="vi"><meta charset="utf-8"><title>Biên lai ' +
       esc(row.so_bien_lai) + '</title><style>body{font:16px system-ui;margin:3rem;color:#171717}dl{display:grid;' +
@@ -291,7 +419,7 @@
         "</dt><dd>" + esc(format(row[key])) + "</dd>").join("") + "</dl></main></html>");
     page.document.close();
     page.focus();
-    page.print();
+    window.requestAnimationFrame(() => page.print());
   }
 
   async function load() {
@@ -306,6 +434,13 @@
       '<button type="button" data-import="' + esc(profile.key) + '">' + esc(profile.title) + '</button>').join(" ");
     $("api-imports").querySelectorAll("[data-import]").forEach(button => button.onclick = () =>
       openImport(data.imports.find(profile => profile.key === button.dataset.import)));
+    const next = {
+      "04": ["05", "unassigned", "Mở xếp lớp"], "08": ["09", "attendance", "Mở chuyên cần"],
+      "09": ["11", "batches", "Mở suất ăn"], "12": ["13", "receipts", "Mở thu tiền và biên lai"],
+    }[screen];
+    if (next && demo.screens[next[0]].roles.includes(role)) {
+      data.links.unshift({screen: next[0], label: next[2], context: {tab: next[1], ...(group ? {group} : {})}});
+    }
     let links = data.links.map(link => '<a class="text-button" href="' + esc(href(link.screen, link.context)) +
       '">' + esc(link.label) + "</a>");
     if (screen === "11" && q.get("returnRecord")) {
@@ -318,7 +453,7 @@
   }
 
   const rowActions = {
-    accounts:{account_state:"Hoạt động|Khóa"}, grants:{revoke:"*"},
+    account_follow_up:{account_state:"*"}, accounts:{account_state:"Hoạt động|Khóa"}, grants:{revoke:"*"},
     catalog:{catalog_submit:"Nháp",catalog_approve:"Chờ duyệt",catalog_end:"Đã duyệt",catalog_cancel:"Nháp"},
     classes:{class_approve:"Chờ duyệt",class_cancel:"Chờ duyệt",class_end:"Hoạt động",class_revise:"Hoạt động|Ngừng"},
     waivers:{waiver_decide:"Chờ duyệt",waiver_revoke:"Đã duyệt"}, intakes:{intake_decide:"Chờ duyệt"},
@@ -330,23 +465,24 @@
     staff:{staff_edit:"*"}, credentials:{credential_edit:"*"}, staff_papers:{staff_paper_edit:"*"},
     moves:{placement_decide:"Chờ duyệt"},
     changes:{staff_confirm:"Chờ xác nhận"}, plans:{plan_submit:"Nháp",plan_decide:"Chờ duyệt"},
-    schedule:{substitute_decide:"Chờ duyệt"}, leave:{leave_decide:"Chờ duyệt"},
+    schedule:{assignment_edit:"Nháp",substitute_decide:"Chờ duyệt"}, leave:{leave_decide:"Chờ duyệt"},
     arrivals:{cancel:"Hợp lệ"}, departures:{cancel:"Hợp lệ",cancel_decide:"Chờ duyệt hủy"},
-    requests:{pickup_verify:"Chờ xác minh",pickup_decide:"Chờ duyệt"}, absences:{absence_cancel:"Đã ghi"},
-    adjustments:{attendance_decide:"Chờ duyệt"}, menu:{menu_submit:"Nháp",menu_decide:"Chờ duyệt",announce:"Đã duyệt"},
+    late_pickup:{late_pickup_note:"*"}, requests:{pickup_verify:"Chờ xác minh",pickup_decide:"Chờ duyệt"}, absences:{absence_cancel:"Đã ghi"},
+    attendance:{attendance_request:"*"}, adjustments:{attendance_decide:"Chờ duyệt"}, menu:{menu_submit:"Nháp",menu_decide:"Chờ duyệt",announce:"Đã duyệt"},
     adjust:{meal_confirm:"Chờ xác nhận"}, bill:{bill_submit:"Nháp",bill_decide:"Chờ duyệt",bill_publish:"Đã duyệt",reconcile:"Nháp"},
     meals:{dish_edit:"Nháp"}, periods:{period_edit:"Đang mở",period_close:"Đang mở"},
     vouchers:{voucher_decide:"Chờ duyệt"}, inbox:{report_decide:"Đã gửi"}, mine:{report_send:"Nháp"},
   };
   const statusOnly = new Set(Object.values(rowActions).flatMap(group => Object.keys(group)));
   const handoffTabs = [
-    { title:"Đón", keys:["arrivals"] }, { title:"Trả", keys:["departures","requests","recipients"] },
+    { title:"Đón", keys:["arrivals"] }, { title:"Trả", keys:["departures","requests","recipients","late_pickup"] },
     { title:"Báo nghỉ", keys:["absences"] }, { title:"Tra cứu", keys:["roster"] },
   ];
 
   function pickPanel(key) {
     panelKey = key;
     currentRecord = null;
+    facet = facetValue = "";
     $("api-search").value = "";
     drawTable();
   }
@@ -379,8 +515,33 @@
     $("api-actions-label").hidden = !actions.length;
     $("api-actions").innerHTML = '<option value="">Chọn thao tác</option>' +
       actions.map(a => '<option value="' + esc(a.key) + '">' + esc(a.title) + "</option>").join("");
+    const facetKeys = ["lop","loai","loai_nhan_su","chuc_danh","trang_thai","quyet_dinh",
+      "ca","vai_tro","ky","phuong_thuc","doi_chieu"];
+    const keys = ["05","06","07","13"].includes(screen)
+      ? facetKeys.filter(key => panel.rows.some(row => row[key] != null)) : [];
+    const values = [...new Set(panel.rows.map(row => row[facet]).filter(value => value != null))].sort();
+    const selectOptions = options => options.map(option =>
+      '<option value="' + esc(option) + '">' + esc(facetKeys.includes(option) ? label(option) : option) + '</option>').join("");
+    const controls = $("api-facets");
+    const signature = JSON.stringify([panel.key, keys, facet, values]);
+    if (controls.dataset.signature !== signature) {
+      controls.dataset.signature = signature;
+      controls.innerHTML = keys.length ? '<label>Lọc theo <select id="api-facet"><option value="">Chọn cột</option>' +
+        selectOptions(keys) + '</select></label>' + (facet ?
+        '<label>Giá trị <select id="api-facet-value"><option value="">Tất cả</option>' + selectOptions(values) +
+        '</select></label>' : "") : "";
+      if ($("api-facet")) {
+        $("api-facet").value = facet;
+        $("api-facet").onchange = event => { facet = event.target.value; facetValue = ""; drawTable(); };
+      }
+      if ($("api-facet-value")) {
+        $("api-facet-value").value = facetValue;
+        $("api-facet-value").onchange = event => { facetValue = event.target.value; drawTable(); };
+      }
+    }
     const search = $("api-search").value.trim().toLocaleLowerCase("vi");
-    const filtered = panel.rows.filter(row => Object.entries(row).filter(([key]) => !key.startsWith("_"))
+    const filtered = panel.rows.filter(row => !facetValue || String(row[facet]) === facetValue)
+      .filter(row => Object.entries(row).filter(([key]) => !key.startsWith("_"))
       .map(([, value]) => value).join(" ").toLocaleLowerCase("vi").includes(search));
     const identifier = panel.key === "adjust" ? "bangChot" : "id";
     const rows = currentRecord ? [...filtered].sort((a,b) =>
@@ -425,20 +586,26 @@
     if (panel.key === "arrivals" && status === "Hợp lệ") {
       options.push(...data.actions.filter(a => a.key === "pickup_request"));
     }
+    if (panel.key === "finance_follow_up" && screen === "13") {
+      options.push(...data.actions.filter(a =>
+        (a.key === "credit" && row.soDu) || (a.key === "voucher" && (row.phieuGoc || row.khoanGoc))));
+    }
     const canReveal = panel.key === "requests" && row._can_reveal;
     const allowedOptions = options.filter(a => (a.key !== "pickup_verify" || canReveal)
       && (a.key !== "birthdate_decide" || row.truong === "ngay_sinh")
       && (a.key !== "guardian_main_decide" || row.truong === "chinh")
       && (a.key !== "guardian_main_request" || Number(row.chinh) === 0)
+      && (a.key !== "period_close" || !row.bang_chua_hoan_tat)
       && (a.key !== "catalog_end" || row.hieu_luc !== "Hết hiệu lực")
-      && (a.key !== "revoke" && a.key !== "authorization_revoke" || !row.luc_thu_hoi)
-      && (a.key !== "announce" || !row.luc_thong_bao));
+      && (a.key !== "revoke" && a.key !== "authorization_revoke" || !row.luc_thu_hoi));
     showDrawer(panel.title + (row.id != null ? " · #" + row.id : ""), '<dl class="facts">' +
       Object.entries(row).filter(([k]) => !k.startsWith("_"))
         .map(([k,v]) => "<dt>" + esc(label(k)) + "</dt><dd>" + esc(format(v) || "—") + "</dd>").join("") +
       "</dl>" + allowedOptions.map(a => '<button type="button" data-op="' + esc(a.key) + '">' + esc(a.title) + "</button> ").join("") +
       (canReveal ? '<button id="api-reveal" type="button">Đối chiếu CCCD</button><output id="api-cccd"></output>' : "") +
-      (panel.key === "receipts" ? '<p><button id="api-print" type="button">In biên lai</button> ' +
+      (panel.key === "finance_follow_up" && screen === "12" ?
+         '<p><a href="' + esc(href("13", {tab:"finance_follow_up"})) + '">Mở xử lý tài chính</a></p>' : "") +
+       (panel.key === "receipts" ? '<p><button id="api-print" type="button">In biên lai</button> ' +
         '<button data-receipt="xlsx" type="button">Xuất biên lai Excel</button> ' +
         '<button data-receipt="csv" type="button">Xuất biên lai CSV</button></p>' : ""), false);
     $("api-fields").querySelectorAll("[data-op]").forEach(button => button.onclick = () =>
@@ -536,10 +703,26 @@
   }
 
   try {
-    demo = await api("/api/demo");
+    try {
+      demo = await api("/api/demo?" + context);
+    } catch (error) {
+      if (!token || error.status !== 401) throw error;
+      clearSession();
+      return signedOut(error.message);
+    }
+    if (!token && !demo.allowRoleHeader) return signedOut();
     const requested = q.get("role") || sessionStorage.getItem(selectionKey);
-    role = demo.roles[requested] ? requested : initial[screen];
-    if (!q.get("role") && !demo.screens[screen].roles.includes(role)) role = initial[screen];
+    const available = Object.keys(demo.roles);
+    role = [requested, initial[screen], ...available].find(
+      candidate => demo.roles[candidate] && demo.screens[screen].roles.includes(candidate));
+    if (!role) {
+      role = available[0];
+      const target = Object.keys(demo.screens).find(id => demo.screens[id].roles.includes(role));
+      if (target) return location.replace(href(target));
+      await api("/api/logout", {});
+      clearSession();
+      return signedOut("Tài khoản chưa có vai trò được cấp tại thời điểm này.");
+    }
     sessionStorage.setItem(selectionKey, role);
     shell();
     await load();

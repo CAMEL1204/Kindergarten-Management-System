@@ -13,7 +13,8 @@ class AccountService:
 
     def create(self, actor, data):
         password_hash = self.hasher.hash(data["password"])
-        return {"id": self.accounts.create(data["nhanSu"], data["ten_dang_nhap"], password_hash)}
+        return {"id": self.accounts.create(
+            data["nhanSu"], data["ten_dang_nhap"], password_hash, data.get("vai_tro_co_ban"))}
 
     def set_password(self, actor, data):
         self.accounts.get(data["id"])
@@ -61,6 +62,11 @@ class SessionStore:
             raise AuthenticationError("Phiên đăng nhập không hợp lệ hoặc đã hết hạn.")
         return entry[0]
 
+    def invalidate(self, account_id):
+        for token, entry in self._sessions.copy().items():
+            if entry[0] == account_id:
+                self.close(token)
+
     def close(self, token):
         self._sessions.pop(token, None)
 
@@ -84,7 +90,8 @@ class AuthService:
 
 ACTIONS = [
     action("01", "account", "Tạo tài khoản", "bgh", "accounts.create", ("nhanSu", "ID nhân sự", "number"),
-           ("ten_dang_nhap", "Tên đăng nhập"), ("password", "Mật khẩu", "password")),
+           ("ten_dang_nhap", "Tên đăng nhập"), ("password", "Mật khẩu", "password"),
+           ("vai_tro_co_ban?", "Vai trò cơ bản", ("bgh", "deputy", "vp", "gv", "kt", "bep"))),
     action("01", "password", "Đặt lại mật khẩu", "bgh", "accounts.set_password", id_field("ID tài khoản"),
            ("password", "Mật khẩu mới", "password")),
     action("01", "account_state", "Khóa hoặc mở tài khoản", "bgh", "accounts.change_status",

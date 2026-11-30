@@ -84,6 +84,16 @@ class ReportScreen:
             view.panel("school", "Tổng hợp toàn trường", self.SOURCE + """ WHERE v.luc_duyet IS NOT NULL AND v.so_phien=(
                        SELECT max(w.so_phien) FROM PHIEN_BAN_BAO_CAO w WHERE w.baoCao=v.baoCao AND w.luc_duyet IS NOT NULL)
                        ORDER BY b.ma""")
+            view.panel("missing_reports", "Báo cáo theo kế hoạch chưa gửi", """
+                SELECT d.id,d.ma,d.chi_tieu,d.bo_phan,d.pham_vi,d.ky,d.han_gui,
+                       CASE WHEN d.han_gui<:day THEN 'Quá hạn' ELSE 'Chưa gửi' END AS trang_thai
+                FROM DANH_MUC d WHERE d.loai='Loại báo cáo' AND d.trang_thai='Đã duyệt'
+                  AND d.ky IS NOT NULL AND d.tu_ngay<=d.ky || '-01'
+                  AND (d.den_ngay IS NULL OR d.ky || '-01'<d.den_ngay)
+                  AND NOT EXISTS (SELECT 1 FROM BAO_CAO b JOIN PHIEN_BAN_BAO_CAO v ON v.baoCao=b.id
+                     WHERE b.loai=d.chi_tieu AND b.ky=d.ky AND b.bo_phan=d.bo_phan
+                       AND b.pham_vi=d.pham_vi AND b.hinh_thuc='Định kỳ' AND v.luc_gui IS NOT NULL)
+                ORDER BY d.ky,d.han_gui,d.bo_phan""")
         else:
             versions = view.panel("mine", "Báo cáo của tôi", self.SOURCE + " WHERE v.nguoiLap=:account ORDER BY b.ma,v.so_phien")
         ids = {version["id"] for version in versions}

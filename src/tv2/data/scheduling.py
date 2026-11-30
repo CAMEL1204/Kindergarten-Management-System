@@ -43,6 +43,9 @@ class ScheduleRepository(TeachingScope):
     def update_line(self, line_id, **values):
         self.sql.update("PHAN_CONG", line_id, **values)
 
+    def delete_line(self, line_id):
+        self.sql.execute("DELETE FROM PHAN_CONG WHERE id=?", (line_id,))
+
     def staff_change(self, change_id):
         return self.sql.get("BIEN_DONG_NHAN_SU", change_id)
 
@@ -88,5 +91,31 @@ class ScheduleScreen:
         view.panel("leave", "Đơn nghỉ", """SELECT d.id,n.ma,n.ho_ten,d.nhanSu,d.tu_ngay,d.den_ngay,d.ly_do,d.quyet_dinh
                    FROM DON_NGHI d JOIN NHAN_SU n ON n.id=d.nhanSu""" + (" WHERE d.nhanSu=:staff" if teacher else ""))
         if not teacher:
+            view.panel("staffing_warnings", "Lớp cần đối chiếu bố trí giáo viên", """
+                WITH coverage AS (
+                    SELECT l.id,l.ma,l.nhom_tuoi,
+                           count(DISTINCT p.giaoVien) AS so_giao_vien,
+                           count(DISTINCT CASE WHEN p.vai_tro='Chủ nhiệm' THEN p.giaoVien END) AS so_chu_nhiem
+                    FROM LOP l JOIN HIEU_LUC_LOP e ON e.lop=l.id AND e.trang_thai='Hoạt động'
+                        AND e.tu_ngay<=:day AND (e.den_ngay IS NULL OR :day<e.den_ngay)
+                    LEFT JOIN PHAN_CONG p ON p.lop=l.id AND p.tu_ngay<=:day
+                        AND (p.den_ngay IS NULL OR :day<p.den_ngay)
+                        AND (p.trang_thai='Đã duyệt' OR EXISTS (
+                            SELECT 1 FROM PHUONG_AN_PHAN_CONG a WHERE a.id=p.phuongAn AND a.trang_thai='Đã duyệt'))
+                        AND NOT EXISTS (SELECT 1 FROM DON_NGHI d WHERE d.nhanSu=p.giaoVien
+                            AND d.quyet_dinh='Đã duyệt' AND d.tu_ngay<=:day AND :day<d.den_ngay)
+                        AND NOT EXISTS (SELECT 1 FROM BIEN_DONG_NHAN_SU b WHERE b.nhanSu=p.giaoVien
+                            AND b.nguoi_xac_nhan IS NOT NULL AND b.trang_thai IN ('Nghỉ','Tạm nghỉ')
+                            AND b.tu_ngay<=:day AND (b.den_ngay IS NULL OR :day<b.den_ngay))
+                    GROUP BY l.id
+                )
+                SELECT *,CASE WHEN so_chu_nhiem=0 THEN 'Chưa có chủ nhiệm'
+                              ELSE 'Chỉ có một giáo viên' END AS trang_thai
+                FROM coverage WHERE so_chu_nhiem=0 OR so_giao_vien<2 ORDER BY ma""")
             view.panel("teachers", "Nhân sự có chức danh giáo viên",
-                       "SELECT id,ma,ho_ten FROM NHAN_SU WHERE loai_nhan_su='Giáo viên'")
+                       """SELECT n.id,n.ma,n.ho_ten FROM NHAN_SU n WHERE n.loai_nhan_su='Giáo viên'
+                        AND NOT EXISTS (SELECT 1 FROM BIEN_DONG_NHAN_SU b WHERE b.nhanSu=n.id
+                          AND b.nguoi_xac_nhan IS NOT NULL AND b.trang_thai IN ('Nghỉ','Tạm nghỉ')
+                          AND b.tu_ngay<=:day AND (b.den_ngay IS NULL OR :day<b.den_ngay))
+                        AND NOT EXISTS (SELECT 1 FROM DON_NGHI d WHERE d.nhanSu=n.id
+                          AND d.quyet_dinh='Đã duyệt' AND d.tu_ngay<=:day AND :day<d.den_ngay)""")

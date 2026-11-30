@@ -113,7 +113,16 @@ class PlacementScreen:
                    SELECT 1 FROM LICH_SU_XEP_LOP x WHERE x.tre=d.tre AND x.dien_di_hoc=1 AND x.quyet_dinh='Đã duyệt'
                    AND x.tu_ngay>=d.ngay_du_kien) ORDER BY d.id""")
         view.panel("moves", "Biến động", """SELECT x.id,t.ma,t.ho_ten,x.tre,l.ma AS lop,x.loai,x.tu_ngay,x.den_ngay,
-                   x.luc_ghi,x.ly_do,x.quyet_dinh FROM LICH_SU_XEP_LOP x JOIN TRE t ON t.id=x.tre
+                   x.luc_ghi,x.ly_do,x.quyet_dinh,l.nhom_tuoi,
+                   CASE WHEN l.nhom_tuoi GLOB '[3-5]-[4-6] tuổi'
+                          AND CAST(substr(coalesce(l.nam_hoc,x.tu_ngay),1,4) AS INTEGER)
+                              - CAST(substr(t.ngay_sinh,1,4) AS INTEGER) <> CAST(substr(l.nhom_tuoi,1,1) AS INTEGER)
+                        THEN 'Đối chiếu nhóm tuổi theo năm sinh' END AS canh_bao_nhom_tuoi,
+                   CASE WHEN x.dien_di_hoc=1 AND (x.quyet_dinh='Chờ duyệt'
+                           OR (x.quyet_dinh='Đã duyệt' AND x.tu_ngay>:day)) THEN 'Đã xếp dự kiến'
+                        WHEN x.dien_di_hoc=1 AND x.quyet_dinh='Đã duyệt'
+                           AND x.tu_ngay<=:day AND (x.den_ngay IS NULL OR :day<x.den_ngay)
+                             THEN 'Đủ điều kiện bắt đầu học' END AS moc_ho_so FROM LICH_SU_XEP_LOP x JOIN TRE t ON t.id=x.tre
                    LEFT JOIN LOP l ON l.id=x.lop ORDER BY x.id""")
         view.panel("rollup", "Sĩ số theo ngày", f"""SELECT l.id,l.ma,count(DISTINCT x.tre) AS si_so
                    FROM LOP l LEFT JOIN LICH_SU_XEP_LOP x ON x.lop=l.id AND {ACTIVE} GROUP BY l.id ORDER BY l.id""")

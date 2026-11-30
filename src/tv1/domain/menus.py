@@ -24,8 +24,7 @@ class WeeklyMenu:
         rule(0 <= days_between(self.row["tuan"], day) <= 6, "Ngày nằm ngoài tuần thực đơn.")
 
     def ensure_announceable(self):
-        rule(self.row["trang_thai"] == APPROVED and not self.row["luc_thong_bao"],
-             "Thực đơn chưa duyệt hoặc đã thông báo.")
+        rule(self.row["trang_thai"] == APPROVED, "Thực đơn chưa duyệt.")
 
     def ensure_announced(self):
         rule(self.row["trang_thai"] == APPROVED and self.row["luc_thong_bao"], "Thực đơn chưa được thông báo.")

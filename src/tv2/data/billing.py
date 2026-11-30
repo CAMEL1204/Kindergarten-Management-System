@@ -17,6 +17,11 @@ class BillingRepository:
             UNION ALL SELECT 1 FROM DOI_SOAT_TIEN_AN WHERE kyGoc=?
             UNION ALL SELECT 1 FROM KHOAN_PHAI_THU WHERE kyGoc=?""", (period_id,) * 3)
 
+    def has_unfinished_bills(self, period_id):
+        return self.sql.exists(
+            "SELECT 1 FROM BANG_PHAI_THU WHERE ky=? AND trang_thai IN ('Nháp','Chờ duyệt')",
+            (period_id,))
+
     def save_period(self, period_id, **values):
         if period_id:
             self.sql.update("KY_THU", period_id, **values)
@@ -62,6 +67,33 @@ class BillingRepository:
         return self.sql.insert("CAN_CU_NGAY", **values)
 
 
+def render_finance_follow_up(view):
+    view.panel("finance_follow_up", "Cần đối chiếu tài chính", """
+        SELECT s.id, t.id AS tre, t.ma, t.ho_ten, y.ma AS ky, p.id AS phieuGoc, s.id AS soDu,
+               NULL AS khoanGoc, 'Thôi học còn dư có' AS can_cu, 'Chờ xử lý' AS trang_thai,
+               e.du_con_lai AS so_tien
+        FROM SO_DU_CO s JOIN PHIEU_THU p ON p.id=s.phieuNguon JOIN PHIEU_HIEU_LUC e ON e.id=p.id
+        JOIN TRE t ON t.id=p.tre
+        LEFT JOIN KY_THU y ON y.tu_ngay<=p.ngay_thu AND p.ngay_thu<y.den_ngay
+        WHERE e.du_con_lai>0 AND EXISTS (
+            SELECT 1 FROM LICH_SU_XEP_LOP x WHERE x.tre=t.id AND x.loai='Thôi học'
+            AND x.quyet_dinh='Đã duyệt' AND x.tu_ngay<=:day AND (x.den_ngay IS NULL OR :day<x.den_ngay))
+        UNION ALL
+        SELECT d.id,t.id,t.ma,t.ho_ten,y.ma,NULL,NULL,NULL,
+               'Căn cứ chuyên cần đã đổi · đối soát #' || d.id,'Chờ đối chiếu',NULL
+        FROM DOI_SOAT_TIEN_AN d JOIN TRE t ON t.id=d.tre JOIN KY_THU y ON y.id=d.kyGoc
+        WHERE EXISTS (SELECT 1 FROM CAN_CU_NGAY a JOIN CHUYEN_CAN_NGAY c ON c.id=a.chuyenCan
+             WHERE a.doiSoat=d.id AND a.phien_nguon<>c.phien_ghi)
+          AND d.lan_tinh=(SELECT max(lan_tinh) FROM DOI_SOAT_TIEN_AN WHERE tre=d.tre AND kyGoc=d.kyGoc)
+        UNION ALL
+        SELECT k.id,t.id,t.ma,t.ho_ten,y.ma,NULL,NULL,k.khoanApDung,
+               'Thu hồi miễn giảm #' || m.id,'Chờ đối chiếu',-k.so_tien
+        FROM MIEN_GIAM_TRE m JOIN KHOAN_PHAI_THU k ON k.mienGiam=m.id
+        JOIN TRE t ON t.id=m.tre JOIN KY_THU y ON y.id=k.kyGoc
+        WHERE m.luc_thu_hoi IS NOT NULL AND substr(m.luc_thu_hoi,1,10)<=:day
+        ORDER BY 3,5,9""")
+
+
 class BillingScreen:
     """MH-12: bảng theo kỳ, công nợ, đối soát tiền ăn, căn cứ chuyên cần."""
 
@@ -76,8 +108,11 @@ class BillingScreen:
                    JOIN TRE t ON t.id=d.tre JOIN KY_THU y ON y.id=d.kyGoc""")
         view.panel("basis", "Căn cứ chuyên cần", """SELECT a.id,a.doiSoat,t.ma,c.ngay_hoc,c.ket_qua,a.phien_nguon,a.gia_tri,
                    a.don_gia FROM CAN_CU_NGAY a JOIN CHUYEN_CAN_NGAY c ON c.id=a.chuyenCan JOIN TRE t ON t.id=c.tre""")
-        view.panel("periods", "Kỳ thu", """SELECT *,CASE WHEN dang_mo=1 THEN 'Đang mở' ELSE 'Đã đóng' END AS trang_thai
-                   FROM KY_THU ORDER BY tu_ngay""")
+        render_finance_follow_up(view)
+        view.panel("periods", "Kỳ thu", """SELECT y.*,CASE WHEN dang_mo=1 THEN 'Đang mở' ELSE 'Đã đóng' END AS trang_thai,
+                   (SELECT count(*) FROM BANG_PHAI_THU b WHERE b.ky=y.id
+                      AND b.trang_thai IN ('Nháp','Chờ duyệt')) AS bang_chua_hoan_tat
+                   FROM KY_THU y ORDER BY tu_ngay""")
         view.panel("children", "Danh sách trẻ", "SELECT id,ma,ho_ten FROM TRE")
 
 

@@ -1,7 +1,7 @@
 """NV06 - Truy cập PHIEU_THU, PHAN_BO_THANH_TOAN, SO_DU_CO, SU_DUNG_SO_DU_CO,
 CHUNG_TU_DIEU_CHINH, BUT_TOAN_PHAN_BO và các view hiệu lực (kho D7)."""
 from ..domain.payments import Ledger
-from .billing import debts_panel
+from .billing import render_finance_follow_up, debts_panel
 
 
 class PaymentRepository(Ledger):
@@ -95,4 +95,5 @@ class PaymentScreen:
                    c.chieu_dieu_chinh,c.chenh_lech_thu,c.giam_chua_thu,c.ly_do,c.trang_thai,c.ly_do_tu_choi,
                    c.ngay_hach_toan FROM CHUNG_TU_DIEU_CHINH c JOIN TRE t ON t.id=c.tre ORDER BY c.id""")
         view.panel("postings", "Bút toán phân bổ", "SELECT id,chungTu,phieu,khoan,so_tien FROM BUT_TOAN_PHAN_BO ORDER BY id")
+        render_finance_follow_up(view)
         view.panel("children", "Danh sách trẻ", "SELECT id,ma,ho_ten FROM TRE")

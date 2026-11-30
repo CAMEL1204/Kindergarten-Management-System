@@ -121,7 +121,10 @@ class Application:
             if actor.role not in spec.roles:
                 raise PermissionDenied("Vai trò không có quyền thực hiện.")
             handler = getattr(getattr(scope, spec.service), spec.method)
-            return handler(actor, spec.clean(data))
+            result = handler(actor, spec.clean(data))
+        if screen == "01" and name in {"password", "account_state"}:
+            self.sessions.invalidate(result["id"])
+        return result
 
     def screen_data(self, screen, role, context, token=None):
         with self.database.transaction(write=False) as sql:
@@ -178,6 +181,12 @@ class Application:
         if panel is None:
             raise NotFound("Không có bảng cần xuất trên màn hình này.")
         rows = panel["rows"]
+        facet = context.get("facet")
+        if facet:
+            valid(facet in {"lop", "loai", "loai_nhan_su", "chuc_danh", "trang_thai", "quyet_dinh",
+                            "ca", "vai_tro", "ky", "phuong_thuc", "doi_chieu"} and screen in {"05", "06", "07", "13"},
+                  "Bộ lọc không hợp lệ.")
+            rows = [row for row in rows if str(row.get(facet, "")) == context.get("value")]
         search = context.get("q", "").strip().lower()
         if search:
             rows = [row for row in rows if search in " ".join(
@@ -203,8 +212,20 @@ class Application:
     def logout(self, token):
         self.sessions.close(token)
 
-    def demo(self):
-        return {"roles": {key: value[1] for key, value in ROLES.items()},
+    def demo(self, token=None, context=None):
+        roles = {}
+        username = None
+        if token:
+            account_id = self.sessions.account_for(token)
+            context = context or {}
+            with self.database.transaction(write=False) as sql:
+                roles = AppScope(self, sql).actors.session_roles(
+                    account_id, context.get("date", self.settings.demo.business_day),
+                    context.get("time", self.settings.demo.business_time))
+                username = AccountRepository(sql).account(account_id)["ten_dang_nhap"]
+        elif self.settings.demo.allow_role_header:
+            roles = {key: value[1] for key, value in ROLES.items()}
+        return {"roles": roles, "username": username, "allowRoleHeader": self.settings.demo.allow_role_header,
                 "screens": {key: {"title": title, "roles": screen_roles(key)} for key, (title, _) in SCREENS.items()}}
 
     def health(self):

@@ -104,6 +104,27 @@ class AttendanceService(AttendanceRecorder, AttendanceQuery):
         self.events.publish(SourceDataChanged("D4", "Khóa ngày"))
         return {"id": day_row["id"]}
 
+    def request_adjustment(self, actor, data):
+        record = self.attendance.record(data["id"])
+        day_row = self.attendance.day(record["ngayLop"])
+        rule(actor.day == record["ngay_hoc"], "Hãy mở đúng ngày chuyên cần.")
+        actor.require_group(day_row["lop"], actor.day, actor.hour)
+        rules = DailyAttendance(day_row, self.attendance.config(day_row["cauHinh"]), actor.hour)
+        rule(not rules.editable and record["trang_thai_dong"] == "Hiệu lực",
+             "Chỉ lập đề nghị cho dòng hiệu lực đã tới mốc khóa.")
+        placement = self.placements.placement(record["xepLop"])
+        current = self.evaluate(placement, day_row)
+        notice = current["baoNghi"] if current["baoNghi"] == record["baoNghi"] else None
+        if notice:
+            current = AttendanceEvaluator.evaluate(
+                actor.day, self.trips.latest_trip(record["tre"], actor.day, "Đón"), None, rules.config)
+        rule(DailyAttendance.changed(record, current), "Không có thay đổi kết quả từ căn cứ hiện tại.")
+        return {"id": self.attendance.add_adjustment(
+            chuyenCan=record["id"], luotCanCu=current["luotDon"], boBaoNghi=notice, phien_goc=record["phien"],
+            truoc=record["ket_qua"], sau=current["ket_qua"], ly_do=data["ly_do"],
+            chung_cu=data["chung_cu"], nguoi_de_nghi=actor.id, luc_de_nghi=actor.stamp,
+            trang_thai=PENDING)}
+
     def decide(self, actor, data):
         result = self.adjustments.decide(actor, data["id"], data["quyet_dinh"], data.get("ly_do"))
         self.events.publish(SourceDataChanged("D4", "Duyệt điều chỉnh"))
@@ -154,6 +175,11 @@ class AdjustmentApproval(ApprovalWorkflow):
         else:
             placement = self.service.placements.placement(record["xepLop"])
             current = self.service.evaluate(placement, day_row)
+            if request["boBaoNghi"] is not None:
+                rule(current["baoNghi"] == record["baoNghi"] == request["boBaoNghi"],
+                     "Báo nghỉ làm căn cứ đã thay đổi.")
+                current = AttendanceEvaluator.evaluate(
+                    record["ngay_hoc"], None, None, self.service.config(day_row["cauHinh"]))
             AdjustmentReview.ensure_same_result(current, request["sau"])
             self.attendance.update_record(record["id"], **AdjustmentReview.keep_morning_flag(current, record),
                                           phien=record["phien"] + 1)
@@ -165,6 +191,9 @@ class AdjustmentApproval(ApprovalWorkflow):
 
 ACTIONS = [
     action("09", "lock", "Chốt chuyên cần ngày", GV, "attendance.lock", CLASS),
+    action("09", "attendance_request", "Đề nghị điều chỉnh hoặc bỏ căn cứ báo nghỉ", GV,
+           "attendance.request_adjustment", id_field("ID dòng chuyên cần"), ("ly_do", "Lý do"),
+           ("chung_cu", "Chứng cứ")),
     action("09", "attendance_decide", "Quyết định điều chỉnh sau khóa", BGH + " cc", "attendance.decide",
            id_field("ID đề nghị"), DECISION, ("ly_do?", "Lý do từ chối")),
 ]

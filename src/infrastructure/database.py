@@ -68,6 +68,12 @@ class SqlGateway:
         except sqlite3.OperationalError as error:
             raise InfrastructureError("SQLite chưa xử lý được yêu cầu.") from error
 
+    def table_snapshot(self, tables):
+        return [
+            [tuple(row) for row in self.rows(f"SELECT * FROM {_identifier(table)} ORDER BY id")]
+            for table in tables
+        ]
+
     def row(self, sql, params=()):
         return self.execute(sql, params).fetchone()
 
