@@ -64,8 +64,11 @@ class MenuService:
 
     def announce(self, actor, data):
         actor.require_group(data["lop"], actor.day, actor.hour)
-        WeeklyMenu(self.menus.menu(data["id"])).ensure_announceable()
-        self.menus.update_menu(data["id"], luc_thong_bao=actor.stamp)
+        menu = self.menus.menu(data["id"])
+        WeeklyMenu(menu).ensure_announceable()
+        self.menus.mark_announced(data["id"], data["lop"], actor.id, actor.stamp)
+        if not menu["luc_thong_bao"]:
+            self.menus.update_menu(data["id"], luc_thong_bao=actor.stamp)
         return {"id": data["id"]}
 
     def feedback(self, actor, data):

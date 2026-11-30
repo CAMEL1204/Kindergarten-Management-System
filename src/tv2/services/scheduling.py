@@ -98,6 +98,26 @@ class ScheduleService:
                 line.ensure_replaces(self.schedule.line(values["thayThe"]))
         return {"id": self.schedule.add_line(**values)}
 
+    def change_draft_line(self, actor, data):
+        row = self.schedule.line(data["id"])
+        rule(row["phuongAn"], "Chỉ sửa hoặc bỏ dòng thuộc phương án nháp.")
+        plan = self.schedule.plan(row["phuongAn"])
+        rule(plan["trang_thai"] == DRAFT and plan["nguoi_lap"] == actor.id,
+             "Chỉ người lập được thay đổi dòng phương án nháp.")
+        if data["xu_ly"] == "Bỏ dòng":
+            self.schedule.delete_line(row["id"])
+        else:
+            values = dict(row)
+            values.update({key: data[key] for key in ("lop", "giaoVien", "ca", "bat_dau", "ket_thuc")
+                           if key in data})
+            line = AssignmentLine(values)
+            line.ensure_plan_line(plan, actor.id)
+            if values.get("thayThe"):
+                line.ensure_replaces(self.schedule.line(values["thayThe"]))
+            self.schedule.update_line(row["id"], **{key: values[key]
+                for key in ("lop", "giaoVien", "ca", "bat_dau", "ket_thuc")})
+        return {"id": row["id"]}
+
     def submit_plan(self, actor, data):
         plan = self.schedule.plan(data["id"])
         AssignmentPlan.ensure_submittable(plan, actor.id, self.schedule.plan_has_lines(plan["id"]))
@@ -130,6 +150,10 @@ ACTIONS = [
            ("donNghi?", "ID đơn nghỉ", "number"), ("bienDong?", "ID biến động tạm nghỉ", "number"),
            ("vai_tro", "Vai trò", ROLES), ("ca", "Tên ca"), ("bat_dau", "Giờ bắt đầu", "time"),
            ("ket_thuc", "Giờ kết thúc", "time"), START, END),
+    action("07", "assignment_edit", "Sửa hoặc bỏ dòng nháp", "vp", "schedule.change_draft_line",
+           id_field("ID dòng"), ("xu_ly", "Xử lý", ("Sửa", "Bỏ dòng")), ("lop?", "Lớp", "number"),
+           ("giaoVien?", "Giáo viên", "number"), ("ca?", "Tên ca"),
+           ("bat_dau?", "Giờ bắt đầu", "time"), ("ket_thuc?", "Giờ kết thúc", "time")),
     action("07", "plan_submit", "Trình phương án", "vp", "schedule.submit_plan", id_field("ID phương án")),
     action("07", "plan_decide", "Duyệt hoặc trả lại phương án", BGH, "schedule.decide_plan", id_field("ID phương án"),
            DECISION, ("y_kien?", "Ý kiến trả lại")),

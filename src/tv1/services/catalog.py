@@ -1,4 +1,6 @@
 """F1.0 - Dịch vụ danh mục, lớp, miễn giảm (MH-02) và cấu hình vận hành (MH-03)."""
+from datetime import date
+
 from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import (APPROVED, BGH, CHILD, DECISION, DRAFT, END, PENDING, REASON, START, FieldSpec, action, id_field)
 from ...shared.dates import next_day
@@ -203,12 +205,24 @@ class OperatingService:
         confirmation = data.pop("xac_nhan", None)
         OperatingConfig(data)
         last = self.catalog.latest_config()
+        requested = data["tu_ngay"]
+        recorded = self.catalog.last_configured_school_day(requested)
+        if recorded:
+            holidays = self.catalog.holidays()
+            effective = next_day(recorded)
+            while date.fromisoformat(effective).weekday() >= 5 or any(
+                start <= effective < (end or next_day(start)) for start, end in holidays
+            ):
+                effective = next_day(effective)
+            data["tu_ngay"] = effective
         revision, close_previous = OperatingConfig.next_revision(data["tu_ngay"], last)
         warning = self.catalog.calendar_impacts(data["tu_ngay"], None)
         rule(not warning or confirmation == "Đã đối chiếu", warning)
         if close_previous:
             self.catalog.close_config(last["id"], data["tu_ngay"])
-        return {"id": self.catalog.add_config(**data, phien=revision, nguoi_duyet=actor.id), "warning": warning}
+        moved = f"Ngày hiệu lực được dời sang {data['tu_ngay']} để giữ cấu hình ngày đã ghi." if recorded else ""
+        return {"id": self.catalog.add_config(**data, phien=revision, nguoi_duyet=actor.id),
+                "warning": " ".join(filter(None, (moved, warning)))}
 
 
 CONFIRM_IMPACT = ("xac_nhan?", "Xác nhận đã đối chiếu ảnh hưởng", ("Đã đối chiếu",))

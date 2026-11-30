@@ -43,6 +43,10 @@ class ChildRepository(CustodyQuery):
         return self.sql.row("""SELECT d.id,d.trang_thai FROM DOT_TIEP_NHAN d WHERE d.tre=? AND d.ngay_du_kien<=?
                                ORDER BY d.ngay_dang_ky DESC,d.id DESC LIMIT 1""", (child, day))
 
+    def intake_has_prior_approval(self, child, intake_id):
+        return self.sql.exists("""SELECT 1 FROM DOT_TIEP_NHAN
+                                  WHERE tre=? AND id<>? AND trang_thai='Đã duyệt'""", (child, intake_id))
+
     def papers_complete(self, intake_id, day):
         """Có ít nhất một giấy tờ và mọi giấy tờ đến hạn đều đã đối chiếu, đã nhận."""
         return bool(self.sql.scalar("""
@@ -173,6 +177,12 @@ class ChildScreen:
             SELECT t.id,t.ma,t.ho_ten,t.ngay_sinh,t.dinh_danh,
                    CASE WHEN x.dien_di_hoc=1 THEN l.ma END AS lop,
                    CASE WHEN x.dien_di_hoc=1 THEN l.id END AS _lop,
+                   CASE WHEN x.dien_di_hoc=1 THEN 'Đủ điều kiện bắt đầu học'
+                        WHEN EXISTS (SELECT 1 FROM LICH_SU_XEP_LOP k WHERE k.tre=t.id AND k.dien_di_hoc=1
+                           AND (k.quyet_dinh='Chờ duyệt' OR (k.quyet_dinh='Đã duyệt' AND k.tu_ngay>:day)))
+                             THEN 'Đã xếp dự kiến'
+                        WHEN d.trang_thai='Đã duyệt' THEN 'Đủ điều kiện tiếp nhận'
+                   END AS moc_ho_so,
                    CASE WHEN x.dien_di_hoc=1 THEN 'Đang học'
                         WHEN x.id IS NOT NULL THEN x.loai
                         WHEN d.trang_thai='Đã duyệt' OR d.id IS NULL THEN 'Chưa xếp lớp'

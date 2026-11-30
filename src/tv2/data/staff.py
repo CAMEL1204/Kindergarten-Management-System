@@ -54,6 +54,14 @@ class StaffScreen:
                    FROM VAN_BANG""")
         view.panel("staff_papers", "Giấy tờ nhân sự", """SELECT g.id,g.nhanSu,n.ho_ten,g.loai,g.doi_chieu,g.ngay_nhan
                    FROM GIAY_TO_NHAN_SU g JOIN NHAN_SU n ON n.id=g.nhanSu ORDER BY g.id""")
+        view.panel("staff_follow_up", "Giấy tờ và văn bằng cần xử lý", """
+                   SELECT g.id,n.ma,n.ho_ten,g.loai,'Thiếu' AS trang_thai,NULL AS han_dung
+                   FROM GIAY_TO_NHAN_SU g JOIN NHAN_SU n ON n.id=g.nhanSu WHERE g.doi_chieu='Thiếu'
+                   UNION ALL SELECT v.id,n.ma,n.ho_ten,v.loai,
+                   CASE WHEN v.han_dung<:day THEN 'Đã hết hạn' WHEN v.han_dung<=date(:day,'+30 days')
+                       THEN 'Sắp hết hạn' ELSE v.doi_chieu END,v.han_dung
+                   FROM VAN_BANG v JOIN NHAN_SU n ON n.id=v.nhanSu
+                   WHERE v.doi_chieu<>'Đã đối chiếu' OR v.han_dung<=date(:day,'+30 days')""")
         view.panel("staff_history", "Lịch sử hồ sơ nhân sự", """SELECT id,nhanSu,doi_tuong,khoa_ban_ghi,truong,
                    CASE WHEN truong NOT IN ('so_giay','so_hieu') THEN gia_tri_truoc END AS gia_tri_truoc,
                    CASE WHEN truong NOT IN ('so_giay','so_hieu') THEN gia_tri_sau END AS gia_tri_sau,

@@ -2,23 +2,23 @@
 
 TV1 phụ trách bốn nhánh nghiệp vụ và 17 chức năng lá. Tài liệu trình bày thêm ba chức năng lá của nền tảng dùng chung F1.0 do TV1 đặc tả. Xem [BFD toàn hệ thống](bfd-toan-he-thong.md) và [BFD phần TV2](bfd-tv2.md) để đối chiếu phạm vi toàn nhóm.
 
-Mã và tên chức năng theo [mục 8.1 của khảo sát](../../survey/README.md). Công việc trong mỗi hàng diễn giải chức năng lá ở cấp 3 của BFD. Các quy tắc liên phân hệ đầy đủ nằm trong [ma trận truy vết](../traceability.md).
+Mã chức năng theo [mục 8.1 của khảo sát](../../survey/README.md). Công việc trong mỗi hàng diễn giải chức năng lá ở cấp 3 của BFD. Các quy tắc liên phân hệ đầy đủ nằm trong [ma trận truy vết](../traceability.md).
 
 ## 1. Vị trí trong BFD toàn hệ thống
 
 ```mermaid
 flowchart TD
-    F1["F1 Hệ thống quản lý trường mầm non"]
+    F1["F1 Quản lý trường mầm non"]
     F1 --> F10["F1.0 Quản trị hệ thống"]
-    F1 --> F11["F1.1 Hồ sơ trẻ"]
+    F1 --> F11["F1.1 Quản lý hồ sơ trẻ"]
     F1 --> F12["F1.2 Xếp lớp"]
     F1 --> F13["F1.3 Điểm danh"]
-    F1 --> F14["F1.4 Nhân sự"]
+    F1 --> F14["F1.4 Quản lý nhân sự"]
     F1 --> F15["F1.5 Phân công giáo viên"]
-    F1 --> F16["F1.6 Học phí"]
-    F1 --> F17["F1.7 Suất ăn"]
+    F1 --> F16["F1.6 Quản lý học phí"]
+    F1 --> F17["F1.7 Quản lý suất ăn"]
     F1 --> F18["F1.8 Đón trả trẻ"]
-    F1 --> F19["F1.9 Báo cáo"]
+    F1 --> F19["F1.9 Quản lý báo cáo"]
     classDef shared fill:#f3f4f6,stroke:#4b5563,stroke-width:2px
     classDef tv1 fill:#dcfce7,stroke:#15803d,stroke-width:2px
     classDef tv2 fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px
@@ -51,11 +51,11 @@ flowchart TD
 - F1.0.2 → NV02, NV03, NV05, NV06, NV09. Biểu phí và miễn giảm thuộc F1.6.1, được đặc tả cùng UC-02. UC-06 đọc bản đã duyệt.
 - F1.0.3 → NV03, NV07, NV08. Các nghiệp vụ sử dụng cấu hình có hiệu lực theo ngày.
 
-## 3. F1.1 Hồ sơ trẻ (NV01)
+## 3. F1.1 Quản lý hồ sơ trẻ (NV01)
 
 ```mermaid
 flowchart TD
-    F11["F1.1 Hồ sơ trẻ"]
+    F11["F1.1 Quản lý hồ sơ trẻ"]
     F11 --> F111["F1.1.1 Tiếp nhận, đối chiếu trùng và duyệt hồ sơ trẻ"]
     F11 --> F112["F1.1.2 Theo dõi bổ sung giấy tờ và bàn giao danh sách chờ xếp lớp"]
     F11 --> F113["F1.1.3 Cập nhật thông tin nhân thân, giám hộ chính và lịch sử hồ sơ"]
@@ -127,11 +127,11 @@ flowchart TD
 - F1.3.2, F1.3.3 → NV07. Cấp dữ liệu theo mốc chốt bữa và bàn giao sáng. Điều chỉnh ảnh hưởng bữa đã chốt được xử lý bằng đề nghị điều chỉnh suất riêng.
 - F1.3.3, F1.3.4 → NV06, NV09. Học phí dùng số ngày Có mặt đã khóa và áp dụng treo/gỡ treo theo từng trẻ. Báo cáo dùng số liệu đã chốt và xử lý thay đổi nguồn theo QT-BC-04.
 
-## 6. F1.7 Suất ăn (NV07)
+## 6. F1.7 Quản lý suất ăn (NV07)
 
 ```mermaid
 flowchart TD
-    F17["F1.7 Suất ăn"]
+    F17["F1.7 Quản lý suất ăn"]
     F17 --> F171["F1.7.1 Lập và duyệt thực đơn theo ngày, bữa"]
     F17 --> F172["F1.7.2 Thông báo thực đơn tuần, đối chiếu dị ứng và ghi lịch về sớm"]
     F17 --> F173["F1.7.3 Chốt danh sách và số suất ăn theo bữa"]

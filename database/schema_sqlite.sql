@@ -38,6 +38,7 @@ CREATE TABLE TAI_KHOAN (
     -- Chuỗi băm do backend tạo; giá trị bắt đầu bằng '!' nghĩa là chưa đặt mật khẩu.
     mat_khau_bam TEXT NOT NULL CHECK (length(mat_khau_bam) > 0),
     trang_thai TEXT NOT NULL CHECK (trang_thai IN ('Hoạt động', 'Khóa')),
+    vai_tro_co_ban TEXT CHECK (vai_tro_co_ban IN ('bgh','deputy','vp','gv','gv2','gv3','kt','bep')),
     FOREIGN KEY (nhanSu) REFERENCES NHAN_SU(id)
 ) STRICT;
 CREATE INDEX idx_tai_khoan_trang_thai ON TAI_KHOAN (trang_thai);
@@ -407,12 +408,22 @@ CREATE INDEX idx_chuyen_can_ngay_thayThe ON CHUYEN_CAN_NGAY (thayThe);
 CREATE UNIQUE INDEX uq_chuyen_can_tre_ngay ON CHUYEN_CAN_NGAY (tre, ngay_hoc)
 WHERE trang_thai_dong = 'Hiệu lực';
 
+CREATE TABLE THEO_DOI_TRA_MUON (
+    id INTEGER PRIMARY KEY,
+    luotDon INTEGER NOT NULL REFERENCES LUOT_GIAO_NHAN(id),
+    nhanSu INTEGER NOT NULL REFERENCES NHAN_SU(id),
+    phuong_an TEXT NOT NULL CHECK (length(trim(phuong_an)) > 0),
+    nguoi_ghi INTEGER NOT NULL REFERENCES TAI_KHOAN(id),
+    luc_ghi TEXT NOT NULL
+) STRICT;
+
 CREATE TABLE DE_NGHI_DIEU_CHINH (
     id INTEGER PRIMARY KEY,
     phien_ghi INTEGER NOT NULL DEFAULT 1 CHECK (phien_ghi > 0),
     luc_cap_nhat TEXT NOT NULL DEFAULT (strftime('%Y-%m-%d %H:%M:%S', 'now')),
     chuyenCan INTEGER,
     luotCanCu INTEGER,
+    boBaoNghi INTEGER REFERENCES BAO_NGHI(id),
     ngayLopDich INTEGER,
     xepLopDich INTEGER,
     loai TEXT NOT NULL DEFAULT 'Đổi kết quả' CHECK (loai IN ('Đổi kết quả', 'Ghi đúng lớp')),
@@ -881,6 +892,15 @@ CREATE TABLE THUC_DON (
     UNIQUE(tuan,phien)
 ) STRICT;
 CREATE INDEX idx_thuc_don_trang_thai ON THUC_DON (trang_thai);
+
+CREATE TABLE THONG_BAO_THUC_DON (
+    id INTEGER PRIMARY KEY,
+    thucDon INTEGER NOT NULL REFERENCES THUC_DON(id),
+    lop INTEGER NOT NULL REFERENCES LOP(id),
+    nguoi_ghi INTEGER NOT NULL REFERENCES TAI_KHOAN(id),
+    luc_ghi TEXT NOT NULL,
+    UNIQUE(thucDon,lop)
+) STRICT;
 
 CREATE TABLE BUA_AN (
     id INTEGER PRIMARY KEY,

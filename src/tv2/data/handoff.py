@@ -57,6 +57,13 @@ class HandoffRepository(TripQuery):
     def cancel_absence(self, key, actor, stamp, reason):
         self.sql.update("BAO_NGHI", key, nguoi_huy=actor, luc_huy=stamp, ly_do_huy=reason)
 
+    def closing_time(self, group, day):
+        return self.sql.scalar("""SELECT h.tra_den FROM NGAY_LOP n JOIN CAU_HINH h ON h.id=n.cauHinh
+                                  WHERE n.lop=? AND n.ngay_hoc=?""", (group, day))
+
+    def record_late_pickup(self, **values):
+        return self.sql.insert("THEO_DOI_TRA_MUON", **values)
+
     def add_request(self, **values):
         return self.sql.insert("YEU_CAU_NHAN_HO", **values)
 
@@ -96,6 +103,22 @@ class HandoffScreen:
             group = row.pop("id_lop")
             row["_can_reveal"] = view.actor.role in HANDOFF_ROLES and view.actor.has_grant(
                 "DOI_CHIEU_CCCD", group)
+        view.panel("late_pickup", "Chưa trả sau khung giờ", """
+            SELECT g.id,t.ma,t.ho_ten,x.lop AS _lop,
+                (SELECT count(*) FROM YEU_CAU_NHAN_HO q WHERE q.luotDon=g.id
+                    AND q.trang_thai IN ('Chờ xác minh','Chờ duyệt')) AS yeu_cau_dang_cho,
+                n.ho_ten AS nguoi_trong,f.phuong_an,f.luc_ghi
+            FROM LUOT_GIAO_NHAN g JOIN LICH_SU_XEP_LOP x ON x.id=g.xepLop
+            JOIN TRE t ON t.id=x.tre JOIN NGAY_LOP d ON d.lop=x.lop AND d.ngay_hoc=:day
+            JOIN CAU_HINH h ON h.id=d.cauHinh
+            LEFT JOIN THEO_DOI_TRA_MUON f ON f.id=(SELECT max(id) FROM THEO_DOI_TRA_MUON WHERE luotDon=g.id)
+            LEFT JOIN NHAN_SU n ON n.id=f.nhanSu
+            WHERE g.loai='Đón' AND g.trang_thai='Hợp lệ' AND substr(g.luc_thuc_te,1,10)=:day
+              AND :hour>=h.tra_den AND NOT EXISTS (
+                SELECT 1 FROM LUOT_GIAO_NHAN r JOIN LICH_SU_XEP_LOP rx ON rx.id=r.xepLop
+                WHERE rx.tre=x.tre AND r.loai='Trả' AND r.trang_thai<>'Đã hủy'
+                AND substr(r.luc_thuc_te,1,10)=:day)
+        """, scoped=True, hour=view.actor.hour)
         view.panel("recipients", "Căn cứ người nhận", f"""SELECT h.id AS giamHo,u.id AS uyQuyen,t.ma,n.ho_ten,
                    (SELECT ho_ten FROM NGUOI_LIEN_HE WHERE id=u.nguoiNhan) AS nguoi_duoc_uy_quyen,
                    x.lop AS _lop,u.tu_ngay,u.den_ngay,u.luc_thu_hoi FROM TRE t JOIN LICH_SU_XEP_LOP x ON x.tre=t.id

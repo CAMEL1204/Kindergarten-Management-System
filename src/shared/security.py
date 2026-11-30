@@ -107,10 +107,24 @@ class ActorFactory:
     def __init__(self, accounts, grants, teaching):
         self._accounts, self._grants, self._teaching = accounts, grants, teaching
 
+    def session_roles(self, account_id, day, hour):
+        account = found(self._accounts.account(account_id))
+        allowed(account["trang_thai"] == "Hoạt động", "Tài khoản đang bị khóa.")
+        stamp = parse_day(day) + " " + parse_time(hour)
+        return {
+            role: label for role, (demo_account, label) in ROLES.items()
+            if (self._grants.has_grant(account_id, GRANTED_ROLES[role], None, stamp, True)
+                if role in GRANTED_ROLES else account.get("vai_tro_co_ban", role if demo_account == account_id else None) == role)
+        }
+
     def build(self, role, day, hour, session_account=None):
-        allowed(isinstance(role, str) and role in ROLES, "Chọn vai trò demo hợp lệ.")
-        account_id = ROLES[role][0]
         if session_account is not None:
-            allowed(session_account == account_id, "Vai trò không thuộc tài khoản đã đăng nhập.")
+            roles = self.session_roles(session_account, day, hour)
+            role = role or next(iter(roles), None)
+            allowed(role in roles, "Vai trò không thuộc tài khoản hoặc quyền đã hết hiệu lực.")
+            account_id = session_account
+        else:
+            allowed(isinstance(role, str) and role in ROLES, "Chọn vai trò demo hợp lệ.")
+            account_id = ROLES[role][0]
         account = found(self._accounts.account(account_id))
         return Actor(role, account, day, hour, self._grants, self._teaching)

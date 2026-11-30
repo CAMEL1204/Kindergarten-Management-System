@@ -4,6 +4,7 @@ from contextlib import closing
 
 # Cột thêm sau khi bản demo đầu tiên đã phát cho nhóm.
 ADDED_COLUMNS = {
+    "TAI_KHOAN": {"vai_tro_co_ban": "TEXT CHECK (vai_tro_co_ban IN ('bgh','deputy','vp','gv','gv2','gv3','kt','bep'))"},
     "KY_THU": {"dang_mo": "INTEGER NOT NULL DEFAULT 1 CHECK (dang_mo IN (0,1))"},
     "LOP": {"namHoc": "INTEGER REFERENCES DANH_MUC(id)", "nhomTuoi": "INTEGER REFERENCES DANH_MUC(id)"},
     "MIEN_GIAM_TRE": {"nguoi_thu_hoi": "INTEGER REFERENCES TAI_KHOAN(id)", "luc_thu_hoi": "TEXT", "ly_do_thu_hoi": "TEXT"},
@@ -14,12 +15,12 @@ ADDED_COLUMNS = {
     "BAO_NGHI": {"luc_huy": "TEXT", "nguoi_huy": "INTEGER REFERENCES TAI_KHOAN(id)", "ly_do_huy": "TEXT"},
     "CHUNG_TU_DIEU_CHINH": {"chieu_dieu_chinh": "TEXT", "chenh_lech_thu": "INTEGER", "giam_chua_thu": "INTEGER"},
     "THUC_DON": {"ghi_chu_duyet": "TEXT"},
-    "DE_NGHI_DIEU_CHINH": {"ly_do_tu_choi": "TEXT"},
+    "DE_NGHI_DIEU_CHINH": {"ly_do_tu_choi": "TEXT", "boBaoNghi": "INTEGER REFERENCES BAO_NGHI(id)"},
     "LICH_SU_XEP_LOP": {"nguoi_lap": "INTEGER REFERENCES TAI_KHOAN(id)"},
 }
 REFRESHED_TRIGGERS = {"kiem_tra_phan_bo", "kiem_tra_so_du", "kiem_tra_su_dung",
                       "ngu_canh_chuyen_can_ngay_insert", "ngu_canh_chuyen_can_ngay_update", "ngu_canh_luot_tra_insert"}
-ADDED_OBJECTS = {"GIAY_TO_NHAN_SU", "LICH_SU_NHAN_SU", "LICH_SU_LIEN_HE", "bieu_phi_insert", "bieu_phi_update", "ky_thu_mo_insert",
+ADDED_OBJECTS = {"THONG_BAO_THUC_DON", "THEO_DOI_TRA_MUON", "GIAY_TO_NHAN_SU", "LICH_SU_NHAN_SU", "LICH_SU_LIEN_HE", "bieu_phi_insert", "bieu_phi_update", "ky_thu_mo_insert",
                  "BUT_TOAN_PHAN_BO", "GIAO_SUAT_CHO_NHAN", "idx_but_toan_phieu", "idx_but_toan_khoan",
                  "PHAN_BO_HIEU_LUC", "PHIEU_HIEU_LUC", "KHOAN_HIEU_LUC", "giu_but_toan_phan_bo_update",
                  "giu_but_toan_phan_bo_delete", "kiem_tra_but_toan_phan_bo",
@@ -75,6 +76,12 @@ def prepare_database(settings):
                                     AND gia_tri='3700000' AND tu_ngay='2026-09-01')""")
         if not model.execute("SELECT 1 FROM DANH_MUC LIMIT 1").fetchone():
             model.executescript(seed)
+        for username, role, password_hash in model.execute(
+            "SELECT ten_dang_nhap,vai_tro_co_ban,mat_khau_bam FROM TAI_KHOAN"
+        ):
+            db.execute("""UPDATE TAI_KHOAN SET vai_tro_co_ban=coalesce(vai_tro_co_ban,?),
+                        mat_khau_bam=CASE WHEN mat_khau_bam='!chua-dat' THEN ? ELSE mat_khau_bam END
+                        WHERE ten_dang_nhap=?""", (role, password_hash, username))
         for entry in model.execute("""SELECT loai,ma,gia_tri,tu_ngay,den_ngay FROM DANH_MUC
                                       WHERE loai IN ('Năm học','Nhóm tuổi')"""):
             db.execute("""INSERT INTO DANH_MUC(loai,ma,gia_tri,tu_ngay,den_ngay,trang_thai)

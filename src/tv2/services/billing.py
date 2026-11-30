@@ -50,6 +50,8 @@ class BillingService:
     def close_period(self, actor, data):
         period_id = data["id"]
         rule(self.billing.period(period_id)["dang_mo"], "Kỳ thu đã đóng.")
+        rule(not self.billing.has_unfinished_bills(period_id),
+             "Kỳ thu còn bảng nháp hoặc chờ duyệt. Hãy xử lý các bảng trước khi đóng kỳ.")
         return {"id": self.billing.save_period(period_id, dang_mo=0)}
 
     def create(self, actor, data):

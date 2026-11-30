@@ -104,6 +104,15 @@ class HandoffService:
             self.attendance.sync_after_absence_cancel(actor, placement, notice["id"])
         return {"id": notice["id"]}
 
+    def record_late_pickup(self, actor, data):
+        trip, placement = self.trip_in_scope(actor, data["id"])
+        closing = self.handoff.closing_time(placement["lop"], actor.day)
+        rule(closing and trip["loai"] == "Đón" and trip["trang_thai"] == "Hợp lệ" and actor.hour >= closing,
+             "Chỉ theo dõi lượt đón hợp lệ sau khung giờ trả.")
+        rule(not self.handoff.latest_trip(placement["tre"], actor.day, "Trả"), "Trẻ đã được trả.")
+        return {"id": self.handoff.record_late_pickup(luotDon=trip["id"], nhanSu=data["nhanSu"],
+            phuong_an=data["phuong_an"], nguoi_ghi=actor.id, luc_ghi=actor.stamp)}
+
     def record_trip(self, actor, data):
         child = data["tre"]
         placement = require_active_child(actor, self.enrollment, child)
@@ -191,6 +200,9 @@ class HandoffService:
 
 
 ACTIONS = [
+    action("08", "late_pickup_note", "Ghi người tiếp tục trông và phương án", GV + " truc",
+           "handoff.record_late_pickup", id_field("ID lượt đón"), ("nhanSu", "ID nhân sự tiếp tục trông", "number"),
+           ("phuong_an", "Phương án liên hệ và tiếp tục trông")),
     action("08", "absence_cancel", "Hủy báo nghỉ", "vp " + GV, "handoff.cancel_absence", id_field("ID báo nghỉ"), REASON),
     action("08", "absence", "Ghi báo nghỉ", "vp " + GV, "handoff.record_absence", CHILD, START, END_REQUIRED, REASON,
            ("kenh", "Kênh tiếp nhận"), ("nguoi_bao", "Người báo")),
