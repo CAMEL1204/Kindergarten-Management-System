@@ -1,22 +1,22 @@
 # Sơ đồ phân rã chức năng (BFD) toàn hệ thống
 
-Tài liệu này ghép đủ ba cấp của BFD: cấp 1 là hệ thống, cấp 2 là nền tảng `F1.0` và 9 nhánh nghiệp vụ, cấp 3 là 43 chức năng lá `F1.x.y`. Mã và tên chức năng giữ nguyên theo [mục 8.1 của khảo sát](../../survey/README.md). Công việc chính của từng chức năng lá được trình bày trong [BFD phần TV1](bfd-tv1.md) và [BFD phần TV2](bfd-tv2.md). Truy vết `YC-*`, `QT-*` của từng chức năng lá ở [ma trận truy vết](../traceability.md).
+Tài liệu này ghép đủ ba cấp của BFD: cấp 1 là hệ thống, cấp 2 là nền tảng `F1.0` và 9 nhánh nghiệp vụ, cấp 3 là 43 chức năng lá `F1.x.y`. Mã chức năng giữ nguyên theo [mục 8.1 của khảo sát](../../survey/README.md). Công việc chính của từng chức năng lá được trình bày trong [BFD phần TV1](bfd-tv1.md) và [BFD phần TV2](bfd-tv2.md). Truy vết `YC-*`, `QT-*` của từng chức năng lá ở [ma trận truy vết](../traceability.md).
 
 ## 1. Cấp 1 và cấp 2
 
 ```mermaid
 flowchart TD
-    F1["F1 Hệ thống quản lý trường mầm non"]
+    F1["F1 Quản lý trường mầm non"]
     F1 --> F10["F1.0 Quản trị hệ thống"]
-    F1 --> F11["F1.1 Hồ sơ trẻ"]
+    F1 --> F11["F1.1 Quản lý hồ sơ trẻ"]
     F1 --> F12["F1.2 Xếp lớp"]
     F1 --> F13["F1.3 Điểm danh"]
-    F1 --> F14["F1.4 Nhân sự"]
+    F1 --> F14["F1.4 Quản lý nhân sự"]
     F1 --> F15["F1.5 Phân công giáo viên"]
-    F1 --> F16["F1.6 Học phí"]
-    F1 --> F17["F1.7 Suất ăn"]
+    F1 --> F16["F1.6 Quản lý học phí"]
+    F1 --> F17["F1.7 Quản lý suất ăn"]
     F1 --> F18["F1.8 Đón trả trẻ"]
-    F1 --> F19["F1.9 Báo cáo"]
+    F1 --> F19["F1.9 Quản lý báo cáo"]
     classDef shared fill:#f3f4f6,stroke:#4b5563,stroke-width:2px
     classDef tv1 fill:#dcfce7,stroke:#15803d,stroke-width:2px
     classDef tv2 fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px
@@ -30,29 +30,29 @@ Màu xám là nền tảng dùng chung do TV1 đặc tả, màu xanh lá là nh�
 | Nhánh cấp 2 | Thành viên | Số chức năng lá | Hệ thống con chính | Use case |
 | --- | --- | ---: | --- | --- |
 | F1.0 Quản trị hệ thống | Dùng chung, TV1 đặc tả | 3 | Ban giám hiệu | UC-01, UC-02, UC-03 |
-| F1.1 Hồ sơ trẻ | TV1 | 5 | Văn phòng | UC-11, UC-16 |
+| F1.1 Quản lý hồ sơ trẻ | TV1 | 5 | Văn phòng | UC-11, UC-16 |
 | F1.2 Xếp lớp | TV1 | 4 | Văn phòng | UC-12, UC-17 |
 | F1.3 Điểm danh | TV1 | 4 | Giáo viên | UC-13, UC-14 |
-| F1.4 Nhân sự | TV2 | 4 | Văn phòng | UC-04 |
+| F1.4 Quản lý nhân sự | TV2 | 4 | Văn phòng | UC-04 |
 | F1.5 Phân công giáo viên | TV2 | 4 | Văn phòng, Giáo viên | UC-05 |
-| F1.6 Học phí | TV2 | 5 | Kế toán | UC-02 (F1.6.1), UC-06, UC-07 |
-| F1.7 Suất ăn | TV1 | 4 | Bộ phận bếp, Giáo viên | UC-15, UC-18 |
+| F1.6 Quản lý học phí | TV2 | 5 | Kế toán | UC-02 (F1.6.1), UC-06, UC-07 |
+| F1.7 Quản lý suất ăn | TV1 | 4 | Bộ phận bếp, Giáo viên | UC-15, UC-18 |
 | F1.8 Đón trả trẻ | TV2 | 6 | Giáo viên, Văn phòng | UC-08, UC-09 |
-| F1.9 Báo cáo | TV2 | 4 | Người lập báo cáo của bộ phận, Ban giám hiệu | UC-10 |
+| F1.9 Quản lý báo cáo | TV2 | 4 | Người lập báo cáo của bộ phận, Ban giám hiệu | UC-10 |
 | **Tổng** | | **43** | | **18 UC** |
 
 ## 2. BFD đầy đủ ba cấp
 
 ```mermaid
 flowchart LR
-    F1["F1 Hệ thống quản lý trường mầm non"]
+    F1["F1 Quản lý trường mầm non"]
 
     F1 --> F10["F1.0 Quản trị hệ thống"]
     F10 --> F101["F1.0.1 Quản lý tài khoản, vai trò và phân quyền trực"]
     F10 --> F102["F1.0.2 Quản lý danh mục dùng chung"]
     F10 --> F103["F1.0.3 Cấu hình khung giờ vận hành, bữa ăn và mốc chốt"]
 
-    F1 --> F11["F1.1 Hồ sơ trẻ"]
+    F1 --> F11["F1.1 Quản lý hồ sơ trẻ"]
     F11 --> F111["F1.1.1 Tiếp nhận, đối chiếu trùng và duyệt hồ sơ trẻ"]
     F11 --> F112["F1.1.2 Theo dõi bổ sung giấy tờ và bàn giao danh sách chờ xếp lớp"]
     F11 --> F113["F1.1.3 Cập nhật thông tin nhân thân, giám hộ chính và lịch sử hồ sơ"]
@@ -71,7 +71,7 @@ flowchart LR
     F13 --> F133["F1.3.3 Đề nghị và duyệt điều chỉnh chuyên cần sau khóa"]
     F13 --> F134["F1.3.4 Tổng hợp, khóa kỳ và xuất chuyên cần"]
 
-    F1 --> F14["F1.4 Nhân sự"]
+    F1 --> F14["F1.4 Quản lý nhân sự"]
     F14 --> F141["F1.4.1 Lập hồ sơ nhân sự"]
     F14 --> F142["F1.4.2 Quản lý bằng cấp, chứng chỉ, giấy tờ"]
     F14 --> F143["F1.4.3 Ghi nhận biến động nhân sự"]
@@ -80,17 +80,17 @@ flowchart LR
     F1 --> F15["F1.5 Phân công giáo viên"]
     F15 --> F151["F1.5.1 Lập phương án phân công"]
     F15 --> F152["F1.5.2 Duyệt phân công"]
-    F15 --> F153["F1.5.3 Đơn nghỉ ngắn ngày và phân công dạy thay"]
+    F15 --> F153["F1.5.3 Xử lý đơn nghỉ ngắn ngày và phân công dạy thay"]
     F15 --> F154["F1.5.4 Tra cứu lịch sử và tổng hợp ca"]
 
-    F1 --> F16["F1.6 Học phí"]
+    F1 --> F16["F1.6 Quản lý học phí"]
     F16 --> F161["F1.6.1 Quản lý biểu phí và miễn giảm"]
     F16 --> F162["F1.6.2 Lập bảng phải thu"]
     F16 --> F163["F1.6.3 Thu tiền và in biên lai"]
     F16 --> F164["F1.6.4 Điều chỉnh và hoàn tiền"]
     F16 --> F165["F1.6.5 Theo dõi công nợ"]
 
-    F1 --> F17["F1.7 Suất ăn"]
+    F1 --> F17["F1.7 Quản lý suất ăn"]
     F17 --> F171["F1.7.1 Lập và duyệt thực đơn theo ngày, bữa"]
     F17 --> F172["F1.7.2 Thông báo thực đơn tuần, đối chiếu dị ứng và ghi lịch về sớm"]
     F17 --> F173["F1.7.3 Chốt danh sách và số suất ăn theo bữa"]
@@ -104,7 +104,7 @@ flowchart LR
     F18 --> F185["F1.8.5 Tra cứu đón trả"]
     F18 --> F186["F1.8.6 Hủy lượt giao nhận ghi nhầm"]
 
-    F1 --> F19["F1.9 Báo cáo"]
+    F1 --> F19["F1.9 Quản lý báo cáo"]
     F19 --> F191["F1.9.1 Lập và ghi chú báo cáo"]
     F19 --> F192["F1.9.2 Gửi báo cáo"]
     F19 --> F193["F1.9.3 Xem, phản hồi, duyệt"]
@@ -144,7 +144,7 @@ flowchart LR
 | F1.4.4 | Tra cứu và xuất danh sách nhân sự | Văn phòng. Ban giám hiệu xem. | UC-04 |
 | F1.5.1 | Lập phương án phân công | Người phân công (Văn phòng). | UC-05 |
 | F1.5.2 | Duyệt phân công | Ban giám hiệu. | UC-05 |
-| F1.5.3 | Đơn nghỉ ngắn ngày và phân công dạy thay | Giáo viên gửi đơn. Người phân công xếp dạy thay. Ban giám hiệu duyệt. | UC-05 |
+| F1.5.3 | Xử lý đơn nghỉ ngắn ngày và phân công dạy thay | Giáo viên gửi đơn. Người phân công xếp dạy thay. Ban giám hiệu duyệt. | UC-05 |
 | F1.5.4 | Tra cứu lịch sử và tổng hợp ca | Người phân công. Giáo viên xem lịch mình. Ban giám hiệu xem. | UC-05 |
 | F1.6.1 | Quản lý biểu phí và miễn giảm | Kế toán lập. Ban giám hiệu duyệt. | UC-02 |
 | F1.6.2 | Lập bảng phải thu | Kế toán lập. Ban giám hiệu duyệt. | UC-06 |
