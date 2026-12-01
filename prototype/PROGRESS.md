@@ -95,3 +95,10 @@
 - Mỗi màn là ảnh chụp tại một thời điểm mẫu hiện dưới tiêu đề (`Scenario.clocks`): MH-08 lúc 16/10 16:40, MH-09 lúc 19/10 08:45, MH-11 lúc 13/10 07:40, MH-12 lúc 19/10, MH-13 lúc 31/10, MH-14 lúc 04/11, các màn khác 13/10. Kiểm tra ngày quá khứ, quá hạn, hồi tố so với thời điểm của màn đó.
 - Ô ngày nhập và hiện dd/mm/yyyy (kỳ mm/yyyy) qua `DemoNav.dateAttrs`, `DemoNav.convertDates`; không dùng ô `date` của trình duyệt.
 - MH-02, MH-03, MH-12 dùng bản của member-2: MH-12 đọc ngày có mặt đã khóa từ chuyên cần mẫu, treo khi kỳ chưa hết, còn ngày mở hoặc đề nghị chờ, quyết toán vào bảng nháp đầu tiên sau kỳ gốc, không cấn dư có (chỉ MH-13 cấn). MH-02 giữ hai tài khoản BGH để chặn tự duyệt.
+
+## Kế hoạch triển khai: đăng nhập, mở lớp năm học, luồng giáo viên (02/12/2026)
+
+- Chạy qua server, trang gốc là form đăng nhập (`shared/entry.js`): điểm vào theo vai, quay lại link trực tiếp khi vai được mở màn hình, đổi và quên mật khẩu (OTP demo hiện trên màn hình và trong console). Mở bằng tệp vẫn là danh sách màn hình.
+- Bản chạy server (`api-ui.js`): menu MH-09 là "Điểm danh", tiêu đề "Tình hình đi học trong ngày"; lời nhắc theo mốc ở MH-09/MH-11 có nút chốt một chạm; MH-05 có tab Mở lớp năm học và Danh sách chuyển tiếp; MH-08 có báo nghỉ theo kênh Điện thoại/Zalo/Đơn phụ huynh, Lựa chọn khác khi trả và nhãn chờ nhận hộ; giáo viên một lớp được mở sẵn lớp đó.
+- Đã chạy trong trình duyệt ở 1024 px và 375 px: đăng nhập bằng bàn phím, phiên hết hạn quay về đăng nhập kèm đích, KT bị chuyển về MH-13 kèm lý do, quên mật khẩu bằng SĐT có khoảng trắng (mã sai rồi đúng), lập và trình hồ sơ mở lớp, báo nghỉ, ghi đón, Lựa chọn khác khi trả, chốt điểm danh một chạm, lời nhắc bếp.
+- Bản mô phỏng mở bằng tệp chưa có các luồng này.

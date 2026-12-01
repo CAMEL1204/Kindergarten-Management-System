@@ -23,6 +23,14 @@ class AccountRepository(AccountDirectory, GrantQuery):
     def by_username(self, username):
         return self.sql.row("SELECT * FROM TAI_KHOAN WHERE ten_dang_nhap=?", (username,))
 
+    def by_contact(self, contact):
+        """Tài khoản có Email hoặc SĐT của nhân sự khớp (đã chuẩn hóa); trùng nhiều dòng thì bên gọi từ chối."""
+        return self.sql.rows("""
+            SELECT t.* FROM TAI_KHOAN t JOIN NHAN_SU n ON n.id=t.nhanSu
+            WHERE lower(trim(n.email))=:c
+               OR replace(replace(replace(replace(n.sdt,' ',''),'.',''),'-',''),'+84','0')=:c
+        """, {"c": contact})
+
     def get(self, account_id):
         return self.sql.get("TAI_KHOAN", account_id)
 
@@ -62,7 +70,8 @@ class AccountScreen:
     """MH-01: tài khoản, quyền đã cấp, danh sách quyền, nhân sự, nhật ký."""
 
     def render(self, view):
-        view.panel("accounts", "Tài khoản", """SELECT t.id,n.ma,n.ho_ten,t.ten_dang_nhap,t.trang_thai,t.vai_tro_co_ban FROM TAI_KHOAN t
+        view.panel("accounts", "Tài khoản", """SELECT t.id,n.ma,n.ho_ten,t.ten_dang_nhap,t.trang_thai,t.vai_tro_co_ban,
+                   n.email,n.sdt FROM TAI_KHOAN t
                    JOIN NHAN_SU n ON n.id=t.nhanSu ORDER BY t.id""")
         view.panel("grants", "Quyền đã cấp", """SELECT c.id,c.taiKhoan,q.ma,q.thao_tac,c.pham_vi,c.tu_luc,c.den_luc,
                    c.luc_thu_hoi FROM CAP_QUYEN c JOIN QUYEN q ON q.id=c.quyen ORDER BY c.id""")

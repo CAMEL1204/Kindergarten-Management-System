@@ -1,18 +1,31 @@
-"""NV05 - Dịch vụ phân công, dạy thay và đơn nghỉ ngắn (MH-07)."""
+"""NV05 - Dịch vụ phân công, dạy thay, đơn nghỉ ngắn, GVCN lớp mới và đổi GVCN dài hạn (MH-07)."""
 from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import (BGH, CLASS, DECISION, DRAFT, END, END_REQUIRED, GV, PENDING, REASON,
                                 START, action, id_field)
+from ...shared.contracts import HomeroomPlanner
 from ...shared.errors import StaleState, allowed, rule
-from ..domain.scheduling import ROLES, AssignmentLine, AssignmentPlan, LeaveRequest
+from ..domain.scheduling import (CONFLICT_WARNING, HOMEROOM, ROLES, AssignmentLine, AssignmentPlan, HomeroomChange,
+                                 LeaveRequest)
 
 
 class PlanApproval(ApprovalWorkflow):
-    """Duyệt phương án: trả lại về Nháp kèm ý kiến; khi duyệt kiểm tra trùng lịch từng dòng."""
+    """Duyệt phương án: trả lại về Nháp kèm ý kiến; khi duyệt kiểm tra trùng lịch từng dòng.
+
+    Duyệt xong báo cho NV02 các lớp vừa có GVCN, để lớp năm học mới vào vận hành khi đủ hai quyết định.
+    """
 
     reason_message = "Cần ghi ý kiến khi trả lại."
 
     def __init__(self, schedule):
         self.schedule = schedule
+        self.openings = None
+
+    def after_decision(self, actor, record, approved):
+        if not approved or self.openings is None:
+            return
+        groups = sorted({line["lop"] for line in self.schedule.plan_lines(record["id"]) if line["vai_tro"] == HOMEROOM})
+        if groups:
+            self.openings.homeroom_decided(actor, groups)
 
     def load(self, record_id):
         return self.schedule.plan(record_id)
@@ -73,12 +86,50 @@ class SubstituteApproval(ApprovalWorkflow):
         self.schedule.update_line(record["id"], trang_thai=status, nguoi_duyet=actor.id)
 
 
-class ScheduleService:
+class ScheduleService(HomeroomPlanner):
     def __init__(self, schedule, short_leave_limit):
         self.schedule, self.short_leave_limit = schedule, short_leave_limit
         self.plans = PlanApproval(schedule)
         self.leaves = LeaveApproval(schedule)
         self.substitutes = SubstituteApproval(schedule)
+
+    def bind_openings(self, recorder):
+        """Gốc ghép nối gắn ClassOpeningRecorder của TV1 (hai dịch vụ cần nhau nên không qua hàm khởi tạo)."""
+        self.plans.openings = recorder
+
+    # HomeroomPlanner
+    def propose_homeroom(self, actor, group, staff, start, code, school_year, shift, carried_line=None):
+        carried = self.schedule.line(carried_line) if carried_line else None
+        plan = self.schedule.add_plan(ma=code, nam_hoc=school_year, ngay_hieu_luc=start, nguoi_lap=actor.id,
+                                      trang_thai=PENDING, luc_trinh=actor.stamp,
+                                      ly_do="GVCN lớp mới theo hồ sơ mở lớp năm học")
+        values = {"lop": group, "giaoVien": staff, "phuongAn": plan, "vai_tro": HOMEROOM, "tu_ngay": start,
+                  "thayThe": carried["id"] if AssignmentLine.carries_over(carried, staff, start) else None,
+                  "ca": shift["ca"], "bat_dau": shift["bat_dau"], "ket_thuc": shift["ket_thuc"]}
+        AssignmentLine(values)
+        key = self.schedule.add_line(**values)
+        conflict = self.schedule.has_conflict({**values, "id": key, "den_ngay": None}, plan)
+        return {"id": plan, "warning": CONFLICT_WARNING if conflict else ""}
+
+    def change_homeroom(self, actor, data):
+        """Đề nghị đổi GVCN dài hạn: một phương án Chờ duyệt thay dòng GVCN hiện tại từ ngày hiệu lực."""
+        group, staff, start = data["lop"], data["giaoVien"], data["tu_ngay"]
+        current = self.schedule.homeroom_line(group, start)
+        HomeroomChange.ensure_valid(current, staff, start, actor.day)
+        values = {"lop": group, "giaoVien": staff, "vai_tro": HOMEROOM, "tu_ngay": start, "thayThe": current["id"],
+                  "ca": current["ca"], "bat_dau": current["bat_dau"], "ket_thuc": current["ket_thuc"]}
+        AssignmentLine(values).ensure_replaces(self.schedule.line(current["id"]))
+        plan = self.schedule.add_plan(ma=f"DGVCN-{group}-{start}", nam_hoc=self.schedule.class_year(group),
+                                      ngay_hieu_luc=start, nguoi_lap=actor.id, trang_thai=PENDING,
+                                      luc_trinh=actor.stamp, ly_do=data["ly_do"],
+                                      nguoi_ban_giao=data.get("nguoiBanGiao") or current["giaoVien"])
+        key = self.schedule.add_line(**values, phuongAn=plan)
+        warnings = []
+        if self.schedule.has_conflict({**values, "id": key, "den_ngay": None}, plan):
+            warnings.append(CONFLICT_WARNING)
+        if self.schedule.on_short_leave(current["giaoVien"], start):
+            warnings.append(HomeroomChange.SHORT_LEAVE_HINT)
+        return {"id": plan, "warning": " ".join(warnings)}
 
     def create_plan(self, actor, data):
         return {"id": self.schedule.add_plan(**data, nguoi_lap=actor.id)}
@@ -155,6 +206,10 @@ ACTIONS = [
            ("giaoVien?", "Giáo viên", "number"), ("ca?", "Tên ca"),
            ("bat_dau?", "Giờ bắt đầu", "time"), ("ket_thuc?", "Giờ kết thúc", "time")),
     action("07", "plan_submit", "Trình phương án", "vp", "schedule.submit_plan", id_field("ID phương án")),
+    action("07", "homeroom_change", "Đề nghị đổi GVCN dài hạn", "vp", "schedule.change_homeroom", CLASS,
+           ("giaoVien", "ID giáo viên nhận lớp", "number"), ("tu_ngay", "Ngày hiệu lực", "date"),
+           ("nguoiBanGiao?", "ID người bàn giao (mặc định GVCN hiện tại)", "number"),
+           ("ly_do", "Lý do (nghỉ việc, nghỉ kéo dài, chưa rõ ngày trở lại)")),
     action("07", "plan_decide", "Duyệt hoặc trả lại phương án", BGH, "schedule.decide_plan", id_field("ID phương án"),
            DECISION, ("y_kien?", "Ý kiến trả lại")),
     action("07", "leave", "Gửi đơn nghỉ ngắn", GV, "schedule.submit_leave", START, END_REQUIRED, REASON),

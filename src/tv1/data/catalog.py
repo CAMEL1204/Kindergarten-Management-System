@@ -150,6 +150,9 @@ class CatalogRepository(CatalogQuery):
         self.sql.execute("""DELETE FROM LOP WHERE id=? AND NOT EXISTS
                          (SELECT 1 FROM HIEU_LUC_LOP WHERE lop=?)""", (term["lop"], term["lop"]))
 
+    def term_in_opening(self, term_id):
+        return self.sql.exists("SELECT 1 FROM MO_LOP WHERE hieuLuc=?", (term_id,))
+
     def approve_class_term(self, term_id, decision_number):
         self.sql.update("HIEU_LUC_LOP", term_id, trang_thai="Hoạt động", quyet_dinh=decision_number)
 
@@ -195,8 +198,11 @@ class CatalogScreen:
                        m.tu_ky,m.den_ky,m.trang_thai,m.luc_thu_hoi,m.nguoi_thu_hoi,m.ly_do_thu_hoi
                        FROM MIEN_GIAM_TRE m JOIN TRE t ON t.id=m.tre ORDER BY m.id""")
         if role != "kt":
+            # Kỳ chỉ tiêu của lớp mở theo năm học được duyệt cùng hồ sơ mở lớp ở MH-05, không duyệt riêng ở đây.
             view.panel("classes", "Lớp", """SELECT e.id,l.id AS lop,l.ma,l.nam_hoc,l.nhom_tuoi,e.chi_tieu,e.tu_ngay,e.den_ngay,
-                       CASE WHEN e.quyet_dinh='Chưa duyệt' THEN 'Chờ duyệt' WHEN e.den_ngay<=:day THEN 'Ngừng'
+                       CASE WHEN e.quyet_dinh='Chưa duyệt' AND EXISTS (SELECT 1 FROM MO_LOP m WHERE m.hieuLuc=e.id)
+                                 THEN 'Theo hồ sơ mở lớp'
+                            WHEN e.quyet_dinh='Chưa duyệt' THEN 'Chờ duyệt' WHEN e.den_ngay<=:day THEN 'Ngừng'
                             ELSE e.trang_thai END AS trang_thai
                        FROM HIEU_LUC_LOP e JOIN LOP l ON l.id=e.lop ORDER BY e.id""")
             if role == "vp":

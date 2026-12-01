@@ -1,10 +1,28 @@
-"""NV05 - Truy cập PHUONG_AN_PHAN_CONG, PHAN_CONG, DON_NGHI (kho D6). Cài TeachingScope cho TV1."""
-from ...shared.contracts import TeachingScope
+"""NV05 - Truy cập PHUONG_AN_PHAN_CONG, PHAN_CONG, DON_NGHI (kho D6). Cài TeachingScope, HomeroomQuery cho TV1."""
+from ...shared.contracts import HomeroomQuery, TeachingScope
+
+APPROVED_LINE = "(a.trang_thai='Đã duyệt' OR (p.phuongAn IS NULL AND p.trang_thai='Đã duyệt'))"
 
 
-class ScheduleRepository(TeachingScope):
+class ScheduleRepository(TeachingScope, HomeroomQuery):
     def __init__(self, sql):
         self.sql = sql
+
+    # HomeroomQuery
+    def homeroom_line(self, group, day):
+        return self.sql.row(f"""
+            SELECT p.id,p.lop,p.giaoVien,p.ca,p.bat_dau,p.ket_thuc,p.tu_ngay,p.den_ngay
+            FROM PHAN_CONG p LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=p.phuongAn
+            WHERE p.lop=:g AND p.vai_tro='Chủ nhiệm' AND p.tu_ngay<=:d AND (p.den_ngay IS NULL OR :d<p.den_ngay)
+              AND {APPROVED_LINE} ORDER BY p.tu_ngay DESC,p.id DESC LIMIT 1
+        """, {"g": group, "d": day})
+
+    def class_year(self, group):
+        return self.sql.scalar("SELECT nam_hoc FROM LOP WHERE id=?", (group,))
+
+    def on_short_leave(self, staff, day):
+        return self.sql.exists("""SELECT 1 FROM DON_NGHI WHERE nhanSu=? AND quyet_dinh='Đã duyệt'
+                                  AND tu_ngay<=? AND ?<den_ngay""", (staff, day, day))
 
     # TeachingScope
     def is_teaching(self, staff, group, day, hour=None):
@@ -80,8 +98,9 @@ class ScheduleScreen:
     def render(self, view):
         teacher = view.actor.is_teacher
         if not teacher:
-            view.panel("plans", "Phương án", """SELECT id,ma,nam_hoc,ngay_hieu_luc,trang_thai,nguoi_lap,nguoi_quyet_dinh,
-                       luc_quyet_dinh,y_kien FROM PHUONG_AN_PHAN_CONG ORDER BY id""")
+            view.panel("plans", "Phương án", """SELECT a.id,a.ma,a.nam_hoc,a.ngay_hieu_luc,a.trang_thai,a.nguoi_lap,
+                       a.nguoi_quyet_dinh,a.luc_quyet_dinh,a.ly_do,n.ho_ten AS nguoi_ban_giao,a.y_kien
+                       FROM PHUONG_AN_PHAN_CONG a LEFT JOIN NHAN_SU n ON n.id=a.nguoi_ban_giao ORDER BY a.id""")
         condition = " WHERE p.giaoVien=:staff AND (a.trang_thai='Đã duyệt' OR p.trang_thai='Đã duyệt')" if teacher else ""
         view.panel("schedule", "Lịch của tôi" if teacher else "Dòng phân công & dạy thay", """SELECT p.id,n.ma,n.ho_ten,
                    l.ma AS lop,p.giaoVien,p.phuongAn,p.thayCho,p.donNghi,p.bienDong,p.vai_tro,p.ca,p.bat_dau,p.ket_thuc,

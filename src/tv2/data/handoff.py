@@ -25,6 +25,19 @@ class HandoffRepository(TripQuery):
                                AND (luc_huy IS NULL OR ?<substr(luc_huy,1,10)) ORDER BY id DESC LIMIT 1""",
                                (child, day, day, day))
 
+    def arrival_known_at(self, child, day, stamp):
+        return self.sql.row("""
+            SELECT g.* FROM LUOT_GIAO_NHAN g JOIN LICH_SU_XEP_LOP x ON x.id=g.xepLop
+            WHERE x.tre=:c AND substr(g.luc_thuc_te,1,10)=:d AND g.loai='Đón'
+              AND g.luc_thuc_te<=:s AND g.luc_ghi<=:s AND (g.luc_huy IS NULL OR g.luc_huy>:s)
+            ORDER BY g.id DESC LIMIT 1
+        """, {"c": child, "d": day, "s": stamp})
+
+    def absence_known_at(self, child, day, stamp):
+        return self.sql.scalar("""SELECT id FROM BAO_NGHI WHERE tre=:c AND tu_ngay<=:d AND :d<den_ngay
+                               AND luc_tiep_nhan<=:s AND (luc_huy IS NULL OR luc_huy>:s)
+                               ORDER BY id DESC LIMIT 1""", {"c": child, "d": day, "s": stamp})
+
     def savepoint(self):
         return self.sql.savepoint("trip")
 
@@ -89,7 +102,9 @@ class HandoffScreen:
                         ELSE 'Chưa đón' END AS trang_thai,
                    d.id AS luot_don,d.gio AS gio_don,r.id AS luot_tra,r.gio AS gio_tra,
                    (SELECT b.id FROM BAO_NGHI b WHERE b.tre=t.id AND b.tu_ngay<=:day AND :day<b.den_ngay
-                      AND (b.luc_huy IS NULL OR :day<substr(b.luc_huy,1,10)) ORDER BY b.id DESC LIMIT 1) AS bao_nghi
+                      AND (b.luc_huy IS NULL OR :day<substr(b.luc_huy,1,10)) ORDER BY b.id DESC LIMIT 1) AS bao_nghi,
+                   (SELECT q.trang_thai FROM YEU_CAU_NHAN_HO q WHERE q.luotDon=d.id
+                      AND q.trang_thai IN ('Chờ xác minh','Chờ duyệt') ORDER BY q.id DESC LIMIT 1) AS nhan_ho_cho
             FROM TRE t JOIN LICH_SU_XEP_LOP x ON x.tre=t.id JOIN LOP l ON l.id=x.lop
             LEFT JOIN trips d ON d.id=(SELECT max(id) FROM trips WHERE tre=t.id AND loai='Đón' AND trang_thai='Hợp lệ')
             LEFT JOIN trips r ON r.id=(SELECT max(id) FROM trips WHERE tre=t.id AND loai='Trả')
@@ -136,7 +151,7 @@ class HandoffScreen:
                        JOIN LICH_SU_XEP_LOP x ON x.id=g.xepLop JOIN TRE t ON t.id=x.tre
                        WHERE substr(g.luc_thuc_te,1,10)=:day AND g.loai=:kind ORDER BY g.id""", scoped=True, kind=kind)
         view.panel("absences", "Báo nghỉ", f"""SELECT b.id,t.ma,t.ho_ten,x.lop AS _lop,b.tu_ngay,b.den_ngay,b.ly_do,b.kenh,
-                   b.luc_huy,b.ly_do_huy,CASE WHEN b.luc_huy IS NULL THEN 'Đã ghi' ELSE 'Đã hủy' END AS trang_thai
+                   b.nguoi_bao,b.luc_tiep_nhan,b.luc_huy,b.ly_do_huy,CASE WHEN b.luc_huy IS NULL THEN 'Đã ghi' ELSE 'Đã hủy' END AS trang_thai
                    FROM BAO_NGHI b JOIN TRE t ON t.id=b.tre JOIN LICH_SU_XEP_LOP x ON x.tre=b.tre WHERE {ACTIVE}
                    AND :day<b.den_ngay""", scoped=True)
         requests = view.panel("requests", "Nhận trẻ hộ", """SELECT q.id,q.luotDon,q.ho_ten,q.quan_he,q.cccd,q.trang_thai,

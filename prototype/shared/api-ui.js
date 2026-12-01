@@ -26,6 +26,14 @@
     dot: "ID hồ sơ tiếp nhận", tiep_nhan: "Hồ sơ tiếp nhận", con_thieu: "Còn thiếu", kenh: "Kênh",
     ngay_sinh: "Ngày sinh", ngay_du_kien: "Ngày học dự kiến", ngay_dang_ky: "Ngày đăng ký", doi_chieu: "Đối chiếu",
     loai_giay: "Loại giấy tờ", ho_ten_giam_ho: "Họ tên giám hộ", che_do: "Chế độ", ma_dot: "Mã đợt",
+    van_hanh: "Vận hành", quyet_dinh_gvcn: "Quyết định GVCN", gvcn_de_xuat: "GVCN đề xuất", lop_nguon: "Lớp năm trước",
+    chuyen_tiep: "Chuyển tiếp", ngoai_le: "Ngoại lệ", phuong_an_gvcn: "Phương án GVCN", so_quyet_dinh: "Số quyết định",
+    xu_ly: "Xử lý", lop_dich: "Lớp đích", ho_so: "Hồ sơ", luc_kich_hoat: "Vào vận hành lúc", y_kien: "Ý kiến",
+    ban_giao_ghi_nhan: "Bản bàn giao", luc_tao_ban_giao: "Ghi bàn giao lúc", nhan_ho_cho: "Nhận hộ",
+    nguoi_ban_giao: "Người bàn giao", nguoi_bao: "Người báo", luc_tiep_nhan: "Lúc tiếp nhận", email: "Email", sdt: "SĐT",
+    nhom_tuoi: "Nhóm tuổi", ngay_hieu_luc: "Ngày hiệu lực", chi_tieu: "Chỉ tiêu", luc_trinh: "Lúc trình",
+    luc_duyet: "Lúc duyệt", luc_khoa_ngay: "Lúc khóa ngày", luc_ban_giao: "Mốc bàn giao", lopDich: "ID lớp đích",
+    xepLop: "ID xếp lớp", ghi_chu_duyet: "Ghi chú duyệt",
   };
   const label = (key) => names[key] || key.replaceAll("_", " ");
   const format = (value) => Array.isArray(value) ? value.join(", ") : typeof value === "number" ?
@@ -60,60 +68,52 @@
     sessionStorage.removeItem(sessionKey);
   }
 
-  function openLogin(initialMessage = "") {
+  // Đăng nhập ở trang gốc; giữ đích của link trực tiếp, trang gốc kiểm tra quyền trước khi quay lại.
+  function signedOut(note = "") {
+    const target = new URLSearchParams({ next: location.pathname + location.search, ...(note ? { note } : {}) });
+    location.replace("../index.html?" + target);
+  }
+
+  function openPasswordDialog() {
     const dialog = document.createElement("dialog");
     dialog.className = "modal session-dialog";
-    dialog.setAttribute("aria-labelledby", "session-title");
-    dialog.innerHTML = `<form class="session-form">
-      <header class="dialog-header"><h2 id="session-title">Đăng nhập</h2></header>
+    dialog.setAttribute("aria-labelledby", "password-title");
+    dialog.innerHTML = `<form class="session-form" novalidate>
+      <header class="dialog-header"><h2 id="password-title">Đổi mật khẩu</h2></header>
       <div class="dialog-body session-fields">
-        <label>Tên tài khoản <input name="ten_dang_nhap" autocomplete="username" required autofocus></label>
-        <label>Mật khẩu <input name="mat_khau" type="password" autocomplete="current-password" required></label>
+        <input type="hidden" name="username" autocomplete="username" value="${esc(demo.username)}">
+        <label>Mật khẩu hiện tại <input name="mat_khau_hien_tai" type="password" autocomplete="current-password" required></label>
+        <label>Mật khẩu mới <input name="mat_khau_moi" type="password" autocomplete="new-password" required></label>
+        <label>Nhập lại mật khẩu mới <input name="nhap_lai" type="password" autocomplete="new-password" required></label>
         <p class="session-message" role="status" aria-live="polite"></p>
       </div>
-      <footer class="dialog-actions">
-        <button type="button" data-cancel>Hủy</button>
-        <button class="primary" type="submit">Đăng nhập</button>
-      </footer>
-    </form>`;
+      <footer class="dialog-actions"><button type="button" data-cancel>Hủy</button>
+        <button class="primary" type="submit">Đổi mật khẩu</button></footer></form>`;
     document.body.append(dialog);
     const form = dialog.querySelector("form");
-    const submit = form.querySelector('[type="submit"]');
-    const cancel = form.querySelector("[data-cancel]");
     const status = form.querySelector(".session-message");
-    status.textContent = initialMessage;
-    cancel.onclick = () => dialog.close();
-    dialog.addEventListener("cancel", event => { if (submit.disabled) event.preventDefault(); });
+    const say = (text, error = false) => { status.textContent = text; status.classList.toggle("session-error", error); };
     dialog.addEventListener("close", () => dialog.remove());
-    form.onsubmit = async event => {
+    form.querySelector("[data-cancel]").onclick = () => dialog.close();
+    form.onsubmit = async (event) => {
       event.preventDefault();
-      submit.disabled = cancel.disabled = true;
-      status.classList.remove("session-error");
-      status.textContent = "Đang đăng nhập…";
+      const values = Object.fromEntries(new FormData(form));
+      const empty = [...form.querySelectorAll("input[required]")].find(input => !input.value);
+      if (empty) { say("Nhập " + empty.closest("label").firstChild.textContent.trim().toLowerCase() + ".", true); return empty.focus(); }
+      if (values.mat_khau_moi !== values.nhap_lai) return say("Hai lần nhập mật khẩu mới chưa khớp.", true);
+      form.querySelectorAll("button,input").forEach(control => { control.disabled = true; });
       try {
-        const result = await api("/api/login", Object.fromEntries(new FormData(form)));
-        sessionStorage.setItem(sessionKey, result.token);
-        location.reload();
+        token = (await api("/api/password", { mat_khau_hien_tai: values.mat_khau_hien_tai,
+          mat_khau_moi: values.mat_khau_moi })).token;
+        sessionStorage.setItem(sessionKey, token);
+        say("Đã đổi mật khẩu. Các phiên khác của tài khoản đã đóng.");
+        setTimeout(() => dialog.close(), 1200);
       } catch (error) {
-        status.textContent = error.message;
-        status.classList.add("session-error");
-        submit.disabled = cancel.disabled = false;
+        form.querySelectorAll("button,input").forEach(control => { control.disabled = false; });
+        say(error.message, true);
       }
     };
     dialog.showModal();
-  }
-
-  function signedOut(initialMessage = "") {
-    $("sidebar").replaceChildren();
-    const topbar = document.querySelector(".topbar");
-    topbar.innerHTML = '<strong>Quản lý mầm non</strong>';
-    $("main").innerHTML = '<div class="heading"><h1>Đăng nhập để tiếp tục</h1></div>';
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Đăng nhập";
-    button.onclick = () => openLogin();
-    topbar.append(button);
-    openLogin(initialMessage);
   }
 
   async function api(url, body) {
@@ -144,7 +144,7 @@
       const items = ids.filter(id => demo.screens[id].roles.includes(role));
       return items.length ? '<p class="nav-group">' + esc(name) + "</p>" + items.map(id =>
         '<a href="' + esc(href(id)) + '"' + (id === screen ? ' aria-current="page"' : "") + ">" +
-          esc(demo.screens[id].title) + "</a>").join("") : "";
+          esc(demo.screens[id].menu || demo.screens[id].title) + "</a>").join("") : "";
     }).join("");
     const html = '<a href="../index.html" class="brand hub-link"><span class="brand-mark" aria-hidden="true">MN</span>Quản lý mầm non</a>' +
       '<nav class="nav" aria-label="Điều hướng chính">' + links + "</nav>";
@@ -197,13 +197,20 @@
       };
     }
 
+    if (token) {
+      const passwordButton = document.createElement("button");
+      passwordButton.type = "button";
+      passwordButton.textContent = "Đổi mật khẩu";
+      passwordButton.onclick = () => openPasswordDialog();
+      session.append(passwordButton);
+    }
     const sessionButton = document.createElement("button");
     sessionButton.type = "button";
     sessionButton.textContent = token ? "Đăng xuất" : "Đăng nhập";
     session.append(sessionButton);
     topbar.append(session);
     sessionButton.onclick = async () => {
-      if (!token) return openLogin();
+      if (!token) return signedOut();
       sessionButton.disabled = true;
       try {
         await api("/api/logout", {});
@@ -231,6 +238,7 @@
         <button type="submit">Áp dụng</button>
       </div></form>
       <p id="api-scope" class="notice info" role="status" hidden></p>
+      <div id="api-notices" aria-live="polite" hidden></div>
       <p id="api-message" role="status" hidden></p>
       <div id="api-links"></div>
       <section class="panel records" id="api-records" aria-label="Dữ liệu nghiệp vụ" hidden>
@@ -461,7 +469,9 @@
     $("api-group-label").hidden = !["04","08","09","10","11"].includes(screen) || !data.groups.length;
     filter.innerHTML = '<option value="">Tất cả lớp được phép</option>' +
       data.groups.map(g => '<option value="' + g.id + '">' + esc(g.ma) + "</option>").join("");
-    filter.value = group;
+    // Giáo viên chỉ được giao một lớp trong ngày: mở đúng lớp đó, dữ liệu đã được máy chủ lọc theo lớp/ca.
+    filter.value = group || (["08","09","11"].includes(screen) && data.groups.length === 1 ? String(data.groups[0].id) : "");
+    drawNotices();
     $("api-imports").innerHTML = (screen === "04" && can("intake") ?
       '<button type="button" class="primary" id="api-intake-new">Tạo hồ sơ tiếp nhận</button> ' : "") +
       data.imports.map(profile =>
@@ -470,7 +480,7 @@
       openImport(data.imports.find(profile => profile.key === button.dataset.import)));
     if ($("api-intake-new")) $("api-intake-new").onclick = () => openIntake();
     const next = {
-      "04": ["05", "unassigned", "Mở xếp lớp"], "08": ["09", "attendance", "Mở chuyên cần"],
+      "04": ["05", "unassigned", "Mở xếp lớp"], "08": ["09", "attendance", "Mở điểm danh"],
       "09": ["11", "batches", "Mở suất ăn"], "12": ["13", "receipts", "Mở thu tiền và biên lai"],
     }[screen];
     if (next && demo.screens[next[0]].roles.includes(role)) {
@@ -487,6 +497,28 @@
     drawTable();
   }
 
+  // Lời nhắc theo mốc do máy chủ tính; nút trên lời nhắc gửi đúng thao tác với lớp/bữa đã điền sẵn.
+  function drawNotices() {
+    const box = $("api-notices");
+    const notices = data.notices || [];
+    box.hidden = !notices.length;
+    box.innerHTML = notices.map((notice, index) => '<p class="notice' + (notice.tone === "warning" ? "" : " info") + '">' +
+      "<span>" + esc(notice.text) + "</span>" + (notice.action ? '<button type="button" class="primary" data-notice="' +
+      index + '">' + esc(notice.action.label) + "</button>" : "") + "</p>").join("");
+    box.querySelectorAll("[data-notice]").forEach(button => button.onclick = async () => {
+      const action = notices[button.dataset.notice].action;
+      button.disabled = true;
+      try {
+        const result = await api(urlFor(action.key), action.data);
+        await load();
+        message(action.label + " · đã ghi" + (result.id != null ? " #" + result.id : "") + ".");
+      } catch (error) {
+        message(error.message, true);
+        button.disabled = false;
+      }
+    });
+  }
+
   const rowActions = {
     account_follow_up:{account_state:"*"}, accounts:{account_state:"Hoạt động|Khóa"}, grants:{revoke:"*"},
     catalog:{catalog_submit:"Nháp",catalog_approve:"Chờ duyệt",catalog_end:"Đã duyệt",catalog_cancel:"Nháp"},
@@ -498,7 +530,8 @@
     authorizations:{authorization_revoke:"*",authorization_replace:"*"},
     care:{care_confirm:"Chờ xác nhận",care_reject:"Chờ xác nhận",care_end:"Đã xác nhận"},
     staff:{staff_edit:"*"}, credentials:{credential_edit:"*"}, staff_papers:{staff_paper_edit:"*"},
-    moves:{placement_decide:"Chờ duyệt"},
+    moves:{placement_decide:"Chờ duyệt"}, openings:{opening_submit:"Nháp",opening_decide:"Chờ duyệt"},
+    opening_lines:{opening_line:"Nháp"},
     changes:{staff_confirm:"Chờ xác nhận"}, plans:{plan_submit:"Nháp",plan_decide:"Chờ duyệt"},
     schedule:{assignment_edit:"Nháp",substitute_decide:"Chờ duyệt"}, leave:{leave_decide:"Chờ duyệt"},
     arrivals:{cancel:"Hợp lệ"}, departures:{cancel:"Hợp lệ",cancel_decide:"Chờ duyệt hủy"},
@@ -691,6 +724,7 @@
           "</td>" : "") +
         '<td class="child"><b>' + esc(row.ho_ten) + "</b><small>" + esc(row.ma + " · Lớp " + row.lop) + "</small></td>" +
         "<td>" + badge(row.trang_thai) + (row.bao_nghi ? " " + badge("Báo nghỉ") : "") +
+          (row.nhan_ho_cho ? " " + badge("Nhận hộ: " + row.nhan_ho_cho) : "") +
           (result ? '<span class="meta">' + badge(result.ok ? "Đã ghi" : "Chưa ghi") + " " + esc(result.text) + "</span>" : "") +
         '</td><td class="time">' + esc(row.gio_don || "—") + '</td><td class="time">' + esc(row.gio_tra || "—") +
         '</td><td class="action">' + (buttons.join(" ") || hint) + "</td></tr>";
@@ -814,18 +848,23 @@
 
   function openDeparture(row) {
     const people = (data.panels.find(p => p.key === "pickup_people")?.rows || []).filter(person => person.tre === row.id);
-    const request = can("pickup_request") && row.luot_don ?
-      '<p><button type="button" id="api-new-pickup">Người khác đến nhận · Lập yêu cầu nhận trẻ hộ</button></p>' : "";
+    const sameDay = (stamp) => stamp && stamp.slice(0, 10) === day ? stamp.slice(11, 16) : "";
+    const other = can("pickup_request") && row.luot_don;
+    const waiting = row.nhan_ho_cho ? '<p class="notice">Yêu cầu nhận trẻ hộ đang ' + esc(row.nhan_ho_cho.toLowerCase()) +
+      ". Trẻ vẫn ở trạng thái Đã đón cho đến khi yêu cầu được duyệt.</p>" : "";
     // Ô người nhận để trống ban đầu (screen-map MH-08): người ghi chọn đúng người đã đối chiếu.
-    const choice = people.length ? '<label>Người nhận <select name="nguoi" required>' +
-      '<option value="">Chọn người đã đối chiếu</option>' +
-      people.map(person => '<option value="' + esc(person.truong + ":" + person.can_cu) + '">' +
-        esc(person.ho_ten + " · " + person.quan_he + " · " + pickupBasis(person)) + "</option>").join("") + "</select></label>" :
-      '<p class="notice">Chưa có người nhận hợp lệ trong ngày. Lập yêu cầu nhận trẻ hộ và chờ duyệt trước khi trả.</p>';
+    // Căn cứ được kiểm tra theo giờ trả: giấy ủy quyền hiệu lực hoặc thu hồi trong ngày khóa lựa chọn ngoài khung giờ.
+    const choice = '<label>Người nhận <select name="nguoi" required><option value="">Chọn người đã đối chiếu</option>' +
+      people.map(person => '<option value="' + esc(person.truong + ":" + person.can_cu) + '" data-from="' +
+        esc(sameDay(person.tu_luc)) + '" data-until="' + esc(sameDay(person.thu_hoi)) + '">' +
+        esc(person.ho_ten + " · " + person.quan_he + " · " + pickupBasis(person)) + "</option>").join("") +
+      (other ? '<option value="other">Lựa chọn khác · người ngoài danh sách</option>' : "") + "</select></label>" +
+      '<p class="meta" id="api-pickup-hint" role="status"></p>' +
+      (people.length ? "" : '<p class="notice">Chưa có người nhận hợp lệ trong ngày. Chọn Lựa chọn khác để lập yêu cầu nhận trẻ hộ và chờ duyệt trước khi trả.</p>');
     rowForm("Trả trẻ · " + row.ho_ten, facts([["Trẻ", row.ho_ten + " · " + row.ma],
-      ["Lớp / ngày", row.lop + " · " + dmy(day)], ["Giờ đón", row.gio_don]]) + choice +
+      ["Lớp / ngày", row.lop + " · " + dmy(day)], ["Giờ đón", row.gio_don]]) + waiting + choice +
       '<label>Giờ trả thực tế <input name="gio" type="time" value="' + esc(time) + '" min="' + esc(row.gio_don || "") +
-      '" required></label><label>Ghi chú <input name="ghi_chu" maxlength="300"></label>' + request,
+      '" required></label><label>Ghi chú <input name="ghi_chu" maxlength="300"></label>',
       "Ghi trả", "trip", values => {
         const [field, id] = String(values.nguoi || "").split(":");
         return { tre: row.id, loai: "Trả", gio: values.gio, ghi_chu: values.ghi_chu, ...(field ? { [field]: id } : {}) };
@@ -833,22 +872,49 @@
         const person = people.find(item => item.truong + ":" + item.can_cu === values.nguoi);
         return "Trả cho " + (person?.ho_ten || "người nhận") + " lúc " + values.gio + " · lượt #" + result.id;
       });
-    $("api-save").hidden = !people.length;
-    if ($("api-new-pickup")) $("api-new-pickup").onclick = () =>
+    const form = $("api-form");
+    const select = form.elements.nguoi;
+    const check = () => {
+      const hour = form.elements.gio.value;
+      for (const option of select.options) {
+        if (!option.dataset.from && !option.dataset.until) continue;
+        option.disabled = Boolean(hour && ((option.dataset.from && hour < option.dataset.from) ||
+          (option.dataset.until && hour >= option.dataset.until)));
+      }
+      if (select.selectedOptions[0]?.disabled) select.value = "";
+      $("api-pickup-hint").textContent = [...select.options].some(option => option.disabled) ?
+        "Một số căn cứ không hợp lệ lúc " + hour + " nên không chọn được." : "";
+    };
+    form.elements.gio.addEventListener("input", check);
+    check();
+    select.onchange = () => {
+      if (select.value !== "other") return;
       openAction(data.actions.find(a => a.key === "pickup_request"), { luotDon: row.luot_don });
+      $("api-drawer-title").textContent = "Nhận trẻ hộ · " + row.ho_ten;
+      $("api-fields").insertAdjacentHTML("afterbegin", '<p class="notice info">Người ngoài danh sách: lập yêu cầu, ' +
+        "xác minh và chờ duyệt. Trẻ vẫn ở trạng thái Đã đón trong khi chờ.</p>");
+    };
   }
 
+  // Báo nghỉ: kênh, người báo (gợi ý giám hộ, người được ủy quyền), khoảng nghỉ và nội dung.
   function openAbsence(row) {
+    const channels = data.actions.find(a => a.key === "absence")?.fields.find(f => f.name === "kenh")?.options || [];
+    const reporters = (data.panels.find(p => p.key === "pickup_people")?.rows || [])
+      .filter(person => person.tre === row.id && person.loai !== "Nhận hộ")
+      .map(person => person.quan_he + " " + person.ho_ten);
     rowForm("Báo nghỉ · " + row.ho_ten, facts([["Trẻ", row.ho_ten + " · " + row.ma], ["Lớp", row.lop]]) +
+      '<label>Kênh tiếp nhận <select name="kenh" required>' + channels.map(option => "<option>" + esc(option) +
+        "</option>").join("") + "</select></label>" +
+      '<label>Người báo <input name="nguoi_bao" maxlength="120" required list="api-reporters" value="' +
+        esc(reporters[0] || "") + '"></label><datalist id="api-reporters">' + reporters.map(name =>
+        '<option value="' + esc(name) + '">').join("") + "</datalist>" +
       '<label>Từ ngày <input name="tu_ngay" type="date" value="' + esc(day) + '" required></label>' +
       '<label>Đến hết ngày <input name="den_ngay" type="date" value="' + esc(day) + '" required></label>' +
-      '<label>Lý do <input name="ly_do" maxlength="300" required></label>' +
-      '<label>Người báo <input name="nguoi_bao" maxlength="120" required></label>' +
-      '<label>Kênh tiếp nhận <select name="kenh" required><option>Điện thoại</option><option>Tin nhắn</option>' +
-      "<option>Trực tiếp</option></select></label>",
+      '<label>Nội dung <input name="ly_do" maxlength="300" required></label>' +
+      '<p class="meta">Minh chứng đính kèm (ảnh tin nhắn, đơn) sẽ bổ sung ở đợt sau.</p>',
       "Lưu báo nghỉ", "absence", values => ({ tre: row.id, ...values }), "checkin:" + row.id,
       (result, values) => "Báo nghỉ " + dmy(values.tu_ngay) +
-        (values.den_ngay !== values.tu_ngay ? "–" + dmy(values.den_ngay) : "") + " · #" + result.id);
+        (values.den_ngay !== values.tu_ngay ? "–" + dmy(values.den_ngay) : "") + " qua " + values.kenh + " · #" + result.id);
   }
 
   // ---- MH-04: hồ sơ tiếp nhận gồm Thông tin trẻ, Giám hộ và liên hệ, Giấy tờ; lưu nháp hoặc trình duyệt một lần ----
@@ -1060,8 +1126,9 @@
   }
 
   function choicesFor(field) {
-    if (field === "lop") return data.groups;
+    if (["lop", "lopNguon", "lopDich"].includes(field)) return data.groups;
     const panels = { tre:["children","roster"], nhanSu:["staff","teachers"], giaoVien:["teachers"],
+      gvcn:["teachers"], nguoiBanGiao:["teachers"],
       quyen:["rights"], taiKhoan:["accounts"], phuongAn:["plans"], thayCho:["schedule"], thayThe:["schedule"],
       donNghi:["leave"], bienDong:["changes"], dot:["intakes"], giamHo:["guardians"],
       nguoiNhan:["contacts"], thucDon:["menu"], bua:["meals"], bangChot:["batches"], chiTiet:["details"],
@@ -1158,6 +1225,7 @@
     sessionStorage.setItem(selectionKey, role);
     shell();
     await load();
+    if (q.get("note")) message(q.get("note"), true);
   } catch (error) {
     if ($("api-message")) message(error.message, true);
     else $("main").textContent = "Không tải được API. Mở prototype qua python prototype/server.py.";

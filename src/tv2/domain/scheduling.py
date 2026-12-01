@@ -3,8 +3,10 @@ from ...shared.dates import next_day, to_date, weekdays_between
 from ...shared.errors import allowed, rule, valid
 
 ROLES = ("Chủ nhiệm", "Phụ lớp", "Dạy thay")
+HOMEROOM = "Chủ nhiệm"
 SUBSTITUTE = "Dạy thay"
 DRAFT = "Nháp"
+CONFLICT_WARNING = "Dòng GVCN đang trùng lịch giáo viên hoặc trùng chủ nhiệm; xử lý tại MH-07 trước khi BGH duyệt."
 
 
 class AssignmentLine:
@@ -36,6 +38,32 @@ class AssignmentLine:
         v = self.values
         rule(old["lop"] == v["lop"] and old["tu_ngay"] < v["tu_ngay"]
              and (not old["den_ngay"] or v["tu_ngay"] <= old["den_ngay"]), "Sai dòng phân công cần thay.")
+
+    @staticmethod
+    def carries_over(old, staff, start):
+        """GVCN theo khóa: dòng Chủ nhiệm cũ của cùng giáo viên còn phủ ngày lớp mới bắt đầu thì kết thúc ở ngày đó.
+
+        Dòng đã kết thúc trước ngày bắt đầu thì không thay (trigger duyệt sẽ kéo dài nhầm dòng cũ).
+        """
+        return bool(old and old["vai_tro"] == HOMEROOM and old["giaoVien"] == staff and old["tu_ngay"] < start
+                    and (old["den_ngay"] is None or start <= old["den_ngay"]))
+
+
+class HomeroomChange:
+    """Đổi GVCN dài hạn (nghỉ việc, nghỉ kéo dài, chưa rõ ngày trở lại): BGH duyệt kèm lý do, người bàn giao, ngày hiệu lực.
+
+    Vắng có thời hạn thì giữ GVCN và dạy thay (đơn nghỉ ngắn hoặc tạm nghỉ). Khoảng một tháng đến một học kỳ
+    là mốc tham khảo để BGH xem xét, không phải điều kiện chặn.
+    """
+
+    SHORT_LEAVE_HINT = ("GVCN hiện tại đang nghỉ ngắn ngày đã duyệt: nếu dự kiến quay lại, giữ GVCN và lập dạy thay. "
+                        "Đổi GVCN dài hạn thường xét khi vắng từ khoảng một tháng đến một học kỳ.")
+
+    @staticmethod
+    def ensure_valid(current, staff, start, today):
+        rule(start >= today, "Ngày hiệu lực đổi GVCN phải từ ngày nghiệp vụ trở đi.")
+        rule(current, "Lớp chưa có GVCN đã duyệt tại ngày hiệu lực.")
+        rule(current["giaoVien"] != staff, "Giáo viên mới trùng GVCN hiện tại.")
 
 
 class AssignmentPlan:

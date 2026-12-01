@@ -1,13 +1,53 @@
-"""F1.0 - Tài khoản, mật khẩu băm và lần cấp quyền (UC-01, UC-02)."""
+"""F1.0 - Tài khoản, mật khẩu băm, OTP giả lập và lần cấp quyền (UC-01, UC-02)."""
 import hmac
+import re
 import secrets
-from hashlib import scrypt
+from hashlib import scrypt, sha256
 
 from ...shared.dates import next_day
 from ...shared.errors import AuthenticationError, ValidationError, rule, valid
 
 ACTIVE, LOCKED = "Hoạt động", "Khóa"
 SCHOOL_WIDE_PERMISSION = "DUYET_THUC_DON"
+_EMAIL = re.compile(r"[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,20}")
+_PHONE = re.compile(r"0\d{8,10}")
+
+
+def normalize_contact(value):
+    """Email viết thường; SĐT bỏ khoảng trắng, dấu chấm, gạch và đổi +84 thành 0."""
+    valid(isinstance(value, str) and value.strip(), "Nhập Email hoặc SĐT đã gắn với tài khoản.", "dinh_danh")
+    text = value.strip()
+    if "@" in text:
+        text = text.lower()
+        valid(_EMAIL.fullmatch(text), "Email không hợp lệ.", "dinh_danh")
+        return text
+    text = re.sub(r"[\s.\-]", "", text)
+    if text.startswith("+84"):
+        text = "0" + text[3:]
+    valid(_PHONE.fullmatch(text), "SĐT không hợp lệ.", "dinh_danh")
+    return text
+
+
+class OneTimeCode:
+    """Một mã OTP: lưu băm có muối, có hạn dùng và số lần thử còn lại."""
+
+    def __init__(self, account_id, code, expires, attempts):
+        self.account_id, self.expires, self.attempts_left = account_id, expires, attempts
+        self._salt = secrets.token_bytes(16)
+        self._digest = self._hash(code)
+
+    def _hash(self, code):
+        return sha256(self._salt + f"{self.account_id}:{code}".encode()).digest()
+
+    def expired(self, now):
+        return now >= self.expires
+
+    def matches(self, code):
+        """So khớp thời gian hằng; sai thì trừ một lần thử."""
+        if hmac.compare_digest(self._hash(code), self._digest):
+            return True
+        self.attempts_left -= 1
+        return False
 
 
 class PasswordHasher:
@@ -61,6 +101,10 @@ class Account:
     def ensure_can_login(self):
         if self.status != ACTIVE:
             raise AuthenticationError("Tài khoản đã khóa.")
+
+    @staticmethod
+    def ensure_new_password(current, new):
+        valid(isinstance(new, str) and new != current, "Mật khẩu mới phải khác mật khẩu hiện tại.", "mat_khau_moi")
 
 
 class PermissionGrant:

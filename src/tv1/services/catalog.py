@@ -120,9 +120,11 @@ class CatalogService:
         term = ClassTerm(data["chi_tieu"], min(int(age["gia_tri"]), self.class_cap))
         return {"id": self.catalog.add_class_term(group["id"], term.target, data["tu_ngay"], end)}
 
-    def approve_class(self, actor, data):
+    def approve_class(self, actor, data, from_opening=False):
         term = self.catalog.class_term(data["id"])
         rule(term["quyet_dinh"] == "Chưa duyệt", "Lớp đã có quyết định.")
+        rule(from_opening or not self.catalog.term_in_opening(term["id"]),
+             "Lớp này duyệt cùng hồ sơ mở lớp năm học ở MH-05.")
         group = self.catalog.class_record(term["lop"])
         year = self.catalog.class_reference("Năm học", group["nam_hoc"], term["tu_ngay"])
         age = self.catalog.class_reference("Nhóm tuổi", group["nhom_tuoi"], term["tu_ngay"])
@@ -157,6 +159,7 @@ class CatalogService:
 
     def cancel_class(self, actor, data):
         term = self.catalog.class_term(data["id"])
+        rule(not self.catalog.term_in_opening(term["id"]), "Lớp này thuộc hồ sơ mở lớp năm học ở MH-05.")
         rule(term["quyet_dinh"] == "Chưa duyệt" and (self.catalog.other_class_terms(term)
              or not self.catalog.class_has_activity(term["lop"])), "Chỉ hủy nháp chưa có tham chiếu.")
         self.catalog.delete_class_term(term)

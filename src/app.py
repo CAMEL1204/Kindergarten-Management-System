@@ -3,15 +3,20 @@
 Mỗi yêu cầu mở một giao dịch và một AppScope: mọi repository, dịch vụ, bus sự
 kiện được tạo mới và tiêm qua hàm khởi tạo (Constructor Injection).
 """
+import logging
+
 from .bulk import BatchRollback, BulkImport, batch_types
 from .infrastructure.database import Database
+from .infrastructure.demo_accounts import provision_demo_accounts, write_login_file
 from .infrastructure.exporters import ExporterFactory
 from .infrastructure.schema import prepare_database
+from .presentation import inbox
 from .presentation.screen_view import ScreenView
 from .shared.commands import ActionCatalog
-from .shared.errors import AuthenticationError, NotFound, PermissionDenied, ValidationError, valid
+from .shared.errors import AppError, AuthenticationError, NotFound, PermissionDenied, ValidationError, valid
 from .shared.events import EventBus
-from .shared.security import CLASS_SCOPED_SCREENS, GRANTED_ROLES, ROLES, SCREENS, ActorFactory, screen_roles
+from .shared.security import (CLASS_SCOPED_SCREENS, ENTRY_POINTS, GRANTED_ROLES, MENU_LABELS, ROLES, SCREENS,
+                              ActorFactory, screen_roles)
 from .tv1.data.accounts import AccountRepository, AccountScreen
 from .tv1.data.attendance import AttendanceRepository, AttendanceScreen
 from .tv1.data.catalog import CatalogRepository, CatalogScreen, OperatingScreen
@@ -21,7 +26,8 @@ from .tv1.data.menus import MenuRepository, MenuScreen
 from .tv1.data.metrics import AttendanceMetric, ClassSizeMetric, MealMetric
 from .tv1.data.placement import PlacementRepository, PlacementScreen
 from .tv1.domain.accounts import PasswordHasher
-from .tv1.services import accounts, attendance, catalog, children, meals, placement
+from .tv1.data.opening import OpeningRepository
+from .tv1.services import accounts, attendance, catalog, children, meals, opening, placement
 from .tv2.data.billing import BillingRepository, BillingScreen
 from .tv2.data.handoff import HandoffRepository, HandoffScreen
 from .tv2.data.payments import PaymentRepository, PaymentScreen
@@ -30,8 +36,9 @@ from .tv2.data.scheduling import ScheduleRepository, ScheduleScreen
 from .tv2.data.staff import StaffRepository, StaffScreen
 from .tv2.services import billing, handoff, payments, reports, scheduling, staff
 
-ACTION_MODULES = (accounts, catalog, children, placement, attendance, meals,
+ACTION_MODULES = (accounts, catalog, children, placement, opening, attendance, meals,
                   staff, scheduling, handoff, billing, payments, reports)
+LOG = logging.getLogger("kms.app")
 
 
 class AppScope:
@@ -53,7 +60,8 @@ class AppScope:
         self.actors = ActorFactory(account_repo, account_repo, schedule_repo)
         # ---- dịch vụ TV1 ----
         self.accounts = accounts.AccountService(account_repo, app.hasher)
-        self.auth = accounts.AuthService(account_repo, app.hasher, app.sessions)
+        self.auth = accounts.AuthService(account_repo, app.hasher, app.sessions, app.codes,
+                                         app.settings.demo.show_demo_otp)
         self.catalog = catalog.CatalogService(catalog_repo, rules.class_size_cap)
         self.operating = catalog.OperatingService(catalog_repo)
         self.children = children.ChildService(child_repo, enrollment)
@@ -69,6 +77,11 @@ class AppScope:
                                               rules.group_arrival_max)
         self.billing = billing.BillingService(billing_repo, enrollment, self.attendance, catalog_repo)
         self.payments = payments.PaymentService(payment_repo, enrollment, self.events)
+        # ---- mở lớp năm học: TV1 dùng HomeroomQuery/HomeroomPlanner của TV2, TV2 báo lại qua ClassOpeningRecorder ----
+        self.openings = opening.OpeningService(OpeningRepository(sql), placement_repo, catalog_repo, self.catalog,
+                                               self.placement, schedule_repo, self.schedule, self.events,
+                                               rules.class_size_cap)
+        self.schedule.bind_openings(self.openings)
         metrics = {metric.code: metric for metric in (ClassSizeMetric(sql), AttendanceMetric(sql),
                                                       RevenueMetric(sql), MealMetric(sql))}
         freshness = reports.ReportFreshness(report_repo, metrics)
@@ -91,13 +104,24 @@ class Application:
         self.database = Database(settings.database.path, settings.database.busy_timeout_seconds)
         self.hasher = PasswordHasher(settings.security.password_min_length, settings.security.scrypt_n)
         self.sessions = accounts.SessionStore(settings.security.session_minutes)
+        security = settings.security
+        self.codes = accounts.OneTimeCodes(security.otp_minutes, security.otp_max_attempts, security.otp_digits)
         self.actions = ActionCatalog(settings.rules.text_max_length)
         self.bulk = BulkImport()
         for module in ACTION_MODULES:
             self.actions.register(*module.ACTIONS)
 
     def prepare(self):
-        return prepare_database(self.settings.database)
+        """Dựng hoặc nâng cấp CSDL, rồi bổ sung Email/SĐT và mật khẩu ban đầu cho tài khoản demo."""
+        status = prepare_database(self.settings.database)
+        provision_demo_accounts(self.settings.database.path, self.hasher, self.settings.demo.initial_password)
+        return status
+
+    def write_demo_logins(self, target=None):
+        """Sinh tệp đăng nhập demo cục bộ (đường dẫn trong .gitignore); không đổi mật khẩu đã đổi."""
+        demo = self.settings.demo
+        rows = provision_demo_accounts(self.settings.database.path, self.hasher, demo.initial_password)
+        return write_login_file(target or demo.login_file, rows, self.hasher, demo.initial_password)
 
     # ---- ngữ cảnh người dùng ----
     def _actor(self, scope, role, context, token):
@@ -124,6 +148,7 @@ class Application:
             result = handler(actor, spec.clean(data))
         if screen == "01" and name in {"password", "account_state"}:
             self.sessions.invalidate(result["id"])
+            self.codes.discard(result["id"])
         return result
 
     def screen_data(self, screen, role, context, token=None):
@@ -146,9 +171,34 @@ class Application:
             classes = scope.catalog_repo.classes()
             if screen in CLASS_SCOPED_SCREENS:
                 classes = [c for c in classes if actor.group_allowed(c["id"], hour=actor.hour)]
+            actions = self.actions.visible(screen, actor.role)
+            keys = {spec["key"] for spec in actions}
+            notices = [notice if notice.get("action", {}).get("key", "") in keys | {""} else
+                       {key: value for key, value in notice.items() if key != "action"} for notice in view.notices]
             return {"screen": screen, "title": SCREENS[screen][0], "actor": actor.role, "panels": view.panels,
-                    "actions": self.actions.visible(screen, actor.role), "groups": classes, "links": view.links,
+                    "actions": actions, "groups": classes, "links": view.links, "notices": notices,
                     "imports": batch_types(screen, actor.role)}
+
+    def capture_handover(self, day=None, hour=None):
+        """Ghi bản bàn giao sáng cho mọi lớp đã tới mốc (luồng nền của máy chủ gọi định kỳ).
+
+        Mỗi lớp một giao dịch riêng: lỗi cấu hình của một lớp không chặn lớp khác.
+        """
+        day = day or self.settings.demo.business_day
+        now = day + " " + (hour or self.settings.demo.business_time)
+        with self.database.transaction(write=False) as sql:
+            groups = [row["id"] for row in AppScope(self, sql).catalog_repo.classes()]
+        created = []
+        for group in groups:
+            try:
+                with self.database.transaction() as sql:
+                    result = AppScope(self, sql).attendance.capture_handover(group, day, now)
+            except AppError as error:
+                LOG.warning("Lớp %s ngày %s chưa ghi được bản bàn giao: %s", group, day, error)
+                continue
+            if result:
+                created.append(result)
+        return created
 
     def import_template(self, screen, kind, role, context, extension, token=None):
         with self.database.transaction(write=False) as sql:
@@ -212,6 +262,33 @@ class Application:
     def logout(self, token):
         self.sessions.close(token)
 
+    def change_password(self, token, current, new):
+        """Đổi mật khẩu của chính tài khoản đang đăng nhập (cần phiên, không dùng vai trò mẫu)."""
+        if not token:
+            raise AuthenticationError("Cần đăng nhập để đổi mật khẩu.")
+        account_id = self.sessions.account_for(token)
+        with self.database.transaction() as sql:
+            return AppScope(self, sql).auth.change_password(account_id, current, new)
+
+    def request_password_reset(self, identifier):
+        with self.database.transaction(write=False) as sql:
+            return AppScope(self, sql).auth.request_reset(identifier)
+
+    def reset_password(self, identifier, code, new):
+        with self.database.transaction() as sql:
+            return AppScope(self, sql).auth.reset_password(identifier, code, new)
+
+    def inbox(self, role, context, token=None):
+        """Việc chờ duyệt theo vai đang dùng: số bản ghi ở từng hàng đợi và màn hình mở ra."""
+        valid(isinstance(context, dict), "Dữ liệu yêu cầu không hợp lệ.")
+        with self.database.transaction(write=False) as sql:
+            actor = self._actor(AppScope(self, sql), role, context, token)
+        items = inbox.collect(
+            lambda screen: self.screen_data(screen, actor.role, context, token),
+            lambda screen: actor.role in screen_roles(screen),
+            lambda screen, key: actor.role in self.actions.find(screen, key).roles)
+        return {"actor": actor.role, "items": items, "total": sum(item["count"] for item in items)}
+
     def demo(self, token=None, context=None):
         roles = {}
         username = None
@@ -226,7 +303,9 @@ class Application:
         elif self.settings.demo.allow_role_header:
             roles = {key: value[1] for key, value in ROLES.items()}
         return {"roles": roles, "username": username, "allowRoleHeader": self.settings.demo.allow_role_header,
-                "screens": {key: {"title": title, "roles": screen_roles(key)} for key, (title, _) in SCREENS.items()}}
+                "entries": {role: screen for role, (_, screen) in ENTRY_POINTS.items()},
+                "screens": {key: {"title": title, "menu": MENU_LABELS.get(key, title), "roles": screen_roles(key)}
+                            for key, (title, _) in SCREENS.items()}}
 
     def health(self):
         with self.database.transaction(write=False) as sql:

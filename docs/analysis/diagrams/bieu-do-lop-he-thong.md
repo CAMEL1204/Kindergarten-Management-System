@@ -105,6 +105,7 @@ classDiagram
         maPhuongAn
         ngayHieuLuc
         trangThai
+        nguoiBanGiao
     }
     class PHAN_CONG {
         id
@@ -128,6 +129,7 @@ classDiagram
     NHAN_SU "1" -- "0..*" BIEN_DONG_NHAN_SU : nhanSu
     NHAN_SU "1" -- "0..*" DON_NGHI : nhanSu
     PHUONG_AN_PHAN_CONG "0..1" -- "0..*" PHAN_CONG : phuongAn
+    NHAN_SU "0..1" -- "0..*" PHUONG_AN_PHAN_CONG : nguoiBanGiao
     LOP "1" -- "0..*" PHAN_CONG : lop
     NHAN_SU "1" -- "0..*" PHAN_CONG : giaoVien
     PHAN_CONG "0..1" -- "0..*" PHAN_CONG : thayCho
@@ -207,6 +209,8 @@ classDiagram
         id
         ngayHoc
         trangThaiKhoa
+        lucTaoBanGiao
+        taoBu
     }
     class CAU_HINH {
         id

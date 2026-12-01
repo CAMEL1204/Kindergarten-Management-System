@@ -1,13 +1,14 @@
 PRAGMA foreign_keys = ON;
 BEGIN;
 
-INSERT INTO NHAN_SU (id, ma, ho_ten, ngay_sinh, loai_giay, so_giay, chuc_danh, loai_nhan_su, hop_dong, ngay_tiep_nhan) VALUES
-    (1, 'GV01', 'An', '1993-03-01', 'CCCD', 'NS01', 'Giáo viên', 'Giáo viên', 'Dài hạn', '2025-08-01'),
-    (2, 'BG01', 'Lan', '1985-09-10', 'CCCD', 'NS02', 'Hiệu trưởng', 'Quản lý', 'Dài hạn', '2025-08-01'),
-    (3, 'GV02', 'Hà', '1992-02-04', 'CCCD', 'NS03', 'Giáo viên', 'Giáo viên', 'Dài hạn', '2025-08-01'),
-    (4, 'GV03', 'Mai', '1995-02-04', 'CCCD', 'NS04', 'Giáo viên', 'Giáo viên', 'Dài hạn', '2025-08-01'),
-    (5, 'KT01', 'Minh', '1991-02-04', 'CCCD', 'NS05', 'Kế toán', 'Nhân viên', 'Dài hạn', '2025-08-01'),
-    (6, 'BE01', 'Thu', '1990-02-04', 'CCCD', 'NS06', 'Bếp trưởng', 'Nhân viên', 'Dài hạn', '2025-08-01');
+-- Email/SĐT giả riêng cho từng tài khoản demo (miền .test không gửi thư thật), dùng cho quên mật khẩu.
+INSERT INTO NHAN_SU (id, ma, ho_ten, ngay_sinh, loai_giay, so_giay, chuc_danh, loai_nhan_su, hop_dong, ngay_tiep_nhan, sdt, email) VALUES
+    (1, 'GV01', 'An', '1993-03-01', 'CCCD', 'NS01', 'Giáo viên', 'Giáo viên', 'Dài hạn', '2025-08-01', '0901000001', 'gv.an@demo.mamnon.test'),
+    (2, 'BG01', 'Lan', '1985-09-10', 'CCCD', 'NS02', 'Hiệu trưởng', 'Quản lý', 'Dài hạn', '2025-08-01', '0901000002', 'bgh.lan@demo.mamnon.test'),
+    (3, 'GV02', 'Hà', '1992-02-04', 'CCCD', 'NS03', 'Giáo viên', 'Giáo viên', 'Dài hạn', '2025-08-01', '0901000003', 'gv.ha@demo.mamnon.test'),
+    (4, 'GV03', 'Mai', '1995-02-04', 'CCCD', 'NS04', 'Giáo viên', 'Giáo viên', 'Dài hạn', '2025-08-01', '0901000004', 'gv.mai@demo.mamnon.test'),
+    (5, 'KT01', 'Minh', '1991-02-04', 'CCCD', 'NS05', 'Kế toán', 'Nhân viên', 'Dài hạn', '2025-08-01', '0901000005', 'kt.minh@demo.mamnon.test'),
+    (6, 'BE01', 'Thu', '1990-02-04', 'CCCD', 'NS06', 'Bếp trưởng', 'Nhân viên', 'Dài hạn', '2025-08-01', '0901000006', 'bep.thu@demo.mamnon.test');
 
 INSERT INTO LOP (id, ma, nam_hoc, nhom_tuoi) VALUES
     (1, 'A', '2026-2027', '4-5 tuổi'),
@@ -44,7 +45,9 @@ INSERT INTO DANH_MUC (id, loai, ma, phien, gia_tri, tu_ngay, den_ngay, trang_tha
     (7, 'Nhóm tuổi', '4-5 tuổi', 1, '30', '2025-08-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
     (8, 'Nhóm tuổi', '3-4 tuổi', 1, '25', '2025-08-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
     (9, 'Nhóm tuổi', 'Nhà trẻ', 1, '20', '2025-08-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
-    (10, 'Nhóm tuổi', '5-6 tuổi', 1, '35', '2025-08-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL);
+    (10, 'Nhóm tuổi', '5-6 tuổi', 1, '35', '2025-08-01', NULL, 'Đã duyệt', NULL, NULL, NULL, NULL, NULL),
+    -- Năm học kế tiếp để mở lớp cùng khóa (MH-05, hồ sơ mở lớp năm học).
+    (11, 'Năm học', '2027-2028', 1, '2027–2028', '2027-08-01', '2028-08-01', 'Đã duyệt', NULL, NULL, NULL, NULL, NULL);
 
 UPDATE LOP SET namHoc=(SELECT id FROM DANH_MUC WHERE loai='Năm học' AND ma=LOP.nam_hoc),
                nhomTuoi=(SELECT id FROM DANH_MUC WHERE loai='Nhóm tuổi' AND ma=LOP.nhom_tuoi);
@@ -140,9 +143,10 @@ INSERT INTO YEU_CAU_NHAN_HO (id, luotDon, nguoiLap, ho_ten, quan_he, sdt, cccd, 
 INSERT INTO LUOT_GIAO_NHAN (id, xepLop, nguoi, giamHo, uyQuyen, yeuCau, nguoiGhi, loai, luc_thuc_te, luc_ghi, trang_thai, ghi_chu, nguoi_huy, luc_huy, ly_do_huy, nguoi_duyet_huy, luc_duyet_huy) VALUES
     (5, 2, NULL, NULL, NULL, 1, 1, 'Trả', '2026-10-13 16:20', '2026-10-13 16:20', 'Hợp lệ', 'Theo yêu cầu NH-2026-10-13-01', NULL, NULL, NULL, NULL, NULL);
 
-INSERT INTO NGAY_LOP (id, lop, cauHinh, ngay_hoc, luc_ban_giao, trang_thai, luc_khoa_ngay, luc_khoa_ky) VALUES
-    (1, 1, 1, '2026-10-12', '2026-10-12 08:30', 'Khóa ngày', '2026-10-12 09:00', NULL),
-    (2, 1, 1, '2026-10-13', '2026-10-13 08:30', 'Khóa ngày', '2026-10-13 09:00', NULL);
+-- Bản bàn giao sáng ghi đúng mốc 08:30 (luc_tao_ban_giao), không phải tạo bù.
+INSERT INTO NGAY_LOP (id, lop, cauHinh, ngay_hoc, luc_ban_giao, trang_thai, luc_khoa_ngay, luc_khoa_ky, luc_tao_ban_giao, tao_bu) VALUES
+    (1, 1, 1, '2026-10-12', '2026-10-12 08:30', 'Khóa ngày', '2026-10-12 09:00', NULL, '2026-10-12 08:30', 0),
+    (2, 1, 1, '2026-10-13', '2026-10-13 08:30', 'Khóa ngày', '2026-10-13 09:00', NULL, '2026-10-13 08:30', 0);
 
 INSERT INTO CHUYEN_CAN_NGAY (id, ngayLop, xepLop, luotDon, baoNghi, tre, ngay_hoc, ket_qua, den_muon, co_mat_moc_sang, ban_giao, phien) VALUES
     (1, 1, 2, 1, NULL, 1, '2026-10-12', 'Có mặt', 0, 1, 'Có mặt', 1),
@@ -269,8 +273,8 @@ INSERT INTO NGUON_ANH_CHUP (id, dong, kho, loai_nguon, ky, pham_vi, dieu_kien, k
  (2,2,'D3','LICH_SU_XEP_LOP','2026-10','B','Đang học tại ngày 2026-10-31',NULL,NULL),
  (3,2,'D3','LICH_SU_XEP_LOP','2026-10','B','Khoảng mới của T01',5,(SELECT phien_ghi FROM LICH_SU_XEP_LOP WHERE id=5));
 -- Tài khoản và quyền chuyên trách cho prototype.
-INSERT INTO NHAN_SU (id, ma, ho_ten, ngay_sinh, loai_giay, so_giay, chuc_danh, loai_nhan_su, hop_dong, ngay_tiep_nhan) VALUES (7, 'VP01', 'Ngọc', '1991-05-12', 'CCCD', 'NS07', 'Văn phòng', 'Nhân viên', 'Dài hạn', '2025-08-01');
-INSERT INTO NHAN_SU (id, ma, ho_ten, ngay_sinh, loai_giay, so_giay, chuc_danh, loai_nhan_su, hop_dong, ngay_tiep_nhan) VALUES (8, 'BG02', 'Hương', '1988-02-10', 'CCCD', 'NS08', 'Phó hiệu trưởng chuyên môn', 'Quản lý', 'Dài hạn', '2025-08-01');
+INSERT INTO NHAN_SU (id, ma, ho_ten, ngay_sinh, loai_giay, so_giay, chuc_danh, loai_nhan_su, hop_dong, ngay_tiep_nhan, sdt, email) VALUES (7, 'VP01', 'Ngọc', '1991-05-12', 'CCCD', 'NS07', 'Văn phòng', 'Nhân viên', 'Dài hạn', '2025-08-01', '0901000007', 'vp.ngoc@demo.mamnon.test');
+INSERT INTO NHAN_SU (id, ma, ho_ten, ngay_sinh, loai_giay, so_giay, chuc_danh, loai_nhan_su, hop_dong, ngay_tiep_nhan, sdt, email) VALUES (8, 'BG02', 'Hương', '1988-02-10', 'CCCD', 'NS08', 'Phó hiệu trưởng chuyên môn', 'Quản lý', 'Dài hạn', '2025-08-01', '0901000008', 'bgh.huong@demo.mamnon.test');
 INSERT INTO TAI_KHOAN (id, nhanSu, ten_dang_nhap, mat_khau_bam, trang_thai) VALUES (7, 7, 'vp.ngoc', 'scrypt$50f4c3b140acea66d87f8c2ddb7c284c$13fed47ec53f08ab9ffb8a22127f57beed11f5e1d6fef0f7ad449b912340e9ea079405faebfdbdfd433c157e44b6cf76bf3a6c157be5858251929bc80cd6a3f2', 'Hoạt động');
 INSERT INTO TAI_KHOAN (id, nhanSu, ten_dang_nhap, mat_khau_bam, trang_thai) VALUES (8, 8, 'bgh.huong', 'scrypt$82b0cb82c95b6f06d562c7aa2180c6eb$b62af52edcdf50d7a145a7768618e64e50844f4e877ec36499f34408461b3c62f0fb28aa230f2f3d3bfd365eaae02c8489ac8519e2da41ec0e933fd9ca8094c6', 'Hoạt động');
 INSERT INTO QUYEN (id, ma, he_thong_con, thao_tac) VALUES (3, 'TRUC_NV08', 'Đón trả', 'Trực NV08');

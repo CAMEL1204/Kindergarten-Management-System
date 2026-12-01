@@ -11,6 +11,8 @@ from ...shared.errors import allowed, rule, valid
 ARRIVAL, DEPARTURE = "Đón", "Trả"
 VALID, CANCELLED, CANCEL_PENDING = "Hợp lệ", "Đã hủy", "Chờ duyệt hủy"
 HANDOFF_ROLES = frozenset({"gv", "gv2", "gv3", "truc"})
+# Kênh phụ huynh báo nghỉ; minh chứng đính kèm để đợt sau.
+ABSENCE_CHANNELS = ("Điện thoại", "Zalo", "Đơn phụ huynh")
 
 
 class TripRecord:

@@ -8,8 +8,8 @@ from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import APPROVED, BGH, CHILD, DECISION, END_REQUIRED, GV, REASON, START, action, id_field
 from ...shared.errors import AppError, StaleState, allowed, rule
 from ...shared.security import require_active_child
-from ..domain.handoff import (ARRIVAL, CANCELLED, DEPARTURE, HANDOFF_ROLES, VALID, AbsenceNotice, HandoffPolicy,
-                              PickupRequest, TripCancellation, TripRecord, parse_child_list)
+from ..domain.handoff import (ABSENCE_CHANNELS, ARRIVAL, CANCELLED, DEPARTURE, HANDOFF_ROLES, VALID, AbsenceNotice,
+                              HandoffPolicy, PickupRequest, TripCancellation, TripRecord, parse_child_list)
 
 
 class _TripScopedApproval(ApprovalWorkflow):
@@ -204,8 +204,8 @@ ACTIONS = [
            "handoff.record_late_pickup", id_field("ID lượt đón"), ("nhanSu", "ID nhân sự tiếp tục trông", "number"),
            ("phuong_an", "Phương án liên hệ và tiếp tục trông")),
     action("08", "absence_cancel", "Hủy báo nghỉ", "vp " + GV, "handoff.cancel_absence", id_field("ID báo nghỉ"), REASON),
-    action("08", "absence", "Ghi báo nghỉ", "vp " + GV, "handoff.record_absence", CHILD, START, END_REQUIRED, REASON,
-           ("kenh", "Kênh tiếp nhận"), ("nguoi_bao", "Người báo")),
+    action("08", "absence", "Ghi báo nghỉ", "vp " + GV, "handoff.record_absence", CHILD, START, END_REQUIRED,
+           ("ly_do", "Nội dung"), ("kenh", "Kênh tiếp nhận", ABSENCE_CHANNELS), ("nguoi_bao", "Người báo")),
     action("08", "trip", "Ghi lượt đón hoặc trả", GV + " truc", "handoff.record_trip", CHILD,
            ("loai", "Loại lượt", (ARRIVAL, DEPARTURE)), ("gio", "Giờ thực tế", "time"),
            ("giamHo?", "ID giám hộ", "number"), ("uyQuyen?", "ID giấy ủy quyền", "number"),

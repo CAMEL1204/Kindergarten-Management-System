@@ -17,6 +17,8 @@ Mô hình logic phân rã các kho của [DFD hệ thống](dfd-he-thong.md). M�
 
 Mô hình gồm **52 thực thể**. Số thực thể theo D1–D10 lần lượt là 8, 8, 1, 3, 3, 3, 11, 7, 3 và 5.
 
+Schema còn các bảng triển khai không tính vào 52 thực thể (danh sách ở `database/test_constraints.py`). Hai bảng của hồ sơ mở lớp năm học thuộc kho D3, do 3.0 ghi: `MO_LOP` (lớp mới nối lớp năm trước cùng khóa, kỳ chỉ tiêu, GVCN đề xuất, phương án GVCN ở D6, quyết định mở lớp, lúc vào vận hành) và `DONG_MO_LOP` (từng trẻ chuyển tiếp, chuyển lớp, bảo lưu hoặc thôi học, dòng `LICH_SU_XEP_LOP` sinh khi lớp vào vận hành).
+
 Mỗi thực thể dùng khóa chính `id`. Trong bảng, mỗi FK trỏ tới `id` của thực thể sau mũi tên. Dấu `?` cho phép để trống. Trong hình, `||` là đúng một, `o|` là không hoặc một, `o{` là không hoặc nhiều. Nhãn cạnh là tên FK ở bảng con.
 
 Mọi thực thể thuộc D2–D9 có thêm hai thuộc tính chung không nhắc lại trong bảng: `phiên` tăng một sau mỗi lần ghi bản ghi đó và `lúc ghi` của phiên hiện hành. Ngày kết thúc theo quy ước chung là ngày đầu tiên không còn hiệu lực, trừ khi bảng ghi khác.
@@ -40,6 +42,7 @@ erDiagram
     NHAN_SU ||--o{ BIEN_DONG_NHAN_SU : nhanSu
     NHAN_SU ||--o{ DON_NGHI : nhanSu
     PHUONG_AN_PHAN_CONG |o--o{ PHAN_CONG : phuongAn
+    NHAN_SU |o--o{ PHUONG_AN_PHAN_CONG : nguoiBanGiao
     LOP ||--o{ PHAN_CONG : lop
     NHAN_SU ||--o{ PHAN_CONG : giaoVien
     PHAN_CONG |o--o{ PHAN_CONG : thayCho
@@ -65,7 +68,7 @@ erDiagram
 | D5 | VAN_BANG | nhanSu → NHAN_SU | Loại giấy tờ, số hiệu, ngày cấp, hạn dùng, tình trạng đối chiếu |
 | D5 | BIEN_DONG_NHAN_SU | nhanSu → NHAN_SU | Trạng thái làm việc, điều kiện được đứng lớp và được dạy thay, khoảng hiệu lực, căn cứ, người xác nhận |
 | D6 | DON_NGHI | nhanSu → NHAN_SU | Khoảng nghỉ, lý do, quyết định duyệt |
-| D6 | PHUONG_AN_PHAN_CONG | — | Mã phương án duy nhất, năm học, ngày hiệu lực, trạng thái Nháp/Chờ duyệt/Đã duyệt, người lập, lúc trình, cảnh báo và lý do, người quyết định, lúc quyết định, ý kiến trả lại |
+| D6 | PHUONG_AN_PHAN_CONG | nguoiBanGiao → NHAN_SU? | Mã phương án duy nhất, năm học, ngày hiệu lực, trạng thái Nháp/Chờ duyệt/Đã duyệt, người lập, lúc trình, cảnh báo và lý do, người quyết định, lúc quyết định, ý kiến trả lại. Phương án đổi GVCN dài hạn ghi người bàn giao lớp |
 | D6 | PHAN_CONG | lop → LOP<br>giaoVien → NHAN_SU<br>phuongAn → PHUONG_AN_PHAN_CONG?<br>thayCho → PHAN_CONG?<br>thayThe → PHAN_CONG?<br>donNghi → DON_NGHI?<br>bienDong → BIEN_DONG_NHAN_SU? | Vai trò, ca, giờ bắt đầu/kết thúc, khoảng ngày. Dòng phương án lấy quyết định duyệt từ phương án. Dòng dạy thay độc lập giữ người lập/duyệt và trạng thái riêng, căn cứ vắng là đơn nghỉ đã duyệt hoặc tạm nghỉ đã xác nhận ở NV04 |
 
 ## Vận hành trong ngày
@@ -110,7 +113,7 @@ erDiagram
 | D9 | BAO_NGHI | tre → TRE | tu_ngay, den_ngay theo quy ước chung (ngày đầu tiên trẻ không còn nghỉ), lý do báo nghỉ, giờ tiếp nhận, kênh báo, người báo và người ghi |
 | D9 | LUOT_GIAO_NHAN | xepLop → LICH_SU_XEP_LOP<br>nguoi → NGUOI_LIEN_HE?<br>giamHo → GIAM_HO?<br>uyQuyen → GIAY_UY_QUYEN?<br>yeuCau → YEU_CAU_NHAN_HO?<br>nguoiGhi → TAI_KHOAN | Loại đón/trả, thời điểm thực tế và lúc ghi, trạng thái hợp lệ/chờ duyệt hủy/đã hủy, người nhận thực tế với lượt trả, người hủy, thời điểm hủy, lý do hủy, người duyệt hủy lượt trả và lúc duyệt |
 | D9 | YEU_CAU_NHAN_HO | luotDon → LUOT_GIAO_NHAN<br>nguoiLap → TAI_KHOAN | Họ tên, quan hệ, số điện thoại và số CCCD (che theo quyền) của người đến nhận; kênh, thời điểm và nội dung xác nhận của người giám hộ; kết quả đối chiếu CCCD, người và thời điểm xác minh; trạng thái chờ xác minh/chờ duyệt/đã duyệt/từ chối; mã duyệt, người duyệt, lúc duyệt, lý do |
-| D4 | NGAY_LOP | lop → LOP<br>cauHinh → CAU_HINH | Ngày học, lúc bàn giao, trạng thái khóa ngày/kỳ, thời điểm khóa ngày và thời điểm khóa kỳ |
+| D4 | NGAY_LOP | lop → LOP<br>cauHinh → CAU_HINH | Ngày học, lúc bàn giao, lúc thực sự ghi bản bàn giao và cờ tạo bù (ghi sau mốc khi máy chủ mở lại), trạng thái khóa ngày/kỳ, thời điểm khóa ngày và thời điểm khóa kỳ |
 | D4 | CHUYEN_CAN_NGAY | ngayLop → NGAY_LOP<br>xepLop → LICH_SU_XEP_LOP<br>luotDon → LUOT_GIAO_NHAN?<br>baoNghi → BAO_NGHI?<br>thayThe → CHUYEN_CAN_NGAY? | Mã trẻ và ngày học sao chép từ xepLop và ngayLop để làm khóa duy nhất, kết quả Có mặt/Vắng có phép/Vắng không phép/Chờ xác minh (Chờ xác minh được khóa như các kết quả khác), cờ đến muộn, có mặt tại mốc chốt bữa sáng, kết quả bàn giao sáng, trạng thái dòng hiệu lực/đã thay thế, phiên sửa |
 | D4 | DE_NGHI_DIEU_CHINH | chuyenCan → CHUYEN_CAN_NGAY?<br>luotCanCu → LUOT_GIAO_NHAN?<br>ngayLopDich → NGAY_LOP?<br>xepLopDich → LICH_SU_XEP_LOP? | Loại đề nghị đổi kết quả/ghi đúng lớp có hiệu lực, giá trị trước/sau, lý do, chứng cứ, người đề nghị/duyệt, thời điểm, trạng thái |
 | D8 | THUC_DON | — | Tuần, phiên, trạng thái duyệt, lúc duyệt và thông báo |

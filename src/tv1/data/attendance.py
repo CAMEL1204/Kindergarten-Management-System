@@ -37,6 +37,9 @@ class AttendanceRepository:
     def lock_day(self, day_id, stamp):
         self.sql.update("NGAY_LOP", day_id, trang_thai="Khóa ngày", luc_khoa_ngay=stamp)
 
+    def mark_handover(self, day_id, stamp, late):
+        self.sql.update("NGAY_LOP", day_id, luc_tao_ban_giao=stamp, tao_bu=int(late))
+
     def record_for(self, child, day):
         return self.sql.row("SELECT * FROM CHUYEN_CAN_NGAY WHERE tre=? AND ngay_hoc=? AND trang_thai_dong='Hiệu lực'",
                             (child, day))
@@ -78,13 +81,23 @@ class AttendanceRepository:
         """, (day, group, child))
 
 
+ACTIVE = "x.dien_di_hoc=1 AND x.quyet_dinh='Đã duyệt' AND x.tu_ngay<=:day AND (x.den_ngay IS NULL OR :day<x.den_ngay)"
+CONFIG_OF_DAY = """coalesce((SELECT h.{0} FROM CAU_HINH h WHERE h.id=n.cauHinh),
+                   (SELECT h.{0} FROM CAU_HINH h WHERE h.tu_ngay<=:day AND (h.den_ngay IS NULL OR :day<h.den_ngay)
+                    ORDER BY h.tu_ngay DESC LIMIT 1))"""
+
+
 class AttendanceScreen:
-    """MH-09: khóa ngày, chuyên cần theo ngày, tổng hợp kỳ, điều chỉnh sau khóa."""
+    """MH-09 (menu Điểm danh): tình hình đi học trong ngày, khóa ngày, tổng hợp kỳ, điều chỉnh sau khóa."""
 
     def render(self, view):
-        view.panel("days", "Khóa ngày", """SELECT n.id,l.ma,n.ngay_hoc,n.trang_thai,n.luc_ban_giao,n.luc_khoa_ngay,
-                   n.lop AS _lop FROM NGAY_LOP n JOIN LOP l ON l.id=n.lop WHERE n.ngay_hoc=:day""", scoped=True)
-        view.panel("attendance", "Theo ngày", """SELECT c.id,t.ma,t.ho_ten,c.ngay_hoc,c.ket_qua,c.den_muon,c.ban_giao,
+        self.remind(view)
+        view.panel("days", "Khóa ngày", """SELECT n.id,l.ma,n.ngay_hoc,n.trang_thai,n.luc_ban_giao,n.luc_tao_ban_giao,
+                   CASE WHEN n.luc_tao_ban_giao IS NULL THEN 'Chưa tới mốc'
+                        WHEN n.tao_bu=1 THEN 'Tạo bù' ELSE 'Đúng mốc' END AS ban_giao_ghi_nhan,
+                   n.luc_khoa_ngay,n.lop AS _lop FROM NGAY_LOP n JOIN LOP l ON l.id=n.lop WHERE n.ngay_hoc=:day""",
+                   scoped=True)
+        view.panel("attendance", "Trong ngày", """SELECT c.id,t.ma,t.ho_ten,c.ngay_hoc,c.ket_qua,c.den_muon,c.ban_giao,
                    c.co_mat_moc_sang,c.trang_thai_dong,c.phien,n.lop AS _lop
                    FROM CHUYEN_CAN_NGAY c JOIN NGAY_LOP n ON n.id=c.ngayLop JOIN TRE t ON t.id=c.tre
                    WHERE n.ngay_hoc=:day ORDER BY t.ma,c.id""", scoped=True)
@@ -97,6 +110,32 @@ class AttendanceScreen:
                    a.sau,a.ly_do,a.chung_cu,a.trang_thai,a.ly_do_tu_choi FROM DE_NGHI_DIEU_CHINH a
                    JOIN CHUYEN_CAN_NGAY c ON c.id=a.chuyenCan JOIN TRE t ON t.id=c.tre
                    JOIN NGAY_LOP n ON n.id=c.ngayLop WHERE n.ngay_hoc=:day""", scoped=True)
+
+    @staticmethod
+    def remind(view):
+        """Nhắc theo mốc của từng lớp đang có trẻ: bàn giao sáng và chốt điểm danh một lần ở mốc khóa."""
+        rows = view.scoped_rows(f"""
+            SELECT l.id AS _lop,l.ma,n.trang_thai,n.luc_khoa_ngay,n.luc_tao_ban_giao,n.tao_bu,
+                   {CONFIG_OF_DAY.format("khoa_ngay")} AS khoa_ngay,{CONFIG_OF_DAY.format("ban_giao")} AS ban_giao,
+                   (SELECT count(*) FROM CHUYEN_CAN_NGAY c WHERE c.ngayLop=n.id AND c.trang_thai_dong='Hiệu lực'
+                      AND c.ket_qua='Chờ xác minh') AS cho_xac_minh
+            FROM LOP l LEFT JOIN NGAY_LOP n ON n.lop=l.id AND n.ngay_hoc=:day
+            WHERE EXISTS (SELECT 1 FROM LICH_SU_XEP_LOP x WHERE x.lop=l.id AND {ACTIVE}) ORDER BY l.ma""")
+        hour = view.actor.hour
+        for row in rows:
+            name = "Lớp " + row["ma"]
+            if row["luc_tao_ban_giao"]:
+                made = row["luc_tao_ban_giao"][11:16]
+                view.notice(f"{name}: bản bàn giao sáng " + (f"tạo bù lúc {made} từ dữ liệu có tại mốc {row['ban_giao']}."
+                            if row["tao_bu"] else f"ghi lúc {made}."))
+            if row["trang_thai"] and row["trang_thai"] != "Mở":
+                view.notice(f"{name}: đã chốt điểm danh lúc {(row['luc_khoa_ngay'] or '')[11:16]}.")
+            elif row["khoa_ngay"] and hour >= row["khoa_ngay"]:
+                waiting = f" Còn {row['cho_xac_minh']} trẻ chờ xác minh." if row["cho_xac_minh"] else ""
+                view.notice(f"{name}: đã tới mốc khóa {row['khoa_ngay']}. Rà danh sách rồi bấm chốt một lần.{waiting}",
+                            "warning", {"key": "lock", "label": f"Chốt điểm danh {name}", "data": {"lop": row["_lop"]}})
+            elif row["khoa_ngay"]:
+                view.notice(f"{name}: bàn giao sáng lúc {row['ban_giao']}, khóa ngày lúc {row['khoa_ngay']}.")
 
 
 def period_totals(rows):

@@ -16,11 +16,19 @@ def mask(value):
 class ScreenView:
     def __init__(self, actor, sql, group=None):
         self.actor, self.sql, self.group = actor, sql, group
-        self.panels, self.links = [], []
+        self.panels, self.links, self.notices = [], [], []
         self.params = {"day": actor.day, "staff": actor.staff, "account": actor.id}
 
     def rows(self, sql, **extra):
         return self.sql.dicts(sql, {**self.params, **extra})
+
+    def scoped_rows(self, sql, **extra):
+        """Dòng có cột _lop, chỉ giữ lớp người xem được phép ở ngày và giờ đang xem."""
+        return [row for row in self.rows(sql, **extra) if self.visible(row["_lop"])]
+
+    def notice(self, text, tone="info", action=None):
+        """Lời nhắc trên đầu màn hình; action là {key, label, data} của một thao tác một chạm."""
+        self.notices.append({"text": text, "tone": tone, **({"action": action} if action else {})})
 
     def visible(self, group, day=None):
         return (not self.group or self.group == group) and self.actor.group_allowed(group, day, self.actor.hour)

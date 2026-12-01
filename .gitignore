@@ -3,6 +3,9 @@
 *.db-wal
 *.db-shm
 
+# Tệp đăng nhập demo sinh cục bộ (tên đăng nhập, Email/SĐT giả, mật khẩu ban đầu)
+/database/demo-logins.local.md
+
 # Local design skills
 /.agent/skills/
 

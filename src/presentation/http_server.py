@@ -7,6 +7,7 @@ import json
 import logging
 import re
 import sys
+import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlsplit
@@ -64,9 +65,29 @@ class ApiHandler(SimpleHTTPRequestHandler):
             raise UnsupportedMedia("Cần gửi JSON.")
         size = int(self.headers.get("Content-Length", 0))
         valid(0 < size <= (limit or self.app.settings.server.max_body_bytes), "Dữ liệu yêu cầu quá lớn hoặc rỗng.")
+        self._body_read = True
         return json.loads(self.rfile.read(size))
 
+    def drain_body(self):
+        """Đọc bỏ phần thân chưa đọc trước khi trả lỗi.
+
+        Trả lỗi khi còn byte chưa đọc làm Windows đóng kết nối bằng RST (WinError 10053 ở phía client).
+        Thân quá lớn thì không đọc mà đóng kết nối sau khi trả lời.
+        """
+        if getattr(self, "_body_read", False):
+            return
+        self._body_read = True
+        try:
+            size = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            size = -1
+        if 0 < size <= MAX_UPLOAD_BYTES:
+            self.rfile.read(size)
+        elif size:
+            self.close_connection = True
+
     def api(self, method):
+        self._body_read = False
         try:
             host = self.headers.get("Host", "")
             if not LOCAL_HOST.fullmatch(host):
@@ -81,8 +102,10 @@ class ApiHandler(SimpleHTTPRequestHandler):
             body = {"error": str(error)}
             if error.field:
                 body["field"] = error.field
+            self.drain_body()
             self.json_response(body, error.status)
         except (ValueError, OverflowError):
+            self.drain_body()
             self.json_response({"error": "Dữ liệu yêu cầu không hợp lệ."}, 400)
 
     def route(self, method):
@@ -100,6 +123,22 @@ class ApiHandler(SimpleHTTPRequestHandler):
         if method == "POST" and path == "/api/logout":
             self.app.logout(token)
             return self.json_response({"ok": True})
+        if method == "POST" and path == "/api/password":
+            body = self.read_json()
+            valid(isinstance(body, dict), "Dữ liệu yêu cầu không hợp lệ.")
+            return self.json_response(self.app.change_password(token, body.get("mat_khau_hien_tai"),
+                                                               body.get("mat_khau_moi")))
+        if method == "POST" and path == "/api/password/forgot":
+            body = self.read_json()
+            valid(isinstance(body, dict), "Dữ liệu yêu cầu không hợp lệ.")
+            return self.json_response(self.app.request_password_reset(body.get("dinh_danh")))
+        if method == "POST" and path == "/api/password/reset":
+            body = self.read_json()
+            valid(isinstance(body, dict), "Dữ liệu yêu cầu không hợp lệ.")
+            return self.json_response(self.app.reset_password(body.get("dinh_danh"), body.get("otp"),
+                                                              body.get("mat_khau_moi")))
+        if method == "GET" and path == "/api/inbox":
+            return self.json_response(self.app.inbox(role, context, token))
         if method == "GET" and (match := SCREEN.fullmatch(path)):
             return self.json_response(self.app.screen_data(match[1], role, context, token))
         if method == "GET" and (match := EXPORT.fullmatch(path)):
@@ -143,6 +182,12 @@ def main(argv=None):
     settings = load_settings(args.config)
     app = Application(settings)
     app.prepare()
+    logins = app.write_demo_logins()
+    print(f"Tài khoản demo: {logins}", flush=True)
+    # Mở lại sau mốc bàn giao: tạo bù một lần từ dữ liệu có tại mốc, rồi kiểm tra định kỳ.
+    ticker = HandoverTicker(app, settings.server.handover_check_seconds)
+    ticker.tick()
+    ticker.start()
     port = args.port if args.port is not None else settings.server.port
     with ThreadingHTTPServer((settings.server.host, port), make_handler(app)) as server:
         print(f"Hệ thống quản lý mầm non đang chạy tại http://{settings.server.host}:{server.server_port}/", flush=True)
@@ -150,4 +195,36 @@ def main(argv=None):
             server.serve_forever()
         except KeyboardInterrupt:
             print("Đã dừng máy chủ.", flush=True)
+        finally:
+            ticker.stop()
     return 0
+
+
+class HandoverTicker:
+    """Luồng nền gọi Application.capture_handover theo chu kỳ cấu hình."""
+
+    def __init__(self, app, seconds):
+        self.app, self.seconds = app, seconds
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, name="handover", daemon=True)
+
+    def tick(self):
+        try:
+            created = self.app.capture_handover()
+        except AppError as error:
+            LOG.warning("Không ghi được bản bàn giao sáng: %s", error)
+            return []
+        for item in created:
+            LOG.info("Bản bàn giao lớp %s ngày %s%s", item["lop"], item["ngay"],
+                     " (tạo bù lúc " + item["luc_tao"] + ")" if item["tao_bu"] else "")
+        return created
+
+    def _run(self):
+        while not self._stop.wait(self.seconds):
+            self.tick()
+
+    def start(self):
+        self._thread.start()
+
+    def stop(self):
+        self._stop.set()

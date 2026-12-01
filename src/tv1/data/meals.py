@@ -19,6 +19,9 @@ class MealRepository:
     def add_batch(self, **values):
         return self.sql.insert("CHOT_SUAT", **values)
 
+    def batch_of(self, meal_id, day_id):
+        return self.sql.scalar("SELECT id FROM CHOT_SUAT WHERE bua=? AND ngayLop=?", (meal_id, day_id))
+
     def add_line(self, **values):
         return self.sql.insert("CHI_TIET_SUAT", **values)
 
@@ -59,10 +62,52 @@ class MealRepository:
         return self.sql.insert("PHIEU_GIAO_NHAN_SUAT", **values)
 
 
+CUTOFF_OF_DAY = """coalesce((SELECT h.chot_{0} FROM NGAY_LOP n JOIN CAU_HINH h ON h.id=n.cauHinh
+                       WHERE n.lop=l.id AND n.ngay_hoc=:day),
+                   (SELECT h.chot_{0} FROM CAU_HINH h WHERE h.tu_ngay<=:day AND (h.den_ngay IS NULL OR :day<h.den_ngay)
+                    ORDER BY h.tu_ngay DESC LIMIT 1))"""
+
+
 class MealScreen:
     """MH-11: bữa trong ngày, bảng chốt, chi tiết, điều chỉnh, giao nhận, lưu ý ăn uống."""
 
+    @staticmethod
+    def remind(view):
+        """Nhắc ở từng mốc bữa: giáo viên kiểm tra và xác nhận chốt; bếp thấy số cần giao khi lớp đã chốt."""
+        rows = view.scoped_rows(f"""
+            SELECT b.id AS bua,b.bua AS ten_bua,l.id AS _lop,l.ma,
+                   CASE b.bua WHEN 'Sáng' THEN {CUTOFF_OF_DAY.format("sang")} WHEN 'Trưa' THEN {CUTOFF_OF_DAY.format("trua")}
+                        ELSE {CUTOFF_OF_DAY.format("xe")} END AS moc_chot,
+                   (SELECT c.id FROM CHOT_SUAT c JOIN NGAY_LOP n ON n.id=c.ngayLop
+                    WHERE c.bua=b.id AND n.lop=l.id AND n.ngay_hoc=:day) AS bang_chot,
+                   (SELECT c.so_ban_dau+coalesce((SELECT sum(CASE WHEN d.chieu='Tăng' THEN d.so_xac_nhan
+                           ELSE -d.so_xac_nhan END) FROM DIEU_CHINH_SUAT d WHERE d.bangChot=c.id),0)
+                    FROM CHOT_SUAT c JOIN NGAY_LOP n ON n.id=c.ngayLop
+                    WHERE c.bua=b.id AND n.lop=l.id AND n.ngay_hoc=:day) AS can_giao
+            FROM BUA_AN b JOIN THUC_DON m ON m.id=b.thucDon AND m.trang_thai='Đã duyệt' CROSS JOIN LOP l
+            WHERE b.ngay=:day AND EXISTS (SELECT 1 FROM LICH_SU_XEP_LOP x WHERE x.lop=l.id AND {ACTIVE})
+            ORDER BY CASE b.bua WHEN 'Sáng' THEN 1 WHEN 'Trưa' THEN 2 ELSE 3 END,l.ma""")
+        kitchen = view.actor.role == "bep"
+        for row in rows:
+            name = f"Lớp {row['ma']} · bữa {row['ten_bua'].lower()}"
+            if row["bang_chot"]:
+                if kitchen:
+                    view.notice(f"{name}: đã chốt, cần giao {row['can_giao']} suất.")
+                continue
+            if not row["moc_chot"]:
+                continue
+            if view.actor.hour < row["moc_chot"]:
+                view.notice(f"{name}: chốt suất lúc {row['moc_chot']}.")
+            elif kitchen:
+                view.notice(f"{name}: đã qua mốc {row['moc_chot']}, chờ lớp chốt suất.", "warning")
+            else:
+                view.notice(f"{name}: đã tới mốc chốt {row['moc_chot']}. Kiểm tra danh sách rồi xác nhận chốt; "
+                            "phát sinh sau chốt lập đề nghị điều chỉnh.", "warning",
+                            {"key": "meal_count", "label": f"Chốt suất {name}",
+                             "data": {"lop": row["_lop"], "bua": row["bua"]}})
+
     def render(self, view):
+        self.remind(view)
         view.panel("meals", "Bữa được duyệt trong ngày", """SELECT b.id,b.ngay,b.bua,b.mon FROM BUA_AN b JOIN THUC_DON m
                    ON m.id=b.thucDon WHERE b.ngay=:day AND m.trang_thai='Đã duyệt'""")
         view.panel("batches", "Bảng chốt", """SELECT c.id,n.lop AS _lop,l.ma AS lop,b.bua,n.ngay_hoc,c.so_ban_dau,

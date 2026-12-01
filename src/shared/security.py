@@ -30,15 +30,23 @@ SCREENS = {
     "06": ("Hồ sơ nhân sự", "bgh deputy vp"),
     "07": ("Phân công & lịch", "bgh deputy vp gv gv2 gv3"),
     "08": ("Đón trả & báo nghỉ", "bgh deputy vp gv gv2 gv3 truc nh hy"),
-    "09": ("Chuyên cần", "bgh deputy gv gv2 gv3 cc"),
+    "09": ("Tình hình đi học trong ngày", "bgh deputy gv gv2 gv3 cc"),
     "10": ("Thực đơn tuần", "bgh deputy bep gv gv2 gv3 td"),
     "11": ("Suất ăn theo bữa", "bep gv gv2 gv3"),
     "12": ("Bảng phải thu & đối soát tiền ăn", "bgh deputy kt"),
     "13": ("Thu tiền, biên lai & công nợ", "bgh deputy kt"),
     "14": ("Báo cáo", "bgh deputy vp kt bep gv gv2 gv3"),
 }
+# Nhãn trên menu khi khác tên màn hình (menu "Điểm danh" mở màn hình "Tình hình đi học trong ngày").
+MENU_LABELS = {"09": "Điểm danh"}
 # Màn hình mà giáo viên và vai trò được cấp quyền chỉ thấy lớp trong phạm vi.
 CLASS_SCOPED_SCREENS = frozenset({"04", "08", "09", "10", "11"})
+# Điểm vào sau đăng nhập theo vai: (nhãn, màn hình). None là trang Việc chờ duyệt ở trang gốc.
+ENTRY_POINTS = {
+    "bgh": ("Việc chờ duyệt", None), "deputy": ("Việc chờ duyệt", None), "vp": ("MH-04", "04"),
+    "gv": ("MH-08", "08"), "gv2": ("MH-08", "08"), "gv3": ("MH-08", "08"),
+    "kt": ("MH-13", "13"), "bep": ("MH-11", "11"),
+}
 
 
 def screen_roles(screen):

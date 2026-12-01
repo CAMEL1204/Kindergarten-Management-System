@@ -106,6 +106,10 @@ class MealService:
         day = self.attendance.ensure_class_day(group, actor.day)
         counter = MealCount(meal["bua"], self.attendance.config(day["cauHinh"]), actor.day)
         counter.ensure_time(actor.hour)
+        rule(not self.meals.batch_of(meal["id"], day["id"]),
+             "Bữa đã chốt. Phát sinh sau chốt lập đề nghị điều chỉnh suất.")
+        # Nguồn "Bản bàn giao" cần bản bàn giao sáng đã ghi theo mốc trước khi đếm.
+        self.attendance.capture_handover(group, actor.day, actor.stamp)
         lines = []
         for record in self.meals.day_records_with_feedback(meal["id"], day["id"]):
             trip = self.trips.trip(record["luotDon"]) if record["luotDon"] else None

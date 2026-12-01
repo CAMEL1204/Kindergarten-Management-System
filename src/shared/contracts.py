@@ -139,6 +139,42 @@ class TripQuery(ABC):
     def absence_notice(self, child, day):
         """ID báo nghỉ phủ ngày hoặc None."""
 
+    @abstractmethod
+    def arrival_known_at(self, child, day, stamp):
+        """Lượt đón trong ngày có giờ thực tế và giờ ghi không sau stamp, chưa bị hủy tại stamp, hoặc None."""
+
+    @abstractmethod
+    def absence_known_at(self, child, day, stamp):
+        """ID báo nghỉ phủ ngày, tiếp nhận không sau stamp và chưa hủy tại stamp, hoặc None."""
+
+
+class HomeroomQuery(ABC):
+    """NV05 (TV2): giáo viên chủ nhiệm đã duyệt của lớp tại ngày (kể cả khi đang vắng có thời hạn)."""
+
+    @abstractmethod
+    def homeroom_line(self, group, day):
+        """Dòng phân công Chủ nhiệm đã duyệt phủ ngày (id, giaoVien, ca, bat_dau, ket_thuc) hoặc None."""
+
+
+class HomeroomPlanner(ABC):
+    """NV05 (TV2): lập phương án GVCN cho lớp mới và trình BGH duyệt tại MH-07."""
+
+    @abstractmethod
+    def propose_homeroom(self, actor, group, staff, start, code, school_year, shift, carried_line=None):
+        """Tạo phương án Chờ duyệt gồm một dòng Chủ nhiệm từ ngày start; carried_line là dòng GVCN
+        cũ của cùng giáo viên ở lớp năm trước, kết thúc khi phương án được duyệt.
+        Trả về {"id": phương án, "warning": cảnh báo trùng lịch hoặc ""}."""
+
+
+# ---- TV1 cài, TV2 gọi khi duyệt GVCN ----------------------------------------
+
+class ClassOpeningRecorder(ABC):
+    """NV02 (TV1): lớp năm học mới vào vận hành khi đủ quyết định mở lớp và quyết định GVCN."""
+
+    @abstractmethod
+    def homeroom_decided(self, actor, groups):
+        """Phương án có dòng Chủ nhiệm của các lớp này vừa được duyệt."""
+
 
 # ---- Báo cáo (TV2 định nghĩa khung, hai bên cùng cài chỉ tiêu) ----------------
 

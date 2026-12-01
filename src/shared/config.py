@@ -28,6 +28,8 @@ class ServerSettings:
     port: int
     max_body_bytes: int
     static_root: Path
+    # Chu kỳ máy chủ kiểm tra mốc bàn giao sáng (tạo bù khi mở lại sau mốc).
+    handover_check_seconds: int
 
 
 @dataclass(frozen=True)
@@ -35,6 +37,12 @@ class DemoSettings:
     business_day: str
     business_time: str
     allow_role_header: bool
+    # Mật khẩu ban đầu dùng chung của tài khoản demo; chỉ đặt cho tài khoản chưa có mật khẩu.
+    initial_password: str
+    # Tệp đăng nhập sinh cục bộ (đường dẫn này nằm trong .gitignore).
+    login_file: Path
+    # Hiện mã OTP giả lập trên màn hình quên mật khẩu (không tích hợp SMTP/SMS).
+    show_demo_otp: bool
 
 
 @dataclass(frozen=True)
@@ -42,6 +50,9 @@ class SecuritySettings:
     password_min_length: int
     scrypt_n: int
     session_minutes: int
+    otp_minutes: int
+    otp_max_attempts: int
+    otp_digits: int
 
 
 @dataclass(frozen=True)
@@ -74,6 +85,12 @@ def _positive(value, name, upper=None):
     return value
 
 
+def _otp_digits(value):
+    if type(value) is not int or not 4 <= value <= 10:
+        raise InfrastructureError("Giá trị cấu hình 'otp_digits' phải từ 4 đến 10.")
+    return value
+
+
 def _path(value, name):
     if not isinstance(value, str) or not value.strip():
         raise InfrastructureError(f"Đường dẫn cấu hình '{name}' không hợp lệ.")
@@ -99,16 +116,28 @@ def parse_settings(data):
         raise InfrastructureError("Máy chủ demo chỉ được nghe trên 127.0.0.1 hoặc localhost.")
     if not isinstance(demo.get("allow_role_header"), bool):
         raise InfrastructureError("Giá trị cấu hình 'allow_role_header' phải là true hoặc false.")
+    show_otp = demo.get("show_demo_otp")
+    if not isinstance(show_otp, bool):
+        raise InfrastructureError("Giá trị cấu hình 'show_demo_otp' phải là true hoặc false.")
+    password = demo.get("initial_password")
+    min_length = _positive(security.get("password_min_length"), "password_min_length", 128)
+    if not isinstance(password, str) or len(password) < min_length:
+        raise InfrastructureError("Mật khẩu demo ban đầu phải đủ độ dài tối thiểu.")
     return AppSettings(
         database=DatabaseSettings(_path(db.get("path"), "database.path"), _path(db.get("schema"), "database.schema"),
                                   _path(db.get("seed"), "database.seed"), float(timeout)),
         server=ServerSettings(host, _positive(server.get("port"), "port", 65535),
                               _positive(server.get("max_body_bytes"), "max_body_bytes", 1_048_576),
-                              _path(server.get("static_root"), "server.static_root")),
-        demo=DemoSettings(day, hour, demo["allow_role_header"]),
-        security=SecuritySettings(_positive(security.get("password_min_length"), "password_min_length", 128),
+                              _path(server.get("static_root"), "server.static_root"),
+                              _positive(server.get("handover_check_seconds"), "handover_check_seconds", 3600)),
+        demo=DemoSettings(day, hour, demo["allow_role_header"], password,
+                          _path(demo.get("login_file"), "demo.login_file"), show_otp),
+        security=SecuritySettings(min_length,
                                   _positive(security.get("scrypt_n"), "scrypt_n", 1 << 20),
-                                  _positive(security.get("session_minutes"), "session_minutes", 24 * 60)),
+                                  _positive(security.get("session_minutes"), "session_minutes", 24 * 60),
+                                  _positive(security.get("otp_minutes"), "otp_minutes", 60),
+                                  _positive(security.get("otp_max_attempts"), "otp_max_attempts", 20),
+                                  _otp_digits(security.get("otp_digits"))),
         rules=RuleSettings(_positive(rules.get("class_size_cap"), "class_size_cap", 100),
                            _positive(rules.get("short_leave_max_working_days"), "short_leave_max_working_days", 30),
                            _positive(rules.get("group_arrival_max"), "group_arrival_max", 100),

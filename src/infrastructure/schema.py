@@ -17,6 +17,13 @@ ADDED_COLUMNS = {
     "THUC_DON": {"ghi_chu_duyet": "TEXT"},
     "DE_NGHI_DIEU_CHINH": {"ly_do_tu_choi": "TEXT", "boBaoNghi": "INTEGER REFERENCES BAO_NGHI(id)"},
     "LICH_SU_XEP_LOP": {"nguoi_lap": "INTEGER REFERENCES TAI_KHOAN(id)"},
+    "NGAY_LOP": {"luc_tao_ban_giao": "TEXT", "tao_bu": "INTEGER NOT NULL DEFAULT 0 CHECK (tao_bu IN (0, 1))"},
+    "PHUONG_AN_PHAN_CONG": {"nguoi_ban_giao": "INTEGER REFERENCES NHAN_SU(id)"},
+}
+# Câu chạy một lần ngay khi vừa thêm cột: ngày lớp cũ đã có chuyên cần coi như đã ghi bản bàn giao đúng mốc.
+AFTER_ADDED_COLUMN = {
+    ("NGAY_LOP", "luc_tao_ban_giao"): """UPDATE NGAY_LOP SET luc_tao_ban_giao=luc_ban_giao
+        WHERE luc_tao_ban_giao IS NULL AND EXISTS (SELECT 1 FROM CHUYEN_CAN_NGAY c WHERE c.ngayLop=NGAY_LOP.id)""",
 }
 REFRESHED_TRIGGERS = {"kiem_tra_phan_bo", "kiem_tra_so_du", "kiem_tra_su_dung",
                       "ngu_canh_chuyen_can_ngay_insert", "ngu_canh_chuyen_can_ngay_update", "ngu_canh_luot_tra_insert"}
@@ -24,7 +31,8 @@ ADDED_OBJECTS = {"THONG_BAO_THUC_DON", "THEO_DOI_TRA_MUON", "GIAY_TO_NHAN_SU", "
                  "BUT_TOAN_PHAN_BO", "GIAO_SUAT_CHO_NHAN", "idx_but_toan_phieu", "idx_but_toan_khoan",
                  "PHAN_BO_HIEU_LUC", "PHIEU_HIEU_LUC", "KHOAN_HIEU_LUC", "giu_but_toan_phan_bo_update",
                  "giu_but_toan_phan_bo_delete", "kiem_tra_but_toan_phan_bo",
-                 "giu_chung_tu_da_hach_toan_delete", "giu_chung_tu_da_hach_toan"}
+                 "giu_chung_tu_da_hach_toan_delete", "giu_chung_tu_da_hach_toan",
+                 "MO_LOP", "DONG_MO_LOP", "idx_mo_lop_lopNguon", "idx_mo_lop_phuongAn", "idx_dong_mo_lop_tre"}
 ADDED_ROWS = (("NHAN_SU", 6), ("TAI_KHOAN", 6), ("QUYEN", 2), ("CAP_QUYEN", 2))
 
 
@@ -53,6 +61,8 @@ def prepare_database(settings):
             for name, kind in fields.items():
                 if name not in current:
                     db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+                    if (table, name) in AFTER_ADDED_COLUMN:
+                        db.execute(AFTER_ADDED_COLUMN[table, name])
         existing = dict(db.execute("SELECT name,sql FROM sqlite_schema").fetchall())
         for name, sql in model.execute("SELECT name,sql FROM sqlite_schema WHERE sql IS NOT NULL"):
             if name in ADDED_OBJECTS and name not in existing:

@@ -28,7 +28,7 @@ Cần Python 3.10 trở lên (đã chạy trên 3.11). Hệ thống chỉ dùng 
 python prototype/server.py
 ```
 
-Mở `http://127.0.0.1:8000/`. Lần chạy đầu tự dựng `database/kindergarten_demo.db` từ `schema_sqlite.sql` và `seed_demo.sql`. Đổi cổng bằng `--port 8080`, dùng cấu hình khác bằng `--config đường_dẫn.json`.
+Mở `http://127.0.0.1:8000/`: trang gốc là form đăng nhập. Lần chạy đầu tự dựng `database/kindergarten_demo.db` từ `schema_sqlite.sql` và `seed_demo.sql`. Mỗi lần chạy, máy chủ bổ sung Email/SĐT giả và mật khẩu ban đầu cho tài khoản còn thiếu (không tạo trùng, không đặt lại mật khẩu đã đổi), sinh tệp đăng nhập cục bộ `database/demo-logins.local.md` (nằm trong `.gitignore`), rồi ghi bù bản bàn giao sáng nếu đã qua mốc. Đổi cổng bằng `--port 8080`, dùng cấu hình khác bằng `--config đường_dẫn.json`.
 
 Dựng lại CSDL demo sau khi sửa schema hoặc seed (tệp `.db` không đưa lên git):
 
@@ -38,19 +38,26 @@ python -I database/build_demo_db.py
 
 ## Cấu hình
 
-Mọi giá trị thay đổi được nằm trong một tệp duy nhất [config/appsettings.json](config/appsettings.json): đường dẫn CSDL, cổng, ngày giờ demo, độ dài mật khẩu tối thiểu, trần sĩ số lớp (35), giới hạn nghỉ ngắn (5 ngày làm việc), số trẻ tối đa khi đón theo nhóm (35), độ dài văn bản tối đa. Biến môi trường `KMS_CONFIG` trỏ sang tệp cấu hình khác.
+Mọi giá trị thay đổi được nằm trong một tệp duy nhất [config/appsettings.json](config/appsettings.json): đường dẫn CSDL, cổng, chu kỳ kiểm tra mốc bàn giao, ngày giờ demo, mật khẩu demo ban đầu, đường dẫn tệp đăng nhập cục bộ, bật/tắt hiện OTP demo, độ dài mật khẩu tối thiểu, hạn OTP (5 phút), số lần thử OTP (5), số chữ số OTP (6), trần sĩ số lớp (35), giới hạn nghỉ ngắn (5 ngày làm việc), số trẻ tối đa khi đón theo nhóm (35), độ dài văn bản tối đa. Biến môi trường `KMS_CONFIG` trỏ sang tệp cấu hình khác.
 
 ## Vai trò và đăng nhập
 
-| Vai trò demo | Tài khoản | Ghi chú |
-| --- | --- | --- |
-| Hiệu trưởng (`bgh`), Phó hiệu trưởng (`deputy`) | 2, 8 | Duyệt, cấu hình, tổng hợp toàn trường |
-| Văn phòng (`vp`) | 7 `vp.ngoc` | Hồ sơ trẻ, xếp lớp, nhân sự, phân công |
-| Giáo viên An, Hà, Mai (`gv`, `gv2`, `gv3`) | 1, 3, 4 | Chỉ thấy lớp và ca được phân công |
-| Kế toán (`kt`), Bếp (`bep`) | 5, 6 | Học phí; thực đơn và suất ăn |
-| Vai trò theo lần cấp quyền (`truc`, `nh`, `hy`, `cc`, `td`) | 4, 7, 7, 3, 8 | Chỉ dùng được khi quyền còn hiệu lực |
+| Vai trò demo | Tài khoản | Điểm vào sau đăng nhập | Ghi chú |
+| --- | --- | --- | --- |
+| Hiệu trưởng (`bgh`), Phó hiệu trưởng (`deputy`) | 2 `bgh.lan`, 8 `bgh.huong` | Việc chờ duyệt | Duyệt, cấu hình, tổng hợp toàn trường |
+| Văn phòng (`vp`) | 7 `vp.ngoc` | MH-04 | Hồ sơ trẻ, xếp lớp, mở lớp năm học, nhân sự, phân công |
+| Giáo viên An, Hà, Mai (`gv`, `gv2`, `gv3`) | 1 `gv.an`, 3 `gv.ha`, 4 `gv.mai` | MH-08 | Chỉ thấy lớp và ca được phân công |
+| Kế toán (`kt`), Bếp (`bep`) | 5 `kt.minh`, 6 `bep.thu` | MH-13, MH-11 | Học phí; thực đơn và suất ăn |
+| Vai trò theo lần cấp quyền (`truc`, `nh`, `hy`, `cc`, `td`) | 4, 7, 7, 3, 8 | Theo vai cơ bản | Chỉ dùng được khi quyền còn hiệu lực |
 
-Giao diện demo chọn vai trò ở góc trên (header `X-Demo-Role`). Đăng nhập thật: Hiệu trưởng đặt mật khẩu cho tài khoản ở MH-01 (thao tác "Đặt lại mật khẩu", mật khẩu được băm scrypt có muối), rồi gọi `POST /api/login` với `ten_dang_nhap`, `mat_khau`; gửi mã phiên nhận được trong header `X-Session-Token`. Đặt `"allow_role_header": false` trong cấu hình để bắt buộc đăng nhập.
+Mọi tài khoản demo dùng chung một mật khẩu ban đầu (`demo.initial_password`); CSDL chỉ lưu chuỗi băm scrypt có muối. Email/SĐT giả của từng tài khoản và mật khẩu đang dùng (ban đầu hay đã đổi) ở tệp cục bộ `database/demo-logins.local.md`. Ma trận chức năng theo vai: [docs/design/ma-tran-chuc-nang.md](docs/design/ma-tran-chuc-nang.md).
+
+- **Đăng nhập:** trang gốc `POST /api/login` (`ten_dang_nhap`, `mat_khau`), mã phiên gửi trong header `X-Session-Token`. Link trực tiếp khi chưa đăng nhập quay về form kèm đích, đăng nhập xong được đưa lại đích nếu vai được mở màn hình đó.
+- **Đổi mật khẩu:** nút trên thanh đầu trang, `POST /api/password` (`mat_khau_hien_tai`, `mat_khau_moi`), đóng các phiên cũ và trả mã phiên mới. Hiệu trưởng vẫn đặt lại mật khẩu ở MH-01.
+- **Quên mật khẩu:** `POST /api/password/forgot` (`dinh_danh` là Email hoặc SĐT) sinh OTP giả lập lưu tạm trong máy chủ; cấu hình demo hiện mã với nhãn "OTP demo" và ghi vào console trình duyệt, không gửi SMTP/SMS. `POST /api/password/reset` (`dinh_danh`, `otp`, `mat_khau_moi`): mã dùng một lần, hết hạn theo cấu hình, sai quá số lần thử thì phải xin mã mới, xin mã mới làm mã cũ hết hiệu lực.
+- **Việc chờ duyệt:** `GET /api/inbox` gom các hàng đợi duyệt của MH-01–MH-14 theo đúng phạm vi vai đang dùng.
+
+Chế độ demo (`"allow_role_header": true`) vẫn cho chọn vai trò ở góc trên (header `X-Demo-Role`). Đặt `false` để bắt buộc đăng nhập.
 
 ## Kiến trúc
 
@@ -74,7 +81,9 @@ prototype/         Giao diện HTML/JS (MH-01 đến MH-14) gọi API JSON
 | `AccountDirectory`, `GrantQuery`, `CatalogQuery` | TV1 (F1.0) | Actor (RBAC), NV06, NV09 |
 | `EnrollmentQuery`, `CustodyQuery` | TV1 (NV02, NV01) | NV06, NV08, NV09 |
 | `AttendanceRecorder`, `AttendanceQuery` | TV1 (NV03) | NV08 báo lượt đón, NV06 đối soát tiền ăn |
-| `TeachingScope`, `TripQuery` | TV2 (NV05, NV08) | Phạm vi giáo viên, chuyên cần, chốt suất |
+| `TeachingScope`, `TripQuery` | TV2 (NV05, NV08) | Phạm vi giáo viên, chuyên cần, chốt suất, bản bàn giao sáng (dữ liệu có tại mốc) |
+| `HomeroomQuery`, `HomeroomPlanner` | TV2 (NV05) | NV02 mở lớp năm học: GVCN hiện tại, trình phương án GVCN lớp mới |
+| `ClassOpeningRecorder` | TV1 (NV02) | NV05 báo phương án GVCN đã duyệt để lớp mới vào vận hành |
 | `ReportMetric` | TV2 định nghĩa; TV1 cài SS, CC, SUAT; TV2 cài THU | NV09 |
 
 ## Mẫu thiết kế
@@ -96,6 +105,10 @@ prototype/         Giao diện HTML/JS (MH-01 đến MH-14) gọi API JSON
 | QT-HS-05 ủy quyền "Đến hết ngày" lưu +1 ngày | `StandingAuthorization` | TV1 |
 | QT-DD-05 sửa trực tiếp trước 09:00, sau đó qua đề nghị | `DailyAttendance`, `AdjustmentApproval` | TV1 |
 | QT-SA-01 suất ăn theo chuyên cần tại mốc chốt | `MealCount` | TV1 |
+| Bản bàn giao sáng theo mốc, tạo bù khi máy chủ mở lại | `HandoverSnapshot` | TV1 |
+| Mở lớp năm học: hai quyết định liên kết, GVCN theo khóa | `ClassOpening`, `OpeningApproval`, `AssignmentLine.carries_over` | Liên phân hệ |
+| Đổi GVCN dài hạn có lý do, người bàn giao | `HomeroomChange` | TV2 |
+| OTP giả lập: hạn, số lần thử, dùng một lần | `OneTimeCode`, `OneTimeCodes` | TV1 |
 | QT-NS-03 / QT-PC-06 tạm nghỉ > 5 ngày làm việc, nghỉ ngắn ≤ 5 ngày | `StaffChange`, `LeaveRequest` | TV2 |
 | QT-HP-03 miễn giảm không làm phải thu âm | `WaiverCalculator` | TV2 |
 | QT-HP-04 biên lai không sửa, điều chỉnh qua chứng từ | `AdjustmentVoucher` và 4 lớp con | TV2 |
@@ -112,10 +125,11 @@ python -m unittest discover -s tests -t .
 
 | Nhóm | TV1 | TV2 | Nội dung |
 | --- | --- | --- | --- |
-| Unit test (AAA, mock hợp đồng phân hệ kia) | 45 | 76 | Giá trị dưới, tại và trên biên; mock chéo `TripQuery`, `CatalogQuery`, `EnrollmentQuery`, `AttendanceRecorder`, `Ledger` |
-| Test tích hợp trên CSDL demo | 22 | 14 | RBAC 13 vai trò x 14 màn hình, đăng nhập, rollback tiêm lỗi xuyên phân hệ, báo cáo khớp số tính tay, xuất Excel, HTTP biên |
+| Unit test (AAA, mock hợp đồng phân hệ kia) | 53 | 59 | Giá trị dưới, tại và trên biên; mock chéo `TripQuery`, `CatalogQuery`, `EnrollmentQuery`, `AttendanceRecorder`, `Ledger`; Email/SĐT, OTP, mốc bàn giao, dòng mở lớp, GVCN theo khóa |
+| Lõi dùng chung | 21 | | Lệnh, ngày giờ, sự kiện, RBAC |
+| Test tích hợp trên CSDL demo | 71 | 24 | RBAC đối chiếu ma trận chức năng (mọi cặp thao tác × vai không được phép), đăng nhập, đổi và quên mật khẩu, mở lớp năm học, bàn giao sáng tạo bù, nhắc chốt, rollback tiêm lỗi xuyên phân hệ, báo cáo khớp số tính tay, xuất Excel, HTTP biên |
 | Kiến trúc | 6 | | Không import chéo, không SQL ngoài tầng data |
 
-Tổng 181 test. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do thay vì báo lỗi.
+Tổng 234 test. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do thay vì báo lỗi.
 
 Quy ước làm việc giữ nguyên: mỗi thành viên làm trên nhánh riêng, gộp vào `main` qua pull request có người còn lại xem xét; mã quy tắc `QT-<nghiệp vụ>-<số>`, mã yêu cầu `YC-<nghiệp vụ>-<số>`, mã chức năng BFD `F1.x.y`.

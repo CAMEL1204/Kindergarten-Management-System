@@ -73,7 +73,8 @@ class SyncAfterTripMockedTv2(unittest.TestCase):
 
     def setUp(self):
         self.repo = Mock()
-        self.repo.class_day.return_value = {"id": 3, "cauHinh": 1, "trang_thai": "Mở", "ngay_hoc": DAY}
+        self.repo.class_day.return_value = {"id": 3, "cauHinh": 1, "trang_thai": "Mở", "ngay_hoc": DAY,
+                                            "luc_tao_ban_giao": DAY + " 08:45"}
         self.repo.config.return_value = CONFIG
         self.trips = create_autospec(TripQuery, instance=True)
         self.trips.latest_trip.return_value = trip("08:10")

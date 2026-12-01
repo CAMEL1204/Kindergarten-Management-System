@@ -149,3 +149,46 @@
 .session-fields .session-message { margin: 12px 0 0; min-height: 32px; color: var(--muted); }
 .session-fields .session-error { color: var(--danger); }
 .session-dialog .dialog-actions { gap: 12px; }
+
+/* Trang gốc: form đăng nhập 480–520 px trên desktop, co theo màn hình nhỏ, cuộn được khi bàn phím mở. */
+.entry-page { min-height: 100vh; min-height: 100dvh; }
+.entry { max-width: none; padding: clamp(16px, 8vh, 96px) 16px 32px; display: grid; justify-items: center; align-content: start; }
+.entry-hub { width: min(1120px, 100%); }
+.entry-card { width: min(500px, 100%); }
+.entry-card.wide { width: min(1120px, 100%); }
+.entry-form { padding: 0; overflow: hidden; }
+.entry-header { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-6) var(--space-6) 0; }
+.entry-header h1 { font-size: 24px; line-height: 32px; }
+.entry-fields { display: grid; gap: var(--space-4); padding: var(--space-6); }
+.entry-fields input { width: 100%; min-width: 0; font-size: 16px; }
+.entry-message { min-height: 20px; color: var(--muted); font-size: 14px; }
+.entry-message.session-error, .session-fields .entry-message.session-error { color: var(--danger); }
+.entry-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3);
+  padding: var(--space-4) var(--space-6); border-top: 1px solid var(--border); background: var(--subtle); }
+.entry-actions .text-button { padding-inline: 0; }
+.entry-otp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; }
+.entry-otp span { font-weight: 700; }
+.entry-otp strong { font-size: 22px; letter-spacing: .2em; font-variant-numeric: tabular-nums; }
+.entry-otp small { flex-basis: 100%; }
+.entry-demo { margin-top: var(--space-6); }
+.entry-demo summary { min-height: var(--size-control); display: flex; align-items: center; font-weight: 600; color: var(--primary-hover); }
+.entry-demo > p { margin-bottom: var(--space-3); font-size: 14px; }
+.entry-session { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.entry-queue { padding: var(--space-4) var(--space-6); margin-bottom: var(--space-6); }
+.entry-queue ul { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.entry-queue a { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px var(--space-3);
+  padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-control); color: var(--ink); text-decoration: none; }
+.entry-queue a:hover { background: var(--selected); }
+.entry-queue a small { grid-column: 1; color: var(--muted); }
+.entry-queue a strong { grid-row: 1 / span 2; grid-column: 2; }
+.entry-subtitle { margin-bottom: var(--space-3); }
+@media (max-width: 560px) {
+  .entry-header, .entry-fields { padding-inline: var(--space-4); }
+  .entry-actions { padding-inline: var(--space-4); }
+  .entry-actions .primary { flex: 1 1 100%; order: -1; }
+}
+
+/* Lời nhắc theo mốc (bàn giao, khóa ngày, chốt suất) và thao tác một chạm */
+#api-notices { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+#api-notices .notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0; }
+#api-notices .notice button { flex: none; }

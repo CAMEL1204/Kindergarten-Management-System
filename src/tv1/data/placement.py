@@ -126,3 +126,33 @@ class PlacementScreen:
                    LEFT JOIN LOP l ON l.id=x.lop ORDER BY x.id""")
         view.panel("rollup", "Sĩ số theo ngày", f"""SELECT l.id,l.ma,count(DISTINCT x.tre) AS si_so
                    FROM LOP l LEFT JOIN LICH_SU_XEP_LOP x ON x.lop=l.id AND {ACTIVE} GROUP BY l.id ORDER BY l.id""")
+        self.render_openings(view)
+
+    @staticmethod
+    def render_openings(view):
+        """Mở lớp năm học: hai quyết định liên kết (mở lớp ở MH-05, GVCN ở MH-07) và tình trạng vận hành."""
+        view.panel("openings", "Mở lớp năm học", """SELECT m.id,m.ma,
+                   CASE WHEN m.trang_thai<>'Đã duyệt' AND coalesce(a.trang_thai,'')<>'Đã duyệt'
+                             THEN 'Thiếu hai quyết định'
+                        WHEN m.trang_thai<>'Đã duyệt' THEN 'Thiếu quyết định mở lớp'
+                        WHEN m.luc_kich_hoat IS NULL THEN 'Thiếu quyết định GVCN'
+                        WHEN :day<m.ngay_hieu_luc THEN 'Chờ ngày hiệu lực'
+                        ELSE 'Đang vận hành' END AS van_hanh,
+                   l.ma AS lop,coalesce(a.trang_thai,'Chưa trình') AS quyet_dinh_gvcn,l.nam_hoc,l.nhom_tuoi,
+                   s.ma AS lop_nguon,m.ngay_hieu_luc,e.chi_tieu,n.ho_ten AS gvcn_de_xuat,
+                   (SELECT count(*) FROM DONG_MO_LOP d WHERE d.moLop=m.id AND d.xu_ly='Chuyển tiếp') AS chuyen_tiep,
+                   (SELECT count(*) FROM DONG_MO_LOP d WHERE d.moLop=m.id AND d.xu_ly<>'Chuyển tiếp') AS ngoai_le,
+                   m.trang_thai,m.so_quyet_dinh,a.ma AS phuong_an_gvcn,
+                   m.ly_do,m.y_kien,m.luc_trinh,m.luc_duyet,m.luc_kich_hoat
+                   FROM MO_LOP m JOIN LOP l ON l.id=m.lop JOIN HIEU_LUC_LOP e ON e.id=m.hieuLuc
+                   LEFT JOIN LOP s ON s.id=m.lopNguon LEFT JOIN NHAN_SU n ON n.id=m.gvcn
+                   LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=m.phuongAn ORDER BY m.id""")
+        view.panel("opening_lines", "Danh sách chuyển tiếp", """SELECT d.id,m.ma AS ho_so,t.ma,t.ho_ten,d.tre,d.xu_ly,
+                   g.ma AS lop_dich,d.lopDich,d.ghi_chu,m.trang_thai,d.xepLop FROM DONG_MO_LOP d
+                   JOIN MO_LOP m ON m.id=d.moLop JOIN TRE t ON t.id=d.tre LEFT JOIN LOP g ON g.id=d.lopDich
+                   ORDER BY m.id,t.ma""")
+        view.panel("class_references", "Năm học và nhóm tuổi", """SELECT id,loai,ma,gia_tri,tu_ngay,den_ngay
+                   FROM DANH_MUC WHERE loai IN ('Năm học','Nhóm tuổi') AND trang_thai='Đã duyệt'
+                   ORDER BY loai,tu_ngay DESC,ma""")
+        view.panel("teachers", "Giáo viên", """SELECT id,ma,ho_ten FROM NHAN_SU WHERE loai_nhan_su='Giáo viên'
+                   ORDER BY ma""")

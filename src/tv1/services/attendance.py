@@ -4,7 +4,8 @@ from ...shared.commands import BGH, CLASS, DECISION, GV, PENDING, action, id_fie
 from ...shared.contracts import AttendanceQuery, AttendanceRecorder
 from ...shared.errors import StaleState, rule
 from ...shared.events import SourceDataChanged
-from ..domain.attendance import (OPEN, RELOCATE, AdjustmentReview, AttendanceEvaluator, DailyAttendance)
+from ..domain.attendance import (OPEN, RELOCATE, AdjustmentReview, AttendanceEvaluator, DailyAttendance,
+                                 HandoverSnapshot, handover_label)
 
 
 class AttendanceService(AttendanceRecorder, AttendanceQuery):
@@ -32,16 +33,54 @@ class AttendanceService(AttendanceRecorder, AttendanceQuery):
         trip = self.trips.latest_trip(child, day, "Đón")
         return AttendanceEvaluator.evaluate(day, trip, self.trips.absence_notice(child, day), config)
 
+    # ---- Bản bàn giao sáng ----
+    def capture_handover(self, group, day, now):
+        """Ghi bản bàn giao sáng một lần cho ngày lớp khi đã tới mốc; trả về None nếu chưa tới hoặc đã ghi.
+
+        Dữ liệu lấy đúng như tại mốc (QT-DD: lượt đón NV08 là nguồn của Có mặt); ghi sau mốc
+        quá một phút là tạo bù và lưu thời điểm tạo bù trên ngày lớp.
+        """
+        if not self.placements.roster_size(group, day):
+            return None
+        existing = self.attendance.class_day(group, day)
+        if existing and existing["luc_tao_ban_giao"]:
+            return None
+        snapshot = HandoverSnapshot(day, self.attendance.config_for(group, day))
+        if not snapshot.due(now):
+            return None
+        day_row = self.ensure_class_day(group, day)
+        rules = DailyAttendance(day_row, self.attendance.config(day_row["cauHinh"]), HandoverSnapshot.hour_on(day, now))
+        for placement in self.placements.roster(group, day):
+            child = placement["tre"]
+            label = snapshot.label(self.trips.arrival_known_at(child, day, snapshot.cutoff),
+                                   self.trips.absence_known_at(child, day, snapshot.cutoff))
+            record = self.attendance.record_for(child, day)
+            if record:
+                if record["ngayLop"] == day_row["id"] and record["ban_giao"] != label:
+                    self.attendance.update_record(record["id"], ban_giao=label)
+                continue
+            values = rules.initial(self.evaluate(placement, day_row))
+            self.attendance.add_record(ngayLop=day_row["id"], xepLop=placement["id"], tre=child, ngay_hoc=day,
+                                       ban_giao=label, **values)
+        late = snapshot.is_late(now)
+        self.attendance.mark_handover(day_row["id"], now, late)
+        self.events.publish(SourceDataChanged("D4", "Bản bàn giao sáng"))
+        return {"lop": group, "ngay": day, "luc_tao": now, "tao_bu": late}
+
     # ---- AttendanceRecorder (NV08 gọi qua hợp đồng) ----
     def sync_after_trip(self, actor, placement, trip_id, reason):
         day_row = self.ensure_class_day(placement["lop"], actor.day)
         rules = DailyAttendance(day_row, self.attendance.config(day_row["cauHinh"]), actor.hour)
+        if actor.hour >= rules.config["ban_giao"] and not day_row["luc_tao_ban_giao"]:
+            # Lượt ghi sau mốc không vào bản bàn giao: chốt bản bàn giao từ dữ liệu tại mốc trước.
+            self.capture_handover(placement["lop"], actor.day, actor.stamp)
         evaluated = self.evaluate(placement, day_row)
         existing = self.attendance.record_for(placement["tre"], actor.day)
         if not existing:
             initial = rules.initial(evaluated)
             key = self.attendance.add_record(ngayLop=day_row["id"], xepLop=placement["id"], tre=placement["tre"],
-                                             ngay_hoc=actor.day, ban_giao=initial["ket_qua"], **initial)
+                                             ngay_hoc=actor.day, ban_giao=handover_label(initial["ket_qua"]),
+                                             **initial)
             existing = self.attendance.record(key)
         rule(existing["ngayLop"] == day_row["id"], "Chuyên cần ghi ở lớp khác; xử lý đối chiếu hồi tố trước.")
         if rules.editable:
@@ -93,11 +132,12 @@ class AttendanceService(AttendanceRecorder, AttendanceQuery):
         actor.require_group(group, actor.day, actor.hour)
         day_row = self.ensure_class_day(group, actor.day)
         DailyAttendance(day_row, self.attendance.config(day_row["cauHinh"]), actor.hour).ensure_lockable()
+        self.capture_handover(group, actor.day, actor.stamp)
         for placement in self.placements.roster(group, actor.day):
             if not self.attendance.record_for(placement["tre"], actor.day):
                 values = self.evaluate(placement, day_row)
                 self.attendance.add_record(ngayLop=day_row["id"], xepLop=placement["id"], tre=placement["tre"],
-                                           ngay_hoc=actor.day, ban_giao=values["ket_qua"], **values)
+                                           ngay_hoc=actor.day, ban_giao=handover_label(values["ket_qua"]), **values)
         if self.attendance.day(day_row["id"])["trang_thai"] != OPEN:
             raise StaleState("Trạng thái đã đổi. Tải lại danh sách.")
         self.attendance.lock_day(day_row["id"], actor.stamp)
@@ -190,7 +230,7 @@ class AdjustmentApproval(ApprovalWorkflow):
 
 
 ACTIONS = [
-    action("09", "lock", "Chốt chuyên cần ngày", GV, "attendance.lock", CLASS),
+    action("09", "lock", "Chốt điểm danh ngày", GV, "attendance.lock", CLASS),
     action("09", "attendance_request", "Đề nghị điều chỉnh hoặc bỏ căn cứ báo nghỉ", GV,
            "attendance.request_adjustment", id_field("ID dòng chuyên cần"), ("ly_do", "Lý do"),
            ("chung_cu", "Chứng cứ")),

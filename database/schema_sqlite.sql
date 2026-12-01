@@ -351,6 +351,52 @@ CREATE INDEX idx_lich_su_xep_lop_lop ON LICH_SU_XEP_LOP (lop);
 CREATE INDEX idx_lich_su_xep_lop_tu_ngay ON LICH_SU_XEP_LOP (tu_ngay);
 CREATE INDEX idx_lich_su_xep_lop_den_ngay ON LICH_SU_XEP_LOP (den_ngay);
 
+-- Bảng triển khai của NV02: hồ sơ mở lớp năm học mới, nối lớp năm trước cùng khóa.
+-- Lớp vào vận hành khi có quyết định mở lớp (trang_thai) và quyết định GVCN (phương án ở MH-07);
+-- lúc đó danh sách trẻ được ghi vào LICH_SU_XEP_LOP từ ngay_hieu_luc (luc_kich_hoat).
+CREATE TABLE MO_LOP (
+    id INTEGER PRIMARY KEY,
+    ma TEXT NOT NULL UNIQUE,
+    lop INTEGER NOT NULL UNIQUE REFERENCES LOP(id),
+    lopNguon INTEGER REFERENCES LOP(id),
+    hieuLuc INTEGER NOT NULL REFERENCES HIEU_LUC_LOP(id),
+    ngay_hieu_luc TEXT NOT NULL,
+    gvcn INTEGER REFERENCES NHAN_SU(id),
+    phuongAn INTEGER REFERENCES PHUONG_AN_PHAN_CONG(id),
+    trang_thai TEXT NOT NULL DEFAULT 'Nháp' CHECK (trang_thai IN ('Nháp', 'Chờ duyệt', 'Đã duyệt')),
+    nguoi_lap INTEGER NOT NULL REFERENCES TAI_KHOAN(id),
+    luc_lap TEXT NOT NULL,
+    luc_trinh TEXT,
+    nguoi_duyet INTEGER REFERENCES TAI_KHOAN(id),
+    luc_duyet TEXT,
+    so_quyet_dinh TEXT,
+    ly_do TEXT,
+    y_kien TEXT,
+    luc_kich_hoat TEXT,
+    CHECK (lopNguon IS NULL OR lopNguon <> lop),
+    CHECK (nguoi_duyet IS NULL OR nguoi_duyet <> nguoi_lap),
+    CHECK (trang_thai <> 'Đã duyệt' OR (nguoi_duyet IS NOT NULL AND luc_duyet IS NOT NULL
+                                       AND so_quyet_dinh IS NOT NULL)),
+    CHECK (luc_kich_hoat IS NULL OR trang_thai = 'Đã duyệt')
+) STRICT;
+CREATE INDEX idx_mo_lop_lopNguon ON MO_LOP (lopNguon);
+CREATE INDEX idx_mo_lop_phuongAn ON MO_LOP (phuongAn);
+
+CREATE TABLE DONG_MO_LOP (
+    id INTEGER PRIMARY KEY,
+    moLop INTEGER NOT NULL REFERENCES MO_LOP(id),
+    tre INTEGER NOT NULL REFERENCES TRE(id),
+    xepLopNguon INTEGER REFERENCES LICH_SU_XEP_LOP(id),
+    xu_ly TEXT NOT NULL DEFAULT 'Chuyển tiếp' CHECK (xu_ly IN ('Chuyển tiếp', 'Chuyển lớp', 'Bảo lưu', 'Thôi học')),
+    lopDich INTEGER REFERENCES LOP(id),
+    ghi_chu TEXT,
+    xepLop INTEGER REFERENCES LICH_SU_XEP_LOP(id),
+    UNIQUE (moLop, tre),
+    CHECK ((xu_ly = 'Chuyển lớp') = (lopDich IS NOT NULL)),
+    CHECK (xu_ly = 'Chuyển tiếp' OR length(trim(ghi_chu)) > 0)
+) STRICT;
+CREATE INDEX idx_dong_mo_lop_tre ON DONG_MO_LOP (tre);
+
 -- D4
 
 CREATE TABLE NGAY_LOP (
@@ -364,6 +410,10 @@ CREATE TABLE NGAY_LOP (
     trang_thai TEXT NOT NULL CHECK (trang_thai IN ('Mở', 'Khóa ngày', 'Khóa kỳ')),
     luc_khoa_ngay TEXT,
     luc_khoa_ky TEXT,
+    -- Lúc hệ thống thực sự ghi bản bàn giao sáng; tao_bu=1 khi ghi sau mốc (máy chủ tắt qua mốc).
+    luc_tao_ban_giao TEXT,
+    tao_bu INTEGER NOT NULL DEFAULT 0 CHECK (tao_bu IN (0, 1)),
+    CHECK (tao_bu = 0 OR luc_tao_ban_giao > luc_ban_giao),
     FOREIGN KEY (lop) REFERENCES LOP(id),
     FOREIGN KEY (cauHinh) REFERENCES CAU_HINH(id),
     UNIQUE(lop,ngay_hoc)
@@ -573,6 +623,8 @@ CREATE TABLE PHUONG_AN_PHAN_CONG (
     nguoi_quyet_dinh INTEGER,
     luc_quyet_dinh TEXT,
     y_kien TEXT,
+    -- Đổi GVCN dài hạn: người bàn giao lớp (GVCN cũ hoặc người BGH chỉ định).
+    nguoi_ban_giao INTEGER REFERENCES NHAN_SU(id),
     FOREIGN KEY (nguoi_lap) REFERENCES TAI_KHOAN(id),
     FOREIGN KEY (nguoi_quyet_dinh) REFERENCES TAI_KHOAN(id),
     CHECK(nguoi_lap <> nguoi_quyet_dinh),
