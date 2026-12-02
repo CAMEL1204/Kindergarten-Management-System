@@ -271,7 +271,7 @@ function history() {
 }
 
 function renderDrawer(focus = false) {
-  const visibleSections = teacher() ? { care: sections.care } : sections;
+  const visibleSections = teacher() ? Object.fromEntries(Object.entries(sections).filter(([key]) => key !== "history")) : sections;
   showTabs("detail-tabs", "detail-panel", visibleSections, detail);
   $("drawer-meta").textContent = `${current.id} · ${className(current)}`;
   $("drawer-title").textContent = current.name;
@@ -281,7 +281,7 @@ function renderDrawer(focus = false) {
 function openChild(child, section, trigger, intake = "") {
   if (!visible(child)) return;
   current = child;
-  detail = teacher() ? "care" : section;
+  detail = teacher() && section === "history" ? "overview" : section;
   opener = trigger;
   selectedIntake = intake;
   renderDrawer();
@@ -503,7 +503,7 @@ $("intake-new").onclick = () => {
 
 function selectView(next, focus = false) {
   view = next;
-  const labels = teacher() ? { care: views.care } : views;
+  const labels = teacher() ? { profile: "Danh sách lớp", care: views.care } : views;
   showTabs("main-tabs", "results-panel", labels, view);
   $("status-filter").value = "";
   refresh();
@@ -515,7 +515,7 @@ function setRole() {
   $("class-filter").disabled = teacher();
   $("compare").hidden = !office();
   $("intake-new").hidden = !office();
-  selectView(teacher() ? "care" : view);
+  selectView(teacher() ? "profile" : view);
 }
 
 $("open-menu").onclick = () => $("menu").showModal();
@@ -561,5 +561,8 @@ if(DemoNav.params.get("tab")==="care")view="care";
 setRole();
 DemoNav.tableAccess();
 const requestedChild=children.find(child=>child.id===DemoNav.params.get("child"));
-if(visible(requestedChild)&&view==="care")openChild(requestedChild,"care",$("main-tabs-care"));
+if (visible(requestedChild)) {
+  selectView("care");
+  openChild(requestedChild, "care", $("main-tabs-care"));
+}
 

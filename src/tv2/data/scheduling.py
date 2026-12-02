@@ -102,11 +102,23 @@ class ScheduleScreen:
                        a.nguoi_quyet_dinh,a.luc_quyet_dinh,a.ly_do,n.ho_ten AS nguoi_ban_giao,a.y_kien
                        FROM PHUONG_AN_PHAN_CONG a LEFT JOIN NHAN_SU n ON n.id=a.nguoi_ban_giao ORDER BY a.id""")
         condition = " WHERE p.giaoVien=:staff AND (a.trang_thai='Đã duyệt' OR p.trang_thai='Đã duyệt')" if teacher else ""
+        teacher_columns = """, s.ho_ten AS nguoi_duoc_thay, a.ly_do AS ghi_chu,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM DON_NGHI d WHERE d.nhanSu=p.giaoVien AND d.quyet_dinh='Đã duyệt'
+                       AND d.tu_ngay<=:day AND :day<d.den_ngay
+                   ) THEN 'Nghỉ phép' WHEN EXISTS (
+                       SELECT 1 FROM BIEN_DONG_NHAN_SU b WHERE b.nhanSu=p.giaoVien AND b.nguoi_xac_nhan IS NOT NULL
+                       AND b.trang_thai IN ('Nghỉ','Tạm nghỉ') AND b.tu_ngay<=:day
+                       AND (b.den_ngay IS NULL OR :day<b.den_ngay)
+                   ) THEN 'Tạm nghỉ' END AS vang_mat""" if teacher else ""
+        substitute_join = """ LEFT JOIN PHAN_CONG g ON g.id=p.thayCho AND g.lop=p.lop
+                   LEFT JOIN NHAN_SU s ON s.id=g.giaoVien""" if teacher else ""
         view.panel("schedule", "Lịch của tôi" if teacher else "Dòng phân công & dạy thay", """SELECT p.id,n.ma,n.ho_ten,
                    l.ma AS lop,p.giaoVien,p.phuongAn,p.thayCho,p.donNghi,p.bienDong,p.vai_tro,p.ca,p.bat_dau,p.ket_thuc,
-                   p.tu_ngay,p.den_ngay,coalesce(p.trang_thai,a.trang_thai) AS trang_thai FROM PHAN_CONG p
+                   p.tu_ngay,p.den_ngay,coalesce(p.trang_thai,a.trang_thai) AS trang_thai""" + teacher_columns + """
+                   FROM PHAN_CONG p
                    JOIN NHAN_SU n ON n.id=p.giaoVien JOIN LOP l ON l.id=p.lop
-                   LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=p.phuongAn""" + condition + " ORDER BY p.id")
+                   LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=p.phuongAn""" + substitute_join + condition + " ORDER BY p.id")
         view.panel("leave", "Đơn nghỉ", """SELECT d.id,n.ma,n.ho_ten,d.nhanSu,d.tu_ngay,d.den_ngay,d.ly_do,d.quyet_dinh
                    FROM DON_NGHI d JOIN NHAN_SU n ON n.id=d.nhanSu""" + (" WHERE d.nhanSu=:staff" if teacher else ""))
         if not teacher:

@@ -303,6 +303,7 @@ class Application:
         elif self.settings.demo.allow_role_header:
             roles = {key: value[1] for key, value in ROLES.items()}
         return {"roles": roles, "username": username, "allowRoleHeader": self.settings.demo.allow_role_header,
+                "businessDate": self.settings.demo.business_day, "businessTime": self.settings.demo.business_time,
                 "entries": {role: screen for role, (_, screen) in ENTRY_POINTS.items()},
                 "screens": {key: {"title": title, "menu": MENU_LABELS.get(key, title), "roles": screen_roles(key)}
                             for key, (title, _) in SCREENS.items()}}

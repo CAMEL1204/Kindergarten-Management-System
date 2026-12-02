@@ -72,6 +72,7 @@ class ReportScreen:
     bộ phận chỉ thấy báo cáo của mình, nháp không lên hộp BGH (QT-BC-01)."""
 
     SOURCE = """SELECT v.id,b.ma,b.loai,b.ky,b.bo_phan,b.pham_vi,v.so_phien,v.trang_thai,v.luc_gui,v.luc_duyet,
+                b.hinh_thuc,
                 v.tre_han,v.ghi_chu,v.ghi_chu_nhap FROM PHIEN_BAN_BAO_CAO v JOIN BAO_CAO b ON b.id=v.baoCao"""
 
     def __init__(self, reports, diff):

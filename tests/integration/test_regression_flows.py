@@ -85,11 +85,9 @@ class RegressionFlows(AppTestCase):
         self.assertEqual(self.scalar("SELECT den_ngay FROM PHAN_CONG WHERE id=3"), "2026-10-20")
 
     def test_attendance_after_lock_and_authorization_expiry(self):
-        trip = self.act("08", "trip", "gv", "2026-10-14", hour="09:05", tre=1, loai="Đón", gio="08:20", giamHo=1)
         self.act("09", "lock", "gv", "2026-10-14", hour="09:05", lop=1)
-        pending = self.panel("09", "bgh", "adjustments", "2026-10-14")[0]
-        self.assertEqual(pending["trang_thai"], "Chờ duyệt")
-        self.act("09", "attendance_decide", "bgh", "2026-10-14", id=pending["id"], quyet_dinh="Đã duyệt")
+        trip = self.act("08", "trip", "gv", "2026-10-14", hour="09:05", tre=1, loai="Đón", gio="08:20", giamHo=1)
+        self.assertEqual(self.panel("09", "bgh", "adjustments", "2026-10-14"), [])
         self.assertEqual(self.scalar("SELECT luotDon FROM CHUYEN_CAN_NGAY WHERE tre=1 AND ngay_hoc='2026-10-14'"),
                          trip["id"])
         with self.assertRaises(AppError):

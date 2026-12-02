@@ -52,6 +52,7 @@ def prepare_database(settings):
         with closing(_connect(path)) as db:
             db.executescript(schema)
             db.executescript(seed)
+            seed_demo_rosters(db, settings.demo_rosters)
         return "created"
     with closing(_connect(path)) as db, db, closing(sqlite3.connect(":memory:")) as model:
         db.execute("BEGIN IMMEDIATE")
@@ -105,4 +106,10 @@ def prepare_database(settings):
                                               ("2026-11", "2026-11-01", "2026-11-30", "2026-12-01")):
             db.execute("UPDATE KY_THU SET den_ngay=? WHERE ma=? AND tu_ngay=? AND den_ngay=?",
                        (end, code, start, legacy_end))
+        seed_demo_rosters(db, settings.demo_rosters)
     return "upgraded"
+
+
+def seed_demo_rosters(db, path):
+    if path is not None:
+        db.executescript(path.read_text(encoding="utf-8"))

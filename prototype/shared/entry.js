@@ -10,8 +10,8 @@
   const sessionKey = "kindergarten-session";
   const selectionKey = "kindergarten-api-role";
   const params = new URLSearchParams(location.search);
-  const day = params.get("date") || "2026-10-12";
-  const time = params.get("time") || "16:15";
+  let day = params.get("date");
+  let time = params.get("time");
   const app = $("entry-app");
   const hub = $("hub");
   let token = sessionStorage.getItem(sessionKey);
@@ -82,10 +82,8 @@
         <button type="button" class="text-button" data-forgot>Quên mật khẩu?</button>
         <button type="submit" class="primary">Đăng nhập</button>
       </footer>
-    </form>${roleDemo ? `<details class="entry-demo"><summary>Mở bằng vai trò mẫu (không đăng nhập)</summary>
-      <p class="muted">Chế độ demo cho phép chọn vai trò trên từng màn hình.</p></details>` : ""}`);
+    </form>`);
     const form = $("login");
-    if (roleDemo) app.querySelector(".entry-demo").append(hub.querySelector(".demo-hub").cloneNode(true));
     form.querySelector("[data-forgot]").onclick = () => forgotView();
     form.onsubmit = async (event) => {
       event.preventDefault();
@@ -196,13 +194,15 @@
   async function route() {
     let demo;
     try {
-      demo = await api("/api/demo?" + new URLSearchParams({ date: day, time }));
+      demo = await api("/api/demo?" + new URLSearchParams({ ...(day ? { date: day } : {}), ...(time ? { time } : {}) }));
     } catch (error) {
       if (error.status !== 401) throw error;
       token = null;
       sessionStorage.removeItem(sessionKey);
       return loginView(error.message);
     }
+    day = day || demo.businessDate || "2026-10-12";
+    time = time || demo.businessTime || "16:15";
     const roles = Object.keys(demo.roles);
     if (!roles.length) {
       await api("/api/logout", {});
@@ -237,9 +237,26 @@
     const result = await api("/api/inbox?" + new URLSearchParams({ date: day, time }), null, role);
     const link = (screen, extra = {}) => "mh-" + screen + "/index.html?" + new URLSearchParams({ role, date: day, time,
       ...extra });
-    const items = result.items.map(item => `<li><a href="${esc(link(item.screen, { tab: item.tab }))}">
+    const renderItem = item => `<li><a href="${esc(link(item.screen, { tab: item.tab, ...(role === "bgh" ? {pending:"1"} : {}) }))}">
       <span>${esc(item.label)}</span><small>MH-${esc(item.screen)} · ${esc(demo.screens[item.screen].menu)}</small>
-      <strong class="badge warning">${esc(item.count)}</strong></a></li>`).join("");
+      <strong class="badge warning" aria-label="${esc(item.count)} hồ sơ">${esc(item.count)}</strong>
+      ${role === "bgh" ? '<span class="queue-open">Xem hồ sơ</span>' : ""}</a></li>`;
+    const groups = [
+      ["Giao nhận trẻ cần xử lý ngay", ["08"]],
+      ["Hồ sơ & lớp", ["04","05"]],
+      ["Nhân sự & lịch", ["06","07"]],
+      ["Vận hành trong ngày", ["09","10"]],
+      ["Tài chính", ["12","13"]],
+      ["Báo cáo", ["14"]],
+      ["Quản trị", ["01","02","03"]],
+    ];
+    const queue = role === "bgh" ? groups.map(([title, screens]) => {
+      const matches = result.items.filter(item => screens.includes(item.screen));
+      if (!matches.length) return "";
+      if (screens[0] === "08") matches.sort((a,b) => Number(b.tab === "requests") - Number(a.tab === "requests"));
+      return '<section class="entry-queue-group"><h3>' + esc(title) + '</h3><ul>' +
+        matches.map(renderItem).join("") + '</ul></section>';
+    }).join("") : '<ul>' + result.items.map(renderItem).join("") + '</ul>';
     const screens = Object.keys(demo.screens).sort().filter(id => demo.screens[id].roles.includes(role))
       .map(id => `<a class="panel" href="${esc(link(id))}"><small>MH-${id}</small><strong>${esc(demo.screens[id].menu)}</strong></a>`)
       .join("");
@@ -250,7 +267,7 @@
         <button type="button" data-logout>Đăng xuất</button></div></div>
       ${notice ? `<p class="notice">${esc(notice)}</p>` : ""}
       <section class="panel entry-queue" aria-labelledby="queue-title"><h2 id="queue-title">Hàng đợi</h2>
-        ${items ? `<ul>${items}</ul>` : '<p class="muted">Không có việc chờ duyệt trong phạm vi của bạn.</p>'}</section>
+        ${result.items.length ? queue : '<p class="muted">Không có việc chờ duyệt trong phạm vi của bạn.</p>'}</section>
       <h2 class="entry-subtitle">Màn hình được mở</h2><nav class="demo-hub" aria-label="Màn hình được mở">${screens}</nav>
     </div>`);
     app.classList.add("wide");
@@ -302,10 +319,8 @@
     dialog.showModal();
   }
 
-  let roleDemo = false;
   try {
     if (token) return await route();
-    roleDemo = (await api("/api/demo")).allowRoleHeader;
     loginView(params.get("note") || "");
   } catch (error) {
     show('<p class="notice">Không tải được API. Mở hệ thống qua <code>python prototype/server.py</code>.</p>');

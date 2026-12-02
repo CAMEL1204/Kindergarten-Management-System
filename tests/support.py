@@ -23,7 +23,11 @@ def make_settings(db_path, **overrides):
     """Cấu hình thật từ config/appsettings.json, đổi đường dẫn CSDL sang tệp tạm."""
     from src.shared.config import load_settings
     settings = load_settings(ROOT / "config" / "appsettings.json")
-    settings = dataclasses.replace(settings, database=dataclasses.replace(settings.database, path=Path(db_path)))
+    settings = dataclasses.replace(
+        settings,
+        database=dataclasses.replace(settings.database, path=Path(db_path), demo_rosters=None),
+        demo=dataclasses.replace(settings.demo, allow_role_header=True),
+    )
     for section, values in overrides.items():
         settings = dataclasses.replace(settings, **{section: dataclasses.replace(getattr(settings, section), **values)})
     return settings

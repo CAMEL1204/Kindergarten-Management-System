@@ -57,7 +57,7 @@ Mọi tài khoản demo dùng chung một mật khẩu ban đầu (`demo.initial
 - **Quên mật khẩu:** `POST /api/password/forgot` (`dinh_danh` là Email hoặc SĐT) sinh OTP giả lập lưu tạm trong máy chủ; cấu hình demo hiện mã với nhãn "OTP demo" và ghi vào console trình duyệt, không gửi SMTP/SMS. `POST /api/password/reset` (`dinh_danh`, `otp`, `mat_khau_moi`): mã dùng một lần, hết hạn theo cấu hình, sai quá số lần thử thì phải xin mã mới, xin mã mới làm mã cũ hết hiệu lực.
 - **Việc chờ duyệt:** `GET /api/inbox` gom các hàng đợi duyệt của MH-01–MH-14 theo đúng phạm vi vai đang dùng.
 
-Chế độ demo (`"allow_role_header": true`) vẫn cho chọn vai trò ở góc trên (header `X-Demo-Role`). Đặt `false` để bắt buộc đăng nhập.
+Máy chủ cục bộ mặc định yêu cầu đăng nhập bằng tài khoản và mật khẩu. Dữ liệu trong `database/seed_demo_rosters.sql` được áp dụng khi máy chủ khởi động, kể cả với CSDL demo đã có. Trong năm học 2026–2027, An phụ trách lớp A, Hà phụ trách lớp B và Mai phụ trách lớp C. Ca chủ nhiệm là 07:00–17:30. Ngày 16/10/2026 vẫn hiển thị Hà nghỉ phép theo đơn đã duyệt.
 
 ## Kiến trúc
 

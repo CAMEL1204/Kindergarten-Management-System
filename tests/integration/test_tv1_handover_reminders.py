@@ -44,8 +44,8 @@ class HandoverSnapshot(AppTestCase):
         self.act("08", "trip", "gv2", day, hour="09:30", tre=2, loai="Đón", gio="08:20")
         self.assertEqual(self.ban_giao(2, day), "Chưa ghi nhận")
         self.assertEqual(self.scalar("SELECT ket_qua FROM CHUYEN_CAN_NGAY WHERE tre=2 AND ngay_hoc=?", day),
-                         "Chờ xác minh")  # sau mốc khóa: đổi kết quả qua đề nghị điều chỉnh
-        self.assertEqual(self.scalar("SELECT count(*) FROM DE_NGHI_DIEU_CHINH WHERE trang_thai='Chờ duyệt'"), 1)
+                         "Có mặt")  # giáo viên xác nhận có mặt, bản bàn giao giữ dữ liệu tại mốc
+        self.assertEqual(self.scalar("SELECT count(*) FROM DE_NGHI_DIEU_CHINH WHERE trang_thai='Chờ duyệt'"), 0)
         self.assertEqual(self.scalar("SELECT tao_bu FROM NGAY_LOP WHERE lop=1 AND ngay_hoc=?", day), 1)
 
     def test_cancelled_after_cutoff_still_counts_at_cutoff(self):

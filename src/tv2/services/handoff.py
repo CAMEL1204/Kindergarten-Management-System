@@ -6,7 +6,7 @@ import hmac
 
 from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import APPROVED, BGH, CHILD, DECISION, END_REQUIRED, GV, REASON, START, action, id_field
-from ...shared.errors import AppError, StaleState, allowed, rule
+from ...shared.errors import AppError, StaleState, allowed, rule, valid
 from ...shared.security import require_active_child
 from ..domain.handoff import (ABSENCE_CHANNELS, ARRIVAL, CANCELLED, DEPARTURE, HANDOFF_ROLES, VALID, AbsenceNotice,
                               HandoffPolicy, PickupRequest, TripCancellation, TripRecord, parse_child_list)
@@ -115,10 +115,15 @@ class HandoffService:
 
     def record_trip(self, actor, data):
         child = data["tre"]
+        kind = data["loai"]
+        hour = data.get("gio")
+        if kind == ARRIVAL and not hour:
+            hour = actor.hour
+        valid(bool(hour), "Thiếu Giờ thực tế.", "gio")
         placement = require_active_child(actor, self.enrollment, child)
         self._writer_scope(actor, placement)
-        self._writer_scope(actor, placement, data["gio"])
-        record = TripRecord(data["loai"], data["gio"], actor.hour, actor.day)
+        self._writer_scope(actor, placement, hour)
+        record = TripRecord(kind, hour, actor.hour, actor.day)
         record.ensure_first_of_kind(self.handoff.latest_trip(child, actor.day, record.kind))
         guardian, authorization, request = (data.get(k) for k in ("giamHo", "uyQuyen", "yeuCau"))
         arrival = self.handoff.latest_trip(child, actor.day, ARRIVAL)
@@ -207,11 +212,11 @@ ACTIONS = [
     action("08", "absence", "Ghi báo nghỉ", "vp " + GV, "handoff.record_absence", CHILD, START, END_REQUIRED,
            ("ly_do", "Nội dung"), ("kenh", "Kênh tiếp nhận", ABSENCE_CHANNELS), ("nguoi_bao", "Người báo")),
     action("08", "trip", "Ghi lượt đón hoặc trả", GV + " truc", "handoff.record_trip", CHILD,
-           ("loai", "Loại lượt", (ARRIVAL, DEPARTURE)), ("gio", "Giờ thực tế", "time"),
+           ("loai", "Loại lượt", (ARRIVAL, DEPARTURE)), ("gio?", "Giờ thực tế", "time"),
            ("giamHo?", "ID giám hộ", "number"), ("uyQuyen?", "ID giấy ủy quyền", "number"),
            ("yeuCau?", "ID yêu cầu nhận hộ", "number"), ("ghi_chu?", "Ghi chú")),
     action("08", "group_arrival", "Ghi đón theo nhóm", GV + " truc", "handoff.group_arrival",
-           ("ds_tre", "ID trẻ, cách nhau bằng dấu phẩy (tối đa 35)"), ("gio", "Giờ thực tế", "time"),
+           ("ds_tre", "ID trẻ, cách nhau bằng dấu phẩy (tối đa 35)"), ("gio?", "Giờ thực tế", "time"),
            ("ghi_chu?", "Ghi chú chung")),
     action("08", "cancel", "Hủy lượt đón hoặc xin hủy lượt trả", GV + " truc", "handoff.cancel", id_field("ID lượt"),
            REASON),

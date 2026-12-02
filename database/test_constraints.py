@@ -1,4 +1,4 @@
-"""Run with python database/test_constraints.py. All writes target an in-memory copy."""
+"""Run with python database/test_constraints.py against the fixed in-memory test fixture."""
 import re
 import sqlite3
 import sys
@@ -43,9 +43,8 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     db = sqlite3.connect(":memory:")
-    source = sqlite3.connect((ROOT / "kindergarten_demo.db").as_uri() + "?mode=ro", uri=True)
-    source.backup(db)
-    source.close()
+    for name in ("schema_sqlite.sql", "seed_demo.sql"):
+        db.executescript((ROOT / name).read_text(encoding="utf-8"))
     db.execute("PRAGMA foreign_keys=ON")
     verify(db, "integrity", "PRAGMA integrity_check", [("ok",)])
     verify(db, "foreign keys", "PRAGMA foreign_key_check", [])

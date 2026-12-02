@@ -85,6 +85,9 @@ class AttendanceService(AttendanceRecorder, AttendanceQuery):
         rule(existing["ngayLop"] == day_row["id"], "Chuyên cần ghi ở lớp khác; xử lý đối chiếu hồi tố trước.")
         if rules.editable:
             self.attendance.update_record(existing["id"], **rules.direct_update(evaluated), phien=existing["phien"] + 1)
+        elif actor.is_teacher and evaluated["luotDon"] == trip_id:
+            self.attendance.update_record(existing["id"], **AdjustmentReview.keep_morning_flag(evaluated, existing),
+                                          phien=existing["phien"] + 1)
         elif DailyAttendance.changed(existing, evaluated):
             self.attendance.add_adjustment(chuyenCan=existing["id"], luotCanCu=trip_id, phien_goc=existing["phien"],
                                            truoc=existing["ket_qua"], sau=evaluated["ket_qua"], ly_do=reason,

@@ -20,6 +20,7 @@ class DatabaseSettings:
     schema: Path
     seed: Path
     busy_timeout_seconds: float
+    demo_rosters: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -125,7 +126,8 @@ def parse_settings(data):
         raise InfrastructureError("Mật khẩu demo ban đầu phải đủ độ dài tối thiểu.")
     return AppSettings(
         database=DatabaseSettings(_path(db.get("path"), "database.path"), _path(db.get("schema"), "database.schema"),
-                                  _path(db.get("seed"), "database.seed"), float(timeout)),
+                                  _path(db.get("seed"), "database.seed"), float(timeout),
+                                  _path(db["demo_rosters"], "database.demo_rosters") if "demo_rosters" in db else None),
         server=ServerSettings(host, _positive(server.get("port"), "port", 65535),
                               _positive(server.get("max_body_bytes"), "max_body_bytes", 1_048_576),
                               _path(server.get("static_root"), "server.static_root"),

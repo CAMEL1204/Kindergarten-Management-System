@@ -179,7 +179,7 @@ ACTIVE = "x.dien_di_hoc=1 AND x.quyet_dinh='Đã duyệt' AND x.tu_ngay<=:day AN
 
 
 class ChildScreen:
-    """MH-04: giáo viên chỉ thấy lưu ý của trẻ trong lớp; văn phòng, BGH thấy đủ hồ sơ."""
+    """MH-04: giáo viên xem hồ sơ trẻ trong lớp được phân công."""
 
     CARE = """u.id,t.ma,t.ho_ten,u.tre,u.noi_dung,u.can_cu,u.tu_ngay,u.den_ngay,
               CASE WHEN u.ly_do_tu_choi IS NOT NULL THEN 'Từ chối' ELSE u.trang_thai END AS trang_thai"""
@@ -194,9 +194,7 @@ class ChildScreen:
 
     def render(self, view):
         if view.actor.is_teacher:
-            view.panel("care", "Lưu ý chăm sóc", f"""SELECT {self.CARE},x.lop AS _lop FROM LUU_Y u JOIN TRE t ON t.id=u.tre
-                       JOIN LICH_SU_XEP_LOP x ON x.tre=t.id WHERE {ACTIVE} AND u.tu_ngay<=:day
-                       AND (u.den_ngay IS NULL OR :day<u.den_ngay) AND u.ly_do_tu_choi IS NULL""", scoped=True)
+            self._teacher_profiles(view)
             return
         children = view.panel("children", "Hồ sơ trẻ", """WITH profiles AS (
             SELECT t.id,t.ma,t.ho_ten,t.ngay_sinh,t.dinh_danh,
@@ -247,3 +245,35 @@ class ChildScreen:
                    CASE WHEN truong='ngay_sinh' THEN gia_tri_truoc END AS ngay_sinh_truoc,
                    CASE WHEN truong='ngay_sinh' THEN gia_tri_de_nghi END AS ngay_sinh_de_nghi
                    FROM LICH_SU_HO_SO ORDER BY id""")
+
+    def _teacher_profiles(self, view):
+        in_class = "JOIN LICH_SU_XEP_LOP x ON x.tre=t.id"
+        view.panel("children", "Danh sách lớp", f"""SELECT t.id,t.ma,t.ho_ten,t.ngay_sinh,t.dinh_danh,
+                   l.ma AS lop,l.nhom_tuoi,l.nam_hoc,x.tu_ngay AS ngay_vao_lop,'Đang học' AS trang_thai,x.lop AS _lop
+                   FROM TRE t {in_class} JOIN LOP l ON l.id=x.lop WHERE {ACTIVE}
+                   ORDER BY l.ma,t.ho_ten,t.ma""", scoped=True)
+        view.panel("guardians", "Giám hộ và liên hệ", f"""SELECT h.tre,n.ho_ten,h.quan_he,n.sdt,h.chinh,x.lop AS _lop
+                   FROM GIAM_HO h JOIN NGUOI_LIEN_HE n ON n.id=h.nguoi JOIN TRE t ON t.id=h.tre
+                   {in_class} WHERE {ACTIVE} AND h.tu_ngay<=:day AND (h.den_ngay IS NULL OR :day<h.den_ngay)
+                   ORDER BY h.chinh DESC,h.id""", scoped=True)
+        view.panel("authorizations", "Người được ủy quyền", f"""SELECT h.tre,n.ho_ten,n.quan_he,n.sdt,u.so_giay,
+                   u.tu_ngay,u.den_ngay,u.luc_hieu_luc,u.luc_thu_hoi,x.lop AS _lop
+                   FROM GIAY_UY_QUYEN u JOIN GIAM_HO h ON h.id=u.giamHo
+                   JOIN NGUOI_LIEN_HE n ON n.id=u.nguoiNhan JOIN TRE t ON t.id=h.tre
+                   {in_class} WHERE {ACTIVE} AND h.tu_ngay<=:day AND (h.den_ngay IS NULL OR :day<h.den_ngay)
+                   AND u.tu_ngay<=:day AND :day<u.den_ngay
+                   AND (u.luc_hieu_luc IS NULL OR date(u.luc_hieu_luc)<=:day)
+                   AND (u.luc_thu_hoi IS NULL OR date(u.luc_thu_hoi)>=:day)
+                   ORDER BY u.id""", scoped=True)
+        view.panel("intakes", "Tiếp nhận", f"""SELECT d.tre,d.ma,d.kenh,d.ngay_dang_ky,d.ngay_du_kien,d.trang_thai,
+                   x.lop AS _lop FROM DOT_TIEP_NHAN d JOIN TRE t ON t.id=d.tre
+                   {in_class} WHERE {ACTIVE} AND d.ngay_dang_ky<=:day ORDER BY d.ngay_dang_ky DESC,d.id DESC""",
+                   scoped=True)
+        view.panel("papers", "Giấy tờ tiếp nhận", f"""SELECT d.tre,d.ma AS ma_dot,g.loai,g.doi_chieu,
+                   g.moc_nop,g.hen_bo_sung,g.ngay_nhan,x.lop AS _lop FROM GIAY_TO_TIEP_NHAN g
+                   JOIN DOT_TIEP_NHAN d ON d.id=g.dot JOIN TRE t ON t.id=d.tre
+                   {in_class} WHERE {ACTIVE} AND d.ngay_dang_ky<=:day ORDER BY d.ngay_dang_ky DESC,g.id""",
+                   scoped=True)
+        view.panel("care", "Lưu ý chăm sóc", f"""SELECT {self.CARE},x.lop AS _lop FROM LUU_Y u JOIN TRE t ON t.id=u.tre
+                   {in_class} WHERE {ACTIVE} AND u.tu_ngay<=:day
+                   AND (u.den_ngay IS NULL OR :day<u.den_ngay) AND u.ly_do_tu_choi IS NULL""", scoped=True)
