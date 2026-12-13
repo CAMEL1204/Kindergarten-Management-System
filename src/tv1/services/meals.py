@@ -7,6 +7,8 @@ from ...shared.security import require_active_child
 from ..domain.meals import (DELIVERED, AdjustmentConfirmation, MealBatchState, MealCount, MealHandover)
 from ..domain.menus import MEAL_KINDS, WeeklyMenu
 
+MENU_APPROVERS = BGH + " td"
+
 
 class MenuApproval(ApprovalWorkflow):
     """Duyệt thực đơn: trả lại về Nháp kèm ghi chú."""
@@ -36,22 +38,26 @@ class MenuService:
         self.approval = MenuApproval(menus)
 
     def create(self, actor, data):
+        actor.require_role({"bep"})
         WeeklyMenu.ensure_week_start(data["tuan"])
         return {"id": self.menus.add_menu(data["tuan"], self.menus.next_revision(data["tuan"]))}
 
     def add_meal(self, actor, data):
+        actor.require_role({"bep"})
         menu = WeeklyMenu(self.menus.menu(data["thucDon"]))
         menu.ensure_draft()
         menu.ensure_in_week(data["ngay"])
         return {"id": self.menus.add_meal(**data)}
 
     def edit_dish(self, actor, data):
+        actor.require_role({"bep"})
         meal = self.menus.meal(data["id"])
         WeeklyMenu(self.menus.menu(meal["thucDon"])).ensure_draft()
         self.menus.update_dish(meal["id"], data["mon"])
         return {"id": meal["id"]}
 
     def submit(self, actor, data):
+        actor.require_role({"bep"})
         rule(self.menus.has_meals(data["id"]), "Cần có ít nhất một bữa.")
         row = self.menus.menu(data["id"])
         if row["trang_thai"] != DRAFT:
@@ -60,9 +66,11 @@ class MenuService:
         return {"id": row["id"]}
 
     def decide(self, actor, data):
+        actor.require_role(MENU_APPROVERS.split())
         return self.approval.decide(actor, data["id"], data["quyet_dinh"], data.get("ghi_chu"))
 
     def announce(self, actor, data):
+        actor.require_role(GV.split())
         actor.require_group(data["lop"], actor.day, actor.hour)
         menu = self.menus.menu(data["id"])
         WeeklyMenu(menu).ensure_announceable()
@@ -72,6 +80,7 @@ class MenuService:
         return {"id": data["id"]}
 
     def feedback(self, actor, data):
+        actor.require_role(GV.split())
         meal = self.menus.meal(data["bua"])
         WeeklyMenu(self.menus.menu(meal["thucDon"])).ensure_announced()
         placement = require_active_child(actor, self.enrollment, data["tre"], meal["ngay"])
@@ -98,6 +107,7 @@ class MealService:
         return batch, day
 
     def close(self, actor, data):
+        actor.require_role(GV.split())
         group = data["lop"]
         actor.require_group(group, actor.day, actor.hour)
         meal = self.menus.meal(data["bua"])
@@ -124,11 +134,13 @@ class MealService:
         return {"id": key}
 
     def request_adjustment(self, actor, data):
+        actor.require_role(GV.split())
         batch, _ = self._batch_in_scope(actor, data["bangChot"])
         MealBatchState(batch, self.meals.pending_delivery(batch["id"])).ensure_adjustable()
         return {"id": self.meals.add_adjustment(**data, luc_phat_sinh=actor.stamp, nguoi_de_nghi=actor.id)}
 
     def confirm_adjustment(self, actor, data):
+        actor.require_role({"bep"})
         row = self.meals.adjustment(data["id"])
         batch, day = self._batch_in_scope(actor, row["bangChot"])
         confirmed = data["so_xac_nhan"]
@@ -143,12 +155,14 @@ class MealService:
         return {"id": row["id"]}
 
     def deliver(self, actor, data):
+        actor.require_role({"bep"})
         batch, day = self._batch_in_scope(actor, data["bangChot"])
         MealHandover.ensure_deliverable(batch, data["thuc_giao"], self.enrollment.roster_size(day["lop"], actor.day),
                                         self.meals.has_pending_adjustment(batch["id"]))
         return {"id": self.meals.add_delivery(**data, ben_giao=actor.id, luc_giao=actor.stamp)}
 
     def receive(self, actor, data):
+        actor.require_role(GV.split())
         batch, _ = self._batch_in_scope(actor, data["bangChot"])
         delivery = self.meals.pending_delivery(batch["id"])
         needed = self.meals.needed(batch)
@@ -168,7 +182,7 @@ ACTIONS = [
     action("10", "meal", "Thêm bữa ăn vào thực đơn", "bep", "menus.add_meal", ("thucDon", "ID thực đơn", "number"),
            ("ngay", "Ngày phục vụ", "date"), ("bua", "Bữa", MEAL_KINDS), ("mon", "Danh sách món")),
     action("10", "menu_submit", "Trình thực đơn", "bep", "menus.submit", id_field("ID thực đơn")),
-    action("10", "menu_decide", "Quyết định thực đơn", BGH + " td", "menus.decide", id_field("ID thực đơn"), DECISION,
+    action("10", "menu_decide", "Quyết định thực đơn", MENU_APPROVERS, "menus.decide", id_field("ID thực đơn"), DECISION,
            ("ghi_chu?", "Ghi chú khi trả lại")),
     action("10", "announce", "Ghi đã thông báo thực đơn", GV, "menus.announce", id_field("ID thực đơn"), CLASS),
     action("10", "meal_feedback", "Ghi phản hồi hoặc lịch về sớm", GV, "menus.feedback", CHILD,

@@ -30,6 +30,8 @@ python prototype/server.py
 
 Mở `http://127.0.0.1:8000/`: trang gốc là form đăng nhập. Lần chạy đầu tự dựng `database/kindergarten_demo.db` từ `schema_sqlite.sql` và `seed_demo.sql`. Mỗi lần chạy, máy chủ bổ sung Email/SĐT giả và mật khẩu ban đầu cho tài khoản còn thiếu (không tạo trùng, không đặt lại mật khẩu đã đổi), sinh tệp đăng nhập cục bộ `database/demo-logins.local.md` (nằm trong `.gitignore`), rồi ghi bù bản bàn giao sáng nếu đã qua mốc. Đổi cổng bằng `--port 8080`, dùng cấu hình khác bằng `--config đường_dẫn.json`.
 
+Sidebar dùng 7 nhóm BFD và một mục cho mỗi màn hình. Nhóm rỗng sau khi lọc quyền theo vai trò được ẩn.
+
 Dựng lại CSDL demo sau khi sửa schema hoặc seed (tệp `.db` không đưa lên git):
 
 ```powershell
@@ -132,4 +134,4 @@ python -m unittest discover -s tests -t .
 
 Tổng 234 test. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do thay vì báo lỗi.
 
-Quy ước làm việc giữ nguyên: mỗi thành viên làm trên nhánh riêng, gộp vào `main` qua pull request có người còn lại xem xét; mã quy tắc `QT-<nghiệp vụ>-<số>`, mã yêu cầu `YC-<nghiệp vụ>-<số>`, mã chức năng BFD `F1.x.y`.
+Quy ước làm việc giữ nguyên: mỗi thành viên làm trên nhánh riêng, gộp vào `main` qua pull request có người còn lại xem xét; mã quy tắc `QT-<nghiệp vụ>-<số>`, mã yêu cầu `YC-<nghiệp vụ>-<số>`, mã xử lý khảo sát `F1.x.y`.

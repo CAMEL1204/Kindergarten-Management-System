@@ -132,20 +132,17 @@
   const context = new URLSearchParams({ date:day, time, ...(group ? {group} : {}) });
   if (screen === "04" && q.get("status")) context.set("status", q.get("status"));
   const url = "/api/screens/" + screen;
-  const urlFor = (action) => url + (action ? "/actions/" + action : "") + "?" + context;
+  const screenUrl = () => url + "?" + context;
+
+  function runAction(key, body) {
+    if (!can(key)) throw new Error("Vai trò không có quyền thực hiện.");
+    return api(url + "/actions/" + key + "?" + context, body);
+  }
 
   function nav() {
-    const sections = [
-      ["Hồ sơ & lớp", ["04","05"]], ["Vận hành trong ngày", ["08","09","10","11"]],
-      ["Nhân sự & lịch", ["06","07"]], ["Học phí", ["12","13"]], ["Báo cáo", ["14"]],
-      ["Quản trị", ["01","02","03"]],
-    ];
-    const links = sections.map(([name, ids]) => {
-      const items = ids.filter(id => demo.screens[id].roles.includes(role));
-      return items.length ? '<p class="nav-group">' + esc(name) + "</p>" + items.map(id =>
-        '<a href="' + esc(href(id)) + '"' + (id === screen ? ' aria-current="page"' : "") + ">" +
-          esc(demo.screens[id].menu || demo.screens[id].title) + "</a>").join("") : "";
-    }).join("");
+    const links = DemoNav.renderGroups(demo.menuGroups, id => demo.screens[id].roles.includes(role), id =>
+      '<a href="' + esc(href(id)) + '"' + (id === screen ? ' aria-current="page"' : "") + ">" +
+      esc(demo.screens[id].menuLabel) + "</a>");
     const html = '<a href="../index.html" class="brand hub-link"><span class="brand-mark" aria-hidden="true">MN</span>Quản lý mầm non</a>' +
       '<nav class="nav" aria-label="Điều hướng chính">' + links + "</nav>";
     $("sidebar").innerHTML = html;
@@ -446,7 +443,7 @@
   async function load() {
     let outOfScope = "";
     try {
-      data = await api(urlFor());
+      data = await api(screenUrl());
     } catch (error) {
       // MH-08: lớp đang chọn không còn trong phạm vi ở ngày hoặc giờ mới. Mở các lớp được giao và nói rõ vì sao.
       if (screen !== "08" || error.status !== 403 || !group) throw error;
@@ -454,7 +451,7 @@
         " nằm ngoài phạm vi ngày " + dmy(day) + " lúc " + time + ".";
       context.delete("group");
       group = "";
-      data = await api(urlFor());
+      data = await api(screenUrl());
     }
     if (screen === "08") {
       rememberClassCodes(data.groups);
@@ -509,7 +506,7 @@
       const action = notices[button.dataset.notice].action;
       button.disabled = true;
       try {
-        const result = await api(urlFor(action.key), action.data);
+        const result = await runAction(action.key, action.data);
         await load();
         message(action.label + " · đã ghi" + (result.id != null ? " #" + result.id : "") + ".");
       } catch (error) {
@@ -785,7 +782,7 @@
     const ids = [...picked];
     button.disabled = true;
     try {
-      const result = await api(urlFor("group_arrival"), { ds_tre: ids.join(","), gio: hour });
+      const result = await runAction("group_arrival", { ds_tre: ids.join(","), gio: hour });
       picked.clear();
       for (const row of result.rows) {
         results.set("checkin:" + row.tre, row.error ? { ok:false, text:row.error } : { ok:true, text:"Lượt đón #" + row.id + " lúc " + hour });
@@ -811,7 +808,7 @@
       $("api-error").hidden = true;
       try {
         const values = Object.fromEntries(new FormData(event.currentTarget));
-        const result = await api(urlFor(actionKey), build(values));
+        const result = await runAction(actionKey, build(values));
         $("api-drawer").close();
         const text = success(result, values);
         results.set(resultKey, { ok:true, text });
@@ -1024,7 +1021,7 @@
       save.disabled = submit.disabled = true;
       $("api-error").hidden = true;
       try {
-        const result = await api(urlFor(submitting ? "intake_submit" : "intake"), values);
+        const result = await runAction(submitting ? "intake_submit" : "intake", values);
         $("api-drawer").close();
         currentRecord = String(panelKey === "intakes" ? result.id : result.tre);
         await load();
@@ -1101,7 +1098,7 @@
     if ($("api-intake-submit")) $("api-intake-submit").onclick = async () => {
       $("api-intake-submit").disabled = true;
       try {
-        await api(urlFor("intake_submit"), { dot: draft });
+        await runAction("intake_submit", { dot: draft });
         $("api-drawer").close();
         await load();
         message("Đã trình duyệt hồ sơ tiếp nhận #" + draft + " cho Hiệu trưởng.");
@@ -1186,7 +1183,7 @@
       $("api-save").disabled = true;
       $("api-error").hidden = true;
       try {
-        const result = await api(urlFor(action.key), Object.fromEntries(new FormData(event.currentTarget)));
+        const result = await runAction(action.key, Object.fromEntries(new FormData(event.currentTarget)));
         $("api-drawer").close();
         await load();
         message(result.rows ? result.rows.map(row => "#" + row.tre + " " +

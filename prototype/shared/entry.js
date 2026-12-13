@@ -238,10 +238,10 @@
     const link = (screen, extra = {}) => "mh-" + screen + "/index.html?" + new URLSearchParams({ role, date: day, time,
       ...extra });
     const items = result.items.map(item => `<li><a href="${esc(link(item.screen, { tab: item.tab }))}">
-      <span>${esc(item.label)}</span><small>MH-${esc(item.screen)} · ${esc(demo.screens[item.screen].menu)}</small>
+      <span>${esc(item.label)}</span><small>MH-${esc(item.screen)} · ${esc(demo.screens[item.screen].menuLabel)}</small>
       <strong class="badge warning">${esc(item.count)}</strong></a></li>`).join("");
-    const screens = Object.keys(demo.screens).sort().filter(id => demo.screens[id].roles.includes(role))
-      .map(id => `<a class="panel" href="${esc(link(id))}"><small>MH-${id}</small><strong>${esc(demo.screens[id].menu)}</strong></a>`)
+    const screens = demo.menuGroups.flatMap(([, ids]) => ids).filter(id => demo.screens[id].roles.includes(role))
+      .map(id => `<a class="panel" href="${esc(link(id))}"><small>MH-${id}</small><strong>${esc(demo.screens[id].menuLabel)}</strong></a>`)
       .join("");
     show(`<div class="entry-inbox">
       <div class="heading"><div><p class="eyebrow">${esc(demo.roles[role])} · ${esc(demo.username)}</p>

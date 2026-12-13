@@ -37,8 +37,33 @@ SCREENS = {
     "13": ("Thu tiền, biên lai & công nợ", "bgh deputy kt"),
     "14": ("Báo cáo", "bgh deputy vp kt bep gv gv2 gv3"),
 }
-# Nhãn trên menu khi khác tên màn hình (menu "Điểm danh" mở màn hình "Tình hình đi học trong ngày").
+# Nhóm và nhãn menu theo cây BFD. Quyền màn hình vẫn do SCREENS quản lý.
+MENU_GROUPS = (
+    ("Quản trị hệ thống", ("01", "03")),
+    ("Quản lý thông tin danh mục", ("02",)),
+    ("Quản lý trẻ và lớp học", ("04", "05", "08", "09")),
+    ("Quản lý nhân sự", ("06", "07")),
+    ("Báo cáo thống kê", ("14",)),
+    ("Quản lý học phí", ("12", "13")),
+    ("Quản lý bữa ăn", ("10", "11")),
+)
 MENU_LABELS = {"09": "Điểm danh"}
+BFD_MENU_LABELS = {
+    "01": "Quản trị tài khoản",
+    "02": "Cập nhật danh mục dùng chung",
+    "03": "Thiết lập cấu hình vận hành",
+    "04": "Quản lý hồ sơ trẻ",
+    "05": "Quản lý xếp lớp",
+    "06": "Quản lý hồ sơ nhân sự",
+    "07": "Quản lý phân công giảng dạy",
+    "08": "Quản lý giao nhận trẻ",
+    "09": "Quản lý chuyên cần",
+    "10": "Quản lý thực đơn",
+    "11": "Quản lý suất ăn",
+    "12": "Lập bảng phải thu",
+    "13": "Quản lý thanh toán học phí",
+    "14": "Quản lý báo cáo",
+}
 # Màn hình mà giáo viên và vai trò được cấp quyền chỉ thấy lớp trong phạm vi.
 CLASS_SCOPED_SCREENS = frozenset({"04", "08", "09", "10", "11"})
 # Điểm vào sau đăng nhập theo vai: (nhãn, màn hình). None là trang Việc chờ duyệt ở trang gốc.

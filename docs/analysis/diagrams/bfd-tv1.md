@@ -1,45 +1,18 @@
 # Sơ đồ phân rã chức năng (BFD) phần TV1
 
-TV1 phụ trách bốn nhánh nghiệp vụ và 17 chức năng lá. Tài liệu trình bày thêm ba chức năng lá của nền tảng dùng chung F1.0 do TV1 đặc tả. Xem [BFD toàn hệ thống](bfd-toan-he-thong.md) và [BFD phần TV2](bfd-tv2.md) để đối chiếu phạm vi toàn nhóm.
+Tài liệu chi tiết hóa 17 mã xử lý nghiệp vụ của TV1 và 3 mã nền tảng F1.0 do TV1 đặc tả. Xem [BFD toàn hệ thống](bfd-toan-he-thong.md) và [BFD phần TV2](bfd-tv2.md) để đối chiếu phạm vi toàn nhóm.
 
-Mã chức năng theo [mục 8.1 của khảo sát](../../survey/README.md). Công việc trong mỗi hàng diễn giải chức năng lá ở cấp 3 của BFD. Các quy tắc liên phân hệ đầy đủ nằm trong [ma trận truy vết](../traceability.md).
+Mã chức năng theo [mục 8.1 của khảo sát](../../survey/README.md). Mỗi hàng mô tả một mã xử lý bên trong form gắn với lá cấp 3. Các quy tắc liên phân hệ đầy đủ nằm trong [ma trận truy vết](../traceability.md).
 
 ## 1. Vị trí trong BFD toàn hệ thống
 
-```mermaid
-flowchart TD
-    F1["F1 Quản lý trường mầm non"]
-    F1 --> F10["F1.0 Quản trị hệ thống"]
-    F1 --> F11["F1.1 Quản lý hồ sơ trẻ"]
-    F1 --> F12["F1.2 Xếp lớp"]
-    F1 --> F13["F1.3 Điểm danh"]
-    F1 --> F14["F1.4 Quản lý nhân sự"]
-    F1 --> F15["F1.5 Phân công giáo viên"]
-    F1 --> F16["F1.6 Quản lý học phí"]
-    F1 --> F17["F1.7 Quản lý suất ăn"]
-    F1 --> F18["F1.8 Đón trả trẻ"]
-    F1 --> F19["F1.9 Quản lý báo cáo"]
-    classDef shared fill:#f3f4f6,stroke:#4b5563,stroke-width:2px
-    classDef tv1 fill:#dcfce7,stroke:#15803d,stroke-width:2px
-    classDef tv2 fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px
-    class F10 shared
-    class F11,F12,F13,F17 tv1
-    class F14,F15,F16,F18,F19 tv2
-```
+Các mã xử lý `F1.x.y` trong tài liệu này truy vết đến lá cấp 3 và form ở [BFD toàn hệ thống](bfd-toan-he-thong.md#2-truy-vết-chức-năng-theo-form).
 
-Các nhánh màu xanh lá do TV1 phụ trách. Màu xám biểu thị nền tảng dùng chung, màu xanh dương biểu thị phần TV2.
+TV1 chủ trì bốn nhánh cấp 2 gồm F1.1 Quản trị hệ thống, F1.2 Quản lý thông tin danh mục, F1.3 Quản lý trẻ và lớp học và F1.7 Quản lý bữa ăn. TV2 phụ trách form giao nhận trẻ (MH-08) trong F1.3. TV1 phụ trách form danh mục (MH-02), TV2 dùng chung phần biểu phí và miễn giảm.
 
 ## 2. F1.0 Quản trị hệ thống (Nền tảng dùng chung)
 
-```mermaid
-flowchart TD
-    F10["F1.0 Quản trị hệ thống"]
-    F10 --> F101["F1.0.1 Quản lý tài khoản, vai trò và phân quyền trực"]
-    F10 --> F102["F1.0.2 Quản lý danh mục dùng chung"]
-    F10 --> F103["F1.0.3 Cấu hình khung giờ vận hành, bữa ăn và mốc chốt"]
-```
-
-| Mã | Chức năng lá | Công việc chính | Thực hiện / duyệt | YC, QT | Use Case |
+| Mã | Chức năng xử lý | Công việc chính | Thực hiện / duyệt | YC, QT | Use Case |
 | --- | --- | --- | --- | --- | --- |
 | F1.0.1 | Quản lý tài khoản, vai trò và phân quyền trực | Gắn tài khoản với hồ sơ nhân sự. Cấp quyền theo vai trò và phạm vi, tách quyền trực giao nhận, duyệt ngoại lệ và duyệt hủy lượt trả. Theo dõi khóa/mở tài khoản theo ngày hiệu lực của biến động NV04. | Ban giám hiệu. | YC-NS-05, NFR-01, NFR-02, QT-NS-03, QT-PC-06, QT-DT-05, QT-DT-07 | [UC-01](../use-cases/uc-01-quan-ly-tai-khoan-va-phan-quyen.md) |
 | F1.0.2 | Quản lý danh mục dùng chung | Lập và duyệt danh mục năm học, lớp, ca, định mức, loại báo cáo, biểu phí và miễn giảm. Danh mục đã phát sinh giao dịch được cập nhật bằng phiên bản có hiệu lực mới. | Ban giám hiệu lập và duyệt. Văn phòng lập danh mục lớp. Kế toán lập biểu phí, miễn giảm. | YC-XL-01, YC-HP-01, YC-BC-05, NFR-04, NFR-08, QT-XL-01, QT-HP-01, QT-HP-02, QT-HP-03, QT-PC-03, QT-DD-01, QT-BC-06 | [UC-02](../use-cases/uc-02-quan-ly-danh-muc-dung-chung.md) |
@@ -53,17 +26,7 @@ flowchart TD
 
 ## 3. F1.1 Quản lý hồ sơ trẻ (NV01)
 
-```mermaid
-flowchart TD
-    F11["F1.1 Quản lý hồ sơ trẻ"]
-    F11 --> F111["F1.1.1 Tiếp nhận, đối chiếu trùng và duyệt hồ sơ trẻ"]
-    F11 --> F112["F1.1.2 Theo dõi bổ sung giấy tờ và bàn giao danh sách chờ xếp lớp"]
-    F11 --> F113["F1.1.3 Cập nhật thông tin nhân thân, giám hộ chính và lịch sử hồ sơ"]
-    F11 --> F114["F1.1.4 Quản lý ủy quyền cố định nhận trẻ"]
-    F11 --> F115["F1.1.5 Đề nghị, ghi nhận và xác nhận lưu ý chăm sóc"]
-```
-
-| Mã | Chức năng lá | Công việc chính | Thực hiện / duyệt | YC, QT | Use Case |
+| Mã | Chức năng xử lý | Công việc chính | Thực hiện / duyệt | YC, QT | Use Case |
 | --- | --- | --- | --- | --- | --- |
 | F1.1.1 | Tiếp nhận, đối chiếu trùng và duyệt hồ sơ trẻ | Tiếp nhận đăng ký, đối chiếu hồ sơ trùng và trẻ quay lại, trình duyệt đợt tiếp nhận. | Văn phòng lập. Ban giám hiệu duyệt. | YC-HS-01, YC-HS-02, QT-HS-01, QT-HS-02 | [UC-11](../use-cases/uc-11-tiep-nhan-ho-so-tre.md) |
 | F1.1.2 | Theo dõi bổ sung giấy tờ và bàn giao danh sách chờ xếp lớp | Theo dõi giấy tờ thiếu và lịch hẹn bổ sung. Bàn giao hồ sơ đủ điều kiện cho xếp lớp với cùng mã trẻ. | Văn phòng. | YC-HS-01, YC-HS-02, QT-HS-01, QT-HS-02, YC-HS-03, QT-HS-03 | [UC-11](../use-cases/uc-11-tiep-nhan-ho-so-tre.md) |
@@ -80,16 +43,7 @@ flowchart TD
 
 ## 4. F1.2 Xếp lớp (NV02)
 
-```mermaid
-flowchart TD
-    F12["F1.2 Xếp lớp"]
-    F12 --> F121["F1.2.1 Xếp lớp ban đầu và quản lý danh sách chờ"]
-    F12 --> F122["F1.2.2 Chuyển lớp và giữ lịch sử hai đầu"]
-    F12 --> F123["F1.2.3 Quản lý nghỉ dài ngày, bảo lưu, thôi học và quay lại"]
-    F12 --> F124["F1.2.4 Tra cứu danh sách theo ngày, đối chiếu hồi tố và tổng hợp sĩ số"]
-```
-
-| Mã | Chức năng lá | Công việc chính | Thực hiện / duyệt | YC, QT | Use Case |
+| Mã | Chức năng xử lý | Công việc chính | Thực hiện / duyệt | YC, QT | Use Case |
 | --- | --- | --- | --- | --- | --- |
 | F1.2.1 | Xếp lớp ban đầu và quản lý danh sách chờ | Xếp trẻ từ hồ sơ đủ điều kiện vào lớp phù hợp nhóm tuổi, ngày hiệu lực và trần sĩ số. Theo dõi trẻ chờ có chỗ và kiểm tra cảnh báo định mức giáo viên. | Văn phòng lập. Ban giám hiệu duyệt. | YC-XL-01, YC-XL-02, QT-XL-01, QT-XL-02, QT-XL-04 | [UC-17](../use-cases/uc-17-xep-lop-va-bien-dong-si-so.md) |
 | F1.2.2 | Chuyển lớp và giữ lịch sử hai đầu | Kiểm tra lớp đích và trình duyệt chuyển lớp. Kết thúc phân lớp cũ và mở phân lớp mới trong cùng giao dịch, giữ lịch sử cả hai đầu. | Văn phòng lập. Ban giám hiệu duyệt. | YC-XL-02, YC-XL-03, NFR-05, QT-XL-01, QT-XL-02, QT-XL-03, QT-XL-04, QT-XL-05 | [UC-12](../use-cases/uc-12-chuyen-lop.md) |
@@ -104,16 +58,7 @@ flowchart TD
 
 ## 5. F1.3 Điểm danh (NV03)
 
-```mermaid
-flowchart TD
-    F13["F1.3 Điểm danh"]
-    F13 --> F131["F1.3.1 Tạo bảng điểm danh và tự động ghi nhận nghỉ dài ngày"]
-    F13 --> F132["F1.3.2 Tiếp nhận lượt đón/trả, xác minh vắng và chốt theo các mốc có hiệu lực (mặc định 07:30, 08:30, 09:00)"]
-    F13 --> F133["F1.3.3 Đề nghị và duyệt điều chỉnh chuyên cần sau khóa"]
-    F13 --> F134["F1.3.4 Tổng hợp, khóa kỳ và xuất chuyên cần"]
-```
-
-| Mã | Chức năng lá | Công việc chính | Thực hiện / duyệt | YC, QT | Use Case |
+| Mã | Chức năng xử lý | Công việc chính | Thực hiện / duyệt | YC, QT | Use Case |
 | --- | --- | --- | --- | --- | --- |
 | F1.3.1 | Tạo bảng điểm danh và tự động ghi nhận nghỉ dài ngày | Tạo bảng theo lớp và ngày dựa trên danh sách có hiệu lực, kiểm tra quyền theo phân công và tự ghi nghỉ dài ngày đã xác nhận. | Giáo viên. | YC-DD-01, YC-DD-05, QT-DD-01, QT-DD-06 | [UC-13](../use-cases/uc-13-chot-chuyen-can.md) |
 | F1.3.2 | Tiếp nhận lượt đón/trả, xác minh vắng và chốt theo các mốc có hiệu lực (mặc định 07:30, 08:30, 09:00) | Nhận lượt đón/trả và báo nghỉ. Dùng lượt đón chưa hủy làm căn cứ duy nhất của Có mặt, dùng báo nghỉ để xác minh vắng. Chốt theo cấu hình có hiệu lực. | Giáo viên. Hệ thống tự chốt theo mốc. | YC-DD-02, QT-DD-02, QT-DD-05 | [UC-13](../use-cases/uc-13-chot-chuyen-can.md) |
@@ -129,16 +74,7 @@ flowchart TD
 
 ## 6. F1.7 Quản lý suất ăn (NV07)
 
-```mermaid
-flowchart TD
-    F17["F1.7 Quản lý suất ăn"]
-    F17 --> F171["F1.7.1 Lập và duyệt thực đơn theo ngày, bữa"]
-    F17 --> F172["F1.7.2 Thông báo thực đơn tuần, đối chiếu dị ứng và ghi lịch về sớm"]
-    F17 --> F173["F1.7.3 Chốt danh sách và số suất ăn theo bữa"]
-    F17 --> F174["F1.7.4 Điều chỉnh suất sau chốt và đối chiếu giao nhận"]
-```
-
-| Mã | Chức năng lá | Công việc chính | Thực hiện / duyệt | YC, QT | Use Case |
+| Mã | Chức năng xử lý | Công việc chính | Thực hiện / duyệt | YC, QT | Use Case |
 | --- | --- | --- | --- | --- | --- |
 | F1.7.1 | Lập và duyệt thực đơn theo ngày, bữa | Bộ phận bếp lập thực đơn theo ngày và bữa, trình Ban giám hiệu duyệt. | Bộ phận bếp lập. Ban giám hiệu duyệt. | YC-SA-01, YC-SA-02, YC-SA-04, QT-SA-01, QT-SA-03, QT-SA-06 | [UC-18](../use-cases/uc-18-lap-duyet-va-thong-bao-thuc-don.md) |
 | F1.7.2 | Thông báo thực đơn tuần, đối chiếu dị ứng và ghi lịch về sớm | Giáo viên thông báo thực đơn tuần, đối chiếu lưu ý dị ứng/chế độ ăn, ghi phản hồi và lịch về sớm trước bữa. | Giáo viên. | YC-SA-01, YC-SA-02, YC-SA-04, QT-SA-01, QT-SA-03, QT-SA-06 | [UC-18](../use-cases/uc-18-lap-duyet-va-thong-bao-thuc-don.md) |

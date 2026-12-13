@@ -15,8 +15,8 @@ from .presentation.screen_view import ScreenView
 from .shared.commands import ActionCatalog
 from .shared.errors import AppError, AuthenticationError, NotFound, PermissionDenied, ValidationError, valid
 from .shared.events import EventBus
-from .shared.security import (CLASS_SCOPED_SCREENS, ENTRY_POINTS, GRANTED_ROLES, MENU_LABELS, ROLES, SCREENS,
-                              ActorFactory, screen_roles)
+from .shared.security import (BFD_MENU_LABELS, CLASS_SCOPED_SCREENS, ENTRY_POINTS, GRANTED_ROLES, MENU_GROUPS,
+                              MENU_LABELS, ROLES, SCREENS, ActorFactory, screen_roles)
 from .tv1.data.accounts import AccountRepository, AccountScreen
 from .tv1.data.attendance import AttendanceRepository, AttendanceScreen
 from .tv1.data.catalog import CatalogRepository, CatalogScreen, OperatingScreen
@@ -304,7 +304,9 @@ class Application:
             roles = {key: value[1] for key, value in ROLES.items()}
         return {"roles": roles, "username": username, "allowRoleHeader": self.settings.demo.allow_role_header,
                 "entries": {role: screen for role, (_, screen) in ENTRY_POINTS.items()},
-                "screens": {key: {"title": title, "menu": MENU_LABELS.get(key, title), "roles": screen_roles(key)}
+                "menuGroups": MENU_GROUPS,
+                "screens": {key: {"title": title, "menu": MENU_LABELS.get(key, title),
+                                  "menuLabel": BFD_MENU_LABELS[key], "roles": screen_roles(key)}
                             for key, (title, _) in SCREENS.items()}}
 
     def health(self):

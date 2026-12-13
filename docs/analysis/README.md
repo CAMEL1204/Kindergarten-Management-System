@@ -1,6 +1,6 @@
 # Kế hoạch phân tích hệ thống quản lý nhà trẻ
 
-Giai đoạn này chuyển kết quả khảo sát của nền tảng `F1.0` và 9 nghiệp vụ thành đặc tả use case và mô hình phân tích để làm đầu vào cho thiết kế. Phạm vi, mã yêu cầu `YC-*`, mã quy tắc `QT-*` và danh mục chức năng lá `F1.x.y` lấy từ [hồ sơ khảo sát](../survey/README.md).
+Giai đoạn này chuyển kết quả khảo sát của nền tảng `F1.0` và 9 nghiệp vụ thành đặc tả use case và mô hình phân tích để làm đầu vào cho thiết kế. Phạm vi, mã yêu cầu `YC-*`, mã quy tắc `QT-*` và danh mục mã xử lý `F1.x.y` lấy từ [hồ sơ khảo sát](../survey/README.md).
 
 ## 1. Phân công
 
@@ -46,12 +46,12 @@ DFD có 10 tiến trình chính, 43 tiến trình con và 201 cạnh phân biệ
 | --- | --- |
 | `README.md` | Phân công, tiến độ, quy ước liên phân hệ và mục lục. |
 | `use-cases/` | Mỗi use case một file Markdown (`uc-01-...md` đến `uc-18-...md`). |
-| `diagrams/` | Sơ đồ use case toàn hệ thống, [BFD toàn hệ thống](diagrams/bfd-toan-he-thong.md) ba cấp và BFD chi tiết [phần TV1](diagrams/bfd-tv1.md), [phần TV2](diagrams/bfd-tv2.md). [DFD hệ thống từ mức ngữ cảnh đến 43 xử lý mức dưới](diagrams/dfd-he-thong.md). [ERD logic gồm 52 thực thể theo 10 kho dữ liệu](diagrams/erd-he-thong.md). |
+| `diagrams/` | Sơ đồ use case toàn hệ thống, [BFD toàn hệ thống](diagrams/bfd-toan-he-thong.md) ba cấp, 7 nhánh và 14 lá theo form, kèm chi tiết [phần TV1](diagrams/bfd-tv1.md), [phần TV2](diagrams/bfd-tv2.md). [DFD hệ thống từ mức ngữ cảnh đến 43 xử lý mức dưới](diagrams/dfd-he-thong.md). [ERD logic gồm 52 thực thể theo 10 kho dữ liệu](diagrams/erd-he-thong.md). |
 | `traceability.md` | Ma trận nối mã NV, chức năng `F1.x.y`, `YC`, `QT` và `UC`, kèm luồng liên phân hệ. |
 
 ## 5. Danh mục đặc tả nền tảng (`F1.0`) và TV1
 
-| Phân hệ / Nghiệp vụ | Chức năng lá | Tài liệu |
+| Phân hệ / Nghiệp vụ | Mã xử lý khảo sát | Tài liệu |
 | --- | --- | --- |
 | F1.0 | F1.0.1 | [UC-01 · Quản lý tài khoản và phân quyền trực](use-cases/uc-01-quan-ly-tai-khoan-va-phan-quyen.md) |
 | F1.0 | F1.0.2, F1.6.1 | [UC-02 · Quản lý danh mục dùng chung](use-cases/uc-02-quan-ly-danh-muc-dung-chung.md) |
@@ -69,7 +69,7 @@ DFD có 10 tiến trình chính, 43 tiến trình con và 201 cạnh phân biệ
 
 Thứ tự theo mục 3: nhóm ưu tiên `UC-05`, `UC-06`, `UC-08`, `UC-09`, rồi `UC-04`, `UC-07`, `UC-10`.
 
-| Nghiệp vụ | Chức năng lá | Tài liệu |
+| Nghiệp vụ | Mã xử lý khảo sát | Tài liệu |
 | --- | --- | --- |
 | NV05 | F1.5.1–F1.5.4 | [UC-05 · Lập phân công giáo viên](use-cases/uc-05-lap-phan-cong-giao-vien.md) |
 | NV06 | F1.6.2 | [UC-06 · Lập bảng phải thu theo kỳ](use-cases/uc-06-lap-bang-phai-thu-theo-ky.md) |
@@ -79,6 +79,6 @@ Thứ tự theo mục 3: nhóm ưu tiên `UC-05`, `UC-06`, `UC-08`, `UC-09`, r�
 | NV06 | F1.6.3–F1.6.5 | [UC-07 · Ghi thu tiền và in biên lai](use-cases/uc-07-ghi-thu-tien-va-in-bien-lai.md) |
 | NV09 | F1.9.1–F1.9.4 | [UC-10 · Gửi, phản hồi và duyệt báo cáo](use-cases/uc-10-gui-phan-hoi-va-duyet-bao-cao.md) |
 
-[BFD phần TV1](diagrams/bfd-tv1.md) chi tiết hóa 4 nhánh nghiệp vụ với 17 chức năng lá và 3 chức năng lá của nền tảng dùng chung F1.0.
+[BFD phần TV1](diagrams/bfd-tv1.md) mô tả 17 mã xử lý nghiệp vụ và 3 mã nền tảng F1.0. TV1 chủ trì 4 nhánh cấp 2 về quản trị hệ thống, danh mục, trẻ và lớp học, bữa ăn.
 
-Sơ đồ dùng chung của TV2: [BFD phần TV2](diagrams/bfd-tv2.md), chi tiết hóa 5 nhánh cấp 2 và 23 chức năng lá.
+[BFD phần TV2](diagrams/bfd-tv2.md) mô tả 23 mã xử lý. TV2 chủ trì 3 nhánh cấp 2 về nhân sự, báo cáo và học phí, đồng thời phụ trách form giao nhận trẻ trong nhánh trẻ và lớp học.
