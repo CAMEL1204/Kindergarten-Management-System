@@ -403,3 +403,49 @@
 @media (min-width: 1024px) {
   .server-prototype #api-notices { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
 }
+
+/* Các số liệu chi tiết dùng cùng một nhịp cột kể cả khi mở trên điện thoại. */
+.server-prototype .detail-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 14px;
+  background: var(--subtle);
+  border-radius: 10px;
+}
+.detail-totals dt { font-size: .875rem; color: var(--muted); }
+.detail-totals dd { font-size: 1.125rem; font-weight: 700; margin: 4px 0 0; }
+.server-prototype .value-comparison {
+  min-width: 0; width: 100%; table-layout: fixed; margin-block: 12px;
+}
+.value-comparison caption { font-weight: 700; text-align: left; padding-block: 8px; }
+.server-prototype .value-comparison :is(th,td) {
+  position: static; white-space: normal; overflow-wrap: anywhere; text-align: left; padding: 10px;
+}
+.server-prototype :is(.detail-totals,.value-comparison,#api-receipt-preview) {
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+#api-receipt-preview:empty { display: none; }
+.server-prototype [inert] { opacity: .65; }
+.server-prototype :is(button,a,summary,input,select,textarea):focus-visible {
+  outline: 3px solid var(--focus); outline-offset: 2px; scroll-margin-block: 5rem;
+}
+.server-prototype :is(.dialog-body,.dialog-actions,.filters,.table-heading-actions) > * { min-width: 0; }
+.server-prototype :is(.dialog-body,.dialog-actions) button { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .server-prototype .dialog-body :is(input:not([type=checkbox]),select,textarea) {
+    font-size: 16px; max-width: 100%;
+  }
+  .server-prototype :is(.filters,.dialog-actions,.roster-actions,.selection) :is(button,input,select),
+  .server-prototype #api-close { min-height: 44px; }
+  .server-prototype #api-close { min-width: 44px; }
+  .server-prototype .filters :is(label,#api-facets) { width: 100%; max-width: none; }
+  .server-prototype .filters :is(input,select) { width: 100%; min-width: 0; }
+  .server-prototype .dialog-actions { display: flex; flex-wrap: wrap; }
+  .server-prototype .dialog-actions > button { flex: 1 1 8rem; }
+  .server-prototype .value-comparison :is(th,td) { padding: 6px; font-size: .875rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .server-prototype * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

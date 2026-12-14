@@ -18,7 +18,7 @@ DEFAULT_PATH = ROOT / "config" / "appsettings.json"
 class DatabaseSettings:
     path: Path
     schema: Path
-    seed: Path
+    seed: Path | None
     busy_timeout_seconds: float
     demo_rosters: Path | None = None
 
@@ -39,9 +39,9 @@ class DemoSettings:
     business_time: str
     allow_role_header: bool
     # Mật khẩu ban đầu dùng chung của tài khoản demo; chỉ đặt cho tài khoản chưa có mật khẩu.
-    initial_password: str
+    initial_password: str | None
     # Tệp đăng nhập sinh cục bộ (đường dẫn này nằm trong .gitignore).
-    login_file: Path
+    login_file: Path | None
     # Hiện mã OTP giả lập trên màn hình quên mật khẩu (không tích hợp SMTP/SMS).
     show_demo_otp: bool
 
@@ -71,6 +71,7 @@ class AppSettings:
     demo: DemoSettings
     security: SecuritySettings
     rules: RuleSettings
+    production: bool = False
 
 
 def _section(data, name):
@@ -103,37 +104,49 @@ def parse_settings(data):
     """Đổi nội dung JSON thành AppSettings, báo lỗi rõ nếu thiếu hoặc sai."""
     if not isinstance(data, dict):
         raise InfrastructureError("Tệp cấu hình phải là một đối tượng JSON.")
-    db, server, demo = _section(data, "database"), _section(data, "server"), _section(data, "demo")
+    db, server = _section(data, "database"), _section(data, "server")
+    mode = data.get("mode", "demo")
+    if mode not in ("demo", "production"):
+        raise InfrastructureError("Chế độ chạy không hợp lệ.")
+    production = mode == "production"
+    if production and ("demo" in data or "demo_rosters" in db or "seed" in db):
+        raise InfrastructureError("Không dùng cấu hình demo trong vận hành.")
+    demo = {} if production else _section(data, "demo")
     security, rules = _section(data, "security"), _section(data, "rules")
     timeout = db.get("busy_timeout_seconds", 5)
     if not isinstance(timeout, (int, float)) or isinstance(timeout, bool) or timeout <= 0:
         raise InfrastructureError("Giá trị cấu hình 'busy_timeout_seconds' không hợp lệ.")
     try:
-        day, hour = parse_day(demo.get("business_day")), parse_time(demo.get("business_time"))
+        day, hour = ("", "") if production else (parse_day(demo.get("business_day")), parse_time(demo.get("business_time")))
     except Exception as error:
         raise InfrastructureError("Ngày hoặc giờ demo trong cấu hình không hợp lệ.") from error
     host = server.get("host")
     if host not in ("127.0.0.1", "localhost"):
         raise InfrastructureError("Máy chủ demo chỉ được nghe trên 127.0.0.1 hoặc localhost.")
-    if not isinstance(demo.get("allow_role_header"), bool):
+    if not production and not isinstance(demo.get("allow_role_header"), bool):
         raise InfrastructureError("Giá trị cấu hình 'allow_role_header' phải là true hoặc false.")
-    show_otp = demo.get("show_demo_otp")
+    show_otp = False if production else demo.get("show_demo_otp")
     if not isinstance(show_otp, bool):
         raise InfrastructureError("Giá trị cấu hình 'show_demo_otp' phải là true hoặc false.")
     password = demo.get("initial_password")
     min_length = _positive(security.get("password_min_length"), "password_min_length", 128)
-    if not isinstance(password, str) or len(password) < min_length:
+    if not production and (not isinstance(password, str) or len(password) < min_length):
         raise InfrastructureError("Mật khẩu demo ban đầu phải đủ độ dài tối thiểu.")
+    if production and (min_length < 12 or security.get("scrypt_n", 0) != 16384 or
+                       _path(db.get("path"), "database.path").resolve().is_relative_to(
+                           _path(server.get("static_root"), "server.static_root").resolve())):
+        raise InfrastructureError("Kiểm tra mật khẩu, scrypt và nơi lưu CSDL vận hành.")
     return AppSettings(
+        production=production,
         database=DatabaseSettings(_path(db.get("path"), "database.path"), _path(db.get("schema"), "database.schema"),
-                                  _path(db.get("seed"), "database.seed"), float(timeout),
+                                  None if production else _path(db.get("seed"), "database.seed"), float(timeout),
                                   _path(db["demo_rosters"], "database.demo_rosters") if "demo_rosters" in db else None),
         server=ServerSettings(host, _positive(server.get("port"), "port", 65535),
                               _positive(server.get("max_body_bytes"), "max_body_bytes", 1_048_576),
                               _path(server.get("static_root"), "server.static_root"),
                               _positive(server.get("handover_check_seconds"), "handover_check_seconds", 3600)),
-        demo=DemoSettings(day, hour, demo["allow_role_header"], password,
-                          _path(demo.get("login_file"), "demo.login_file"), show_otp),
+        demo=DemoSettings(day, hour, demo.get("allow_role_header", False), password,
+                          None if production else _path(demo.get("login_file"), "demo.login_file"), show_otp),
         security=SecuritySettings(min_length,
                                   _positive(security.get("scrypt_n"), "scrypt_n", 1 << 20),
                                   _positive(security.get("session_minutes"), "session_minutes", 24 * 60),

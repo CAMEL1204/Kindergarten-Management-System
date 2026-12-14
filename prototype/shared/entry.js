@@ -28,6 +28,7 @@
   let time = params.get("time");
   const app = $("entry-app");
   let token = sessionStorage.getItem(sessionKey);
+  let production = false;
 
   // Chỉ quay lại đường dẫn màn hình nội bộ /mh-NN/index.html, không chuyển sang nơi khác.
   function safeNext(value) {
@@ -101,7 +102,10 @@
       </footer>
     </form>`);
     const form = $("login");
-    form.querySelector("[data-forgot]").onclick = () => forgotView();
+    form.querySelector("[data-forgot]").onclick = () => {
+      if (production) status(form, "Liên hệ Hiệu trưởng để đặt lại mật khẩu.");
+      else forgotView();
+    };
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (missing(form)) return;
@@ -218,8 +222,9 @@
       sessionStorage.removeItem(sessionKey);
       return loginView(error.message);
     }
-    day = day || demo.businessDate || "2026-10-12";
-    time = time || demo.businessTime || "16:15";
+    production = Boolean(demo.production);
+    day = demo.production ? demo.businessDate : day || demo.businessDate || "2026-10-12";
+    time = demo.production ? demo.businessTime : time || demo.businessTime || "16:15";
     const roles = Object.keys(demo.roles);
     if (!roles.length) {
       await api("/api/logout", {});
@@ -362,6 +367,7 @@
 
   try {
     if (token) return await route();
+    production = Boolean((await api("/api/demo")).production);
     loginView(params.get("note") || "");
   } catch (error) {
     show('<p class="notice">Không tải được API. Mở hệ thống qua <code>python prototype/server.py</code>.</p>');

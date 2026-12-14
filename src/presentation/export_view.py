@@ -1,8 +1,19 @@
 """Bộ lọc tải tệp áp dụng trên dữ liệu đã qua phân quyền của màn hình."""
 
+import re
+import unicodedata
+
 from ..shared.errors import allowed
 from ..shared.security import TEACHERS
 from .inbox import row_status
+
+
+def search_text(value):
+    """Cùng quy tắc với searchText của bảng đang xem."""
+    value = unicodedata.normalize("NFD", value.lower()).replace("đ", "d")
+    value = re.sub(r"[\u0300-\u036f]", "", value)
+    value = re.sub(r"\b(\d{2})/(\d{2})/(\d{4})\b", r"\3-\2-\1", value)
+    return re.sub(r"\b\d{1,3}(?:\.\d{3})+\b", lambda m: m[0].replace(".", ""), value)
 
 
 def can_export(screen, role, panel):
@@ -17,7 +28,7 @@ def filtered_rows(screen, key, panel, data, context, default_day, default_time):
     time = context.get("time", default_time)
     period = context.get("period")
     status = context.get("table_status")
-    search = context.get("q", "").strip().lower()
+    search = search_text(context.get("q", "").strip())
     profile = context.get("profile_flag") if screen == "04" and key == "children" else None
 
     if screen == "02" and (key == "fees" or (key == "catalog" and context.get("view") == "catalog")):
@@ -53,10 +64,10 @@ def filtered_rows(screen, key, panel, data, context, default_day, default_time):
         rows = [row for row in rows if row.get("trang_thai_hien_thi", row.get("trang_thai")) == status]
     if search:
         fields = ("ma", "ho_ten", "lop", "trang_thai") if key in {"checkin", "checkout"} else None
-        rows = [row for row in rows if search in " ".join(
+        rows = [row for row in rows if search in search_text(" ".join(
             search_value(row.get(field)) for field in (fields or row)
             if not field.startswith("_") and field != "trang_thai_hien_thi"
-        ).lower()]
+        ))]
     if screen == "12" and key == "bill":
         charges = {}
         for charge in panels.get("debts", []):

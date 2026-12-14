@@ -55,7 +55,8 @@ class AccountRepository(AccountDirectory, GrantQuery):
         return self.sql.get("QUYEN", permission_id)
 
     def grant(self, account_id, permission_id, grant, role_name, actor_id):
-        return self.sql.insert("CAP_QUYEN", taiKhoan=account_id, quyen=permission_id, lop=grant.group,
+        permission = {"ma_quyen": self.permission(permission_id)["ma"]} if self.sql.merged else {"quyen": permission_id}
+        return self.sql.insert("CAP_QUYEN", taiKhoan=account_id, **permission, lop=grant.group,
                                vai_tro=role_name, pham_vi=grant.scope, tu_luc=grant.starts, den_luc=grant.ends,
                                nguoi_cap=actor_id)
 

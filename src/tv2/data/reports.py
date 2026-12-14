@@ -74,6 +74,10 @@ class ReportRepository:
         return self.sql.insert("NGUON_ANH_CHUP", **values)
 
     def add_review(self, **values):
+        if self.sql.merged:
+            key = self.sql.scalar("SELECT coalesce(max(ma_phan_hoi),0)+1 FROM PHIEN_BAN_BAO_CAO")
+            self.sql.update("PHIEN_BAN_BAO_CAO", values.pop("phien"), **values, ma_phan_hoi=key)
+            return key
         return self.sql.insert("PHAN_HOI_DUYET", **values)
 
     def snapshots(self):

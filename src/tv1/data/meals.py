@@ -53,12 +53,25 @@ class MealRepository:
         self.sql.update("DIEU_CHINH_SUAT", adjustment_id, **values)
 
     def add_delivery(self, **values):
+        if self.sql.merged:
+            key = values.pop("bangChot")
+            self.sql.update("CHOT_SUAT", key, **values)
+            return key
         return self.sql.insert("GIAO_SUAT_CHO_NHAN", **values)
 
     def clear_delivery(self, batch_id):
+        if self.sql.merged:
+            return  # View chờ nhận tự loại bảng chốt đã ghi thực nhận.
         self.sql.execute("DELETE FROM GIAO_SUAT_CHO_NHAN WHERE bangChot=?", (batch_id,))
 
     def add_receipt(self, **values):
+        if self.sql.merged:
+            batch = values.pop("bangChot")
+            values.pop("trang_thai")
+            key = self.sql.scalar("SELECT coalesce(max(ma_giao_nhan),0)+1 FROM CHOT_SUAT")
+            self.sql.update("CHOT_SUAT", batch, **values, ma_giao_nhan=key, phien_giao=1,
+                            cap_nhat_giao=self.sql.scalar("SELECT datetime('now')"))
+            return key
         return self.sql.insert("PHIEU_GIAO_NHAN_SUAT", **values)
 
 

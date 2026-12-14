@@ -40,10 +40,14 @@ class PaymentRepository(Ledger):
         return self.sql.scalar("SELECT id FROM SO_DU_CO WHERE phieuNguon=?", (receipt_id,))
 
     def add_credit(self, receipt_id, amount):
+        if self.sql.merged:
+            self.sql.update("PHIEU_THU", receipt_id, du_ban_dau=amount)
+            return receipt_id
         return self.sql.insert("SO_DU_CO", phieuNguon=receipt_id, so_tien=amount)
 
     def use_credit(self, credit_id, kind, amount, stamp, target_charge=None, voucher_id=None):
-        values = {"soDu": credit_id, "loai": kind, "so_tien": amount, "luc_hach_toan": stamp}
+        source = "phieuNguon" if self.sql.merged else "soDu"
+        values = {source: credit_id, "loai": kind, "so_tien": amount, "luc_hach_toan": stamp}
         if target_charge is not None:
             values["khoanDich"] = target_charge
         if voucher_id is not None:

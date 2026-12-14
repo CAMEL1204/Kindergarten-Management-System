@@ -4,16 +4,17 @@ Mỗi yêu cầu mở một giao dịch và một AppScope: mọi repository, d�
 kiện được tạo mới và tiêm qua hàm khởi tạo (Constructor Injection).
 """
 import logging
+from datetime import datetime, timedelta, timezone
 
 from .bulk import BatchRollback, BulkImport, batch_types
 from .infrastructure.database import Database
 from .infrastructure.demo_accounts import provision_demo_accounts, write_login_file
 from .infrastructure.exporters import ExporterFactory
-from .infrastructure.schema import prepare_database
+from .infrastructure.schema import prepare_database, check_live
 from .presentation import export_view, inbox
 from .presentation.screen_view import ScreenView
 from .shared.commands import ActionCatalog
-from .shared.errors import AppError, AuthenticationError, NotFound, ValidationError, valid
+from .shared.errors import AppError, AuthenticationError, NotFound, PermissionDenied, ValidationError, valid
 from .shared.events import EventBus
 from .shared.security import (CLASS_SCOPED_SCREENS, ENTRY_POINTS, GRANTED_ROLES, MENU_GROUPS,
                               SCREENS, ActorFactory, screen_roles)
@@ -111,14 +112,24 @@ class Application:
         for module in ACTION_MODULES:
             self.actions.register(*module.ACTIONS)
 
+    def business_clock(self):
+        if self.settings.production:
+            now = datetime.now(timezone(timedelta(hours=7)))
+            return now.date().isoformat(), now.strftime("%H:%M")
+        return self.settings.demo.business_day, self.settings.demo.business_time
+
     def prepare(self):
         """Dựng hoặc nâng cấp CSDL, rồi bổ sung Email/SĐT và mật khẩu ban đầu cho tài khoản demo."""
+        if self.settings.production:
+            return check_live(self.settings.database.path)
         status = prepare_database(self.settings.database)
         provision_demo_accounts(self.settings.database.path, self.hasher, self.settings.demo.initial_password)
         return status
 
     def write_demo_logins(self, target=None):
         """Sinh tệp đăng nhập demo cục bộ (đường dẫn trong .gitignore); không đổi mật khẩu đã đổi."""
+        if self.settings.production:
+            raise PermissionDenied("Đã tắt xuất tài khoản demo.")
         demo = self.settings.demo
         rows = provision_demo_accounts(self.settings.database.path, self.hasher, demo.initial_password)
         return write_login_file(target or demo.login_file, rows, self.hasher, demo.initial_password)
@@ -131,8 +142,10 @@ class Application:
             session_account = self.sessions.account_for(token)
         elif not self.settings.demo.allow_role_header:
             raise AuthenticationError("Cần đăng nhập.")
-        return scope.actors.build(role, context.get("date", self.settings.demo.business_day),
-                                  context.get("time", self.settings.demo.business_time), session_account)
+        day, hour = self.business_clock()
+        if not self.settings.production:
+            day, hour = context.get("date", day), context.get("time", hour)
+        return scope.actors.build(role, day, hour, session_account)
 
     # ---- ca sử dụng ----
     def run_action(self, screen, name, role, context, data, token=None):
@@ -186,8 +199,9 @@ class Application:
 
         Mỗi lớp một giao dịch riêng: lỗi cấu hình của một lớp không chặn lớp khác.
         """
-        day = day or self.settings.demo.business_day
-        now = day + " " + (hour or self.settings.demo.business_time)
+        today, current = self.business_clock()
+        day = day or today
+        now = day + " " + (hour or current)
         with self.database.transaction(write=False) as sql:
             groups = [row["id"] for row in AppScope(self, sql).catalog_repo.classes()]
         created = []
@@ -292,10 +306,14 @@ class Application:
             return AppScope(self, sql).auth.change_password(account_id, current, new)
 
     def request_password_reset(self, identifier):
+        if self.settings.production:
+            raise PermissionDenied("Liên hệ Hiệu trưởng để đặt lại mật khẩu.")
         with self.database.transaction(write=False) as sql:
             return AppScope(self, sql).auth.request_reset(identifier)
 
     def reset_password(self, identifier, code, new):
+        if self.settings.production:
+            raise PermissionDenied("Liên hệ Hiệu trưởng để đặt lại mật khẩu.")
         with self.database.transaction() as sql:
             return AppScope(self, sql).auth.reset_password(identifier, code, new)
 
@@ -322,10 +340,11 @@ class Application:
     def demo(self, token=None, context=None):
         roles = {}
         username = None
+        today, current = self.business_clock()
         if token or self.settings.demo.allow_role_header:
-            context = context or {}
-            day = context.get("date", self.settings.demo.business_day)
-            hour = context.get("time", self.settings.demo.business_time)
+            context = {} if self.settings.production else (context or {})
+            day = context.get("date", today)
+            hour = context.get("time", current)
             with self.database.transaction(write=False) as sql:
                 actors = AppScope(self, sql).actors
                 if token:
@@ -334,8 +353,10 @@ class Application:
                     username = AccountRepository(sql).account(account_id)["ten_dang_nhap"]
                 else:
                     roles = actors.demo_roles(day, hour)
+        if self.settings.production and "gv" in roles:
+            roles["gv"] = "Giáo viên"
         return {"roles": roles, "username": username, "allowRoleHeader": self.settings.demo.allow_role_header,
-                "businessDate": self.settings.demo.business_day, "businessTime": self.settings.demo.business_time,
+                "businessDate": today, "businessTime": current, "production": self.settings.production,
                 "entries": {role: screen for role, (_, screen) in ENTRY_POINTS.items()},
                 "menuGroups": MENU_GROUPS, "groupArrivalMax": self.settings.rules.group_arrival_max,
                 "screens": {key: {"title": title, "menu": title, "menuLabel": title, "roles": screen_roles(key)}

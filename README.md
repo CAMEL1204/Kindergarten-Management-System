@@ -30,7 +30,7 @@ python prototype/server.py
 
 Mở `http://127.0.0.1:8000/`: trang gốc là form đăng nhập. Lần chạy đầu tự dựng `database/kindergarten_demo.db` từ `schema_sqlite.sql` và `seed_demo.sql`. Mỗi lần chạy, máy chủ bổ sung Email/SĐT giả và mật khẩu ban đầu cho tài khoản còn thiếu (không tạo trùng, không đặt lại mật khẩu đã đổi), sinh tệp đăng nhập cục bộ `database/demo-logins.local.md` (nằm trong `.gitignore`), rồi ghi bù bản bàn giao sáng nếu đã qua mốc. Đổi cổng bằng `--port 8080`, dùng cấu hình khác bằng `--config đường_dẫn.json`.
 
-Dựng lại CSDL demo sau khi sửa schema hoặc seed (tệp `.db` không đưa lên git):
+Lệnh sau **xóa và dựng lại CSDL demo mặc định**. Chỉ dùng để làm mới dữ liệu mẫu sau khi sao lưu. Để giữ dữ liệu hiện có, xem phần chuyển đổi bên dưới.
 
 ```powershell
 python -I database/build_demo_db.py
@@ -131,9 +131,54 @@ node tests/ui/business-clock.test.js
 | --- | --- | --- | --- |
 | Unit test (AAA, mock hợp đồng phân hệ kia) | 53 | 59 | Giá trị dưới, tại và trên biên; mock chéo `TripQuery`, `CatalogQuery`, `EnrollmentQuery`, `AttendanceRecorder`, `Ledger`; Email/SĐT, OTP, mốc bàn giao, dòng mở lớp, GVCN theo khóa |
 | Lõi dùng chung | 21 | | Lệnh, ngày giờ, sự kiện, RBAC |
-| Test tích hợp trên CSDL demo | 76 | 30 | RBAC đối chiếu ma trận chức năng (mọi cặp thao tác × vai không được phép), đăng nhập, đổi và quên mật khẩu, mở lớp năm học, bàn giao sáng tạo bù, nhắc chốt, rollback tiêm lỗi xuyên phân hệ, báo cáo khớp số tính tay, xuất Excel, HTTP biên |
+| Test tích hợp trên CSDL demo | 76 | 32 | RBAC đối chiếu ma trận chức năng (mọi cặp thao tác × vai không được phép), đăng nhập, đổi và quên mật khẩu, mở lớp năm học, bàn giao sáng tạo bù, nhắc chốt, rollback tiêm lỗi xuyên phân hệ, báo cáo khớp số tính tay, xuất Excel, HTTP biên |
 | Kiến trúc | 6 | | Không import chéo, không SQL ngoài tầng data |
 
-Tổng 245 test Python và 9 test JavaScript. Test khung ứng dụng và FAB ngày giờ chạy trên Microsoft Edge. Đặt `EDGE_PATH` nếu Edge nằm ngoài thư mục cài đặt mặc định. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do.
+Tổng 251 test Python (gồm 4 ca vận hành và chuyển đổi bổ sung) và 10 test JavaScript. Test khung ứng dụng và FAB ngày giờ chạy trên Microsoft Edge. Đặt `EDGE_PATH` nếu Edge nằm ngoài thư mục cài đặt mặc định. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do.
 
 Mỗi thành viên làm trên nhánh riêng và gộp vào `main` qua pull request do thành viên còn lại xem xét. Quy ước mã gồm `QT-<nghiệp vụ>-<số>` cho quy tắc, `YC-<nghiệp vụ>-<số>` cho yêu cầu và `F1.x.y` cho xử lý chi tiết theo khảo sát.
+
+
+## Sao lưu và thử phục hồi
+
+Chạy từ thư mục gốc. Công cụ dùng SQLite Backup API, tạo tệp mới và kiểm tra toàn vẹn cùng khóa ngoại. Thay đường dẫn nguồn nếu cấu hình dùng CSDL khác. Đặt bản sao trong thư mục riêng có giới hạn truy cập, bên ngoài thư mục phục vụ web. Tệp có chứa dữ liệu cá nhân và chưa được mã hóa.
+
+```powershell
+python -I database/copy_verified.py database/kindergarten_demo.db database/backup-01.db
+python -I database/copy_verified.py database/backup-01.db database/restored-01.db
+```
+
+Lệnh thứ hai tạo bản phục hồi độc lập. Công cụ từ chối ghi đè. Để thử bản phục hồi, dừng máy chủ và dùng một bản cấu hình riêng trỏ `database.path` tới tệp vừa phục hồi. Khởi động với `python prototype/server.py --config <đường-dẫn-cấu-hình>`, kiểm tra hồ sơ, công nợ và báo cáo trước khi quyết định chuyển sang bản phục hồi. Giữ lại CSDL gốc.
+
+## Kiểm tra tự động
+
+Workflow `.github/workflows/check.yml` chạy kiểm tra ràng buộc SQLite, unittest và các test Node/Edge trên Windows khi push hoặc mở pull request. Test trình duyệt dùng CSDL tạm. Các tình huống kiểm tra gồm xác nhận đón nhóm, lỗi tải lại sau khi ghi, chuyển kỳ thu, xem trước phân bổ, cảnh báo đóng form và tìm kiếm theo định dạng tiếng Việt.
+
+## Chuyển CSDL demo sang phiên bản 2
+
+CSDL mới chạy lược đồ nền và bước gộp D1, D7, D8, D10. Tổng số bảng vật lý sau gộp là 56. Năm view tương thích giữ các tên cũ. Bộ kiểm tra ràng buộc độc lập dùng lược đồ nền 61 bảng. Bộ unittest kiểm tra cả chuyển đổi, rollback, sao lưu và ghi nghiệp vụ trên lược đồ mới.
+
+Với CSDL đã tồn tại, dừng máy chủ để tránh phát sinh giao dịch giữa lúc sao chép và chuyển cấu hình. Từ thư mục gốc, chạy:
+
+```powershell
+python -I -X utf8 database/copy_verified.py database/kindergarten_demo.db database/demo-v2.db --merge
+```
+
+Lệnh giữ nguyên tệp nguồn và từ chối ghi đè. Chỉ khi kiểm tra thành công mới đổi `database.path` trong cấu hình demo sang `database/demo-v2.db`. Kiểm tra quyền, dư có theo phiếu, số giao nhận suất, các phiên báo cáo và lịch sử duyệt. Nếu cần quay lại trước khi phát sinh giao dịch mới, dừng máy chủ và trỏ cấu hình về tệp cũ. Sau khi đã ghi giao dịch mới, sao lưu và đối soát phần phát sinh trước khi quay lại.
+
+## Vận hành trên máy nội bộ
+
+[Cấu hình vận hành](config/production.json) dùng tệp riêng `database/kindergarten.db`, giờ Việt Nam UTC+7, phiên đăng nhập 30 phút và mật khẩu tối thiểu 12 ký tự. Chế độ này không nạp seed, không cấp vai qua header khi thiếu phiên, không tạo tệp mật khẩu và không phát OTP thử nghiệm. Khi quên mật khẩu, liên hệ Hiệu trưởng để đặt lại qua MH-01.
+
+1. Dùng thư mục chỉ người vận hành có quyền đọc và ghi. Chạy lệnh khởi tạo một lần trong terminal tương tác. Nhập hồ sơ Hiệu trưởng, hồ sơ nhân viên Văn phòng và mật khẩu riêng của Hiệu trưởng. Công cụ từ chối tệp đích đã tồn tại.
+
+```powershell
+python -I -X utf8 database/init_live.py --config config/production.json
+python -X utf8 prototype/server.py --config config/production.json
+```
+
+2. Đăng nhập tại [máy cục bộ](http://127.0.0.1:8000/). Tại MH-01 cấp tài khoản cho hồ sơ Văn phòng vừa tạo và chọn vai trò Văn phòng. Nhân viên đó quản lý các hồ sơ tiếp theo tại MH-06. Kiểm tra cấu hình ban đầu ở MH-03, gồm giờ chốt sáng 07:30 và các mốc giao nhận. Thiết lập danh mục thực tế trước khi tiếp nhận trẻ.
+3. Đối chiếu [tình trạng kết nối](http://127.0.0.1:8000/api/health) và [số liệu API](http://127.0.0.1:8000/api/metrics). Các bộ đếm tính từ khi khởi động tiến trình, gồm tổng yêu cầu, lỗi 4xx, lỗi 5xx, số yêu cầu từ 1 giây và độ trễ lớn nhất theo ms. Lỗi máy chủ và phản hồi chậm ghi cảnh báo vào stderr. Khi thấy lỗi 5xx tăng, kiểm tra dung lượng, quyền truy cập, tình trạng SQLite và bản sao gần nhất trước khi tiếp tục ghi.
+4. Dùng công cụ sao lưu ở trên với nguồn `database/kindergarten.db`, không dùng tùy chọn gộp cho bản đã ở phiên bản 2. Kiểm tra bản phục hồi bằng cấu hình vận hành riêng. Bản sao chứa dữ liệu cá nhân và cần được bảo vệ như bản gốc.
+
+Máy chủ chỉ nghe trên loopback. Không mở cổng này trực tiếp ra Internet. Cấu hình trong repo chưa cung cấp dịch vụ TLS, gửi cảnh báo ra ngoài, giám sát dài hạn hay cơ chế khôi phục mật khẩu qua nhà cung cấp Email/SMS.

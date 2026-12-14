@@ -1,6 +1,56 @@
 """Dựng hoặc nâng cấp CSDL demo từ schema_sqlite.sql và seed_demo.sql."""
 import sqlite3
+import os
 from contextlib import closing
+from .merged_schema import merge_schema
+from ..shared.errors import InfrastructureError
+
+APP_ID = 0x4B4D5332
+
+
+def initialize_live(settings, staff, office, username, password_hash, day):
+    """Tạo CSDL riêng, không dùng seed, không thay thế tệp đã tồn tại."""
+    path = settings.path
+    os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    try:
+        with closing(_connect(path)) as db, db:
+            db.executescript(settings.schema.read_text(encoding="utf-8"))
+            db.executemany("INSERT INTO QUYEN VALUES(?,?,?,?)", [
+                (1, "GN", "Đưa đón", "Ghi lượt"), (2, "DUYET", "Điều hành", "Duyệt ngoại lệ"),
+                (3, "TRUC_NV08", "Đón trả", "Trực NV08"), (4, "DOI_CHIEU_CCCD", "Đón trả", "Đối chiếu CCCD"),
+                (5, "DUYET_HUY_TRA", "Đón trả", "Duyệt hủy lượt trả"),
+                (6, "DUYET_CHUYEN_CAN", "Chuyên cần", "Duyệt điều chỉnh chuyên cần"),
+                (7, "DUYET_THUC_DON", "Thực đơn", "Duyệt thực đơn")])
+            db.executemany("""INSERT INTO NHAN_SU(ma,ho_ten,ngay_sinh,loai_giay,so_giay,chuc_danh,loai_nhan_su,
+                hop_dong,ngay_tiep_nhan) VALUES(:ma,:ho_ten,:ngay_sinh,:loai_giay,:so_giay,:title,
+                :kind,:hop_dong,:ngay_tiep_nhan)""",
+                [dict(staff, title="Hiệu trưởng", kind="Quản lý"),
+                 dict(office, title="Văn phòng", kind="Nhân viên")])
+            db.execute("""INSERT INTO TAI_KHOAN(nhanSu,ten_dang_nhap,mat_khau_bam,trang_thai,vai_tro_co_ban)
+                VALUES(1,?,?,'Hoạt động','bgh')""", (username, password_hash))
+            db.execute("""INSERT INTO CAU_HINH(phien,don_tu,don_den,tra_tu,tra_den,ban_giao,khoa_ngay,
+                chot_sang,chot_trua,chot_xe,nguon_sang,nguon_trua,nguon_xe,dinh_muc_sang,dinh_muc_trua,
+                dinh_muc_xe,tu_ngay,nguoi_duyet) VALUES(1,'07:00','08:30','16:00','17:30','08:30','09:00',
+                '07:30','09:15','14:00','Có mặt tại mốc chốt','Bản bàn giao','Bản bàn giao',
+                '1 suất sáng chuẩn','1 suất trưa chuẩn','1 suất xế chuẩn',?,1)""", (day,))
+            db.commit()
+            merge_schema(db)
+            db.execute(f"PRAGMA application_id={APP_ID}")
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+
+
+def check_live(path):
+    if not path.is_file():
+        raise InfrastructureError("Chưa khởi tạo CSDL vận hành.")
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        if (db.execute("PRAGMA application_id").fetchone()[0] != APP_ID or
+                db.execute("PRAGMA user_version").fetchone()[0] != 2 or
+                db.execute("PRAGMA quick_check").fetchone()[0] != "ok" or
+                db.execute("PRAGMA foreign_key_check").fetchone()):
+            raise InfrastructureError("Sai CSDL vận hành hoặc dữ liệu chưa toàn vẹn.")
+    return "ready"
 
 # Cột thêm sau khi bản demo đầu tiên đã phát cho nhóm.
 ADDED_COLUMNS = {
@@ -54,8 +104,14 @@ def prepare_database(settings):
             db.executescript(schema)
             db.executescript(seed)
             seed_demo_rosters(db, settings.demo_rosters)
+            db.commit()
+            merge_schema(db)
         return "created"
     with closing(_connect(path)) as db, db, closing(sqlite3.connect(":memory:")) as model:
+        if db.execute("PRAGMA application_id").fetchone()[0] == APP_ID:
+            raise InfrastructureError("Không mở CSDL vận hành trong chế độ demo.")
+        if db.execute("PRAGMA user_version").fetchone()[0] == 2:
+            return "ready"
         db.execute("BEGIN IMMEDIATE")
         model.executescript(schema)
         for table, fields in ADDED_COLUMNS.items():

@@ -59,6 +59,7 @@ class SqlGateway:
 
     def __init__(self, connection):
         self.connection = connection
+        self.merged = connection.execute("PRAGMA user_version").fetchone()[0] == 2
 
     def execute(self, sql, params=()):
         try:
