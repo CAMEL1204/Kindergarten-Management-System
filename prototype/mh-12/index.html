@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bảng phải thu &amp; đối soát tiền ăn · Quản lý mầm non</title>
   <link rel="stylesheet" href="../shared/base.css">
-  <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="../shared/styles.css?v=account-card">
   <script src="../shared/scenario.js" defer></script>
-  <script src="../shared/navigation.js" defer></script>
+  <script src="../shared/navigation.js?v=account-card" defer></script>
   <script src="../shared/screen.js" defer></script>
   <script src="../shared/bootstrap.js" defer></script>
 </head>
@@ -23,7 +23,7 @@
     </header>
     <main id="main" tabindex="-1">
       <div class="heading">
-        <div><p id="screen-id" class="eyebrow"></p><h1 id="title"></h1></div>
+        <div><h1 id="title"></h1></div>
         <button type="button" id="create" class="primary" hidden></button>
       </div>
       <section id="context" class="context panel demo-context" aria-label="Ngữ cảnh"><div id="context-fields" class="context-fields"></div></section>
@@ -46,7 +46,7 @@
     </main>
   </div>
   <dialog id="drawer" class="drawer" aria-labelledby="drawer-title">
-    <header class="dialog-header"><div><p id="drawer-meta" class="eyebrow"></p><h2 id="drawer-title"></h2></div><button type="button" class="close" data-close aria-label="Đóng ngăn">×</button></header>
+    <header class="dialog-header"><div><h2 id="drawer-title"></h2><p id="drawer-meta" class="heading-meta"></p></div><button type="button" class="close" data-close aria-label="Đóng ngăn">×</button></header>
     <form id="drawer-form" class="demo-form"><div id="drawer-content" class="dialog-body"></div><footer id="drawer-buttons" class="dialog-actions"></footer></form>
   </dialog>
   <p id="result-notice" class="toast" role="status" hidden></p>

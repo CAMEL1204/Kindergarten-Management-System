@@ -123,11 +123,16 @@ class MealScreen:
         view.panel("adjust", "Điều chỉnh", """SELECT d.id,d.bangChot,d.chiTiet,d.chieu,d.so_de_nghi,d.so_xac_nhan,d.ly_do,
                    d.trang_thai,n.lop AS _lop FROM DIEU_CHINH_SUAT d JOIN CHOT_SUAT c ON c.id=d.bangChot
                    JOIN NGAY_LOP n ON n.id=c.ngayLop WHERE n.ngay_hoc=:day""", scoped=True)
-        view.panel("delivery", "Phiếu giao nhận", """SELECT g.id,g.bangChot,g.can_giao,g.thuc_giao,g.thuc_nhan,g.ly_do_lech,
-                   g.trang_thai,n.lop AS _lop FROM PHIEU_GIAO_NHAN_SUAT g JOIN CHOT_SUAT c ON c.id=g.bangChot
-                   JOIN NGAY_LOP n ON n.id=c.ngayLop WHERE n.ngay_hoc=:day""", scoped=True)
-        view.panel("pending", "Giao chờ nhận", """SELECT g.bangChot AS id,g.thuc_giao,g.luc_giao,n.lop AS _lop
+        view.panel("delivery", "Kết quả giao nhận", """SELECT g.id,g.bangChot,g.can_giao,g.thuc_giao,g.thuc_nhan,g.ly_do_lech,
+                   g.trang_thai,ng.ho_ten AS ben_giao,nn.ho_ten AS ben_nhan,n.lop AS _lop
+                   FROM PHIEU_GIAO_NHAN_SUAT g JOIN CHOT_SUAT c ON c.id=g.bangChot
+                   JOIN NGAY_LOP n ON n.id=c.ngayLop JOIN TAI_KHOAN a ON a.id=g.ben_giao
+                   JOIN NHAN_SU ng ON ng.id=a.nhanSu JOIN TAI_KHOAN b ON b.id=g.ben_nhan
+                   JOIN NHAN_SU nn ON nn.id=b.nhanSu WHERE n.ngay_hoc=:day""", scoped=True)
+        view.panel("pending", "Đã giao, chờ xác nhận thực nhận", """SELECT g.bangChot AS id,g.thuc_giao,g.luc_giao,
+                   s.ho_ten AS ben_giao,n.lop AS _lop
                    FROM GIAO_SUAT_CHO_NHAN g JOIN CHOT_SUAT c ON c.id=g.bangChot JOIN NGAY_LOP n ON n.id=c.ngayLop
+                   JOIN TAI_KHOAN a ON a.id=g.ben_giao JOIN NHAN_SU s ON s.id=a.nhanSu
                    WHERE n.ngay_hoc=:day""", scoped=True)
         view.panel("care", "Lưu ý ăn uống", f"""SELECT u.id,t.ma,t.ho_ten,u.noi_dung,u.trang_thai,x.lop AS _lop
                    FROM LUU_Y u JOIN TRE t ON t.id=u.tre JOIN LICH_SU_XEP_LOP x ON x.tre=u.tre

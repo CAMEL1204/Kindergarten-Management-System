@@ -94,6 +94,14 @@ def render_finance_follow_up(view):
         ORDER BY 3,5,9""")
 
 
+def credit_sources_panel(view):
+    view.panel("credit", "Dư có theo biên lai", """
+        SELECT s.id,s.phieuNguon,p.so_bien_lai,t.ma,s.so_tien,h.da_su_dung_du,h.du_con_lai
+        FROM SO_DU_CO s JOIN PHIEU_THU p ON p.id=s.phieuNguon JOIN TRE t ON t.id=p.tre
+        JOIN PHIEU_HIEU_LUC h ON h.id=p.id ORDER BY s.id
+    """)
+
+
 class BillingScreen:
     """MH-12: bảng theo kỳ, công nợ, đối soát tiền ăn, căn cứ chuyên cần."""
 
@@ -103,6 +111,7 @@ class BillingScreen:
                    b.luc_phat_hanh FROM BANG_PHAI_THU b JOIN TRE t ON t.id=b.tre JOIN KY_THU y ON y.id=b.ky
                    ORDER BY y.tu_ngay,b.id""")
         debts_panel(view)
+        credit_sources_panel(view)
         view.panel("reconcile", "Đối soát tiền ăn", """SELECT d.id,t.ma,y.ma AS ky_goc,d.ngay_du_kien,d.ngay_co_mat,
                    d.tien_tam_thu,d.tien_quyet_toan,d.trang_thai,d.ly_do,d.lan_tinh FROM DOI_SOAT_TIEN_AN d
                    JOIN TRE t ON t.id=d.tre JOIN KY_THU y ON y.id=d.kyGoc""")
@@ -118,6 +127,6 @@ class BillingScreen:
 
 def debts_panel(view):
     view.panel("debts", "Khoản phải thu & công nợ", """SELECT k.id,t.ma,t.ho_ten,y.ma AS ky,k.bang,k.loai,k.so_tien,
-               h.phai_thu,h.da_phan_bo,h.da_can_tru,h.con_no,y.han_nop,k.khoanApDung FROM KHOAN_PHAI_THU k
+               h.phai_thu,h.da_phan_bo,h.da_can_tru,h.con_no,y.han_nop,k.khoanApDung,b.luc_phat_hanh FROM KHOAN_PHAI_THU k
                JOIN KHOAN_HIEU_LUC h ON h.id=k.id JOIN BANG_PHAI_THU b ON b.id=k.bang
                JOIN TRE t ON t.id=b.tre JOIN KY_THU y ON y.id=b.ky ORDER BY y.tu_ngay,k.id""")

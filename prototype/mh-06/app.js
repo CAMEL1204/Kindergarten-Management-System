@@ -28,7 +28,7 @@
   };
   const dayMs=86400000;
   function create(s){
-    if(s.role==="bgh"&&s.tab==="changes")return action("Ghi ngoại lệ lịch làm việc mẫu",v=>{
+    if(DemoNav.params.get("scenario")==="1"&&s.role==="bgh"&&s.tab==="changes")return action("Ghi ngoại lệ lịch làm việc mẫu",v=>{
       if(!v.day||!["Làm việc","Nghỉ"].includes(v.working))return {error:"Chọn ngày và trạng thái lịch."};
       const calendar=DemoNav.readSession("working-days",{});
       if(!DemoNav.writeSession("working-days",{...calendar,[v.day]:v.working==="Làm việc"}))

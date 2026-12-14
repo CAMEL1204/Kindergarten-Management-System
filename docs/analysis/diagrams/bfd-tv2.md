@@ -1,29 +1,14 @@
 # Sơ đồ phân rã chức năng (BFD) phần TV2
 
-Tài liệu này chi tiết hóa năm nhánh cấp 2 của TV2: `F1.4` Quản lý Nhân sự, `F1.5` Phân công giáo viên, `F1.6` Quản lý Học phí, `F1.8` Đón trả trẻ và `F1.9` Quản lý Báo cáo. Căn cứ là các file khảo sát [NV04](../../survey/04-staff-management.md), [NV05](../../survey/05-teacher-assignment.md), [NV06](../../survey/06-tuition-management.md), [NV08](../../survey/08-child-drop-off-and-pick-up.md) và [NV09](../../survey/09-reporting.md).
+Tài liệu này chi tiết hóa năm nhóm mã nghiệp vụ của TV2 gồm `F1.4` Quản lý Nhân sự, `F1.5` Phân công giáo viên, `F1.6` Quản lý Học phí, `F1.8` Đón trả trẻ và `F1.9` Quản lý Báo cáo. Căn cứ là các file khảo sát [NV04](../../survey/04-staff-management.md), [NV05](../../survey/05-teacher-assignment.md), [NV06](../../survey/06-tuition-management.md), [NV08](../../survey/08-child-drop-off-and-pick-up.md) và [NV09](../../survey/09-reporting.md).
 
-Mã chức năng giữ nguyên theo [mục 8.1 của khảo sát](../../survey/README.md). Phần 1–3 của ma trận truy vết (phần TV1) đã dùng các mã này, nên không đánh số lại. Truy vết đầy đủ của từng chức năng lá TV2 ở phần 4 của [ma trận truy vết](../traceability.md). BFD có ba cấp: cấp 1 là hệ thống, cấp 2 là nhánh theo nghiệp vụ, cấp 3 là chức năng lá `F1.x.y`. Cột "Công việc chính" mô tả các bước bên trong một chức năng lá, không phải cấp phân rã thứ tư.
+Mã xử lý theo [mục 8.1 của khảo sát](../../survey/README.md). Phần 4 của [ma trận truy vết](../traceability.md) liên kết các mã xử lý của TV2 với yêu cầu, quy tắc và Use Case. Cây BFD toàn hệ thống dùng cấp 1 cho hệ thống, cấp 2 cho nhánh và cấp 3 cho lá gắn với form. Cột “Công việc chính” mô tả các bước xử lý trong form.
 
 ## 1. Vị trí trong BFD toàn hệ thống
 
-```mermaid
-flowchart TD
-    F1["F1 Quản lý trường mầm non"]
-    F1 --> F10["F1.0 Quản trị hệ thống"]
-    F1 --> F11["F1.1 Quản lý hồ sơ trẻ (TV1)"]
-    F1 --> F12["F1.2 Xếp lớp (TV1)"]
-    F1 --> F13["F1.3 Điểm danh (TV1)"]
-    F1 --> F17["F1.7 Quản lý suất ăn (TV1)"]
-    F1 --> F14["F1.4 Quản lý nhân sự (TV2)"]
-    F1 --> F15["F1.5 Phân công giáo viên (TV2)"]
-    F1 --> F16["F1.6 Quản lý học phí (TV2)"]
-    F1 --> F18["F1.8 Đón trả trẻ (TV2)"]
-    F1 --> F19["F1.9 Quản lý báo cáo (TV2)"]
-    classDef tv2 fill:#dbeafe,stroke:#1d4ed8,stroke-width:2px
-    class F14,F15,F16,F18,F19 tv2
-```
+Các mã xử lý `F1.x.y` trong tài liệu này truy vết đến lá cấp 3 và form ở [BFD toàn hệ thống](bfd-toan-he-thong.md#2-truy-vết-chức-năng-theo-form).
 
-| Nhánh cấp 2 | Thành viên | Số chức năng lá | Hệ thống con chính |
+| Nhóm mã nghiệp vụ | Thành viên | Số mã chi tiết | Hệ thống con chính |
 | --- | --- | --- | --- |
 | F1.0 Quản trị hệ thống | Dùng chung, TV1 đặc tả | 3 | Ban giám hiệu |
 | F1.1 Quản lý hồ sơ trẻ | TV1 | 5 | Văn phòng |
@@ -36,20 +21,11 @@ flowchart TD
 | F1.8 Đón trả trẻ | TV2 | 6 | Giáo viên, Văn phòng |
 | F1.9 Quản lý báo cáo | TV2 | 4 | Người lập báo cáo của bộ phận, Ban giám hiệu |
 
-TV2 có 5 nhánh cấp 2 và 23 chức năng lá. Hệ thống con ghi theo README §5 và ma trận T/D/X ở README §7.
+TV2 chủ trì ba nhánh cấp 2 gồm F1.4 Quản lý nhân sự, F1.5 Báo cáo thống kê và F1.6 Quản lý học phí. TV2 phụ trách thêm form giao nhận trẻ (MH-08) trong F1.3 do TV1 chủ trì. Bảng trên đối chiếu 23 mã xử lý của TV2 cùng các nhóm mã liên quan.
 
 ## 2. F1.4 Quản lý nhân sự (NV04)
 
-```mermaid
-flowchart TD
-    F14["F1.4 Quản lý nhân sự"]
-    F14 --> F141["F1.4.1 Lập hồ sơ nhân sự"]
-    F14 --> F142["F1.4.2 Quản lý bằng cấp, chứng chỉ, giấy tờ"]
-    F14 --> F143["F1.4.3 Ghi nhận biến động nhân sự"]
-    F14 --> F144["F1.4.4 Tra cứu và xuất danh sách nhân sự"]
-```
-
-| Mã | Chức năng lá | Công việc chính | Thực hiện / duyệt | YC, QT | Biểu mẫu |
+| Mã | Chức năng xử lý | Công việc chính | Thực hiện / duyệt | YC, QT | Biểu mẫu |
 | --- | --- | --- | --- | --- | --- |
 | F1.4.1 | Lập hồ sơ nhân sự | Tra trùng theo họ tên, ngày sinh, giấy tờ tùy thân và dùng lại hồ sơ cũ khi nhân sự quay lại. Ghi thông tin cá nhân, vị trí, loại nhân sự, có được giao đứng lớp hoặc dạy thay, ngày bắt đầu, loại hợp đồng. Trình Ban giám hiệu xác nhận để chuyển sang đang làm việc. | Văn phòng lập. Ban giám hiệu xác nhận. | YC-NS-01. QT-NS-01. | NS-01 (Mẫu 06), NS-03 |
 | F1.4.2 | Quản lý bằng cấp, chứng chỉ, giấy tờ | Ghi bằng cấp, chuyên ngành, chứng chỉ, ngày cấp, ngày hết hạn. Đánh dấu giấy tờ còn thiếu. Đưa chứng chỉ vào danh sách cần xử lý từ 30 ngày trước ngày hết hạn. Chứng chỉ cấp lại ghi thành dòng mới, giữ dòng cũ. | Văn phòng. | YC-NS-02. QT-NS-02, QT-NS-05. | NS-02 (Mẫu 06) |
@@ -65,16 +41,7 @@ flowchart TD
 
 ## 3. F1.5 Phân công giáo viên (NV05)
 
-```mermaid
-flowchart TD
-    F15["F1.5 Phân công giáo viên"]
-    F15 --> F151["F1.5.1 Lập phương án phân công"]
-    F15 --> F152["F1.5.2 Duyệt phân công"]
-    F15 --> F153["F1.5.3 Xử lý đơn nghỉ ngắn ngày và phân công dạy thay"]
-    F15 --> F154["F1.5.4 Tra cứu lịch sử và tổng hợp ca"]
-```
-
-| Mã | Chức năng lá | Công việc chính | Thực hiện / duyệt | YC, QT | Biểu mẫu |
+| Mã | Chức năng xử lý | Công việc chính | Thực hiện / duyệt | YC, QT | Biểu mẫu |
 | --- | --- | --- | --- | --- | --- |
 | F1.5.1 | Lập phương án phân công | Lấy lớp đang hoạt động và sĩ số tại ngày hiệu lực, nhân sự đủ điều kiện đứng lớp, định mức và ca. Ghi giáo viên chủ nhiệm, giáo viên phụ, ca, ngày bắt đầu và kết thúc. Kiểm tra trùng ca, tối đa một chủ nhiệm mỗi lớp, định mức tối thiểu. Khi thay đổi, kết thúc phân công cũ và mở phân công mới trong một lần cập nhật. | Người phân công (Văn phòng). | YC-PC-01, YC-PC-02. QT-PC-01, QT-PC-02, QT-PC-03, QT-PC-04. | PC-01 (Mẫu 07) |
 | F1.5.2 | Duyệt phân công | Xem phương án và danh sách cảnh báo lớp thiếu giáo viên. Duyệt hoặc trả lại, chốt ngày hiệu lực. Người lập và người duyệt không là một người. Thông báo cho giáo viên và văn phòng. | Ban giám hiệu. | YC-PC-02. QT-PC-03, QT-PC-04. | PC-01 (Mẫu 07) |
@@ -90,17 +57,7 @@ flowchart TD
 
 ## 4. F1.6 Quản lý học phí (NV06)
 
-```mermaid
-flowchart TD
-    F16["F1.6 Quản lý học phí"]
-    F16 --> F161["F1.6.1 Quản lý biểu phí và miễn giảm"]
-    F16 --> F162["F1.6.2 Lập bảng phải thu"]
-    F16 --> F163["F1.6.3 Thu tiền và in biên lai"]
-    F16 --> F164["F1.6.4 Điều chỉnh và hoàn tiền"]
-    F16 --> F165["F1.6.5 Theo dõi công nợ"]
-```
-
-| Mã | Chức năng lá | Công việc chính | Thực hiện / duyệt | YC, QT | Biểu mẫu |
+| Mã | Chức năng xử lý | Công việc chính | Thực hiện / duyệt | YC, QT | Biểu mẫu |
 | --- | --- | --- | --- | --- | --- |
 | F1.6.1 | Quản lý biểu phí và miễn giảm | Ghi khoản thu, đơn giá, đơn vị tính, nhóm áp dụng, ngày hiệu lực. Biểu phí đã dùng để lập phải thu không được sửa, chỉ ban hành biểu phí mới. Ghi đơn và quyết định miễn giảm theo trẻ, loại, mức, kỳ áp dụng. Trình Ban giám hiệu duyệt. | Kế toán lập. Ban giám hiệu duyệt. | YC-HP-01. QT-HP-01, QT-HP-03. | HP-01, HP-05 |
 | F1.6.2 | Lập bảng phải thu | Đọc lịch học, diện đi học, định danh trẻ và người giám hộ chính, số ngày có mặt đã khóa. Tính khoản tháng, theo tỷ lệ khi trẻ vào học, thôi học hoặc bảo lưu trong kỳ. Tạm thu tiền ăn theo ngày dự kiến. Đối soát tiền ăn kỳ trước và ghi bù trừ có tham chiếu kỳ phát sinh. Treo đối soát của trẻ còn ngày chưa khóa hoặc còn đề nghị chờ duyệt có thể đổi kết quả `Có mặt`. Chỉ gỡ treo khi mọi ngày liên quan đã khóa và hết đề nghị như vậy. Áp miễn giảm và trừ số dư có. Nợ cũ ở lại bảng của kỳ cũ và chỉ hiện trên thông báo. Trình duyệt rồi phát hành thông báo học phí. | Kế toán lập. Ban giám hiệu duyệt. | YC-HP-02, YC-HP-05, YC-HP-06. QT-HP-01, QT-HP-02, QT-HP-03, QT-HP-05, QT-HP-06. | HP-02, HP-03 (Mẫu 04) |
@@ -119,18 +76,7 @@ Theo phân tích của TV1, màn hình danh mục biểu phí và miễn giảm 
 
 ## 5. F1.8 Đón trả trẻ (NV08)
 
-```mermaid
-flowchart TD
-    F18["F1.8 Đón trả trẻ"]
-    F18 --> F181["F1.8.1 Ghi nhận báo nghỉ"]
-    F18 --> F182["F1.8.2 Đón trẻ và chuyển lượt đón sang NV03"]
-    F18 --> F183["F1.8.3 Xác minh và duyệt nhận trẻ hộ"]
-    F18 --> F184["F1.8.4 Trả trẻ"]
-    F18 --> F185["F1.8.5 Tra cứu đón trả"]
-    F18 --> F186["F1.8.6 Hủy lượt giao nhận ghi nhầm"]
-```
-
-| Mã | Chức năng lá | Công việc chính | Thực hiện / duyệt | YC, QT | Biểu mẫu |
+| Mã | Chức năng xử lý | Công việc chính | Thực hiện / duyệt | YC, QT | Biểu mẫu |
 | --- | --- | --- | --- | --- | --- |
 | F1.8.1 | Ghi nhận báo nghỉ | Ghi trẻ, ngày hoặc khoảng nghỉ, lý do, kênh báo, thời điểm nhận, người ghi nhận. Hiển thị nhãn báo nghỉ trên danh sách đón. Chuyển cho NV03 làm căn cứ xác minh vắng và cho NV07 lập danh sách ăn dự kiến. | Giáo viên (lớp mình) hoặc Văn phòng. | YC-DT-05. QT-DT-06. | DT-03 (Mẫu 08) |
 | F1.8.2 | Đón trẻ và chuyển lượt đón sang NV03 | Mở danh sách trẻ chưa đón của lớp trong ngày. Chọn trẻ hoặc "Chọn tất cả", bấm "Đón n trẻ đã chọn" và xác nhận một lần. Ghi giờ đón thực tế, kể cả trẻ đã báo nghỉ. Gắn cờ đến muộn từ mốc bàn giao có hiệu lực (mặc định 08:30). Trước mốc khóa (mặc định 09:00), NV03 cập nhật `Có mặt`. Từ mốc khóa, tạo đề nghị điều chỉnh. | Giáo viên phụ trách lớp hoặc nhân sự trực được cấp quyền. | YC-DT-01, YC-DT-02, YC-DT-04. QT-DT-01, QT-DT-03, QT-DT-05, QT-DT-06. | DT-01 (Mẫu 08, Mẫu 02) |
@@ -152,16 +98,7 @@ flowchart TD
 
 ## 6. F1.9 Quản lý báo cáo (NV09)
 
-```mermaid
-flowchart TD
-    F19["F1.9 Quản lý báo cáo"]
-    F19 --> F191["F1.9.1 Lập và ghi chú báo cáo"]
-    F19 --> F192["F1.9.2 Gửi báo cáo"]
-    F19 --> F193["F1.9.3 Xem, phản hồi, duyệt"]
-    F19 --> F194["F1.9.4 Tổng hợp toàn trường"]
-```
-
-| Mã | Chức năng lá | Công việc chính | Thực hiện / duyệt | YC, QT | Biểu mẫu |
+| Mã | Chức năng xử lý | Công việc chính | Thực hiện / duyệt | YC, QT | Biểu mẫu |
 | --- | --- | --- | --- | --- | --- |
 | F1.9.1 | Lập và ghi chú báo cáo | Chọn loại báo cáo và kỳ của bộ phận mình. Lấy số liệu đã chốt trong phạm vi người lập. Hiển thị riêng lượt chờ xác minh, đánh dấu kỳ còn ngày chưa khóa hoặc điều chỉnh chờ duyệt. Thêm ghi chú chung, ghi chú theo dòng, tệp đính kèm. Lưu nháp, chỉ người lập thấy. | Người lập báo cáo của bộ phận: Giáo viên, Văn phòng, Kế toán, Bộ phận bếp. | YC-BC-01. QT-BC-01, QT-BC-02, QT-BC-06. | BC-01 đến BC-04 |
 | F1.9.2 | Gửi báo cáo | Bấm "Gửi Ban giám hiệu". Chụp số liệu tại lúc gửi, ghi người gửi, thời điểm và khóa nội dung. Đánh dấu trễ hạn khi gửi sau hạn. Sau yêu cầu bổ sung hoặc `Cần cập nhật`, gửi lại thành phiên bản mới. | Người lập. | YC-BC-01, YC-BC-03, YC-BC-04. QT-BC-03, QT-BC-04, QT-BC-06. | BC-01 đến BC-04 |
@@ -181,13 +118,13 @@ Danh mục loại báo cáo, kỳ và hạn gửi (YC-BC-05) do Ban giám hiệu
 
 | Tiêu chí checklist | Yêu cầu | Kết quả |
 | --- | --- | --- |
-| Số nhánh cấp 2 của BFD | ≥6 cho cả nhóm, ≥3 mỗi thành viên | 9 nhánh nghiệp vụ và F1.0. TV1 có 4 nhánh, TV2 có 5 nhánh. |
-| Chức năng lá của TV2 | Mỗi nhánh có chức năng lá | 23 chức năng lá, mỗi lá có YC, QT và biểu mẫu tham chiếu. |
+| Số nhánh cấp 2 | ≥6 cho cả nhóm, ≥3 mỗi thành viên | Cây chung có 7 nhánh. TV1 chủ trì 4 nhánh và TV2 chủ trì 3 nhánh. [Phân công theo form](bfd-toan-he-thong.md#2-truy-vết-chức-năng-theo-form) |
+| Truy vết lá cấp 3 của TV2 | Một lá tương ứng với một form | TV2 phụ trách 6 form và đặc tả 23 mã xử lý có YC, QT và biểu mẫu tham chiếu. |
 | Luồng liên phân hệ TV1↔TV2 | ≥2 luồng (README §8.2, §8.3) | TV1 → TV2: F1.2 → F1.5, F1.6, F1.8. F1.3 → F1.6. F1.1 → F1.6, F1.8. TV2 → TV1: F1.8 → F1.3, F1.7. F1.5 → F1.3, F1.7. |
 
-Bảng dưới đây nối chức năng lá với use case theo danh mục ở README §8.2 và phần bàn giao TV2 trong ma trận truy vết của TV1.
+Bảng dưới đây nối mã xử lý khảo sát với Use Case theo danh mục ở README §8.2 và phần bàn giao TV2 trong ma trận truy vết của TV1.
 
-| Nhánh | Chức năng lá | Use case |
+| Nhóm mã khảo sát | Mã xử lý | Use Case |
 | --- | --- | --- |
 | F1.4 | F1.4.1–F1.4.4 | [UC-04 · Lập và cập nhật hồ sơ nhân sự](../use-cases/uc-04-lap-va-cap-nhat-ho-so-nhan-su.md) |
 | F1.5 | F1.5.1–F1.5.4 | [UC-05 · Lập phân công giáo viên](../use-cases/uc-05-lap-phan-cong-giao-vien.md) |

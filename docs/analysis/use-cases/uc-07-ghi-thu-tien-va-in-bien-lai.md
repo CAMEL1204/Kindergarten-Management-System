@@ -1,5 +1,7 @@
 # UC-07 · Ghi thu tiền và in biên lai
 
+Thiết kế đích lưu số tiền nộp thừa ban đầu trên PHIEU_THU. Mỗi lần cấn trừ hoặc hoàn vẫn là dòng SU_DUNG_SO_DU_CO trỏ phiếu nguồn. MH-13 gắn dư có và lịch sử sử dụng vào chi tiết biên lai. Form cấn trừ và hoàn chọn theo biên lai nguồn, giữ tham chiếu nội bộ hiện hành. [ERD đích](../diagrams/erd-he-thong.md#bốn-phép-gộp-và-ánh-xạ-sqlite)
+
 | Thuộc tính | Đặc tả |
 | --- | --- |
 | Nghiệp vụ / nhánh chức năng | NV06 · F1.6.3, F1.6.4, F1.6.5 |

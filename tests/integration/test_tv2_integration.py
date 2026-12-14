@@ -1,4 +1,5 @@
 """TV2 - Test tích hợp trên CSDL demo: rollback tiêm lỗi, báo cáo khớp số tính tay, xuất Excel, HTTP biên, seed."""
+import csv
 import io
 import json
 import threading
@@ -9,7 +10,7 @@ from http.server import ThreadingHTTPServer
 from unittest.mock import patch
 
 from tests.support import AppTestCase
-from src.shared.errors import BusinessRuleViolation, NotFound, ValidationError
+from src.shared.errors import BusinessRuleViolation, NotFound, PermissionDenied, ValidationError
 
 
 class CrossSubsystemRollback(AppTestCase):
@@ -78,8 +79,8 @@ class HandoffRowData(AppTestCase):
 
 class ReportsMatchHandCount(AppTestCase):
     def send(self, role, code, metric, scope, day="2026-11-06"):
-        draft = self.act("14", "report", role, day, ma=code, hinh_thuc="Đột xuất", loai=metric, ky="2026-10",
-                         pham_vi=scope)
+        draft = self.act("14", "report", role, day, ma_su_viec=code, su_viec="Kiểm tra số liệu",
+                         hinh_thuc="Đột xuất", loai=metric, ky="2026-10", pham_vi=scope)
         self.act("14", "report_send", role, day, id=draft["id"])
         return self.scalar("SELECT gia_tri FROM ANH_CHUP WHERE phien=?", draft["id"])
 
@@ -104,17 +105,102 @@ class ReportsMatchHandCount(AppTestCase):
         self.assertTrue(all(row["luc_duyet"] for row in school))
 
     def test_report_cannot_be_sent_twice_or_by_other_department(self):
-        draft = self.act("14", "report", "kt", "2026-11-06", ma="BC83", hinh_thuc="Đột xuất", loai="THU", ky="2026-10",
-                         pham_vi="Toàn trường")
+        fields = dict(ma_su_viec="SV-THU", su_viec="Đối chiếu", hinh_thuc="Đột xuất", loai="THU",
+                      ky="2026-10", pham_vi="Toàn trường")
+        draft = self.act("14", "report", "kt", "2026-11-06", **fields)
         self.act("14", "report_send", "kt", "2026-11-06", id=draft["id"])
         with self.assertRaises(BusinessRuleViolation):
             self.act("14", "report_send", "kt", "2026-11-06", id=draft["id"])
+        with self.assertRaises(PermissionDenied):
+            self.act("14", "report_edit", "vp", "2026-11-06", id=draft["id"])
         with self.assertRaises(BusinessRuleViolation):
-            self.act("14", "report", "kt", "2026-11-06", ma="BC83", hinh_thuc="Đột xuất", loai="THU", ky="2026-10",
-                     pham_vi="Toàn trường")
+            self.act("14", "report", "kt", "2026-11-06", **fields)
+
+    def test_generated_code_legacy_notes_and_ad_hoc_deadlines(self):
+        existing = {r["ma"]: r for r in self.panel("14", "vp", "mine") if r["trang_thai"] == "Nháp"}
+        self.assertEqual(existing["BC02"]["ghi_chu_nhap"], "Kiểm tra phòng học")
+        self.assertEqual(existing["BC03"]["ghi_chu_nhap"], "Rà soát nhân lực")
+        self.act("14", "report_edit", "vp", id=existing["BC02"]["id"], ghi_chu="Đã kiểm tra")
+        self.act("14", "report_send", "vp", "2026-11-06", id=existing["BC02"]["id"])
+        fields = dict(hinh_thuc="Đột xuất", loai="SS", ky="2026-10", pham_vi="B",
+                      ma_su_viec="sv-04", su_viec="Kiểm tra", han_rieng="2026-11-05")
+        draft = self.act("14", "report", "vp", "2026-11-06", **fields)
+        self.act("14", "report_send", "vp", "2026-11-06", id=draft["id"])
+        inbox = {r["ma"]: r for r in self.panel("14", "bgh", "inbox")}
+        self.assertEqual((inbox["BC02"]["ghi_chu"], inbox["BC02"]["tre_han"]), ("Đã kiểm tra", 0))
+        new = inbox["BC-SS-202610-0004"]
+        self.assertEqual((new["ten_bao_cao"], new["loai"], new["ma_su_viec"], new["tre_han"]),
+                         ("Sĩ số · Lớp B", "SS", "SV-04", 1))
+
+    def test_handover_preserves_one_periodic_report_and_checks_assignment_in_period(self):
+        fields = dict(hinh_thuc="Định kỳ", loai="CC", ky="2026-10", pham_vi="A")
+        draft = self.act("14", "report", "gv", "2026-10-12", ghi_chu="Bàn giao số liệu", **fields)
+        with self.assertRaises(PermissionDenied):
+            self.act("14", "report", "gv3", "2026-10-14", tiep_nhan="Tiếp nhận bàn giao", **fields)
+        with self.assertRaises(BusinessRuleViolation):
+            self.act("14", "report", "gv3", "2026-10-20", **fields)
+        takeover = self.act("14", "report", "gv3", "2026-10-20", tiep_nhan="Tiếp nhận bàn giao", **fields)
+        self.assertEqual(takeover, draft)
+        self.assertEqual(self.panel("14", "gv", "mine"), [])
+        self.assertEqual(self.panel("14", "gv3", "mine")[0]["ghi_chu_nhap"], "Bàn giao số liệu")
+        with self.assertRaises(PermissionDenied):
+            self.act("14", "report_send", "gv", "2026-11-02", id=draft["id"])
+        self.act("14", "report_send", "gv3", "2026-11-02", id=draft["id"])
+        self.assertEqual(self.scalar("SELECT gia_tri FROM ANH_CHUP WHERE phien=?", draft["id"]), 2)
+
+    def test_period_needs_current_approved_plans_and_exports_snapshot_with_filters(self):
+        def readiness():
+            return {r["ky"]: r["trang_thai"] for r in self.panel("14", "deputy", "report_periods", "2026-11-06")}
+
+        self.assertEqual(readiness(), {"2026-11": "Chưa có kế hoạch", "2026-10": "Chưa đủ"})
+        self.act("14", "report_decide", "deputy", "2026-11-06", id=4, quyet_dinh="Đã duyệt")
+        self.assertEqual(readiness()["2026-10"], "Đã đủ")
+        self.act("14", "report_send", "vp", "2026-11-06", id=2)
+        self.act("14", "report_decide", "deputy", "2026-11-06", id=2, quyet_dinh="Đã duyệt")
+        context = {"report_period":"2026-10", "report_department":"Giáo vụ", "report_form":"Định kỳ",
+                   "report_status":"Đã duyệt"}
+        _, _, data = self.app.export("14", "deputy", context, "school", "csv")
+        rows = list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
+        self.assertEqual([(r["Mã hồ sơ"], r["Giá trị lúc gửi"]) for r in rows], [("BC01", "1")])
+        self.app.export("14", "deputy", {**context, "report_version":"4"}, "school", "xlsx")
+        with self.assertRaises(NotFound):
+            self.app.export("14", "deputy", {**context, "report_version":"4", "report_form":"Đột xuất"}, "school", "csv")
+        movement = self.act("05", "placement", "vp", "2026-11-07", tre=1, lop=1, loai="Chuyển lớp",
+                            tu_ngay="2026-10-30", ly_do="Điều chỉnh hồi tố")
+        self.act("05", "placement_decide", "bgh", "2026-11-07", id=movement["id"], quyet_dinh="Đã duyệt")
+        self.assertEqual(readiness()["2026-10"], "Chưa đủ")
+        self.assertEqual(self.panel("14", "bgh", "school")[0]["gia_tri"], 1)
 
 
 class ExportFromScreens(AppTestCase):
+    def test_filtered_exports_for_fees_debts_and_teacher_scope(self):
+        def export_rows(screen, role, panel, **context):
+            _, _, data = self.app.export(screen, role, context, panel, "csv")
+            return list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
+
+        fees = export_rows("02", "kt", "fees")
+        self.assertTrue(fees)
+        self.assertEqual({row["loai"] for row in fees}, {"Biểu phí"})
+        self.assertEqual(export_rows("02", "kt", "fees", facet="loai", value="Biểu phí"), fees)
+        catalog = export_rows("02", "bgh", "catalog", view="catalog", table_status="Đang áp dụng")
+        self.assertTrue(catalog)
+        self.assertNotIn("Biểu phí", {row["loai"] for row in catalog})
+        self.assertEqual(export_rows("13", "kt", "debts", view="table", period="2099-12"), [])
+        self.assertEqual(export_rows("04", "vp", "children", q="khong_co_ma_nay"), [])
+        self.app.export("09", "gv", {"date":"2026-10-12", "time":"09:00", "group":"1"}, "period", "xlsx")
+        with self.assertRaises(PermissionDenied):
+            self.app.export("08", "gv", {"date":"2026-10-12", "time":"09:00", "group":"1"}, "roster", "xlsx")
+
+    def test_queue_export_uses_same_authorized_counts_as_hub(self):
+        context = {"date":"2026-10-20"}
+        for role in ("bgh", "gv"):
+            name, _, data = self.app.export_inbox(role, context, "csv")
+            self.assertEqual(name, "hang-doi.csv")
+            rows = list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
+            expected = self.app.inbox(role, context)
+            self.assertEqual(sum(int(row["Số hồ sơ"]) for row in rows), expected["total"])
+            self.assertEqual([row["Hàng đợi"] for row in rows], [item["label"] for item in expected["items"]])
+
     def test_xlsx_export_contains_scoped_rows(self):
         name, content_type, data = self.app.export("13", "kt", {"date": "2026-10-12"}, "debts", "xlsx")
         self.assertEqual(name, "MH-13-debts.xlsx")
@@ -184,6 +270,19 @@ class HttpBoundaries(AppTestCase):
         connection.close()
         self.assertEqual(response.status, 200)
         self.assertIn("attachment", response.getheader("Content-Disposition"))
+
+    def test_role_checks_apply_to_action_export_import_and_identity_routes(self):
+        cases = (
+            ("POST", "/api/screens/01/actions/password", "deputy"),
+            ("GET", "/api/screens/13/export?panel=debts&format=csv", "gv"),
+            ("GET", "/api/screens/04/imports/intakes/template", "gv"),
+            ("GET", "/api/screens/08/pickup/1/cccd", "vp"),
+        )
+        for method, path, role in cases:
+            with self.subTest(path=path, role=role):
+                status, _ = self.request(method, path, b"{}" if method == "POST" else None,
+                                         {"X-Demo-Role": role, "Content-Type": "application/json"})
+                self.assertEqual(status, 403)
 
 
 class SeedVolume(AppTestCase):

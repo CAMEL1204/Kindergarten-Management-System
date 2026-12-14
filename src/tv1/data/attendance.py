@@ -101,15 +101,25 @@ class AttendanceScreen:
                    c.co_mat_moc_sang,c.trang_thai_dong,c.phien,n.lop AS _lop
                    FROM CHUYEN_CAN_NGAY c JOIN NGAY_LOP n ON n.id=c.ngayLop JOIN TRE t ON t.id=c.tre
                    WHERE n.ngay_hoc=:day ORDER BY t.ma,c.id""", scoped=True)
+        view.panel("long_leave", "Nghỉ dài ngày", """SELECT l.ma AS lop,count(DISTINCT x.tre) AS so_tre,x.lop AS _lop
+                   FROM LICH_SU_XEP_LOP x JOIN LOP l ON l.id=x.lop WHERE x.loai='Nghỉ dài ngày'
+                   AND x.quyet_dinh='Đã duyệt' AND x.tu_ngay<=:day AND (x.den_ngay IS NULL OR :day<x.den_ngay)
+                   GROUP BY x.lop,l.ma""", scoped=True)
         summary = view.panel("period", "Tổng hợp kỳ", """SELECT c.tre,t.ma,t.ho_ten,c.ngay_hoc,n.lop AS _lop,
                    c.ngay_hoc AS _ngay,c.ket_qua,n.trang_thai FROM CHUYEN_CAN_NGAY c JOIN NGAY_LOP n ON n.id=c.ngayLop
                    JOIN TRE t ON t.id=c.tre WHERE substr(c.ngay_hoc,1,7)=substr(:day,1,7)
                    AND c.trang_thai_dong='Hiệu lực'""", scoped=True)
         view.replace_last_rows(period_totals(summary))
-        view.panel("adjustments", "Điều chỉnh sau khóa", """SELECT a.id,t.ma,c.ngay_hoc,n.lop AS _lop,a.loai,a.truoc,
+        def can_view_adjustment(row):
+            return (view.actor.role != "cc" or row["_lop_dich"] is None or
+                    view.actor.group_allowed(row["_lop_dich"], row["ngay_hoc"], view.actor.hour))
+
+        view.panel("adjustments", "Điều chỉnh sau khóa", """SELECT a.id,t.ma,c.ngay_hoc,n.lop AS _lop,
+                   d.lop AS _lop_dich,a.loai,a.truoc,
                    a.sau,a.ly_do,a.chung_cu,a.trang_thai,a.ly_do_tu_choi FROM DE_NGHI_DIEU_CHINH a
                    JOIN CHUYEN_CAN_NGAY c ON c.id=a.chuyenCan JOIN TRE t ON t.id=c.tre
-                   JOIN NGAY_LOP n ON n.id=c.ngayLop WHERE n.ngay_hoc=:day""", scoped=True)
+                   JOIN NGAY_LOP n ON n.id=c.ngayLop LEFT JOIN NGAY_LOP d ON d.id=a.ngayLopDich
+                   WHERE n.ngay_hoc=:day""", scoped=True, row_filter=can_view_adjustment)
 
     @staticmethod
     def remind(view):

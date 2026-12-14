@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hồ sơ trẻ &amp; tiếp nhận · Quản lý mầm non</title>
   <link rel="stylesheet" href="../shared/base.css">
-  <link rel="stylesheet" href="../shared/styles.css">
+  <link rel="stylesheet" href="../shared/styles.css?v=account-card">
   <script src="../shared/scenario.js" defer></script>
-  <script src="../shared/navigation.js" defer></script>
+  <script src="../shared/navigation.js?v=account-card" defer></script>
   <script src="../shared/bootstrap.js" defer></script>
 </head>
 <body data-screen="mh-04">
@@ -17,7 +17,7 @@
   <div class="workspace">
     <header class="topbar">
       <button id="open-menu" class="mobile-menu" type="button">Menu</button>
-      <span class="breadcrumb">Hồ sơ &amp; lớp <span aria-hidden="true">/</span> <strong>Hồ sơ trẻ</strong></span>
+      <span class="breadcrumb">Hồ sơ &amp; lớp <span aria-hidden="true">/</span> <strong>MH-04 · Hồ sơ trẻ</strong></span>
       <label class="role-control">Vai trò mẫu
         <select id="role">
           <option value="office">Văn phòng</option>
@@ -29,7 +29,7 @@
     </header>
     <main id="main" tabindex="-1">
       <div class="heading">
-        <div><p class="eyebrow">MH-04 · HỒ SƠ &amp; LỚP</p><h1>Hồ sơ trẻ &amp; tiếp nhận</h1></div>
+        <div><h1>Hồ sơ trẻ &amp; tiếp nhận</h1></div>
         <div class="record-actions"><button id="compare" type="button">Đối chiếu hồ sơ</button>
           <button id="intake-new" class="primary" type="button">Lập đợt tiếp nhận</button></div>
       </div>
@@ -52,7 +52,7 @@
   </div>
   <dialog id="drawer" class="drawer" aria-labelledby="drawer-title">
     <header class="dialog-header">
-      <div><p id="drawer-meta" class="eyebrow"></p><h2 id="drawer-title"></h2></div>
+      <div><h2 id="drawer-title"></h2><p id="drawer-meta" class="heading-meta"></p></div>
       <button class="close" type="button" data-close aria-label="Đóng hồ sơ">×</button>
     </header>
     <div id="detail-tabs" class="tabs detail-tabs" role="tablist" aria-label="Chi tiết hồ sơ"></div>

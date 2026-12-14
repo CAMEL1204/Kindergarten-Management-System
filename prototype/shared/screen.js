@@ -23,7 +23,10 @@ window.Demo = (() => {
   const note = (value, tone = "info") => `<p class="notice ${tone}">${e(value)}</p>`;
   const facts = (pairs) => `<dl class="facts">${pairs.map(([key, value]) => `<dt>${e(key)}</dt><dd>${e(value ?? "Chưa ghi")}</dd>`).join("")}</dl>`;
   const card = (title, html) => `<section class="demo-card"><h3>${e(title)}</h3>${html}</section>`;
-  const link = (text, screen, role, context) => `<a href="${e(nav.url(screen, role, context))}">${e(text)}</a>`;
+  function link(text, screen, role, context) {
+    const selected = nav.localRole(role);
+    return nav.canOpenLocal(screen, selected, context) ? `<a href="${e(nav.url(screen, selected, context))}">${e(text)}</a>` : "";
+  }
   const row = (id, name, status, extra = {}) => ({ id, name, status, ...extra });
   const field = (key, label, value = "", options = {}) => ({ key, label, value, ...options });
   const action = (label, run, fields = []) => ({ label, run, fields });
@@ -53,9 +56,10 @@ window.Demo = (() => {
   }
 
   function mount(config) {
-    const { id, title, section, roles, tabs = [["main",title]], records, contexts = [] } = config;
+    const { id, title, section, tabs = [["main",title]], records, contexts = [] } = config;
+    const roles = config.roles.filter(profile => nav.canOpenLocal(id, nav.localRole(profile)));
     const defaultRole = roles[0];
-    const incomingRole = nav.params.get("role");
+    const incomingRole = nav.scenarioRole(nav.params.get("role"));
     const state = { role:roles.includes(incomingRole) ? incomingRole : defaultRole, tab:"", query:"", page:0 };
     const visibleTabs = () => tabs.filter(([, , permits]) => allowed(permits, state.role));
     function chooseTab(key) {
@@ -87,7 +91,7 @@ window.Demo = (() => {
     const normalize = (text) => text.toLocaleLowerCase("vi").normalize("NFD").replace(/\p{Diacritic}/gu, "").replaceAll("đ","d").trim();
 
     function render() {
-      nav.paint(id, state.role, "menu", state.tab);
+      nav.paint(id, nav.localRole(state.role), "menu", state.tab);
       $("context-fields").innerHTML = contextFields().map((f) => control({ ...f, value:state[f.key] })).join("") +
         (config.contextNote ? `<span class="muted">${e(config.contextNote(state))}</span>` : "");
       $("context").hidden = !contextFields().length && !config.contextNote;
@@ -105,6 +109,12 @@ window.Demo = (() => {
 
     function renderRows() {
       const rows = allowedRows();
+      const mayExport = state.role !== "gv" || (id === "14" && state.tab === "mine");
+      const headings = config.exportHeadings || ["Mã", "Họ tên / Nội dung", "Trạng thái", "Thông tin"];
+      ExcelDownload.bind($("list-title").parentElement, "MH-" + id + "-" + state.tab, headings,
+        mayExport ? rows.map(r => config.exportRow?.(r, state) || [
+          r.id, r.name, config.statusRow?.(r, state) || r.status, config.summaryRow?.(r, state) ?? r.summary,
+        ]) : [], mayExport);
       const pages = Math.max(1, Math.ceil(rows.length / 25));
       state.page = Math.min(state.page, pages - 1);
       const section = rows.slice(state.page * 25, state.page * 25 + 25);
@@ -146,6 +156,8 @@ window.Demo = (() => {
       $("drawer-buttons").innerHTML = '<button type="button" data-close>Đóng</button>' + (item?.fields.length ?
         '<button type="button" data-back>Quay lại</button><button type="submit" class="primary">Xác nhận</button>' :
         actions.map(({ label }, i) => `<button type="button" data-action="${i}" ${i === 0 ? 'class="primary"' : ""}>${e(label)}</button>`).join(""));
+      const exportDetail = !item && r.id && config.exportDetail?.(r, state);
+      if (exportDetail) ExcelDownload.bind($("drawer-buttons"), exportDetail.filename, exportDetail.headings, exportDetail.rows);
     }
     function error(message) {
       $("drawer-error").textContent = message;
@@ -185,10 +197,9 @@ window.Demo = (() => {
         $("drawer-title").focus();
       }
     }
-    $("screen-id").textContent = "MH-" + id + " · " + section;
     $("title").textContent = title;
-    $("crumb").textContent = section;
-    $("role").innerHTML = options(roles.map((key) => [key, nav.roles[key]]), state.role);
+    $("crumb").textContent = section + " / MH-" + id;
+    $("role").innerHTML = options(roles.map((key) => [key, nav.roles[nav.localRole(key)]]), state.role);
     $("role").onchange = (event) => {
       state.role = event.target.value;
       chooseTab(state.tab);

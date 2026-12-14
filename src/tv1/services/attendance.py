@@ -131,6 +131,7 @@ class AttendanceService(AttendanceRecorder, AttendanceQuery):
 
     # ---- Lệnh MH-09 ----
     def lock(self, actor, data):
+        actor.require_role(GV.split())
         group = data["lop"]
         actor.require_group(group, actor.day, actor.hour)
         day_row = self.ensure_class_day(group, actor.day)
@@ -148,6 +149,7 @@ class AttendanceService(AttendanceRecorder, AttendanceQuery):
         return {"id": day_row["id"]}
 
     def request_adjustment(self, actor, data):
+        actor.require_role(GV.split())
         record = self.attendance.record(data["id"])
         day_row = self.attendance.day(record["ngayLop"])
         rule(actor.day == record["ngay_hoc"], "Hãy mở đúng ngày chuyên cần.")
@@ -169,6 +171,7 @@ class AttendanceService(AttendanceRecorder, AttendanceQuery):
             trang_thai=PENDING)}
 
     def decide(self, actor, data):
+        actor.require_role(ADJUSTMENT_APPROVERS.split())
         result = self.adjustments.decide(actor, data["id"], data["quyet_dinh"], data.get("ly_do"))
         self.events.publish(SourceDataChanged("D4", "Duyệt điều chỉnh"))
         return result
@@ -192,6 +195,9 @@ class AdjustmentApproval(ApprovalWorkflow):
         record = self.attendance.record(request["chuyenCan"])
         rule(actor.day == record["ngay_hoc"], "Hãy mở đúng ngày chuyên cần.")
         actor.require_group(self.attendance.day(record["ngayLop"])["lop"], record["ngay_hoc"], actor.hour)
+        if request["loai"] == RELOCATE:
+            target = self.attendance.day(request["ngayLopDich"])
+            actor.require_group(target["lop"], target["ngay_hoc"], actor.hour)
 
     def creators(self, request):
         return (request["nguoi_de_nghi"],)
@@ -208,7 +214,6 @@ class AdjustmentApproval(ApprovalWorkflow):
         day_row = self.attendance.day(record["ngayLop"])
         if request["loai"] == RELOCATE:
             target = self.attendance.day(request["ngayLopDich"])
-            actor.require_group(target["lop"], target["ngay_hoc"], actor.hour)
             self.attendance.update_record(record["id"], trang_thai_dong="Đã thay thế")
             self.attendance.add_record(
                 ngayLop=target["id"], xepLop=request["xepLopDich"], thayThe=record["id"], tre=record["tre"],
@@ -232,11 +237,12 @@ class AdjustmentApproval(ApprovalWorkflow):
                                           luc_duyet=max(actor.stamp, request["luc_de_nghi"]), ly_do_tu_choi=reason)
 
 
+ADJUSTMENT_APPROVERS = BGH + " cc"
 ACTIONS = [
     action("09", "lock", "Chốt điểm danh ngày", GV, "attendance.lock", CLASS),
     action("09", "attendance_request", "Đề nghị điều chỉnh hoặc bỏ căn cứ báo nghỉ", GV,
            "attendance.request_adjustment", id_field("ID dòng chuyên cần"), ("ly_do", "Lý do"),
            ("chung_cu", "Chứng cứ")),
-    action("09", "attendance_decide", "Quyết định điều chỉnh sau khóa", BGH + " cc", "attendance.decide",
+    action("09", "attendance_decide", "Quyết định điều chỉnh sau khóa", ADJUSTMENT_APPROVERS, "attendance.decide",
            id_field("ID đề nghị"), DECISION, ("ly_do?", "Lý do từ chối")),
 ]

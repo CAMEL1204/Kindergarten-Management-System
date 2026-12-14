@@ -21,7 +21,7 @@ Phạm vi gồm 18 Use Case, gom thành 14 màn hình chính. Danh sách, chi ti
 | **Người được ủy quyền duyệt thực đơn** | UC-18 | Xem và duyệt/trả lại thực đơn thuộc phạm vi ủy quyền. |
 | **Người lập báo cáo của bộ phận** | UC-10 | Quyền gắn với GV, VP, KT hoặc bếp. Lập và gửi đúng loại báo cáo, bộ phận và phạm vi được giao. |
 
-Phụ huynh, giám hộ và người nhận trẻ trao đổi qua nhân sự nhà trường. Thông báo học phí, thực đơn và biên lai được in hoặc gửi qua kênh của trường theo đặc tả. Hệ thống tự xử lý các mốc chốt/khóa, cập nhật căn cứ và phát cảnh báo theo nghiệp vụ.
+Phụ huynh, giám hộ và người nhận trẻ trao đổi qua nhân sự nhà trường. Thông báo học phí, thực đơn và biên lai được in hoặc gửi qua kênh của trường theo đặc tả. Hệ thống ghi bản bàn giao sáng, cập nhật căn cứ và phát lời nhắc theo mốc. Giáo viên xác nhận chốt điểm danh và chốt suất.
 
 Sidebar hiển thị theo quyền hiệu lực của tài khoản. Người kiêm nhiệm thấy các mục tương ứng với quyền được cấp. Tầng nghiệp vụ kiểm tra lại quyền theo thao tác, bản ghi, lớp/bộ phận, ngày, ca và thời hạn cấp khi mở liên kết trực tiếp, gửi biểu mẫu hoặc xuất dữ liệu. Mặc định che CCCD ở danh sách và chỉ hiện đầy đủ cho người có quyền đối chiếu. Mỗi hàng đợi duyệt nằm trong màn hình nghiệp vụ tương ứng.
 
@@ -31,28 +31,35 @@ BGH có thẩm quyền duyệt mặc định trong phạm vi quản lý và theo
 
 ### Cây menu chính
 
-- **Hồ sơ & lớp**
-  - Hồ sơ trẻ · `MH-04` (VP, BGH, GV theo quyền lưu ý)
-  - Xếp lớp & sĩ số · `MH-05` (VP, BGH)
-- **Vận hành trong ngày**
-  - Đón trả & báo nghỉ · `MH-08` (GV, VP, BGH, nhân sự trực/quyền duyệt ngoại lệ)
-  - Điểm danh · `MH-09`, màn hình **Tình hình đi học trong ngày** (GV, BGH hoặc người có quyền duyệt điều chỉnh)
-  - Thực đơn tuần · `MH-10` (bếp, BGH/người được ủy quyền, GV)
-  - Suất ăn theo bữa · `MH-11` (GV, bếp)
-- **Nhân sự & lịch**
-  - Hồ sơ nhân sự · `MH-06` (VP phụ trách nhân sự, BGH)
-  - Phân công & lịch của tôi · `MH-07` (VP phụ trách phân công, BGH, GV)
-- **Học phí**
-  - Biểu phí & miễn giảm · mở tab tương ứng của `MH-02` (KT, BGH)
-  - Bảng phải thu · `MH-12` (KT, BGH)
-  - Thu tiền & công nợ · `MH-13` (KT, BGH theo quyền duyệt/xem)
-- **Báo cáo**
-  - Báo cáo của tôi · tab `MH-14` (người lập báo cáo bộ phận)
-  - Hộp báo cáo nhận được, Tổng hợp toàn trường · tab `MH-14` (BGH)
-- **Quản trị**
-  - Tài khoản & phân quyền · `MH-01` (BGH)
-  - Danh mục dùng chung · `MH-02` (BGH, VP ở tab Lớp)
-  - Cấu hình vận hành · `MH-03` (BGH)
+Sidebar dùng 7 nhánh cấp 2 và 14 lá cấp 3 của BFD. Mỗi mục mở một form. Sidebar máy chủ lấy nhóm, nhãn và vai trò từ ứng dụng, lọc các mục theo vai trò đang dùng, rồi ẩn tiêu đề các nhóm rỗng trên cả desktop và menu di động. Form hiện các thao tác máy chủ cấp cho vai trò và trạng thái đang xem. Máy chủ kiểm quyền mở màn hình và quyền thực thi lệnh, sau đó dịch vụ kiểm tra phạm vi dữ liệu và điều kiện nghiệp vụ. [Quyền theo màn hình và thao tác](ma-tran-chuc-nang.md)
+
+- **F1.1 Quản trị hệ thống**
+  - Quản trị tài khoản · `MH-01`
+  - Thiết lập cấu hình vận hành · `MH-03`
+
+- **F1.2 Quản lý thông tin danh mục**
+  - Cập nhật danh mục dùng chung · `MH-02`
+
+- **F1.3 Quản lý trẻ và lớp học**
+  - Quản lý hồ sơ trẻ · `MH-04`
+  - Quản lý xếp lớp · `MH-05`
+  - Quản lý giao nhận trẻ · `MH-08`
+  - Quản lý chuyên cần · `MH-09`
+
+- **F1.4 Quản lý nhân sự**
+  - Quản lý hồ sơ nhân sự · `MH-06`
+  - Quản lý phân công giảng dạy · `MH-07`
+
+- **F1.5 Báo cáo thống kê**
+  - Quản lý báo cáo · `MH-14`
+
+- **F1.6 Quản lý học phí**
+  - Lập bảng phải thu · `MH-12`
+  - Quản lý thanh toán học phí · `MH-13`
+
+- **F1.7 Quản lý bữa ăn**
+  - Quản lý thực đơn · `MH-10`
+  - Quản lý suất ăn · `MH-11`
 
 ## 2. Ma trận màn hình
 
@@ -68,7 +75,7 @@ Tên bảng viết theo schema. Các bảng trong cột dữ liệu phục vụ 
 | `MH-06` | **Hồ sơ nhân sự** · ngăn hồ sơ, bằng cấp/giấy tờ, biến động và xác nhận | UC-04 | VP phụ trách nhân sự lập/sửa, BGH xác nhận và tra cứu. | `NHAN_SU`, `VAN_BANG`, `BIEN_DONG_NHAN_SU`, `PHAN_CONG`, `TAI_KHOAN` | `Chờ xác nhận`, đang làm, tạm nghỉ, nghỉ việc. Hồ sơ nghi trùng hoặc nhân sự quay lại dùng lịch sử cũ. Thiếu giấy tờ, chứng chỉ sắp hết hạn trong 30 ngày/đã hết hạn, đủ điều kiện đứng lớp theo ngày. Hiện lớp/lịch/tài khoản bị ảnh hưởng. Nghỉ tối đa 5 ngày làm việc liên tục chuyển luồng đơn nghỉ ở MH-07. |
 | `MH-07` | **Phân công & lịch** · tab phương án, lịch hiệu lực, đơn nghỉ, dạy thay và lịch của tôi | UC-05 | VP phụ trách phân công lập phương án/phiếu dạy thay. BGH duyệt phương án, đơn nghỉ, dạy thay. GV xem lịch mình và gửi đơn. | `PHUONG_AN_PHAN_CONG`, `PHAN_CONG`, `DON_NGHI`, `NHAN_SU`, `BIEN_DONG_NHAN_SU`, `HIEU_LUC_LOP`, `LICH_SU_XEP_LOP`, `DANH_MUC` | Phương án `Nháp` → `Chờ duyệt` → `Đã duyệt`, trả lại về nháp có ý kiến. Khóa sửa khi chờ và chặn tự duyệt. Trùng ca/trùng chủ nhiệm bị chặn, thiếu định mức hoặc thiếu người thay có cảnh báo. Dòng `Dạy thay` 16/10 (PDT01, căn cứ đơn nghỉ DN01) có quy trình duyệt và liên kết dòng gốc/đơn nghỉ riêng. Mỗi dòng dạy thay có đúng một căn cứ vắng: **Đơn nghỉ ngắn ngày** (`donNghi`) hoặc **Tạm nghỉ NV04** (`bienDong`), ví dụ PDT-2026-10-01 cho Trần Thu Trang 19/10–30/10. Chặn khoảng dạy thay vượt khoảng vắng, căn cứ của giáo viên khác hoặc người lập tự duyệt. GVCN vắng có thời hạn vẫn là GVCN; người dạy thay chỉ có quyền đúng lớp, ngày, ca và hết quyền khi hết khoảng. **Đổi GVCN dài hạn** (nghỉ việc, nghỉ kéo dài, chưa rõ ngày trở lại): VP lập đề nghị với lớp, giáo viên nhận lớp, ngày hiệu lực, lý do và người bàn giao (mặc định GVCN hiện tại), hệ thống tạo phương án `Chờ duyệt` thay dòng GVCN từ ngày hiệu lực; GVCN đang nghỉ ngắn đã duyệt thì có cảnh báo dùng dạy thay. Khoảng một tháng đến một học kỳ là mốc tham khảo, không chặn. Phương án GVCN của lớp năm học mới do hồ sơ mở lớp ở `MH-05` trình; khi duyệt, dòng GVCN năm trước của cùng giáo viên kết thúc ở ngày lớp mới bắt đầu. |
 | `MH-08` | **Đón trả & báo nghỉ** · bốn tab chính **`Đón`**, **`Trả`**, **`Báo nghỉ`**, **`Tra cứu`**. Dùng hộp thoại (modal) để xác nhận thao tác nhóm, ngăn chi tiết (drawer) để xác minh và duyệt ngoại lệ, hộp thoại để nhập lý do hoặc xác nhận hủy lượt. Khi đóng, quay về tab đang mở và giữ bộ lọc lớp/ngày. | UC-08, UC-09 | GV phụ trách/GV dạy thay và trực NV08 ghi giao nhận. GV lớp mình hoặc VP ghi báo nghỉ. GV tra lớp mình, VP/BGH tra toàn trường. BGH/người được giao duyệt ngoại lệ hoặc hủy lượt trả. | `LUOT_GIAO_NHAN`, `YEU_CAU_NHAN_HO`, `BAO_NGHI`, `LICH_SU_XEP_LOP`, `NGUOI_LIEN_HE`, `GIAM_HO`, `GIAY_UY_QUYEN`, `PHAN_CONG`, `PHUONG_AN_PHAN_CONG`, `DON_NGHI`, `BIEN_DONG_NHAN_SU`, `CAP_QUYEN`, `CAU_HINH` | Trẻ: `Chưa đón`, `Đã đón`, `Đã trả`. Lượt: `Hợp lệ`, `Chờ duyệt hủy` (chỉ lượt trả), `Đã hủy`. Yêu cầu nhận trẻ hộ (`YEU_CAU_NHAN_HO`, danh tính người nhận lưu tại đây, không thêm vào người liên hệ của NV01): `Chờ xác minh`, `Chờ duyệt`, `Đã duyệt`, `Từ chối`, mỗi yêu cầu dùng cho đúng một lượt trả. Form báo nghỉ ghi kênh `Điện thoại`, `Zalo` hoặc `Đơn phụ huynh`, người báo (gợi ý giám hộ và người được ủy quyền của trẻ), khoảng nghỉ và nội dung; đính kèm minh chứng để đợt sau. Ô người nhận khi trả có thêm **Lựa chọn khác**: mở yêu cầu nhận trẻ hộ (xác minh, duyệt) và trẻ giữ `Đã đón` trong khi chờ, dòng trẻ hiện nhãn `Nhận hộ: Chờ xác minh/Chờ duyệt`. Lựa chọn có căn cứ chưa hiệu lực hoặc đã thu hồi tại giờ trả bị khóa. Giáo viên chỉ được giao một lớp trong ngày thì màn hình mở sẵn lớp đó. Form báo nghỉ nhập `Từ ngày`/`Đến ngày` bao gồm hai đầu; hệ thống lưu ngày kết thúc là ngày đầu tiên trẻ đi học lại (nghỉ đúng 14/10 lưu 14/10–15/10). Đến/trả muộn, báo nghỉ/nghỉ dài ngày, còn trẻ cuối khung trả. Tab `Đón` và `Trả` mở danh sách lớp, mỗi dòng một trẻ có giờ đón, giờ trả và nút thao tác: `Đón` (giờ điền sẵn giờ hiện tại), `Báo nghỉ` (điền sẵn trẻ và ngày đang xem), `Trả` (chọn người nhận theo tên trong giám hộ, ủy quyền và nhận hộ đã duyệt, không nhập ID). Tích chọn tới 35 trẻ chưa đón rồi bấm `Ghi đón`, kết quả hiện trên từng dòng, trẻ lỗi vẫn được chọn. Trẻ có báo nghỉ không tích nhóm, đón riêng và xác nhận có mặt. Dưới bộ lọc ngày có dòng phạm vi: lớp, vai trò và ca được giao trong ngày, ví dụ "Ngày 15/10/2026, Giáo viên An phụ trách lớp B". Lớp đang chọn ngoài phạm vi thì mở các lớp được giao và nói rõ lý do. Ô người nhận để trống ban đầu. Hiện loại căn cứ giám hộ/ủy quyền/đột xuất, hạn/thu hồi, `Chờ xác minh`, `Chờ duyệt`, duyệt một lượt hoặc từ chối. Trẻ chưa đủ căn cứ vẫn `Đã đón`; trẻ có đề nghị chuyên cần đang chờ vẫn trả được khi đủ điều kiện. Hủy đón bị chặn nếu còn lượt trả chưa hủy; hủy trả chuyển lượt sang `Chờ duyệt hủy`, cần người duyệt khác người đề nghị và trẻ còn ở trường. Giấy ủy quyền ghi đến hết 12/10 vẫn dùng được ngày 12/10 và bị chặn từ 13/10. |
-| `MH-09` | **Tình hình đi học trong ngày** (menu **Điểm danh**) · tab trong ngày, khóa ngày, tổng hợp kỳ và điều chỉnh sau khóa. Ngăn so sánh trước/sau, căn cứ và duyệt. | UC-13, UC-14 | GV lớp phụ trách xác minh, xem/xuất tổng hợp và gửi đề nghị. BGH/người được cấp quyền xem căn cứ, duyệt/từ chối theo phạm vi. | `NGAY_LOP`, `CHUYEN_CAN_NGAY`, `DE_NGHI_DIEU_CHINH`, `LUOT_GIAO_NHAN`, `BAO_NGHI`, `LICH_SU_XEP_LOP`, `CAU_HINH` | Danh sách lấy từ lượt đón và báo nghỉ. **Bàn giao sáng** ghi theo mốc cấu hình một lần mỗi ngày lớp, chỉ từ dữ liệu có tại mốc (lượt đón và báo nghỉ ghi không sau mốc, chưa hủy tại mốc): `Có mặt`, `Báo nghỉ`, `Chưa ghi nhận`. Máy chủ tắt qua mốc thì khi mở lại (hoặc khi có lượt ghi, chốt ngày, chốt suất sau mốc) tạo bù một lần và lưu thời điểm tạo bù (`NGAY_LOP.luc_tao_ban_giao`, `tao_bu`), hiện `Đúng mốc`/`Tạo bù`. Lời nhắc tại mốc khóa: "đã tới mốc khóa, rà danh sách rồi bấm chốt một lần" kèm nút **Chốt điểm danh lớp …** cho GV. `Mở`, `Khóa ngày`, `Khóa kỳ`; `Có mặt`, `Vắng có phép`, `Vắng không phép`, `Chờ xác minh`, `Đến muộn`, `Cần đối chiếu hồi tố`. Tách bản bàn giao sáng và kết quả chính thức. Một kết quả hiệu lực/trẻ/ngày kể cả đổi lớp; `Chờ xác minh` được khóa như các kết quả khác. Chuyển lớp hồi tố vào ngày đã khóa tạo đề nghị loại **Ghi đúng lớp** (lớp và ngày đích); khi duyệt, dòng cũ thành `Đã thay thế` và chỉ hiện trong lịch sử. Ghi/hủy lượt đón từ đúng mốc khóa tạo đề nghị loại **Đổi kết quả**, kể cả giờ đến thực tế sớm hơn. Hiện `Chờ duyệt`/`Đã duyệt`/`Từ chối`, chứng cứ và cảnh báo xung đột phiên gốc. Mẫu số chuyên cần bằng 0 hiện `Không áp dụng`. |
+| `MH-09` | **Tình hình đi học trong ngày** (menu **Chốt và điều chỉnh chuyên cần**) · tab trong ngày, khóa ngày, tổng hợp kỳ và điều chỉnh sau khóa. Ngăn so sánh trước/sau, căn cứ và duyệt. | UC-13, UC-14 | GV lớp phụ trách xác minh, xem/xuất tổng hợp và gửi đề nghị. BGH/người được cấp quyền xem căn cứ, duyệt/từ chối theo phạm vi. | `NGAY_LOP`, `CHUYEN_CAN_NGAY`, `DE_NGHI_DIEU_CHINH`, `LUOT_GIAO_NHAN`, `BAO_NGHI`, `LICH_SU_XEP_LOP`, `CAU_HINH` | Danh sách lấy từ lượt đón và báo nghỉ. **Bàn giao sáng** ghi theo mốc cấu hình một lần mỗi ngày lớp, chỉ từ dữ liệu có tại mốc (lượt đón và báo nghỉ ghi không sau mốc, chưa hủy tại mốc): `Có mặt`, `Báo nghỉ`, `Chưa ghi nhận`. Máy chủ tắt qua mốc thì khi mở lại (hoặc khi có lượt ghi, chốt ngày, chốt suất sau mốc) tạo bù một lần và lưu thời điểm tạo bù (`NGAY_LOP.luc_tao_ban_giao`, `tao_bu`), hiện `Đúng mốc`/`Tạo bù`. Lời nhắc tại mốc khóa: "đã tới mốc khóa, rà danh sách rồi bấm chốt một lần" kèm nút **Chốt điểm danh lớp …** cho GV. `Mở`, `Khóa ngày`, `Khóa kỳ`; `Có mặt`, `Vắng có phép`, `Vắng không phép`, `Chờ xác minh`, `Đến muộn`, `Cần đối chiếu hồi tố`. Tách bản bàn giao sáng và kết quả chính thức. Một kết quả hiệu lực/trẻ/ngày kể cả đổi lớp; `Chờ xác minh` được khóa như các kết quả khác. Chuyển lớp hồi tố vào ngày đã khóa tạo đề nghị loại **Ghi đúng lớp** (lớp và ngày đích); khi duyệt, dòng cũ thành `Đã thay thế` và chỉ hiện trong lịch sử. Ghi/hủy lượt đón từ đúng mốc khóa tạo đề nghị loại **Đổi kết quả**, kể cả giờ đến thực tế sớm hơn. Hiện `Chờ duyệt`/`Đã duyệt`/`Từ chối`, chứng cứ và cảnh báo xung đột phiên gốc. Mẫu số chuyên cần bằng 0 hiện `Không áp dụng`. |
 | `MH-10` | **Thực đơn tuần** · ngăn duyệt, thông báo và phản hồi/về sớm theo trẻ–ngày–bữa | UC-18 | Tổ trưởng bếp lập, BGH/người được ủy quyền duyệt, GV thông báo và ghi phản hồi lớp mình. | `THUC_DON`, `BUA_AN`, `PHAN_HOI_BUA_AN`, `LUU_Y`, `CAU_HINH` | `Nháp`, `Chờ duyệt`, `Đã duyệt`, trả lại kèm ghi chú, đã thông báo, phiên thay đổi sau thông báo. Hiện dị ứng/chế độ ăn, lưu ý chờ xác nhận và giờ về sớm. Đổi món/lưu ý sau thông báo gắn cảnh báo liên hệ lại. Với bữa đã chốt, nút **Mở đề nghị điều chỉnh suất** điều hướng sang `MH-11` (Suất ăn theo bữa) với lớp, ngày và bữa đã chọn. Người có quyền lập đề nghị thực hiện tại `MH-11`, theo luồng điều chỉnh suất sau chốt. |
 | `MH-11` | **Suất ăn theo bữa** · ngăn chốt, điều chỉnh và phiếu giao nhận cuối cùng | UC-15 | GV lớp phụ trách chốt/đề nghị/ghi thực nhận. Bếp xem số cần giao, xác nhận điều chỉnh và ghi số giao. | `CHOT_SUAT`, `CHI_TIET_SUAT`, `DIEU_CHINH_SUAT`, `PHIEU_GIAO_NHAN_SUAT`, `BUA_AN`, `PHAN_HOI_BUA_AN`, `LUU_Y`, `NGAY_LOP`, `CHUYEN_CAN_NGAY` | `Dự kiến`, `Đã chốt`, `Đã bàn giao`, `Khớp`/`Chênh lệch`. Đề nghị điều chỉnh thuộc bảng chốt, có thể gắn một trẻ hoặc cho cả nhóm: `Chờ xác nhận`, `Đã xác nhận`, `Xác nhận một phần`, `Từ chối` (số xác nhận 0). Hiện số chốt gốc, chiều tăng/giảm, số đề nghị, số bếp xác nhận, số cần giao, thực giao và thực nhận. Demo trưa 12/10 lớp A chốt **23** (26 trẻ trừ 2 trẻ nghỉ và T01 về sớm), xác nhận **+1** khi phụ huynh hủy về sớm, cần/giao/nhận đều **24**. Chặn số chốt, số giao vượt sĩ số lớp và thực nhận vượt thực giao. Chặn giảm vượt số cần giao hiện tại. Lời nhắc tại từng mốc bữa: GV thấy "đã tới mốc chốt, kiểm tra danh sách rồi xác nhận chốt" kèm nút chốt một chạm; mỗi bữa chỉ chốt một lần, phát sinh sau chốt đi qua đề nghị điều chỉnh. Bếp thấy "cần giao N suất" sau khi lớp chốt và cảnh báo lớp chưa chốt sau mốc. Giảm đã xác nhận và thiếu suất lúc nhận có nhãn riêng. Một phiếu giao nhận cuối cùng cho mỗi bảng chốt theo ERD. |
 | `MH-12` | **Bảng phải thu & đối soát tiền ăn** · danh sách theo kỳ, ngăn căn cứ ngày, trình duyệt và phát hành | UC-06 | KT lập/đối soát/phát hành, BGH duyệt/trả lại. | `KY_THU`, `BANG_PHAI_THU`, `KHOAN_PHAI_THU`, `MIEN_GIAM_TRE`, `DOI_SOAT_TIEN_AN`, `CAN_CU_NGAY`, `DANH_MUC`, `LICH_SU_XEP_LOP`, `CHUYEN_CAN_NGAY`, `DE_NGHI_DIEU_CHINH`, `SO_DU_CO`, `SU_DUNG_SO_DU_CO` | `Nháp`, `Chờ duyệt`, `Đã duyệt`, đã phát hành; `Treo`/`Đã đối soát`. Hiện kỳ gốc, kỳ xử lý, tạm tính, số ngày có mặt đã khóa (đọc từ `MH-09`, KT không nhập tay), quyết toán tiền ăn ở kỳ xử lý (bảng còn nháp đầu tiên sau kỳ gốc) và lý do treo theo trẻ. Hiện tính tỷ lệ, nghỉ dài ngày thu đủ, miễn giảm, dư có (chỉ xem, cấn trừ làm ở `MH-13`) và nợ kỳ cũ tham chiếu riêng. Miễn giảm là dòng số âm riêng dưới khoản được giảm, trỏ đơn đã duyệt; nhiều miễn giảm cùng khoản cộng lại không làm số còn phải nộp âm. Cấn trừ dư có không phải dòng khoản mà là lần sử dụng số dư. Chặn thiếu biểu phí, lập bảng thứ hai cùng trẻ/kỳ hoặc áp miễn giảm ngoài kỳ hiệu lực. |
@@ -77,20 +84,51 @@ Tên bảng viết theo schema. Các bảng trong cột dữ liệu phục vụ 
 
 ### Đối chiếu với schema SQLite
 
-Schema theo ERD 52 thực thể đã lưu được các trạng thái mà màn hình cần. Bảng dưới ghi các chênh lệch trước đây và nơi chúng được xử lý. UI vẫn kiểm tra sớm để báo lỗi cạnh trường; máy chủ và ràng buộc dữ liệu là lớp kiểm tra cuối.
+Ma trận mục 2 và bảng dưới mô tả dữ liệu mà màn hình đang đọc từ SQLite. Schema đang chạy có 61 bảng. Xem mục 3 để đối chiếu với ERD đích 48 thực thể. UI báo lỗi cạnh trường. Máy chủ và ràng buộc dữ liệu kiểm tra lần cuối.
 
 | Màn hình | Chênh lệch trước đây | Đã xử lý trong schema |
 | --- | --- | --- |
-| MH-01, MH-03 | `TAI_KHOAN` chưa có mật khẩu băm. `CAU_HINH` chưa có nguồn danh sách và định mức từng bữa. | `TAI_KHOAN.mat_khau_bam` (seed dùng giá trị khóa `!chua-dat`, backend ghi chuỗi băm khi lập trình). `CAU_HINH.nguon_sang/trua/xe`, `dinh_muc_sang/trua/xe` và CHECK thứ tự mốc. **Còn mở:** seed chỉ có hai mã quyền mẫu. |
+| MH-01, MH-03 | `TAI_KHOAN` chưa có mật khẩu băm. `CAU_HINH` chưa có nguồn danh sách và định mức từng bữa. | `TAI_KHOAN.mat_khau_bam` (seed dùng giá trị khóa `!chua-dat`, backend ghi chuỗi băm khi lập trình). `CAU_HINH.nguon_sang/trua/xe`, `dinh_muc_sang/trua/xe` và CHECK thứ tự mốc. Seed có thêm mã quyền trực, đối chiếu CCCD và duyệt nghiệp vụ. |
 | MH-07 | Dòng dạy thay bắt buộc đơn nghỉ, chưa tham chiếu được tạm nghỉ NV04. | `PHAN_CONG.bienDong`; CHECK đúng một căn cứ `donNghi` hoặc `bienDong`; trigger kiểm căn cứ thuộc giáo viên dòng gốc và bao trọn khoảng dạy thay; CHECK chặn tự duyệt. Bảng `PHUONG_AN_PHAN_CONG` giữ nguyên cho luồng Nháp → Chờ duyệt → Đã duyệt. |
 | MH-08, MH-09 | Chưa lưu riêng yêu cầu nhận trẻ hộ `Chờ xác minh`/`Chờ duyệt`. `CHUYEN_CAN_NGAY.ket_qua` chưa có `Chờ xác minh`. Báo nghỉ lưu kiểu bao gồm hai đầu. | Bảng `YEU_CAU_NHAN_HO` và `LUOT_GIAO_NHAN.yeuCau` (một yêu cầu cho một lượt trả). Trạng thái lượt `Chờ duyệt hủy`, người duyệt hủy khác người đề nghị. `ket_qua` có `Chờ xác minh`; khóa duy nhất (trẻ, ngày) trên dòng hiệu lực, `thayThe` và đề nghị `Ghi đúng lớp`. `BAO_NGHI` và `GIAY_UY_QUYEN` lưu ngày kết thúc cuối mở. |
 | MH-11, MH-13 | `DIEU_CHINH_SUAT` chỉ có mức `-1/+1` theo một trẻ. `CHUNG_TU_DIEU_CHINH` chưa có `Từ chối`. | `DIEU_CHINH_SUAT.bangChot`, `chiTiet` tùy chọn, `so_de_nghi`, `so_xac_nhan`, bốn trạng thái và trigger chặn giảm làm số cần giao âm. `CHUNG_TU_DIEU_CHINH.tre`, `Từ chối` kèm `ly_do_tu_choi`, loại `Hoàn số dư có` không có khoản gốc. |
 | MH-02, MH-12 | Chưa có đơn miễn giảm theo trẻ. | Bảng `MIEN_GIAM_TRE` và dòng `Miễn giảm` số âm trong `KHOAN_PHAI_THU` (`mienGiam`, `khoanApDung`), trigger kiểm đơn đã duyệt, đúng trẻ, đúng kỳ và không làm số còn phải nộp âm. |
-| MH-05, MH-07 | Chưa có hồ sơ mở lớp theo năm học, chưa lưu người bàn giao khi đổi GVCN. | Bảng triển khai `MO_LOP`, `DONG_MO_LOP` (D3, ngoài 52 thực thể) với CHECK người duyệt khác người lập, đã duyệt phải có số quyết định, lớp đích chỉ cho `Chuyển lớp`, dòng không chuyển tiếp phải có căn cứ. `PHUONG_AN_PHAN_CONG.nguoi_ban_giao`. |
+| MH-05, MH-07 | Chưa có hồ sơ mở lớp theo năm học, chưa lưu người bàn giao khi đổi GVCN. | Bảng triển khai `MO_LOP`, `DONG_MO_LOP` (D3, bảng triển khai SQLite) với CHECK người duyệt khác người lập, đã duyệt phải có số quyết định, lớp đích chỉ cho `Chuyển lớp`, dòng không chuyển tiếp phải có căn cứ. `PHUONG_AN_PHAN_CONG.nguoi_ban_giao`. |
 | MH-09 | Chưa phân biệt bản bàn giao ghi đúng mốc với bản tạo bù. | `NGAY_LOP.luc_tao_ban_giao`, `tao_bu` (CHECK tạo bù phải sau mốc). |
 | MH-14 | `PHIEN_NGUON_BAO_CAO` ở D10 do 2.0–9.0 ghi, phá quy ước một kho một tiến trình ghi. | Bỏ bảng này. Mọi bảng D2–D9 có `phien_ghi` và `luc_cap_nhat` tự tăng khi ghi. `NGUON_ANH_CHUP` lưu điều kiện lọc và `khoa_nguon`, `phien_nguon` của bản ghi dẫn chứng. |
 
-## 3. Năm luồng chuyển màn hình chính
+## 3. Tác động của ERD 48 thực thể
+
+Giao diện qua máy chủ dùng các cột và bảng SQLite ở mục 2 để trình bày theo đối tượng của ERD đích. Bảng dưới ghi các điểm ánh xạ và nghiệp vụ được giữ qua hai mô hình. Bốn phép gộp giữ đủ 18 Use Case và 14 màn hình. [Ánh xạ ERD ↔ SQLite](../analysis/diagrams/erd-he-thong.md#bốn-phép-gộp-và-ánh-xạ-sqlite)
+
+| Màn hình | Use Case | Tác động ở thiết kế đích |
+| --- | --- | --- |
+| MH-01 · Tài khoản và phân quyền | UC-01 | Bộ chọn hiển thị mã quyền và thao tác, giữ ID hiện hành khi gửi. Form vẫn cấp, thu hồi theo lớp và thời hạn, đồng thời hiển thị nhật ký khóa/mở. |
+| MH-02 · Danh mục dùng chung | UC-02 | Giữ danh mục năm học, nhóm tuổi, lớp, biểu phí và đơn miễn giảm. Năm học và nhóm tuổi của lớp đọc qua FK danh mục. |
+| MH-03 · Cấu hình vận hành | UC-03 | Giữ form và các phiên cấu hình theo khoảng hiệu lực. |
+| MH-04 · Hồ sơ trẻ và tiếp nhận | UC-11, UC-16 | Form tiếp nhận và lịch sử duyệt tiếp tục dùng trẻ, giám hộ, ủy quyền. Quan hệ với trẻ nằm trên dòng giám hộ hoặc giấy ủy quyền. |
+| MH-05 · Xếp lớp và sĩ số | UC-12, UC-17 | Giữ xếp/chuyển lớp theo ngày và hồi tố. Tab mở lớp, chuyển tiếp dùng bảng triển khai SQLite. |
+| MH-06 · Hồ sơ nhân sự | UC-04 | Giữ form hồ sơ, bằng cấp, biến động và nguồn xác định điều kiện đứng lớp. |
+| MH-07 · Phân công và lịch | UC-05 | Giữ phương án, phân công, căn cứ nghỉ và dạy thay. |
+| MH-08 · Đón trả và báo nghỉ | UC-08, UC-09 | Quyền trực và duyệt tra theo mã quyền. Danh sách nhận trẻ tiếp tục kiểm tra giám hộ/ủy quyền theo hiệu lực và yêu cầu nhận hộ theo từng lượt. |
+| MH-09 · Điểm danh | UC-13, UC-14 | FK tới lượt đón tiếp tục cung cấp căn cứ. Trẻ và ngày lấy qua xếp lớp/ngày lớp trong ERD. Giữ bàn giao, khóa và duyệt sau khóa. |
+| MH-10 · Thực đơn tuần | UC-18 | Giữ lập, duyệt, thông báo và phản hồi. Quyền duyệt ủy quyền tra theo bộ mã của MH-01. |
+| MH-11 · Suất ăn theo bữa | UC-15 | Ngăn bảng chốt hiển thị chi tiết từng trẻ và giao nhận theo cùng mã bảng chốt. Bếp ghi thực giao khi chưa có dòng chờ nhận và đã xử lý đề nghị. Giáo viên xác nhận thực nhận từ dòng chờ nhận. |
+| MH-12 · Phải thu và đối soát | UC-06 | Dư có đọc từ phiếu nguồn và lịch sử sử dụng. Căn cứ tiền ăn vẫn trỏ chuyên cần đã khóa qua CAN_CU_NGAY. |
+| MH-13 · Thu tiền, biên lai và công nợ | UC-07 | Ngăn biên lai hiển thị tiền nộp thừa, dư còn lại, lịch sử sử dụng và phân bổ. Cấn trừ và hoàn chọn biên lai nguồn. Form hoàn số dư có chỉ dùng phiếu gốc, giữ nguyên biên lai đã phát hành. |
+| MH-14 · Báo cáo | UC-10 | Ngăn phiên hiển thị người quyết định, thời điểm và phản hồi. Mỗi chỉ tiêu hiển thị điều kiện lọc đã lưu và danh sách khóa/phiên bản ghi nguồn. Tiếp tục phát hiện thay đổi nguồn và tổng hợp các phiên từng được duyệt. |
+
+Trên bản chạy qua máy chủ, biểu mẫu hiển thị ngày theo `dd/MM/yyyy`, kỳ theo `MM/yyyy` và giờ theo `HH:mm`. Lỗi xác định được trường hiển thị ngay tại ô nhập.
+
+| Màn hình | Cách thao tác |
+| --- | --- |
+| MH-04 | Nhập thông tin trẻ và đợt tiếp nhận trước. Mở ngăn **Giám hộ và liên hệ** hoặc **Giấy tờ** khi cần bổ sung, rồi lưu nháp hoặc trình duyệt. |
+| MH-08 | Trên điện thoại, mỗi dòng giữ tên, trạng thái, giờ đã ghi và nút đón/trả trong cùng khung nhìn. Ô chọn đón nhóm có vùng chạm tối thiểu 44 px. |
+| MH-11 | Mở bảng chốt để xem giai đoạn giao nhận và số suất đã ghi. Cùng một ngăn chuyển từ chờ giao sang chờ xác nhận thực nhận rồi đến kết quả cuối. |
+| MH-12 | Kế toán có ba tab **Bảng phải thu**, **Đối soát** và **Kỳ thu**. Chọn kỳ và trẻ trong form lập bảng, mở đối soát để xem căn cứ chuyên cần hoặc chọn **Tra cứu đối soát** để mở danh sách hỗ trợ. Mục **Xuất** chứa hai định dạng Excel và CSV. |
+| MH-14 | Mở phiên báo cáo để so sánh số liệu lúc gửi với số liệu nguồn hiện tại. Mở chi tiết chỉ tiêu để xem điều kiện lọc và các bản ghi dẫn chứng. |
+
+## 4. Năm luồng chuyển màn hình chính
 
 | Luồng | Màn hình và bàn giao |
 | --- | --- |

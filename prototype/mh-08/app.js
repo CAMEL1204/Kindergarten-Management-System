@@ -121,15 +121,16 @@ const departure = (id) => activeTrips(id, "Trả")[0];
 const requestFor = (id) => requests.filter((request) => request.arrival === arrival(id)?.id).at(-1);
 const grantFor={truc:"Trực NV08",nh:"Duyệt nhận trẻ hộ",hy:"Duyệt hủy lượt trả"};
 const groupCode=()=>group()==="LA2"?"B":"A";
+const accessTime = DemoNav.params.get("time") || now;
 const inScope = () => Boolean(day() && (grantFor[roleId]
-  ? DemoNav.hasGrant(grantFor[roleId],groupCode(),day())
+  ? DemoNav.hasGrant(grantFor[roleId],groupCode(),day(),accessTime)
   : day()!==role().except&&(!role().scope||role().scope===group())&&
     (!role().from||(day()>=role().from&&day()<=role().until))&&
     (roleId!=="gv"||!DemoNav.staffUnavailable(DemoNav.demoStaff,day()))));
 const can = (key,time) => {
   // Ngày chưa tới chỉ ghi được báo nghỉ trước; mọi thao tác khác cần ngày đã hoặc đang diễn ra.
   if(key!=="leave"&&day()>today)return false;
-  if(grantFor[roleId])return Boolean(role()[key])&&DemoNav.hasGrant(grantFor[roleId],groupCode(),day(),time)&&
+  if(grantFor[roleId])return inScope()&&Boolean(role()[key])&&DemoNav.hasGrant(grantFor[roleId],groupCode(),day(),time)&&
     (key!=="cccd"||DemoNav.hasGrant("Đối chiếu CCCD",groupCode(),day(),time));
   return inScope()&&Boolean(role()[key]);
 };
@@ -160,7 +161,11 @@ function nextDay(value, delta = 1) {
 }
 
 function renderMenu() {
-  DemoNav.paint("08", roleId === "thay" ? "gv" : roleId, "menu-dialog");
+  const context = {date:day(), time:accessTime};
+  for (const option of $("role").options) {
+    option.disabled = Boolean(grantFor[option.value]) && !DemoNav.canOpenLocal("08", option.value, context);
+  }
+  DemoNav.paint("08", DemoNav.localRole(roleId === "thay" ? "gv" : roleId), "menu-dialog", "", context);
 }
 
 function renderContext() {
@@ -269,6 +274,21 @@ function renderTable() {
     (!filter || rowStatuses(row).includes(filter)) &&
     (!name || normalize(row.entry?.recipient || (row.type === "request" ? row.entry.name : "")).includes(name)));
   if (sort) rows.sort((a, b) => sort * a.child.name.localeCompare(b.child.name, "vi"));
+  const mayExport = !["gv", "gv2", "gv3", "thay"].includes(roleId);
+  const exportTabs = {"Đón":"checkin", "Trả":"checkout", "Báo nghỉ":"absences", "Nhận trẻ hộ":"requests", "Tra cứu":"lookup"};
+  ExcelDownload.bind($("counter").closest(".table-heading"), "MH-08-" + exportTabs[tab],
+    ["Ngày", "Lớp", "Mã trẻ", "Họ tên", "Mã bản ghi", "Trạng thái", "Giờ thực tế", "Từ ngày nghỉ",
+      "Đến hết ngày nghỉ", "Người nhận", "Căn cứ / ghi chú"],
+    mayExport ? rows.map(row => {
+      const {child, entry, request, type} = row;
+      const recipient = entry?.recipient || (type === "request" ? entry.name : request?.name);
+      const note = type === "request" ? "CCCD " + maskedCccd(entry, child) :
+        (entry?.basis || entry?.reason || entry?.note);
+      return [dateText(day()), groupCode(), child.id, child.name, entry?.id,
+        [...new Set(rowStatuses(row))].join(" · "), entry?.time || arrival(child.id)?.time,
+        type === "absence" ? dateText(entry.from) : "", type === "absence" ? dateText(nextDay(entry.until, -1)) : "",
+        recipient, note];
+    }) : [], mayExport);
   page = Math.min(page, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
   const current = rows.slice(page * pageSize, (page + 1) * pageSize);
   const all = current.filter(canSelect);
@@ -833,10 +853,10 @@ for (const id of ["date", "class"]) $(id).onchange = () => {
   render();
 };
 $("menu-open").onclick = () => $("menu-dialog").showModal();
-$("role").innerHTML = options(Object.entries(roles).map(([id, item]) => [id, item.name]));
-const incoming = previousView?.roleId||DemoNav.params.get("role");
+$("role").innerHTML = options(Object.entries(roles).filter(([id]) => id !== "bgh").map(([id, item]) => [id, item.name]));
+const incoming = previousView?.roleId || DemoNav.scenarioRole(DemoNav.params.get("role"));
 // Ngày mẫu 16/10 giáo viên chủ nhiệm nghỉ (DN01), nên mặc định mở bằng vai trò giáo viên dạy thay.
-roleId = Object.hasOwn(roles, incoming) ? incoming : "thay";
+roleId = incoming !== "bgh" && Object.hasOwn(roles, incoming) ? incoming : "thay";
 $("role").value = roleId;
 $("role").onchange = (event) => {
   roleId = event.target.value;

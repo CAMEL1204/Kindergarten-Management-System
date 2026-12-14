@@ -4,7 +4,7 @@ from contextlib import closing
 from unittest.mock import patch
 
 from tests.support import AppTestCase
-from src.shared.errors import AppError, AuthenticationError, PermissionDenied
+from src.shared.errors import AppError, AuthenticationError, BusinessRuleViolation, PermissionDenied
 from src.shared.security import ROLES, SCREENS, screen_roles
 from src.tv2.data.scheduling import ScheduleRepository
 
@@ -30,13 +30,43 @@ class RbacMatrix(AppTestCase):
             self.act("02", "catalog", "kt", loai="Lịch nghỉ", ma="L9", gia_tri="Nghỉ", tu_ngay="2026-12-24")
 
     def test_revoked_grant_disables_granted_role(self):
-        self.app.screen_data("10", "td", {"date": "2026-10-12"})
+        context = {"date": "2026-10-12", "time": "16:15"}
+        token = self.app.sessions.open(8)
+        self.assertIn("td", self.app.demo(token, context)["roles"])
+        self.app.screen_data("10", "td", context)
         self.act("01", "revoke", "bgh", id=9)
+        self.assertNotIn("td", self.app.demo(token, context)["roles"])
+        self.assertNotIn("td", self.app.demo(context=context)["roles"])
         with self.assertRaises(PermissionDenied):
-            self.app.screen_data("10", "td", {"date": "2026-10-12"})
+            self.app.screen_data("10", "td", context)
+        with self.assertRaises(PermissionDenied):
+            self.app.inbox("td", context)
+
+    def test_menu_approval_requires_school_wide_grant(self):
+        context = {"date": "2026-10-12", "time": "16:15"}
+        token = self.app.sessions.open(8)
+        with self.assertRaises(BusinessRuleViolation):
+            self.act("01", "grant", "bgh", taiKhoan=8, quyen=7, lop=1, vai_tro="Duyệt thực đơn", tu_ngay="2026-10-12")
+        # Dữ liệu cũ có thể chứa một quyền duyệt thực đơn theo lớp.
+        with self.app.database.transaction() as sql:
+            sql.update("CAP_QUYEN", 9, lop=1, pham_vi="A")
+        self.assertEqual(set(self.app.demo(token, context)["roles"]), {"deputy"})
+        with self.assertRaises(PermissionDenied):
+            self.app.run_action("10", "menu_decide", "td", context, {"id": 1, "quyet_dinh": "Đã duyệt"})
+
+    def test_granted_role_is_visible_only_during_its_time_window(self):
+        token = self.app.sessions.open(7)
+        with self.app.database.transaction() as sql:
+            sql.update("CAP_QUYEN", 6, tu_luc="2026-10-12 16:00", den_luc="2026-10-12 16:30")
+        for time, visible in (("15:59", False), ("16:00", True), ("16:29", True), ("16:30", False)):
+            context = {"date": "2026-10-12", "time": time}
+            with self.subTest(time=time):
+                self.assertEqual("nh" in self.app.demo(context=context)["roles"], visible)
+                self.assertEqual("nh" in self.app.demo(token, context)["roles"], visible)
 
     def test_locked_account_loses_access(self):
         self.act("01", "account_state", "bgh", id=6, trang_thai="Khóa", ly_do="Nghỉ việc")
+        self.assertNotIn("bep", self.app.demo()["roles"])
         with self.assertRaises(PermissionDenied):
             self.app.screen_data("11", "bep", {"date": "2026-10-12"})
 

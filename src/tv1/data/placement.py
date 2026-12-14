@@ -108,7 +108,7 @@ class PlacementScreen:
         view.panel("roster", "Danh sách theo ngày", f"""SELECT x.id,t.ma,t.ho_ten,x.tre,l.ma AS lop,x.loai,x.tu_ngay,
                    x.den_ngay FROM LICH_SU_XEP_LOP x JOIN TRE t ON t.id=x.tre JOIN LOP l ON l.id=x.lop
                    WHERE {ACTIVE} ORDER BY l.ma,t.ma""")
-        view.panel("unassigned", "Chờ xếp", """SELECT d.id,d.ma,t.id AS tre,t.ho_ten,d.ngay_du_kien,d.trang_thai
+        view.panel("unassigned", "Chờ xếp", """SELECT d.id,d.ma,t.id AS tre,t.ma AS ma_tre,t.ho_ten,d.ngay_du_kien,d.trang_thai
                    FROM DOT_TIEP_NHAN d JOIN TRE t ON t.id=d.tre WHERE d.trang_thai='Đã duyệt' AND NOT EXISTS (
                    SELECT 1 FROM LICH_SU_XEP_LOP x WHERE x.tre=d.tre AND x.dien_di_hoc=1 AND x.quyet_dinh='Đã duyệt'
                    AND x.tu_ngay>=d.ngay_du_kien) ORDER BY d.id""")
@@ -124,7 +124,10 @@ class PlacementScreen:
                            AND x.tu_ngay<=:day AND (x.den_ngay IS NULL OR :day<x.den_ngay)
                              THEN 'Đủ điều kiện bắt đầu học' END AS moc_ho_so FROM LICH_SU_XEP_LOP x JOIN TRE t ON t.id=x.tre
                    LEFT JOIN LOP l ON l.id=x.lop ORDER BY x.id""")
-        view.panel("rollup", "Sĩ số theo ngày", f"""SELECT l.id,l.ma,count(DISTINCT x.tre) AS si_so
+        view.panel("rollup", "Sĩ số theo ngày", f"""SELECT l.id,l.ma,count(DISTINCT x.tre) AS si_so,
+                   (SELECT e.chi_tieu FROM HIEU_LUC_LOP e WHERE e.lop=l.id AND e.trang_thai='Hoạt động'
+                    AND e.tu_ngay<=:day AND (e.den_ngay IS NULL OR :day<e.den_ngay)
+                    ORDER BY e.tu_ngay DESC,e.id DESC LIMIT 1) AS chi_tieu
                    FROM LOP l LEFT JOIN LICH_SU_XEP_LOP x ON x.lop=l.id AND {ACTIVE} GROUP BY l.id ORDER BY l.id""")
         self.render_openings(view)
 

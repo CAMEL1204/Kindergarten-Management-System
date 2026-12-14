@@ -10,13 +10,13 @@ from .infrastructure.database import Database
 from .infrastructure.demo_accounts import provision_demo_accounts, write_login_file
 from .infrastructure.exporters import ExporterFactory
 from .infrastructure.schema import prepare_database
-from .presentation import inbox
+from .presentation import export_view, inbox
 from .presentation.screen_view import ScreenView
 from .shared.commands import ActionCatalog
-from .shared.errors import AppError, AuthenticationError, NotFound, PermissionDenied, ValidationError, valid
+from .shared.errors import AppError, AuthenticationError, NotFound, ValidationError, valid
 from .shared.events import EventBus
-from .shared.security import (CLASS_SCOPED_SCREENS, ENTRY_POINTS, GRANTED_ROLES, MENU_LABELS, ROLES, SCREENS,
-                              ActorFactory, screen_roles)
+from .shared.security import (CLASS_SCOPED_SCREENS, ENTRY_POINTS, GRANTED_ROLES, MENU_GROUPS,
+                              SCREENS, ActorFactory, screen_roles)
 from .tv1.data.accounts import AccountRepository, AccountScreen
 from .tv1.data.attendance import AttendanceRepository, AttendanceScreen
 from .tv1.data.catalog import CatalogRepository, CatalogScreen, OperatingScreen
@@ -31,7 +31,7 @@ from .tv1.services import accounts, attendance, catalog, children, meals, openin
 from .tv2.data.billing import BillingRepository, BillingScreen
 from .tv2.data.handoff import HandoffRepository, HandoffScreen
 from .tv2.data.payments import PaymentRepository, PaymentScreen
-from .tv2.data.reports import ReportRepository, ReportScreen, RevenueMetric
+from .tv2.data.reports import REPORT_COLUMNS, ReportRepository, ReportScreen, RevenueMetric
 from .tv2.data.scheduling import ScheduleRepository, ScheduleScreen
 from .tv2.data.staff import StaffRepository, StaffScreen
 from .tv2.services import billing, handoff, payments, reports, scheduling, staff
@@ -86,7 +86,7 @@ class AppScope:
                                                       RevenueMetric(sql), MealMetric(sql))}
         freshness = reports.ReportFreshness(report_repo, metrics)
         freshness.subscribe(self.events)
-        self.reports = reports.ReportService(report_repo, metrics, enrollment, catalog_repo, freshness)
+        self.reports = reports.ReportService(report_repo, metrics, enrollment, catalog_repo, freshness, schedule_repo)
         # ---- mô hình đọc từng màn hình ----
         self.screens = {
             "01": AccountScreen(), "02": CatalogScreen(), "03": OperatingScreen(), "04": ChildScreen(),
@@ -141,9 +141,9 @@ class Application:
         with self.database.transaction() as sql:
             scope = AppScope(self, sql)
             actor = self._actor(scope, role, context, token)
-            actor.allow_screen(screen)
-            if actor.role not in spec.roles:
-                raise PermissionDenied("Vai trò không có quyền thực hiện.")
+            # Quyền thực hiện lệnh theo Phụ lục A độc lập với quyền mở màn hình.
+            actor.require_active_role()
+            actor.require_role(spec.roles)
             handler = getattr(getattr(scope, spec.service), spec.method)
             result = handler(actor, spec.clean(data))
         if screen == "01" and name in {"password", "account_state"}:
@@ -177,7 +177,9 @@ class Application:
                        {key: value for key, value in notice.items() if key != "action"} for notice in view.notices]
             return {"screen": screen, "title": SCREENS[screen][0], "actor": actor.role, "panels": view.panels,
                     "actions": actions, "groups": classes, "links": view.links, "notices": notices,
-                    "imports": batch_types(screen, actor.role)}
+                    "imports": batch_types(screen, actor.role),
+                    "export_panels": [panel["key"] for panel in view.panels
+                                      if export_view.can_export(screen, actor.role, panel["key"])]}
 
     def capture_handover(self, day=None, hour=None):
         """Ghi bản bàn giao sáng cho mọi lớp đã tới mốc (luồng nền của máy chủ gọi định kỳ).
@@ -227,20 +229,35 @@ class Application:
         """Xuất một bảng của màn hình theo đúng phạm vi người xem đang thấy."""
         exporter = ExporterFactory.create(extension)
         data = self.screen_data(screen, role, context, token)
-        panel = next((p for p in data["panels"] if p["key"] == panel_key), None)
+        source = {"fees": "catalog"} if screen == "02" else {}
+        if screen == "08":
+            source = {"checkin": "roster", "checkout": "roster"}
+        panel = next((p for p in data["panels"] if p["key"] == source.get(panel_key, panel_key)), None)
         if panel is None:
             raise NotFound("Không có bảng cần xuất trên màn hình này.")
-        rows = panel["rows"]
+        rows = export_view.filtered_rows(screen, panel_key, panel, data, context,
+                                         self.settings.demo.business_day, self.settings.demo.business_time)
+        report_version = context.get("report_version")
+        if screen == "14":
+            report_filters = {"report_period": "ky", "report_department": "bo_phan",
+                              "report_form": "hinh_thuc", "report_status": "trang_thai"}
+            rows = [row for row in rows if all(
+                not context.get(param) or row.get(field) == context.get(param)
+                for param, field in report_filters.items()
+            )]
+        if report_version:
+            valid(screen == "14" and panel_key in {"school", "inbox", "mine"} and
+                  report_version.isascii() and report_version.isdecimal(), "Phiên báo cáo không hợp lệ.")
+            rows = [row for row in rows if str(row["id"]) == report_version]
+            if not rows:
+                raise NotFound("Không tìm thấy phiên báo cáo trong phạm vi đang xem.")
         facet = context.get("facet")
         if facet:
             valid(facet in {"lop", "loai", "loai_nhan_su", "chuc_danh", "trang_thai", "quyet_dinh",
-                            "ca", "vai_tro", "ky", "phuong_thuc", "doi_chieu"} and screen in {"05", "06", "07", "13"},
+                            "ca", "vai_tro", "vai_tro_co_ban", "ky", "phuong_thuc", "doi_chieu", "bua", "bo_phan"}
+                  and screen in {"01", "02", "05", "06", "07", "11", "13"},
                   "Bộ lọc không hợp lệ.")
             rows = [row for row in rows if str(row.get(facet, "")) == context.get("value")]
-        search = context.get("q", "").strip().lower()
-        if search:
-            rows = [row for row in rows if search in " ".join(
-                "" if value is None else str(value) for key, value in row.items() if not key.startswith("_")).lower()]
         receipt = context.get("receipt")
         if receipt:
             valid(screen == "13" and panel_key == "receipts" and receipt.isascii() and receipt.isdecimal(),
@@ -248,11 +265,15 @@ class Application:
             rows = [row for row in rows if str(row["id"]) == receipt]
             if not rows:
                 raise NotFound("Không tìm thấy biên lai.")
-        keys = list(dict.fromkeys(key for row in panel["rows"] for key in row if not key.startswith("_")))
+        keys = list(dict.fromkeys(key for row in (*panel["rows"], *rows) for key in row if not key.startswith("_")))
         if not keys:
             keys = panel.get("columns") or []
-        content = exporter.export(panel["title"], [(key, key.replace("_", " ")) for key in keys], rows)
-        suffix = f"-{receipt}" if receipt else ""
+        columns = (REPORT_COLUMNS if screen == "14" and panel_key in {"school", "inbox", "mine"} else
+                   [(key, key.replace("_", " ")) for key in keys])
+        title = {"fees": "Biểu phí", "checkin": "Đón theo danh sách lớp",
+                 "checkout": "Trả theo danh sách lớp"}.get(panel_key, panel["title"])
+        content = exporter.export(title, columns, rows)
+        suffix = f"-{receipt or report_version}" if receipt or report_version else ""
         return f"MH-{screen}-{panel_key}{suffix}.{exporter.extension}", exporter.content_type, content
 
     def login(self, username, password):
@@ -283,29 +304,41 @@ class Application:
         valid(isinstance(context, dict), "Dữ liệu yêu cầu không hợp lệ.")
         with self.database.transaction(write=False) as sql:
             actor = self._actor(AppScope(self, sql), role, context, token)
+            actor.require_active_role()
         items = inbox.collect(
             lambda screen: self.screen_data(screen, actor.role, context, token),
             lambda screen: actor.role in screen_roles(screen),
             lambda screen, key: actor.role in self.actions.find(screen, key).roles)
         return {"actor": actor.role, "items": items, "total": sum(item["count"] for item in items)}
 
+    def export_inbox(self, role, context, extension, token=None):
+        rows = self.inbox(role, context, token)["items"]
+        exporter = ExporterFactory.create(extension)
+        columns = [("screen", "Màn hình"), ("label", "Hàng đợi"), ("count", "Số hồ sơ")]
+        rows = [{**row, "screen": f"MH-{row['screen']}"} for row in rows]
+        return (f"hang-doi.{exporter.extension}", exporter.content_type,
+                exporter.export("Hàng đợi", columns, rows))
+
     def demo(self, token=None, context=None):
         roles = {}
         username = None
-        if token:
-            account_id = self.sessions.account_for(token)
+        if token or self.settings.demo.allow_role_header:
             context = context or {}
+            day = context.get("date", self.settings.demo.business_day)
+            hour = context.get("time", self.settings.demo.business_time)
             with self.database.transaction(write=False) as sql:
-                roles = AppScope(self, sql).actors.session_roles(
-                    account_id, context.get("date", self.settings.demo.business_day),
-                    context.get("time", self.settings.demo.business_time))
-                username = AccountRepository(sql).account(account_id)["ten_dang_nhap"]
-        elif self.settings.demo.allow_role_header:
-            roles = {key: value[1] for key, value in ROLES.items()}
+                actors = AppScope(self, sql).actors
+                if token:
+                    account_id = self.sessions.account_for(token)
+                    roles = actors.session_roles(account_id, day, hour)
+                    username = AccountRepository(sql).account(account_id)["ten_dang_nhap"]
+                else:
+                    roles = actors.demo_roles(day, hour)
         return {"roles": roles, "username": username, "allowRoleHeader": self.settings.demo.allow_role_header,
                 "businessDate": self.settings.demo.business_day, "businessTime": self.settings.demo.business_time,
                 "entries": {role: screen for role, (_, screen) in ENTRY_POINTS.items()},
-                "screens": {key: {"title": title, "menu": MENU_LABELS.get(key, title), "roles": screen_roles(key)}
+                "menuGroups": MENU_GROUPS, "groupArrivalMax": self.settings.rules.group_arrival_max,
+                "screens": {key: {"title": title, "menu": title, "menuLabel": title, "roles": screen_roles(key)}
                             for key, (title, _) in SCREENS.items()}}
 
     def health(self):

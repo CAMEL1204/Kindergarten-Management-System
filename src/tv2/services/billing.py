@@ -33,6 +33,7 @@ class BillingService:
         self.approval = BillApproval(billing)
 
     def save_period(self, actor, data):
+        actor.require_role({"kt"})
         values = dict(data)
         period_id = values.pop("id", 0)
         rule(values["tu_ngay"] <= values["den_ngay"], "Ngày kết thúc phải từ ngày bắt đầu trở đi.")
@@ -48,6 +49,7 @@ class BillingService:
         return {"id": self.billing.save_period(period_id, **values)}
 
     def close_period(self, actor, data):
+        actor.require_role({"kt"})
         period_id = data["id"]
         rule(self.billing.period(period_id)["dang_mo"], "Kỳ thu đã đóng.")
         rule(not self.billing.has_unfinished_bills(period_id),
@@ -55,6 +57,7 @@ class BillingService:
         return {"id": self.billing.save_period(period_id, dang_mo=0)}
 
     def create(self, actor, data):
+        actor.require_role({"kt"})
         child = data["tre"]
         if not self.enrollment.child_exists(child):
             raise NotFound("Không tìm thấy bản ghi.")
@@ -76,6 +79,7 @@ class BillingService:
         return {"id": key}
 
     def reconcile(self, actor, data):
+        actor.require_role({"kt"})
         bill = self.billing.bill(data["id"])
         prior = self.billing.period(data["kyGoc"])
         period = self.billing.period(bill["ky"])
@@ -101,6 +105,7 @@ class BillingService:
         return {"id": key}
 
     def submit(self, actor, data):
+        actor.require_role({"kt"})
         bill = self.billing.bill(data["id"])
         if bill["trang_thai"] != DRAFT:
             raise StaleState("Trạng thái đã đổi. Tải lại danh sách.")
@@ -108,9 +113,11 @@ class BillingService:
         return {"id": bill["id"]}
 
     def decide(self, actor, data):
+        actor.require_role(BGH.split())
         return self.approval.decide(actor, data["id"], data["quyet_dinh"])
 
     def publish(self, actor, data):
+        actor.require_role({"kt"})
         bill = self.billing.bill(data["id"])
         BillLifecycle.ensure_publishable(bill)
         self.billing.update_bill(bill["id"], luc_phat_hanh=actor.stamp)

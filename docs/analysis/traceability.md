@@ -2,6 +2,8 @@
 
 Ma trận gồm hai phần ghép từ hai nhánh phân tích. Phần 1–3 do TV1 tổng hợp: nền tảng `F1.0` (`UC-01`–`UC-03`), phân hệ TV1 (`UC-11`–`UC-18`) và phần bàn giao cho TV2. Phần 4–6 do TV2 tổng hợp: phân hệ TV2 (`UC-04`–`UC-10`), các luồng liên phân hệ đã chốt chung và đối chiếu checklist phần TV2.
 
+Cây BFD cấp 1–3 gồm 7 nhánh điều hướng và 14 lá, mỗi lá ứng với một form. Ma trận dùng mã xử lý khảo sát `F1.x.y` để nối yêu cầu và quy tắc đến Use Case và form. [Ánh xạ nhánh ↔ lá ↔ form ↔ Use Case](diagrams/bfd-toan-he-thong.md#2-truy-vết-chức-năng-theo-form) · [Tác động của ERD 48 thực thể](../design/screen-map.md#3-tác-động-của-erd-48-thực-thể)
+
 ## Phần 1 · Nền tảng quản trị hệ thống (`F1.0`, `UC-01` đến `UC-03`)
 
 | NV / Phân hệ | Chức năng | Yêu cầu / NFR | Quy tắc trực tiếp và liên phân hệ | Use Case | Phạm vi và luồng liên phân hệ |
@@ -99,4 +101,4 @@ Mỗi luồng ghi rõ nghiệp vụ cung cấp, nghiệp vụ sử dụng, đi�
 | Use case liên phân hệ TV1↔TV2 | ≥2 | 5: `UC-05`, `UC-06`, `UC-08`, `UC-09`, `UC-10`. |
 | Quy tắc nghiệp vụ | ≥8 cho nhóm, mỗi thành viên ≥4 | 31 quy tắc: QT-NS-01–05, QT-PC-01–06, QT-HP-01–07, QT-DT-01–07, QT-BC-01–06. |
 | Quy tắc liên phân hệ TV1↔TV2 | ≥2 | QT-PC-01, QT-HP-02, QT-HP-05, QT-DT-01, QT-DT-04, QT-DT-05. |
-| Nhánh cấp 2 của BFD | ≥6 cho nhóm, mỗi thành viên ≥3 | 5 nhánh: F1.4, F1.5, F1.6, F1.8, F1.9 ([BFD phần TV2](diagrams/bfd-tv2.md)). |
+| Nhánh cấp 2 của BFD | ≥6 cho nhóm, mỗi thành viên ≥3 | Cây chung có 7 nhánh. TV1 chủ trì F1.1, F1.2, F1.3, F1.7. TV2 chủ trì F1.4, F1.5, F1.6 và phụ trách giao nhận trẻ trong F1.3. [Phân công theo form](diagrams/bfd-toan-he-thong.md#2-truy-vết-chức-năng-theo-form) |

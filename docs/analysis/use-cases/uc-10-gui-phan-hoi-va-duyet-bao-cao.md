@@ -1,5 +1,7 @@
 # UC-10 · Gửi, phản hồi và duyệt báo cáo
 
+Thiết kế đích lưu một quyết định và phản hồi trên từng PHIEN_BAN_BAO_CAO. Khi yêu cầu bổ sung, lần nộp tiếp theo tạo phiên mới. MH-14 hiển thị người quyết định, thời điểm và phản hồi trong ngăn phiên. Chi tiết chỉ tiêu hiển thị điều kiện lọc đã lưu cùng khóa và phiên của các bản ghi dẫn chứng. [ERD đích](../diagrams/erd-he-thong.md#bốn-phép-gộp-và-ánh-xạ-sqlite)
+
 | Thuộc tính | Đặc tả |
 | --- | --- |
 | Nghiệp vụ / nhánh chức năng | NV09 · F1.9.1, F1.9.2, F1.9.3, F1.9.4 |

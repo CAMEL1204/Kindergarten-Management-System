@@ -121,7 +121,7 @@ const field = (label, name, value = "", type = "text", required = true) => type 
 const noteField = (label, name) => `<label>${label}<textarea required rows="3" maxlength="300" name="${name}"></textarea></label>`;
 
 function renderMenu() {
-  DemoNav.paint("04", ({ office:"vp", principal:"bgh", deputy:"bgh", teacher:"gv" })[role()], "menu");
+  DemoNav.paint("04", ({ office:"vp", principal:"bgh", deputy:"deputy", teacher:DemoNav.localRole("gv") })[role()], "menu");
 }
 
 function showTabs(id, panel, labels, active) {
@@ -165,6 +165,13 @@ function renderList() {
     return [{ child, state: view === "care" ? careState(child) : profileState(child) }];
   }).filter(({ state }) => !filter || filter === state);
   const extra = { profile: "Đợt tiếp nhận gần nhất", intake: "Điều kiện bắt đầu học", care: "Lưu ý gần nhất" }[view];
+  ExcelDownload.bind($("count").parentElement, "MH-04-" + view,
+    ["Mã trẻ", "Họ tên", "Lớp", "Trạng thái", "Mã đợt tiếp nhận", "Loại tiếp nhận", extra],
+    teacher() ? [] : rows.map(({child, entry, state}) => {
+      const intake = entry || latest(child);
+      const value = view === "care" ? child.notes.at(-1)?.text : view === "intake" ? readiness(entry) : date(intake.date);
+      return [child.id, child.name, className(child), state, intake.id, intake.kind, value];
+    }), !teacher());
   $("list").innerHTML = `<thead><tr><th scope="col">Họ và tên</th><th scope="col" class="optional-col">Lớp</th>
     <th scope="col">Trạng thái</th><th scope="col" class="optional-col">${extra}</th><th scope="col" class="action">Thao tác</th></tr></thead>
     <tbody>${rows.map(({ child, entry, state }) => {
@@ -556,7 +563,9 @@ $("drawer").addEventListener("close", () => {
 });
 bindTabs("main-tabs", (next) => selectView(next, true));
 bindTabs("detail-tabs", (next) => { detail = next; renderDrawer(true); });
-$("role").value = ({ vp:"office", bgh:"principal", gv:"teacher" })[DemoNav.params.get("role")] || "office";
+const requestedRole = DemoNav.params.get("role");
+$("role").value = requestedRole === "deputy" ? "deputy" :
+  ({ vp:"office", bgh:"principal", gv:"teacher" })[DemoNav.scenarioRole(requestedRole)] || "office";
 if(DemoNav.params.get("tab")==="care")view="care";
 setRole();
 DemoNav.tableAccess();

@@ -243,7 +243,7 @@ Quyền bổ sung tại NV08 được cấp theo nhiệm vụ. Nhân sự trực
 
 ## 8. Đối chiếu với checklist (mục 3.1 và 3.3)
 
-Mã chức năng dùng dạng `F1.x.y`, với `x` là số nghiệp vụ. Hai thành viên đã bổ sung đầy đủ chức năng lá cho cả phần nền tảng `F1.0` và 9 nghiệp vụ.
+Mã xử lý khảo sát dùng dạng `F1.x.y`, với `x` là số nghiệp vụ. Danh mục bao phủ phần nền tảng `F1.0` và 9 nghiệp vụ.
 
 ### 8.1. Sơ đồ phân rã chức năng (BFD) đề xuất
 
@@ -275,7 +275,7 @@ flowchart TD
 | F1.8 Đón trả trẻ | F1.8.1 Ghi nhận báo nghỉ. F1.8.2 Đón trẻ và chuyển lượt đón sang NV03. F1.8.3 Xác minh và duyệt nhận trẻ hộ. F1.8.4 Trả trẻ. F1.8.5 Tra cứu đón trả. F1.8.6 Hủy lượt giao nhận ghi nhầm. | Giáo viên, Văn phòng, Ban giám hiệu và nhân sự có quyền NV08 |
 | F1.9 Báo cáo | F1.9.1 Lập và ghi chú báo cáo. F1.9.2 Gửi báo cáo. F1.9.3 Xem, phản hồi, duyệt. F1.9.4 Tổng hợp toàn trường. | Mọi hệ thống con, Ban giám hiệu duyệt |
 
-Checklist yêu cầu ≥6 nhánh cấp 2, mỗi thành viên ≥3. Bản đề xuất có 4 nhánh của TV1 và 5 nhánh của TV2.
+Checklist yêu cầu ≥6 nhánh ngay dưới gốc, mỗi thành viên chủ trì ≥3 nhánh. [BFD toàn hệ thống](../analysis/diagrams/bfd-toan-he-thong.md) ánh xạ các mã khảo sát F1.0–F1.9 vào 14 lá thuộc 7 nhánh cấp 2. TV1 chủ trì 4 nhánh và TV2 chủ trì 3 nhánh.
 
 ### 8.2. Use case cốt lõi của TV2
 

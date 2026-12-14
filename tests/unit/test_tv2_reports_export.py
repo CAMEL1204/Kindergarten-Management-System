@@ -93,12 +93,13 @@ class FreshnessObserver(unittest.TestCase):
     def test_send_snapshots_metric_and_sources(self):
         reports = Mock()
         reports.version.return_value = {"id": 4, "baoCao": 1, "nguoiLap": 7, "trang_thai": "Nháp", "ghi_chu_nhap": None}
-        reports.report.return_value = {"loai": "SS", "ky": "2026-10", "pham_vi": "Toàn trường", "bo_phan": "Giáo vụ"}
+        reports.report.return_value = {"loai": "SS", "ky": "2026-10", "pham_vi": "Toàn trường", "bo_phan": "Giáo vụ",
+                                       "hinh_thuc": "Định kỳ"}
         reports.add_snapshot.return_value = 9
         catalog = Mock()
         catalog.report_deadline.return_value = "2026-11-05"
         metric = FixedMetric(2, {10: 1, 11: 3})
-        service = ReportService(reports, {"SS": metric}, Mock(), catalog, Mock())
+        service = ReportService(reports, {"SS": metric}, Mock(), catalog, Mock(), Mock())
         service.send(make_actor("vp", "2026-11-06"), {"id": 4})
         self.assertEqual(metric.calls, [("2026-10-01", "2026-10-31", None)])
         self.assertEqual(reports.add_source.call_count, 3)  # 1 dòng điều kiện + 2 dòng nguồn
