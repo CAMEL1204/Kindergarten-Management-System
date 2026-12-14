@@ -97,7 +97,7 @@
         ["Trẻ",r.child+" · "+(people[r.child]||"")],["Ngày thu",Demo.date(r.collectedOn)],["Người nộp",r.payer],["Người thu",r.collector],
         [waiting?"Số tiền chờ xác nhận":"Số tiền đã nhận",money(r.amount)],["Hình thức",r.channel],
         ...(r.channel==="Chuyển khoản"?[["Mã giao dịch",r.transaction],["Căn cứ sao kê",r.statement]]:[]),
-        ...(waiting?[]:[["Đã phân bổ",money(r.allocations.reduce((n,a)=>n+a.amount,0))],["Số dư gốc",money(r.credit)],
+        ...(waiting?[]:[["Đã phân bổ",money(r.allocations.reduce((n,a)=>n+a.amount,0))],["Nộp thừa ban đầu",money(r.credit)],
           ["Dư hiện còn",money(remaining(r))],["Dư có thể dùng",money(available(r))]]),
       ]))+(waiting?note("Hồ sơ chờ đối chiếu của demo, chưa ghi PHIEU_THU hay phân bổ công nợ. Cần chốt bảng lưu giao dịch và căn cứ sao kê trước khi tích hợp SQLite."):"")+
         r.allocations.map((a)=>card(a.id+" · Kỳ "+month(a.period),facts([["Phân bổ",money(a.amount)]]))).join("")+

@@ -1,8 +1,8 @@
 # Biểu đồ lớp hệ thống quản lý trường mầm non
 
-Biểu đồ lớp miền nghiệp vụ ở mức phân tích, dựa trên [ERD hệ thống](erd-he-thong.md) và dùng cùng tên cho 52 lớp tương ứng với các thực thể. Bốn hình là bốn góc nhìn của cùng một mô hình. Lớp xuất hiện ở nhiều hình đại diện cho cùng một khái niệm.
+Biểu đồ lớp miền nghiệp vụ ở mức phân tích, dựa trên [ERD hệ thống](erd-he-thong.md) và dùng cùng tên cho 48 lớp tương ứng với các thực thể đích. Bốn hình là bốn góc nhìn của cùng một mô hình. Lớp xuất hiện ở nhiều hình đại diện cho cùng một khái niệm.
 
-Mỗi lớp có thuộc tính định danh `id` và một số thuộc tính nghiệp vụ tiêu biểu. Nhãn trên đường liên kết cho biết vai trò của quan hệ. Bội số `1` là đúng một, `0..1` là tùy chọn tối đa một, `0..*` là có thể có nhiều. Xem ERD để tra đầy đủ thuộc tính, khóa và ràng buộc.
+Mỗi lớp có thuộc tính định danh `id` và một số thuộc tính nghiệp vụ tiêu biểu. Nhãn trên đường liên kết cho biết vai trò của quan hệ. Bội số `1` là đúng một, `0..1` là tùy chọn tối đa một, `0..*` là có thể có nhiều. Xem ERD để tra đầy đủ thuộc tính, khóa và ràng buộc. Sơ đồ này mô tả lớp ở mức phân tích. Các lớp dùng khi chạy ứng dụng được đối chiếu qua tầng Domain và Service.
 
 ## 1. Hồ sơ và lớp
 
@@ -122,6 +122,8 @@ classDiagram
     GIAM_HO "1" -- "0..*" GIAY_UY_QUYEN : giamHo
     NGUOI_LIEN_HE "1" -- "0..*" GIAY_UY_QUYEN : nguoiNhan
     TRE "1" -- "0..*" LUU_Y : tre
+    DANH_MUC "1" -- "0..*" LOP : namHoc
+    DANH_MUC "1" -- "0..*" LOP : nhomTuoi
     LOP "1" -- "0..*" HIEU_LUC_LOP : lop
     TRE "1" -- "0..*" LICH_SU_XEP_LOP : tre
     LOP "0..1" -- "0..*" LICH_SU_XEP_LOP : lop
@@ -259,6 +261,10 @@ classDiagram
         id
         mocChot
         soSuatBanDau
+        soCanGiaoLucDoiChieu
+        soThucGiao
+        soThucNhan
+        lyDoLech
         trangThai
     }
     class DIEU_CHINH_SUAT {
@@ -267,19 +273,13 @@ classDiagram
         soSuatXacNhan
         trangThai
     }
-    class PHIEU_GIAO_NHAN_SUAT {
-        id
-        soCanGiao
-        soThucGiao
-        soThucNhan
-    }
     TRE "1" -- "0..*" BAO_NGHI : tre
     LICH_SU_XEP_LOP "1" -- "0..*" LUOT_GIAO_NHAN : xepLop
     NGUOI_LIEN_HE "0..1" -- "0..*" LUOT_GIAO_NHAN : nguoi
     GIAM_HO "0..1" -- "0..*" LUOT_GIAO_NHAN : giamHo
     GIAY_UY_QUYEN "0..1" -- "0..*" LUOT_GIAO_NHAN : uyQuyen
     TAI_KHOAN "1" -- "0..*" LUOT_GIAO_NHAN : nguoiGhi
-    YEU_CAU_NHAN_HO "0..1" -- "0..*" LUOT_GIAO_NHAN : yeuCau
+    YEU_CAU_NHAN_HO "0..1" -- "0..1" LUOT_GIAO_NHAN : yeuCau
     LUOT_GIAO_NHAN "1" -- "0..*" YEU_CAU_NHAN_HO : luotDon
     TAI_KHOAN "1" -- "0..*" YEU_CAU_NHAN_HO : nguoiLap
     LOP "1" -- "0..*" NGAY_LOP : lop
@@ -299,11 +299,12 @@ classDiagram
     PHAN_HOI_BUA_AN "0..1" -- "0..*" CHI_TIET_SUAT : phanHoi
     BUA_AN "1" -- "0..*" CHOT_SUAT : bua
     NGAY_LOP "1" -- "0..*" CHOT_SUAT : ngayLop
+    TAI_KHOAN "0..1" -- "0..*" CHOT_SUAT : benGiao
+    TAI_KHOAN "0..1" -- "0..*" CHOT_SUAT : benNhan
     CHOT_SUAT "1" -- "0..*" CHI_TIET_SUAT : bangChot
     CHUYEN_CAN_NGAY "1" -- "0..*" CHI_TIET_SUAT : chuyenCan
     CHOT_SUAT "1" -- "0..*" DIEU_CHINH_SUAT : bangChot
     CHI_TIET_SUAT "0..1" -- "0..*" DIEU_CHINH_SUAT : chiTiet
-    CHOT_SUAT "1" -- "0..1" PHIEU_GIAO_NHAN_SUAT : bangChot
 ```
 
 ## 3. Học phí và công nợ
@@ -373,6 +374,7 @@ classDiagram
         soBienLai
         ngayThu
         soTien
+        tienNopThuaBanDau
         trangThai
     }
     class PHAN_BO_THANH_TOAN {
@@ -386,10 +388,6 @@ classDiagram
         soTien
         ngayHachToan
         trangThai
-    }
-    class SO_DU_CO {
-        id
-        soTienNopThua
     }
     class SU_DUNG_SO_DU_CO {
         id
@@ -418,8 +416,7 @@ classDiagram
     KHOAN_PHAI_THU "0..1" -- "0..*" CHUNG_TU_DIEU_CHINH : khoanGoc
     PHIEU_THU "0..1" -- "0..*" CHUNG_TU_DIEU_CHINH : phieuGoc
     DOI_SOAT_TIEN_AN "0..1" -- "0..*" CHUNG_TU_DIEU_CHINH : doiSoat
-    PHIEU_THU "1" -- "0..1" SO_DU_CO : phieuNguon
-    SO_DU_CO "1" -- "0..*" SU_DUNG_SO_DU_CO : soDu
+    PHIEU_THU "1" -- "0..*" SU_DUNG_SO_DU_CO : phieuNguon
     KHOAN_PHAI_THU "0..1" -- "0..*" SU_DUNG_SO_DU_CO : khoanDich
     CHUNG_TU_DIEU_CHINH "0..1" -- "0..*" SU_DUNG_SO_DU_CO : chungTu
 ```
@@ -443,16 +440,11 @@ classDiagram
     }
     class CAP_QUYEN {
         id
+        maQuyen
         vaiTro
         phamVi
         tuThoiDiem
         denThoiDiem
-    }
-    class QUYEN {
-        id
-        maQuyen
-        heThongCon
-        thaoTac
     }
     class LOP {
         id
@@ -479,26 +471,22 @@ classDiagram
         soPhien
         trangThai
         lucGui
-        lucDuyet
+        lucQuyetDinh
+        quyetDinh
+        noiDungPhanHoi
     }
     class ANH_CHUP {
         id
         maChiTieu
         chieuTongHop
         giaTriLucGui
+        loaiNguon
+        dieuKienLoc
     }
     class NGUON_ANH_CHUP {
         id
-        khoNguon
-        loaiNguon
         khoaNguon
         phienNguon
-    }
-    class PHAN_HOI_DUYET {
-        id
-        quyetDinh
-        noiDung
-        thoiDiem
     }
     class DANH_MUC {
         id
@@ -518,13 +506,11 @@ classDiagram
     }
     NHAN_SU "1" -- "0..1" TAI_KHOAN : nhanSu
     TAI_KHOAN "1" -- "0..*" CAP_QUYEN : taiKhoan
-    QUYEN "1" -- "0..*" CAP_QUYEN : quyen
     LOP "0..1" -- "0..*" CAP_QUYEN : lop
     TAI_KHOAN "1" -- "0..*" NHAT_KY_TAI_KHOAN : taiKhoan
     BAO_CAO "1" -- "0..*" PHIEN_BAN_BAO_CAO : baoCao
     TAI_KHOAN "1" -- "0..*" PHIEN_BAN_BAO_CAO : nguoiLap
+    TAI_KHOAN "0..1" -- "0..*" PHIEN_BAN_BAO_CAO : nguoiQuyetDinh
     PHIEN_BAN_BAO_CAO "1" -- "0..*" ANH_CHUP : phien
     ANH_CHUP "1" -- "0..*" NGUON_ANH_CHUP : dong
-    PHIEN_BAN_BAO_CAO "1" -- "0..*" PHAN_HOI_DUYET : phien
-    TAI_KHOAN "1" -- "0..*" PHAN_HOI_DUYET : nguoiDuyet
 ```

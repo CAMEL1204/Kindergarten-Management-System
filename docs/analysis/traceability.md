@@ -2,7 +2,7 @@
 
 Ma trận gồm hai phần ghép từ hai nhánh phân tích. Phần 1–3 do TV1 tổng hợp: nền tảng `F1.0` (`UC-01`–`UC-03`), phân hệ TV1 (`UC-11`–`UC-18`) và phần bàn giao cho TV2. Phần 4–6 do TV2 tổng hợp: phân hệ TV2 (`UC-04`–`UC-10`), các luồng liên phân hệ đã chốt chung và đối chiếu checklist phần TV2.
 
-Cây BFD cấp 1–3 gồm 7 nhánh và 14 lá, mỗi lá ứng với một form. Mã xử lý khảo sát `F1.x.y` liên kết yêu cầu và quy tắc đến Use Case và form. [Ánh xạ nhánh ↔ lá ↔ form ↔ Use Case](diagrams/bfd-toan-he-thong.md#2-truy-vết-chức-năng-theo-form)
+Cây BFD cấp 1–3 gồm 7 nhánh điều hướng và 14 lá, mỗi lá ứng với một form. Ma trận dùng mã xử lý khảo sát `F1.x.y` để nối yêu cầu và quy tắc đến Use Case và form. [Ánh xạ nhánh ↔ lá ↔ form ↔ Use Case](diagrams/bfd-toan-he-thong.md#2-truy-vết-chức-năng-theo-form) · [Tác động của ERD 48 thực thể](../design/screen-map.md#3-tác-động-của-erd-48-thực-thể)
 
 ## Phần 1 · Nền tảng quản trị hệ thống (`F1.0`, `UC-01` đến `UC-03`)
 

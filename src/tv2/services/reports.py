@@ -6,10 +6,10 @@ nhật" được làm mới khi nhận sự kiện SourceDataChanged (Observer) 
 from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import BGH, GV, action, id_field
 from ...shared.dates import month_bounds
-from ...shared.errors import rule
+from ...shared.errors import allowed, rule
 from ...shared.events import SourceDataChanged
-from ..domain.reports import (APPROVED, METRICS, NEEDS_UPDATE, REVISE, SCHOOL_WIDE, SENT, ReportScope,
-                              ReportVersioning, SnapshotDiff)
+from ..domain.reports import (APPROVED, DRAFT, METRICS, NEEDS_UPDATE, REVISE, SCHOOL_WIDE, SENT, ReportScope,
+                              ReportVersioning, SnapshotDiff, report_title)
 
 
 class ReportFreshness:
@@ -68,9 +68,10 @@ class ReportApproval(ApprovalWorkflow):
 
 
 class ReportService:
-    def __init__(self, reports, metrics, enrollment, catalog, freshness):
+    def __init__(self, reports, metrics, enrollment, catalog, freshness, teaching):
         self.reports, self.metrics, self.enrollment, self.catalog = reports, metrics, enrollment, catalog
         self.freshness = freshness
+        self.teaching = teaching
         self.approval = ReportApproval(reports, freshness)
 
     def _check_scope(self, actor, report):
@@ -79,28 +80,65 @@ class ReportService:
             group = self.enrollment.class_by_code(report["pham_vi"])
             rule(group, "Mã lớp báo cáo không tồn tại.")
             if actor.is_teacher:
-                actor.require_group(group, month_bounds(report["ky"])[1])
+                start, end = month_bounds(report["ky"])
+                allowed(self.teaching.last_teaching_day(actor.staff, group, start, end),
+                        "Không có phân công hiệu lực tại lớp này trong kỳ báo cáo.")
+            return group
 
     def save_draft(self, actor, data):
-        scope = ReportScope(actor.role, actor.is_teacher)
-        draft = {key: value for key, value in data.items() if key != "ghi_chu"}
-        draft["bo_phan"] = scope.department
-        self._check_scope(actor, draft)
-        current = self.reports.report_by_code(draft["ma"])
-        if current:
-            ReportVersioning.ensure_same_context(current, draft)
-            report_id = current["id"]
+        actor.require_role(REPORT_ROLES.split())
+        draft = {key: data[key] for key in ("hinh_thuc", "loai", "ky", "pham_vi")}
+        draft["bo_phan"] = ReportScope(actor.role, actor.is_teacher).department
+        group = self._check_scope(actor, draft)
+        context = (draft["loai"], draft["ky"], draft["bo_phan"], draft["pham_vi"])
+        if draft["hinh_thuc"] == "Định kỳ":
+            current = self.reports.periodic_report(*context)
+            if current:
+                rule(data.get("tiep_nhan") and actor.is_teacher,
+                     "Kỳ và phạm vi này đã có báo cáo định kỳ. Mở báo cáo hiện có hoặc chọn tiếp nhận bàn giao.")
+                return self._take_over(actor, current, group, data.get("ghi_chu"))
+            rule(not data.get("tiep_nhan"), "Chưa có báo cáo định kỳ để tiếp nhận.")
         else:
-            report_id = self.reports.add_report(**draft)
+            code = data.get("ma_su_viec")
+            rule(code and data.get("su_viec"), "Nhập mã và nội dung sự việc cho báo cáo đột xuất.")
+            rule(not self.reports.has_event_report(*context, code.upper()), "Sự việc này đã có báo cáo trong kỳ.")
+            draft.update(ma_su_viec=code.upper(), su_viec=data["su_viec"], han_rieng=data.get("han_rieng"))
+        draft["ten_bao_cao"] = data.get("ten_bao_cao") or report_title(draft["loai"], draft["pham_vi"])
+        report_id = self.reports.add_report(**draft)
+        return self._add_draft(report_id, actor.id, 1, data.get("ghi_chu"))
+
+    def edit_draft(self, actor, data):
+        actor.require_role(REPORT_ROLES.split())
+        version = self.reports.version(data["id"])
+        report_id = version["baoCao"]
+        self._check_scope(actor, self.reports.report(report_id))
         last = self.reports.last_version(report_id)
+        rule(last["id"] == version["id"], "Đã có phiên mới hơn. Tải lại danh sách báo cáo.")
         if ReportVersioning.next_step(last, actor.id) == "edit":
             self.reports.update_version(last["id"], ghi_chu_nhap=data.get("ghi_chu"))
             return {"id": last["id"]}
-        return {"id": self.reports.add_version(baoCao=report_id, nguoiLap=actor.id,
-                                               so_phien=last["so_phien"] + 1 if last else 1, trang_thai="Nháp",
-                                               ghi_chu_nhap=data.get("ghi_chu"))}
+        return self._add_draft(report_id, actor.id, last["so_phien"] + 1, data.get("ghi_chu"))
+
+    def _take_over(self, actor, report, group, note):
+        last = self.reports.last_version(report["id"])
+        rule(last and last["nguoiLap"] != actor.id, "Bạn đang phụ trách hồ sơ này.")
+        rule(last["trang_thai"] != SENT, "Phiên đang chờ duyệt. Tiếp nhận sau khi có quyết định.")
+        start, end = month_bounds(report["ky"])
+        prior_day = self.teaching.last_teaching_day(last["nhanSu"], group, start, end)
+        new_day = self.teaching.last_teaching_day(actor.staff, group, start, min(end, actor.day))
+        allowed(new_day and (not prior_day or new_day > prior_day),
+                "Chỉ giáo viên có phân công kế tiếp đã hiệu lực trong kỳ được tiếp nhận.")
+        if last["trang_thai"] == DRAFT:
+            self.reports.update_version(last["id"], nguoiLap=actor.id, ghi_chu_nhap=note or last["ghi_chu_nhap"])
+            return {"id": last["id"]}
+        return self._add_draft(report["id"], actor.id, last["so_phien"] + 1, note)
+
+    def _add_draft(self, report_id, account, number, note):
+        return {"id": self.reports.add_version(baoCao=report_id, nguoiLap=account, so_phien=number,
+                                               trang_thai=DRAFT, ghi_chu_nhap=note)}
 
     def send(self, actor, data):
+        actor.require_role(REPORT_ROLES.split())
         version = self.reports.version(data["id"])
         report = self.reports.report(version["baoCao"])
         self._check_scope(actor, report)
@@ -115,21 +153,28 @@ class ReportService:
         self.reports.add_source(**baseline)
         for source_key, revision in result.sources.items():
             self.reports.add_source(**baseline, khoa_nguon=source_key, phien_nguon=revision)
-        deadline = self.catalog.report_deadline(metric.code, report["bo_phan"], report["ky"], report["pham_vi"])
+        deadline = (report["han_rieng"] if report["hinh_thuc"] == "Đột xuất" else
+                    self.catalog.report_deadline(metric.code, report["bo_phan"], report["ky"], report["pham_vi"]))
         self.reports.update_version(version["id"], trang_thai=SENT, luc_gui=actor.stamp,
                                     tre_han=ReportVersioning.is_late(actor.day, deadline),
                                     ghi_chu=version["ghi_chu_nhap"])
         return {"id": version["id"]}
 
     def decide(self, actor, data):
+        actor.require_role(BGH.split())
         return self.approval.decide(actor, data["id"], data["quyet_dinh"], data.get("noi_dung"))
 
 
 REPORT_ROLES = "vp kt bep " + GV
 ACTIONS = [
-    action("14", "report", "Lập hoặc cập nhật nháp báo cáo", REPORT_ROLES, "reports.save_draft", ("ma", "Mã báo cáo"),
-           ("hinh_thuc", "Hình thức", ("Định kỳ", "Đột xuất")), ("loai", "Chỉ tiêu", METRICS),
-           ("ky", "Kỳ báo cáo", "month"), ("pham_vi", "Mã lớp hoặc Toàn trường"), ("ghi_chu?", "Ghi chú")),
+    action("14", "report", "Lập báo cáo", REPORT_ROLES, "reports.save_draft",
+           ("loai", "Mã chỉ tiêu", METRICS), ("ten_bao_cao?", "Tên báo cáo"),
+           ("hinh_thuc", "Hình thức", ("Định kỳ", "Đột xuất")), ("ky", "Kỳ báo cáo", "month"),
+           ("pham_vi", "Mã lớp hoặc Toàn trường"), ("ma_su_viec?", "Mã sự việc"), ("su_viec?", "Nội dung sự việc"),
+           ("han_rieng?", "Hạn gửi riêng", "date"), ("tiep_nhan?", "Bàn giao", ("Tiếp nhận bàn giao",)),
+           ("ghi_chu?", "Ghi chú")),
+    action("14", "report_edit", "Cập nhật nháp hoặc lập phiên mới", REPORT_ROLES, "reports.edit_draft",
+           id_field("ID phiên báo cáo"), ("ghi_chu?", "Ghi chú")),
     action("14", "report_send", "Gửi và khóa ảnh chụp", REPORT_ROLES, "reports.send", id_field("ID phiên báo cáo")),
     action("14", "report_decide", "Duyệt hoặc yêu cầu bổ sung", BGH, "reports.decide", id_field("ID phiên báo cáo"),
            ("quyet_dinh", "Quyết định", (APPROVED, REVISE)), ("noi_dung?", "Phản hồi")),

@@ -135,4 +135,4 @@ class PasswordAndInboxRoutes(AppTestCase):
         self.assertGreaterEqual(json.loads(data)["total"], 1)
         status, demo = self.request("GET", "/api/demo", headers={"X-Session-Token": changed["token"]})
         demo = json.loads(demo)
-        self.assertEqual((demo["entries"]["vp"], demo["screens"]["09"]["menu"]), ("04", "Điểm danh"))
+        self.assertEqual((demo["entries"]["vp"], demo["screens"]["09"]["menu"]), ("04", "Quản lý chuyên cần"))

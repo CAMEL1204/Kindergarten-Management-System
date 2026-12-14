@@ -1,6 +1,6 @@
 # Kế hoạch phân tích hệ thống quản lý nhà trẻ
 
-Giai đoạn này chuyển kết quả khảo sát của nền tảng `F1.0` và 9 nghiệp vụ thành đặc tả use case và mô hình phân tích để làm đầu vào cho thiết kế. Phạm vi, mã yêu cầu `YC-*`, mã quy tắc `QT-*` và danh mục mã xử lý `F1.x.y` lấy từ [hồ sơ khảo sát](../survey/README.md).
+Giai đoạn này chuyển kết quả khảo sát của nền tảng `F1.0` và 9 nghiệp vụ thành đặc tả use case và mô hình phân tích để làm đầu vào cho thiết kế. Phạm vi, mã yêu cầu `YC-*`, mã quy tắc `QT-*` và danh mục chức năng lá `F1.x.y` lấy từ [hồ sơ khảo sát](../survey/README.md).
 
 ## 1. Phân công
 
@@ -46,8 +46,8 @@ DFD có 10 tiến trình chính, 43 tiến trình con và 201 cạnh phân biệ
 | --- | --- |
 | `README.md` | Phân công, tiến độ, quy ước liên phân hệ và mục lục. |
 | `use-cases/` | Mỗi use case một file Markdown (`uc-01-...md` đến `uc-18-...md`). |
-| `diagrams/` | Sơ đồ use case toàn hệ thống, [BFD toàn hệ thống](diagrams/bfd-toan-he-thong.md) ba cấp, 7 nhánh và 14 lá theo form, kèm chi tiết [phần TV1](diagrams/bfd-tv1.md), [phần TV2](diagrams/bfd-tv2.md). [DFD hệ thống từ mức ngữ cảnh đến 43 xử lý mức dưới](diagrams/dfd-he-thong.md). [ERD logic gồm 52 thực thể theo 10 kho dữ liệu](diagrams/erd-he-thong.md). |
-| `traceability.md` | Ma trận nối mã NV, chức năng `F1.x.y`, `YC`, `QT` và `UC`, kèm luồng liên phân hệ. |
+| `diagrams/` | Sơ đồ use case toàn hệ thống, [BFD toàn hệ thống](diagrams/bfd-toan-he-thong.md) có một cây ba cấp, 7 nhánh và 14 lá theo form, kèm danh mục chi tiết [phần TV1](diagrams/bfd-tv1.md), [phần TV2](diagrams/bfd-tv2.md). [DFD hệ thống từ mức ngữ cảnh đến 43 xử lý mức dưới](diagrams/dfd-he-thong.md). [ERD đích 48 thực thể theo 10 kho dữ liệu](diagrams/erd-he-thong.md), có ánh xạ bốn phép gộp với SQLite hiện hành. |
+| `traceability.md` | Ma trận nối mã NV, chức năng `F1.x.y`, `YC`, `QT` và `UC`, kèm luồng liên phân hệ. Xem [tác động đến 14 màn hình](../design/screen-map.md#3-tác-động-của-erd-48-thực-thể). |
 
 ## 5. Danh mục đặc tả nền tảng (`F1.0`) và TV1
 

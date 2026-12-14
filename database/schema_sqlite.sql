@@ -1194,7 +1194,11 @@ CREATE TABLE BAO_CAO (
     loai TEXT NOT NULL,
     ky TEXT NOT NULL,
     bo_phan TEXT NOT NULL,
-    pham_vi TEXT NOT NULL
+    pham_vi TEXT NOT NULL,
+    ten_bao_cao TEXT,
+    ma_su_viec TEXT,
+    su_viec TEXT,
+    han_rieng TEXT
 ) STRICT;
 CREATE INDEX idx_bao_cao_ky ON BAO_CAO (ky);
 

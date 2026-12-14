@@ -50,6 +50,7 @@ class PaymentService:
         self.approval = VoucherApproval(payments, enrollment)
 
     def receive(self, actor, data):
+        actor.require_role({"kt"})
         ReceiptPolicy.ensure_reconciled(data["phuong_thuc"], data.get("doi_chieu"))
         receipt = self.payments.add_receipt(tre=data["tre"], so_bien_lai=data["so_bien_lai"], ngay_thu=actor.day,
                                             so_tien=data["so_tien"], phuong_thuc=data["phuong_thuc"],
@@ -62,12 +63,14 @@ class PaymentService:
         return {"id": receipt, "du_co": remaining}
 
     def use_credit(self, actor, data):
+        actor.require_role({"kt"})
         key = self.payments.use_credit(data["soDu"], "Cấn trừ", data["so_tien"], actor.stamp,
                                        target_charge=data["khoanDich"])
         self.events.publish(SourceDataChanged("D7", "Cấn trừ dư có"))
         return {"id": key}
 
     def submit_voucher(self, actor, data):
+        actor.require_role({"kt"})
         voucher = VoucherFactory.create(data["loai"])
         direction = data.get("chieu_dieu_chinh")
         voucher.validate(data.get("khoanGoc"), data.get("phieuGoc"), direction, data.get("giam_chua_thu"))
@@ -79,6 +82,7 @@ class PaymentService:
         return {"id": key}
 
     def decide_voucher(self, actor, data):
+        actor.require_role(BGH.split())
         result = self.approval.decide(actor, data["id"], data["quyet_dinh"], data.get("ly_do"))
         self.events.publish(SourceDataChanged("D7", "Duyệt chứng từ"))
         return result

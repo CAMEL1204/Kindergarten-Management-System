@@ -224,15 +224,15 @@ INSERT INTO SU_DUNG_SO_DU_CO (id, soDu, khoanDich, chungTu, loai, so_tien, luc_h
     (1, 1, 3, NULL, 'Cấn trừ', 300000, '2026-11-01'),
     (2, 2, NULL, 1, 'Hoàn', 300000, '2026-11-02');
 
-INSERT INTO BAO_CAO (id, ma, hinh_thuc, loai, ky, bo_phan, pham_vi) VALUES
-    (1, 'BC01', 'Định kỳ', 'SS', '2026-10', 'Giáo vụ', 'B'),
-    (2, 'BC02', 'Đột xuất', 'SS', '2026-10', 'Giáo vụ', 'B'),
-    (3, 'BC03', 'Đột xuất', 'SS', '2026-10', 'Giáo vụ', 'B');
+INSERT INTO BAO_CAO (id, ma, hinh_thuc, loai, ky, bo_phan, pham_vi, ten_bao_cao, ma_su_viec, su_viec) VALUES
+    (1, 'BC01', 'Định kỳ', 'SS', '2026-10', 'Giáo vụ', 'B', 'Sĩ số · Lớp B', NULL, NULL),
+    (2, 'BC02', 'Đột xuất', 'SS', '2026-10', 'Giáo vụ', 'B', 'Sĩ số · Kiểm tra phòng học lớp B', 'SV-PHONG-HOC', 'Kiểm tra phòng học'),
+    (3, 'BC03', 'Đột xuất', 'SS', '2026-10', 'Giáo vụ', 'B', 'Sĩ số · Rà soát nhân lực lớp B', 'SV-NHAN-LUC', 'Rà soát nhân lực');
 
 INSERT INTO PHIEN_BAN_BAO_CAO (id, baoCao, nguoiLap, so_phien, trang_thai, luc_gui, luc_duyet, tre_han, ghi_chu, ghi_chu_nhap, tep) VALUES
     (1, 1, 1, 1, 'Đã duyệt', '2026-11-01 08:00', '2026-11-01 10:00', 0, 'Chốt tháng 10', NULL, NULL),
-    (2, 2, 1, 1, 'Nháp', NULL, NULL, 0, 'Kiểm tra phòng học', NULL, NULL),
-    (3, 3, 1, 1, 'Nháp', NULL, NULL, 0, 'Rà soát nhân lực', NULL, NULL);
+    (2, 2, 1, 1, 'Nháp', NULL, NULL, 0, NULL, 'Kiểm tra phòng học', NULL),
+    (3, 3, 1, 1, 'Nháp', NULL, NULL, 0, NULL, 'Rà soát nhân lực', NULL);
 
 INSERT INTO ANH_CHUP (id, phien, chi_tieu, chieu, gia_tri, ghi_chu)
 SELECT 1,1,'SS','B',COUNT(*),'Cuối tháng 10'

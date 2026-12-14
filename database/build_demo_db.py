@@ -14,7 +14,7 @@ def main():
     if out.exists():
         out.unlink()
     db = sqlite3.connect(out)
-    for name in ("schema_sqlite.sql", "seed_demo.sql"):
+    for name in ("schema_sqlite.sql", "seed_demo.sql", "seed_demo_rosters.sql"):
         db.executescript((ROOT / name).read_text(encoding="utf-8"))
     tables = db.execute("SELECT count(*) FROM sqlite_schema WHERE type='table'").fetchone()[0]
     db.close()

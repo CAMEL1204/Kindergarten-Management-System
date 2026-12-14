@@ -4,6 +4,7 @@ from contextlib import closing
 
 # Cột thêm sau khi bản demo đầu tiên đã phát cho nhóm.
 ADDED_COLUMNS = {
+    "BAO_CAO": {"ten_bao_cao": "TEXT", "ma_su_viec": "TEXT", "su_viec": "TEXT", "han_rieng": "TEXT"},
     "TAI_KHOAN": {"vai_tro_co_ban": "TEXT CHECK (vai_tro_co_ban IN ('bgh','deputy','vp','gv','gv2','gv3','kt','bep'))"},
     "KY_THU": {"dang_mo": "INTEGER NOT NULL DEFAULT 1 CHECK (dang_mo IN (0,1))"},
     "LOP": {"namHoc": "INTEGER REFERENCES DANH_MUC(id)", "nhomTuoi": "INTEGER REFERENCES DANH_MUC(id)"},
@@ -52,6 +53,7 @@ def prepare_database(settings):
         with closing(_connect(path)) as db:
             db.executescript(schema)
             db.executescript(seed)
+            seed_demo_rosters(db, settings.demo_rosters)
         return "created"
     with closing(_connect(path)) as db, db, closing(sqlite3.connect(":memory:")) as model:
         db.execute("BEGIN IMMEDIATE")
@@ -70,8 +72,8 @@ def prepare_database(settings):
             elif name in REFRESHED_TRIGGERS and name in existing and existing[name] != sql:
                 db.execute(f"DROP TRIGGER {name}")
                 db.execute(sql)
+        model.executescript(seed)
         if not db.execute("SELECT 1 FROM TAI_KHOAN WHERE ten_dang_nhap='vp.ngoc'").fetchone():
-            model.executescript(seed)
             for table, after in ADDED_ROWS:
                 rows = model.execute(f"SELECT * FROM {table} WHERE id>?", (after,))
                 marks = ",".join("?" for _ in rows.description)
@@ -79,13 +81,21 @@ def prepare_database(settings):
         db.execute("""UPDATE PHIEN_BAN_BAO_CAO SET nguoiLap=(SELECT id FROM TAI_KHOAN WHERE ten_dang_nhap='vp.ngoc')
                       WHERE nguoiLap=1 AND baoCao IN (SELECT id FROM BAO_CAO WHERE ma IN ('BC01','BC02','BC03')
                       AND bo_phan='Giáo vụ')""")
+        db.execute("""UPDATE PHIEN_BAN_BAO_CAO
+                      SET ghi_chu_nhap=coalesce(ghi_chu_nhap,ghi_chu),ghi_chu=NULL
+                      WHERE trang_thai='Nháp' AND ghi_chu IS NOT NULL""")
+        for code, title, event_code, event in model.execute(
+            "SELECT ma,ten_bao_cao,ma_su_viec,su_viec FROM BAO_CAO WHERE ma IN ('BC02','BC03')"
+        ):
+            db.execute("""UPDATE BAO_CAO SET ten_bao_cao=coalesce(ten_bao_cao,?),
+                          ma_su_viec=coalesce(ma_su_viec,?),su_viec=coalesce(su_viec,?)
+                          WHERE ma=? AND hinh_thuc='Đột xuất' AND loai='SS' AND ky='2026-10'
+                            AND bo_phan='Giáo vụ' AND pham_vi='B'""", (title, event_code, event, code))
         db.execute("""INSERT INTO DANH_MUC(loai,ma,gia_tri,tu_ngay,trang_thai)
                       SELECT 'Biểu phí','TA','30000','2026-09-01','Đã duyệt'
                       WHERE NOT EXISTS (SELECT 1 FROM DANH_MUC WHERE loai='Biểu phí' AND ma='TA')
                         AND EXISTS (SELECT 1 FROM DANH_MUC WHERE loai='Biểu phí' AND ma='HP'
                                     AND gia_tri='3700000' AND tu_ngay='2026-09-01')""")
-        if not model.execute("SELECT 1 FROM DANH_MUC LIMIT 1").fetchone():
-            model.executescript(seed)
         for username, role, password_hash in model.execute(
             "SELECT ten_dang_nhap,vai_tro_co_ban,mat_khau_bam FROM TAI_KHOAN"
         ):
@@ -105,4 +115,10 @@ def prepare_database(settings):
                                               ("2026-11", "2026-11-01", "2026-11-30", "2026-12-01")):
             db.execute("UPDATE KY_THU SET den_ngay=? WHERE ma=? AND tu_ngay=? AND den_ngay=?",
                        (end, code, start, legacy_end))
+        seed_demo_rosters(db, settings.demo_rosters)
     return "upgraded"
+
+
+def seed_demo_rosters(db, path):
+    if path is not None:
+        db.executescript(path.read_text(encoding="utf-8"))

@@ -2,7 +2,7 @@
 
 Ma trận phủ đủ **43 mã xử lý khảo sát** thuộc các nhóm `F1.0`–`F1.9`. [BFD](../analysis/diagrams/bfd-toan-he-thong.md) có 7 nhánh cấp 2 và 14 lá cấp 3. Mỗi dòng ma trận gắn mã xử lý, [màn hình tương ứng](screen-map.md) và [ca nghiệm thu](../UAT-feat-ui-prototype.md).
 
-Sidebar dùng **Phụ lục B** để đối chiếu quyền mở form theo vai và chỉ hiện nhóm có ít nhất một form được cấp. Giao diện lấy danh sách thao tác từ máy chủ theo **Phụ lục A**. `Application.run_action` kiểm quyền mở form và quyền chạy lệnh từ `ACTIONS` trước khi gọi dịch vụ. Dịch vụ kiểm phạm vi lớp, ngày, ca và trạng thái theo nghiệp vụ. `tests/integration/test_tv1_permission_matrix.py` so cả hai phụ lục với mã và kiểm tra các cặp màn hình hoặc thao tác × vai bị từ chối.
+Sidebar và Hàng đợi dùng **Phụ lục B** để đối chiếu quyền mở màn hình. Sidebar chỉ hiện nhóm BFD có ít nhất một mục được cấp. Hàng đợi chỉ hiện nhóm có việc chờ xử lý trong phạm vi của vai trò đang dùng. Tiêu đề màn hình và tên mục điều hướng dùng cùng tên lá BFD. `Application.screen_data` kiểm quyền mở màn hình. `Application.run_action` kiểm vai trò đang hiệu lực và quyền chạy lệnh theo **Phụ lục A** trước khi gọi dịch vụ. Dịch vụ kiểm phạm vi lớp, ngày, ca và trạng thái theo nghiệp vụ. `tests/integration/test_tv1_permission_matrix.py` đối chiếu hai phụ lục, tên màn hình và thứ tự BFD với mã.
 
 ## Quy ước
 
@@ -113,7 +113,7 @@ Sidebar dùng **Phụ lục B** để đối chiếu quyền mở form theo vai 
 | F1.9.1 Lập và ghi chú báo cáo | MH-14 · BC01, BC02 | Xem bản đã gửi · **Một phần** | như HT · **Một phần** | Lập nháp báo cáo bộ phận · **Một phần** (chưa ghi chú từng dòng) | Lập báo cáo lớp · **Một phần** | Lập báo cáo thu · **Một phần** | Lập báo cáo suất ăn · **Một phần** | — |
 | F1.9.2 Gửi báo cáo | MH-14 · BC02 | — | — | Gửi, khóa ảnh chụp · **Một phần** | như VP · **Một phần** | như VP · **Một phần** | như VP · **Một phần** | — |
 | F1.9.3 Xem, phản hồi, duyệt | MH-14 · BC03 | Duyệt hoặc yêu cầu bổ sung, so nguồn khi đổi · **Một phần** | như HT · **Một phần** | — | — | — | — | — |
-| F1.9.4 Tổng hợp toàn trường | MH-14 · BC04 | Tổng hợp phiên duyệt mới nhất, xuất · **Một phần** | như HT · **Một phần** | — | — | — | — | — |
+| F1.9.4 Tổng hợp toàn trường | MH-14 · BC04 | Tổng hợp phiên duyệt mới nhất, xem tiến độ theo kỳ và xuất Excel/CSV · **Một phần** | như HT · **Một phần** | — | — | — | — | — |
 
 ## Ngoài phạm vi đợt này
 
@@ -250,7 +250,8 @@ Viết tắt: HT = Hiệu trưởng, PHT = Phó HT chuyên môn, VP = Văn phòn
 | MH-13 | `credit` | Cấn trừ dư kỳ sau | KT |
 | MH-13 | `voucher` | Trình chứng từ điều chỉnh hoặc hoàn | KT |
 | MH-13 | `voucher_decide` | Quyết định và hạch toán chứng từ | HT, PHT |
-| MH-14 | `report` | Lập hoặc cập nhật nháp báo cáo | VP, GV, KT, Bếp |
+| MH-14 | `report` | Lập hồ sơ báo cáo. Chỉ GV có phân công phù hợp được tiếp nhận bàn giao định kỳ | VP, GV, KT, Bếp |
+| MH-14 | `report_edit` | Cập nhật nháp hoặc lập phiên mới của hồ sơ đang phụ trách | VP, GV, KT, Bếp |
 | MH-14 | `report_send` | Gửi và khóa ảnh chụp | VP, GV, KT, Bếp |
 | MH-14 | `report_decide` | Duyệt hoặc yêu cầu bổ sung | HT, PHT |
 
@@ -258,19 +259,21 @@ Viết tắt: HT = Hiệu trưởng, PHT = Phó HT chuyên môn, VP = Văn phòn
 
 Vai trò dùng mã hiện hành. HT = `bgh`, PHT = `deputy`, VP = `vp`, GV = `gv`/`gv2`/`gv3`, KT = `kt`, Bếp = `bep`. Các quyền chuyên trách `truc`, `nh`, `hy`, `cc`, `td` chỉ dùng được trong thời gian hiệu lực. HT phụ trách các thao tác quản trị tài khoản.
 
+Bảng theo thứ tự lá của BFD và áp dụng cho điều hướng, mở màn hình và đọc dữ liệu màn hình. Quyền thực hiện lệnh áp dụng theo Phụ lục A.
+
 | Màn hình | Lá BFD trên menu | Vai mở được |
 | --- | --- | --- |
-| MH-01 | Quản trị tài khoản | HT, PHT |
-| MH-02 | Cập nhật danh mục dùng chung | HT, PHT, VP, KT |
+| MH-01 | Quản trị tài khoản | HT |
 | MH-03 | Thiết lập cấu hình vận hành | HT, PHT |
+| MH-02 | Cập nhật danh mục dùng chung | HT, PHT, VP, KT |
 | MH-04 | Quản lý hồ sơ trẻ | HT, PHT, VP, GV |
 | MH-05 | Quản lý xếp lớp | HT, PHT, VP |
+| MH-08 | Quản lý giao nhận trẻ | VP, GV, Trực, NH, HY |
+| MH-09 | Quản lý chuyên cần | GV, CC |
 | MH-06 | Quản lý hồ sơ nhân sự | HT, PHT, VP |
 | MH-07 | Quản lý phân công giảng dạy | HT, PHT, VP, GV |
-| MH-08 | Quản lý giao nhận trẻ | HT, PHT, VP, GV, Trực, NH, HY |
-| MH-09 | Quản lý chuyên cần | HT, PHT, GV, CC |
-| MH-10 | Quản lý thực đơn | HT, PHT, GV, Bếp, TD |
-| MH-11 | Quản lý suất ăn | GV, Bếp |
+| MH-14 | Quản lý báo cáo | HT, PHT, VP, GV, KT, Bếp |
 | MH-12 | Lập bảng phải thu | HT, PHT, KT |
 | MH-13 | Quản lý thanh toán học phí | HT, PHT, KT |
-| MH-14 | Quản lý báo cáo | HT, PHT, VP, GV, KT, Bếp |
+| MH-10 | Quản lý thực đơn | HT, PHT, GV, Bếp, TD |
+| MH-11 | Quản lý suất ăn | GV, Bếp |

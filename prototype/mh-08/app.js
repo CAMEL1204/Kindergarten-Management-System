@@ -1,7 +1,7 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const tabs = ["Đón", "Trả", "Báo nghỉ", "Tra cứu"];
+const tabs = ["Đón", "Trả", "Nhận trẻ hộ", "Báo nghỉ", "Tra cứu"];
 const S = Scenario;
 // Mã lớp nội bộ LA1/LA2 giữ như bản gốc; nhãn theo lớp A/B 4–5 tuổi của dữ liệu chung.
 const classes = { LA1: S.classes.A.label + " · " + S.classes.A.age, LA2: S.classes.B.label + " · " + S.classes.B.age };
@@ -104,7 +104,8 @@ const statusTone = {
 const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const badge = (label) => `<span class="badge ${statusTone[label] || "neutral"}">${escape(label)}</span>`;
 const meta = (value) => value ? `<span class="meta">${escape(value)}</span>` : "";
-const options = (entries) => entries.map(([id, title]) => `<option value="${escape(id)}">${escape(title)}</option>`).join("");
+const options = (entries, selectedId) => entries.map(([id, title]) =>
+  `<option value="${escape(id)}"${id === selectedId ? " selected" : ""}>${escape(title)}</option>`).join("");
 const dateText = (date) => date ? date.split("-").reverse().join("/") : "Chưa chọn";
 const childOf = (id) => children.find((child) => child.id === id);
 const group = () => $("class").value;
@@ -120,15 +121,16 @@ const departure = (id) => activeTrips(id, "Trả")[0];
 const requestFor = (id) => requests.filter((request) => request.arrival === arrival(id)?.id).at(-1);
 const grantFor={truc:"Trực NV08",nh:"Duyệt nhận trẻ hộ",hy:"Duyệt hủy lượt trả"};
 const groupCode=()=>group()==="LA2"?"B":"A";
+const accessTime = DemoNav.params.get("time") || now;
 const inScope = () => Boolean(day() && (grantFor[roleId]
-  ? DemoNav.hasGrant(grantFor[roleId],groupCode(),day())
+  ? DemoNav.hasGrant(grantFor[roleId],groupCode(),day(),accessTime)
   : day()!==role().except&&(!role().scope||role().scope===group())&&
     (!role().from||(day()>=role().from&&day()<=role().until))&&
     (roleId!=="gv"||!DemoNav.staffUnavailable(DemoNav.demoStaff,day()))));
 const can = (key,time) => {
   // Ngày chưa tới chỉ ghi được báo nghỉ trước; mọi thao tác khác cần ngày đã hoặc đang diễn ra.
   if(key!=="leave"&&day()>today)return false;
-  if(grantFor[roleId])return Boolean(role()[key])&&DemoNav.hasGrant(grantFor[roleId],groupCode(),day(),time)&&
+  if(grantFor[roleId])return inScope()&&Boolean(role()[key])&&DemoNav.hasGrant(grantFor[roleId],groupCode(),day(),time)&&
     (key!=="cccd"||DemoNav.hasGrant("Đối chiếu CCCD",groupCode(),day(),time));
   return inScope()&&Boolean(role()[key]);
 };
@@ -159,7 +161,11 @@ function nextDay(value, delta = 1) {
 }
 
 function renderMenu() {
-  DemoNav.paint("08", roleId === "thay" ? "gv" : roleId, "menu-dialog");
+  const context = {date:day(), time:accessTime};
+  for (const option of $("role").options) {
+    option.disabled = Boolean(grantFor[option.value]) && !DemoNav.canOpenLocal("08", option.value, context);
+  }
+  DemoNav.paint("08", DemoNav.localRole(roleId === "thay" ? "gv" : roleId), "menu-dialog", "", context);
 }
 
 function renderContext() {
@@ -191,6 +197,10 @@ function rowData() {
     const flag = longLeave(id) ? "Nghỉ dài ngày" : noticeFor(id) ? "Báo nghỉ" : "";
     const request = requestFor(id);
     const base = { child, state, flag };
+    if (tab === "Nhận trẻ hộ") {
+      if (request) return [{ ...base, key: request.id, entry: request, type: "request" }];
+      return state === "Đã đón" && can("verify") ? [{ ...base, key: id, type: "child" }] : [];
+    }
     if (tab === "Báo nghỉ") return absences.filter((entry) => entry.child === id && inPeriod(entry))
       .map((entry) => ({ ...base, key: entry.id, entry, type: "absence" }));
     if (tab === "Tra cứu") return [
@@ -214,6 +224,7 @@ const statusLists = {
   "Đón": ["Chưa đón", "Đã đón", "Đã trả", "Đến muộn", "Báo nghỉ", "Nghỉ dài ngày"],
   "Trả": ["Đã đón", "Đã trả", "Chưa đón", "Chờ xác minh", "Chờ duyệt", "Đã duyệt", "Từ chối", "Chờ duyệt hủy", "Trả muộn"],
   "Báo nghỉ": ["Hợp lệ", "Đã hủy"],
+  "Nhận trẻ hộ": ["Đã đón", "Chờ xác minh", "Chờ duyệt", "Đã duyệt", "Từ chối"],
   "Tra cứu": ["Hợp lệ", "Chờ duyệt hủy", "Đã hủy", "Chờ xác minh", "Chờ duyệt", "Đã duyệt", "Từ chối", "Đến muộn", "Trả muộn"],
 };
 const groupAction = () => (tab === "Đón" || tab === "Trả") && can("write");
@@ -222,7 +233,7 @@ const normalize = (value) => value.toLocaleLowerCase("vi").normalize("NFD").repl
 
 function rowMarkup(row) {
   const { child, key, entry, request, state, flag, type } = row;
-  const action = type === "child" && !entry && tab === "Trả" && request && !requestUsed(request) ? "Ngoại lệ" :
+  const action = type === "child" && tab === "Nhận trẻ hộ" ? "Lập yêu cầu" :
     entry?.status === "Chờ duyệt hủy" && eligibleToDecide(entry) ? "Xử lý hủy" : "Chi tiết";
   const secondary = type === "request" ? `Nhận trẻ hộ · ${entry.id}` :
     type === "absence" ? `Báo nghỉ · ${entry.id}` : entry ? `Lượt ${entry.type.toLowerCase()} · ${entry.id}` : "";
@@ -263,6 +274,21 @@ function renderTable() {
     (!filter || rowStatuses(row).includes(filter)) &&
     (!name || normalize(row.entry?.recipient || (row.type === "request" ? row.entry.name : "")).includes(name)));
   if (sort) rows.sort((a, b) => sort * a.child.name.localeCompare(b.child.name, "vi"));
+  const mayExport = !["gv", "gv2", "gv3", "thay"].includes(roleId);
+  const exportTabs = {"Đón":"checkin", "Trả":"checkout", "Báo nghỉ":"absences", "Nhận trẻ hộ":"requests", "Tra cứu":"lookup"};
+  ExcelDownload.bind($("counter").closest(".table-heading"), "MH-08-" + exportTabs[tab],
+    ["Ngày", "Lớp", "Mã trẻ", "Họ tên", "Mã bản ghi", "Trạng thái", "Giờ thực tế", "Từ ngày nghỉ",
+      "Đến hết ngày nghỉ", "Người nhận", "Căn cứ / ghi chú"],
+    mayExport ? rows.map(row => {
+      const {child, entry, request, type} = row;
+      const recipient = entry?.recipient || (type === "request" ? entry.name : request?.name);
+      const note = type === "request" ? "CCCD " + maskedCccd(entry, child) :
+        (entry?.basis || entry?.reason || entry?.note);
+      return [dateText(day()), groupCode(), child.id, child.name, entry?.id,
+        [...new Set(rowStatuses(row))].join(" · "), entry?.time || arrival(child.id)?.time,
+        type === "absence" ? dateText(entry.from) : "", type === "absence" ? dateText(nextDay(entry.until, -1)) : "",
+        recipient, note];
+    }) : [], mayExport);
   page = Math.min(page, Math.max(0, Math.ceil(rows.length / pageSize) - 1));
   const current = rows.slice(page * pageSize, (page + 1) * pageSize);
   const all = current.filter(canSelect);
@@ -341,11 +367,13 @@ function setTab(value, focus = false) {
   }
   $("records-panel").setAttribute("aria-labelledby", active.id);
   $("list-title").textContent = {
-    "Đón": "Danh sách đón trẻ", "Trả": "Danh sách trả trẻ", "Báo nghỉ": "Danh sách báo nghỉ", "Tra cứu": "Lịch sử giao nhận",
+    "Đón": "Danh sách đón trẻ", "Trả": "Danh sách trả trẻ", "Nhận trẻ hộ": "Yêu cầu nhận trẻ hộ",
+    "Báo nghỉ": "Danh sách báo nghỉ", "Tra cứu": "Lịch sử giao nhận",
   }[tab];
   $("list-caption").textContent = {
     "Đón": "Ghi giờ đón thực tế theo từng trẻ.",
     "Trả": "Chọn trẻ đã đón và đối chiếu người đến nhận trước khi giao.",
+    "Nhận trẻ hộ": "Lập và xử lý yêu cầu nhận trẻ hộ.",
     "Báo nghỉ": "Tra các báo nghỉ bao gồm ngày đang xem.",
     "Tra cứu": "Xem lượt đón, lượt trả, báo nghỉ và yêu cầu nhận trẻ hộ.",
   }[tab];
@@ -462,7 +490,7 @@ function recipientChoices(id, at) {
   return entries;
 }
 
-function showGroup(ids, draft = {}) {
+function showGroup(ids) {
   if (!groupAction() || !ids.length || ids.length > 35) return;
   const type = tab;
   const body = `<p>${classes[group()]} · ${dateText(day())} · ${ids.length} trẻ. Giờ thực tế dùng định dạng 24 giờ.</p>` +
@@ -476,18 +504,18 @@ function showGroup(ids, draft = {}) {
         request && request.status !== "Đã duyệt" ? "Yêu cầu · " + request.status : "";
       const absence = noticeFor(id);
       return `<fieldset class="group-row"><legend>${escape(child.name)} · ${id}</legend>
-        <label>Giờ ${type.toLowerCase()} thực tế<input type="time" name="time-${id}" value="${escape(draft["time-" + id] || "")}"></label>
-        ${type === "Trả" ? `<label>Người nhận<select name="recipient-${id}">${options([["", "Chọn người đã đối chiếu"], ...choices])}</select></label>
-          ${expired.map(entry=>meta(entry.name+" · "+entry.basis+" · "+(entry.revoked?"Thu hồi":"Không còn hiệu lực tại giờ trả"))).join("")}${meta(restriction)}
-          <button type="button" data-group-exception="${id}">Mở xác minh nhận trẻ hộ</button>` :
+        ${type === "Đón" ? `<p>Giờ đón thực tế ${escape(now)}</p>` :
+          `<label>Giờ trả thực tế<input type="time" name="time-${id}" value="${escape(now)}"></label>`}
+        ${type === "Trả" ? `<label>Người nhận<select name="recipient-${id}">${options([["", "Chọn người đã đối chiếu"], ...choices], "guardian")}</select></label>
+          ${expired.map(entry=>meta(entry.name+" · "+entry.basis+" · "+(entry.revoked?"Thu hồi":"Không còn hiệu lực tại giờ trả"))).join("")}${meta(restriction)}` :
           `${absence ? badge("Báo nghỉ") : ""}${longLeave(id) ? badge("Nghỉ dài ngày") : ""}
           ${absence ? `<label class="check"><input type="checkbox" name="absence-${id}"> Đã đối chiếu báo nghỉ và xác nhận trẻ có mặt</label>` : ""}`}
       </fieldset>`;
     }).join("");
-  const form = openModal(`Xác nhận ${type.toLowerCase()} theo nhóm`, body, submit(`Ghi lượt ${type.toLowerCase()}`), (data) => {
+  openModal(`Xác nhận ${type.toLowerCase()} theo nhóm`, body, submit(`Ghi lượt ${type.toLowerCase()}`), (data) => {
     if (!can("write")) return "Quyền ghi lượt đã hết hiệu lực.";
     const results = ids.map((id) => {
-      const time = data["time-" + id];
+      const time = type === "Đón" ? now : data["time-" + id];
       const choice = data["recipient-" + id];
       let recipient;
       let error = "";
@@ -511,7 +539,6 @@ function showGroup(ids, draft = {}) {
       if (error) return { id, error };
       const trip = seedTrip(nextId("GN"), id, type, time, { date: day(), actor: roleId, group:group() });
       if (recipient) Object.assign(trip, { recipient: recipient.name, basis: recipient.basis, request: recipient.request });
-      if (type === "Đón" && isLocked()) adjustments.set(trip.id, "Chờ duyệt");
       trips.push(trip);
       return { id };
     });
@@ -521,17 +548,6 @@ function showGroup(ids, draft = {}) {
     finish("Đã kiểm tra từng dòng.", ids[0]);
     return "";
   }, true);
-  for (const id of ids) {
-    const select = form.elements.namedItem("recipient-" + id);
-    if (select && [...select.options].some((option) => option.value === draft["recipient-" + id])) {
-      select.value = draft["recipient-" + id];
-    }
-  }
-  for (const button of form.querySelectorAll("[data-group-exception]")) button.onclick = () => {
-    const values = formData(form);
-    $("modal").close();
-    openDrawer({ child: childOf(button.dataset.groupException), mode: "exception", resume: () => showGroup(ids, values) });
-  };
 }
 
 function openAbsenceForm() {
@@ -665,7 +681,7 @@ function decideException(request, child, approve) {
 
 function exceptionDetails(child, request, action) {
   const current = arrival(child.id);
-  const canVerify = can("verify") && current && !departure(child.id);
+  const canVerify = tab === "Nhận trẻ hộ" && can("verify") && current && !departure(child.id);
   let body = facts([["Lượt đón căn cứ", request?.arrival || current?.id], ["Lượt dự kiến", "Trả · " + dateText(day())]]);
   if (!request) {
     if (canVerify) action("create-request", "Lập yêu cầu", () => editException(child), "primary");
@@ -750,7 +766,7 @@ function tripDetails(child, entry, action) {
 }
 
 function renderDrawer() {
-  const { child, entry, mode, resume } = drawerData;
+  const { child, entry, mode } = drawerData;
   const dialog = $("drawer");
   const title = { exception: "Xác minh nhận trẻ hộ", absence: "Chi tiết báo nghỉ", trip: "Chi tiết giao nhận" }[mode];
   let body = facts([["Trẻ", `${child.name} · ${child.id}`], ["Lớp / ngày", `${classes[group()]} · ${dateText(day())}`]]);
@@ -771,10 +787,9 @@ function renderDrawer() {
     if (entry.status === "Hợp lệ" && can("leave")) action("cancel-record", "Hủy báo nghỉ", () => cancelRecord(entry, child, "Báo nghỉ"));
   } else body += tripDetails(child, entry, action);
   dialog.innerHTML = header("drawer", title) + `<div class="dialog-body">${body}</div>
-    <div class="dialog-actions">${resume ? '<button id="resume-group">Về xác nhận nhóm</button>' : closeButton}${actions.join("")}</div>`;
+    <div class="dialog-actions">${closeButton}${actions.join("")}</div>`;
   for (const [id, handler] of Object.entries(handlers)) $(id).onclick = handler;
   if ($("reveal")) $("reveal").onclick = () => { reveal = !reveal; renderDrawer(); $("reveal").focus(); };
-  if ($("resume-group")) $("resume-group").onclick = () => dialog.close();
 }
 
 function openDrawer(data) {
@@ -791,8 +806,7 @@ $("drawer").addEventListener("close", () => {
   drawerData = null;
   reveal = false;
   $("drawer").replaceChildren();
-  if (data?.resume) data.resume();
-  else if (data?.opener?.isConnected) data.opener.focus();
+  if (data?.opener?.isConnected) data.opener.focus();
   else {
     const trigger = [...document.querySelectorAll("[data-detail]")].find((button) => button.dataset.detail === data?.opener?.dataset.detail);
     (trigger || document.querySelector('[aria-selected="true"]')).focus();
@@ -809,8 +823,7 @@ $("tbody").onclick = (event) => {
   if (!trigger) return;
   const row = rowData().find((item) => item.key === trigger.dataset.detail);
   if (!row) return;
-  const exception = row.type === "request" || (tab === "Trả" && row.type === "child" && !row.entry &&
-    row.state === "Đã đón" && (can("verify") || row.request));
+  const exception = row.type === "request" || tab === "Nhận trẻ hộ";
   openDrawer({ child: row.child, entry: exception ? row.request || row.entry : row.entry,
     mode: exception ? "exception" : row.type === "absence" ? "absence" : "trip" });
 };
@@ -840,10 +853,10 @@ for (const id of ["date", "class"]) $(id).onchange = () => {
   render();
 };
 $("menu-open").onclick = () => $("menu-dialog").showModal();
-$("role").innerHTML = options(Object.entries(roles).map(([id, item]) => [id, item.name]));
-const incoming = previousView?.roleId||DemoNav.params.get("role");
+$("role").innerHTML = options(Object.entries(roles).filter(([id]) => id !== "bgh").map(([id, item]) => [id, item.name]));
+const incoming = previousView?.roleId || DemoNav.scenarioRole(DemoNav.params.get("role"));
 // Ngày mẫu 16/10 giáo viên chủ nhiệm nghỉ (DN01), nên mặc định mở bằng vai trò giáo viên dạy thay.
-roleId = Object.hasOwn(roles, incoming) ? incoming : "thay";
+roleId = incoming !== "bgh" && Object.hasOwn(roles, incoming) ? incoming : "thay";
 $("role").value = roleId;
 $("role").onchange = (event) => {
   roleId = event.target.value;

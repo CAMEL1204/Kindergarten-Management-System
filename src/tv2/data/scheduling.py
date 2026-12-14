@@ -25,17 +25,26 @@ class ScheduleRepository(TeachingScope, HomeroomQuery):
                                   AND tu_ngay<=? AND ?<den_ngay""", (staff, day, day))
 
     # TeachingScope
-    def is_teaching(self, staff, group, day, hour=None):
-        return self.sql.exists("""
-            SELECT 1 FROM PHAN_CONG p LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=p.phuongAn
-            WHERE p.giaoVien=:s AND p.lop=:g AND p.tu_ngay<=:d AND (p.den_ngay IS NULL OR :d<p.den_ngay)
+    TEACHING_ON_DAY = f"""SELECT 1 FROM PHAN_CONG p LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=p.phuongAn
+            WHERE p.giaoVien=:s AND p.lop=:g AND p.tu_ngay<=day AND (p.den_ngay IS NULL OR day<p.den_ngay)
               AND (:t IS NULL OR (p.bat_dau<=:t AND :t<p.ket_thuc))
-              AND (a.trang_thai='Đã duyệt' OR (p.phuongAn IS NULL AND p.trang_thai='Đã duyệt'))
+              AND {APPROVED_LINE}
               AND NOT EXISTS (SELECT 1 FROM DON_NGHI n WHERE n.nhanSu=:s AND n.quyet_dinh='Đã duyệt'
-                  AND n.tu_ngay<=:d AND :d<n.den_ngay)
+                  AND n.tu_ngay<=day AND day<n.den_ngay)
               AND NOT EXISTS (SELECT 1 FROM BIEN_DONG_NHAN_SU b WHERE b.nhanSu=:s AND b.nguoi_xac_nhan IS NOT NULL
-                  AND b.trang_thai IN ('Nghỉ','Tạm nghỉ') AND b.tu_ngay<=:d AND (b.den_ngay IS NULL OR :d<b.den_ngay))
-        """, {"s": staff, "g": group, "d": day, "t": hour})
+                  AND b.trang_thai IN ('Nghỉ','Tạm nghỉ') AND b.tu_ngay<=day AND (b.den_ngay IS NULL OR day<b.den_ngay))"""
+
+    def is_teaching(self, staff, group, day, hour=None):
+        return self.last_teaching_day(staff, group, day, day, hour) is not None
+
+    def last_teaching_day(self, staff, group, start, end, hour=None):
+        return self.sql.scalar(f"""
+            WITH RECURSIVE days(day) AS (
+                SELECT :end WHERE :end>=:start
+                UNION ALL SELECT date(day,'-1 day') FROM days WHERE day>:start
+            )
+            SELECT day FROM days WHERE EXISTS ({self.TEACHING_ON_DAY}) LIMIT 1
+        """, {"s": staff, "g": group, "start": start, "end": end, "t": hour})
 
     def add_plan(self, **values):
         return self.sql.insert("PHUONG_AN_PHAN_CONG", **values)
@@ -102,15 +111,27 @@ class ScheduleScreen:
                        a.nguoi_quyet_dinh,a.luc_quyet_dinh,a.ly_do,n.ho_ten AS nguoi_ban_giao,a.y_kien
                        FROM PHUONG_AN_PHAN_CONG a LEFT JOIN NHAN_SU n ON n.id=a.nguoi_ban_giao ORDER BY a.id""")
         condition = " WHERE p.giaoVien=:staff AND (a.trang_thai='Đã duyệt' OR p.trang_thai='Đã duyệt')" if teacher else ""
+        teacher_columns = """, s.ho_ten AS nguoi_duoc_thay, a.ly_do AS ghi_chu,
+                   CASE WHEN EXISTS (
+                       SELECT 1 FROM DON_NGHI d WHERE d.nhanSu=p.giaoVien AND d.quyet_dinh='Đã duyệt'
+                       AND d.tu_ngay<=:day AND :day<d.den_ngay
+                   ) THEN 'Nghỉ phép' WHEN EXISTS (
+                       SELECT 1 FROM BIEN_DONG_NHAN_SU b WHERE b.nhanSu=p.giaoVien AND b.nguoi_xac_nhan IS NOT NULL
+                       AND b.trang_thai IN ('Nghỉ','Tạm nghỉ') AND b.tu_ngay<=:day
+                       AND (b.den_ngay IS NULL OR :day<b.den_ngay)
+                   ) THEN 'Tạm nghỉ' END AS vang_mat""" if teacher else ""
+        substitute_join = """ LEFT JOIN PHAN_CONG g ON g.id=p.thayCho AND g.lop=p.lop
+                   LEFT JOIN NHAN_SU s ON s.id=g.giaoVien""" if teacher else ""
         view.panel("schedule", "Lịch của tôi" if teacher else "Dòng phân công & dạy thay", """SELECT p.id,n.ma,n.ho_ten,
                    l.ma AS lop,p.giaoVien,p.phuongAn,p.thayCho,p.donNghi,p.bienDong,p.vai_tro,p.ca,p.bat_dau,p.ket_thuc,
-                   p.tu_ngay,p.den_ngay,coalesce(p.trang_thai,a.trang_thai) AS trang_thai FROM PHAN_CONG p
+                   p.tu_ngay,p.den_ngay,coalesce(p.trang_thai,a.trang_thai) AS trang_thai""" + teacher_columns + """
+                   FROM PHAN_CONG p
                    JOIN NHAN_SU n ON n.id=p.giaoVien JOIN LOP l ON l.id=p.lop
-                   LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=p.phuongAn""" + condition + " ORDER BY p.id")
+                   LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=p.phuongAn""" + substitute_join + condition + " ORDER BY p.id")
         view.panel("leave", "Đơn nghỉ", """SELECT d.id,n.ma,n.ho_ten,d.nhanSu,d.tu_ngay,d.den_ngay,d.ly_do,d.quyet_dinh
                    FROM DON_NGHI d JOIN NHAN_SU n ON n.id=d.nhanSu""" + (" WHERE d.nhanSu=:staff" if teacher else ""))
         if not teacher:
-            view.panel("staffing_warnings", "Lớp cần đối chiếu bố trí giáo viên", """
+            coverage = view.panel("staffing_coverage", "Bố trí giáo viên theo lớp", """
                 WITH coverage AS (
                     SELECT l.id,l.ma,l.nhom_tuoi,
                            count(DISTINCT p.giaoVien) AS so_giao_vien,
@@ -129,8 +150,11 @@ class ScheduleScreen:
                     GROUP BY l.id
                 )
                 SELECT *,CASE WHEN so_chu_nhiem=0 THEN 'Chưa có chủ nhiệm'
-                              ELSE 'Chỉ có một giáo viên' END AS trang_thai
-                FROM coverage WHERE so_chu_nhiem=0 OR so_giao_vien<2 ORDER BY ma""")
+                              WHEN so_giao_vien<2 THEN 'Chỉ có một giáo viên'
+                              ELSE 'Đủ phân công' END AS trang_thai
+                FROM coverage ORDER BY ma""")
+            view.add_panel("staffing_warnings", "Lớp cần đối chiếu bố trí giáo viên",
+                           [row for row in coverage if row["trang_thai"] != "Đủ phân công"])
             view.panel("teachers", "Nhân sự có chức danh giáo viên",
                        """SELECT n.id,n.ma,n.ho_ten FROM NHAN_SU n WHERE n.loai_nhan_su='Giáo viên'
                         AND NOT EXISTS (SELECT 1 FROM BIEN_DONG_NHAN_SU b WHERE b.nhanSu=n.id

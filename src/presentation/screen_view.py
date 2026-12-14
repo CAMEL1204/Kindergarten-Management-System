@@ -6,7 +6,7 @@ kết thúc lưu (+1 ngày) về "Đến hết ngày" mà người dùng đã nh
 from ..shared.dates import previous_day
 
 MASKED_FIELDS = ("cccd", "dinh_danh", "so_giay", "so_hieu")
-INCLUSIVE_END_PANELS = ("authorizations", "absences", "leave", "periods")
+INCLUSIVE_END_PANELS = ("authorizations", "absences", "leave", "periods", "holidays")
 
 
 def mask(value):
@@ -33,11 +33,13 @@ class ScreenView:
     def visible(self, group, day=None):
         return (not self.group or self.group == group) and self.actor.group_allowed(group, day, self.actor.hour)
 
-    def panel(self, key, title, sql, scoped=False, **extra):
+    def panel(self, key, title, sql, scoped=False, row_filter=None, **extra):
         cursor = self.sql.execute(sql, {**self.params, **extra})
         rows = [dict(row) for row in cursor.fetchall()]
         if scoped:
             rows = [row for row in rows if self.visible(row["_lop"], row.get("_ngay"))]
+        if row_filter is not None:
+            rows = [row for row in rows if row_filter(row)]
         for row in rows:
             for field in list(row):
                 if field.startswith("_"):

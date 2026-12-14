@@ -70,7 +70,7 @@ Biểu phí và miễn giảm thuộc F1.6.1 và dùng form danh mục MH-02. MH
 | F1.2.3 | Quản lý nghỉ dài ngày, bảo lưu, thôi học và quay lại | Văn phòng lập. Ban giám hiệu duyệt. | UC-17 |
 | F1.2.4 | Tra cứu danh sách theo ngày, đối chiếu hồi tố và tổng hợp sĩ số | Văn phòng. | UC-12, UC-17 |
 | F1.3.1 | Tạo bảng điểm danh và tự động ghi nhận nghỉ dài ngày | Giáo viên. | UC-13 |
-| F1.3.2 | Tiếp nhận lượt đón/trả, xác minh vắng và chốt theo các mốc có hiệu lực (mặc định 07:30, 08:30, 09:00) | Giáo viên. Hệ thống tự chốt theo mốc. | UC-13 |
+| F1.3.2 | Tiếp nhận lượt đón/trả, xác minh vắng và chốt theo các mốc có hiệu lực (mặc định 07:30, 08:30, 09:00) | Hệ thống lấy bản bàn giao sáng theo mốc. Giáo viên rà soát rồi bấm chốt ngày. | UC-13 |
 | F1.3.3 | Đề nghị và duyệt điều chỉnh chuyên cần sau khóa | Giáo viên đề nghị. Ban giám hiệu hoặc người được phân quyền duyệt. | UC-14 |
 | F1.3.4 | Tổng hợp, khóa kỳ và xuất chuyên cần | Giáo viên. | UC-13 |
 | F1.4.1 | Lập hồ sơ nhân sự | Văn phòng lập. Ban giám hiệu xác nhận. | UC-04 |

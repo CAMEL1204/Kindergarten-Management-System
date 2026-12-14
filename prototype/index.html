@@ -3,32 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Quản lý mầm non · Đăng nhập</title>
+  <title>Quản lý mầm non</title>
   <link rel="stylesheet" href="shared/base.css">
-  <link rel="stylesheet" href="shared/styles.css">
-  <script src="shared/entry.js" defer></script>
+  <link rel="stylesheet" href="shared/styles.css?v=queue-hub">
+  <script src="shared/scenario.js" defer></script>
+  <script src="shared/navigation.js?v=queue-hub" defer></script>
+  <script src="shared/excel.js" defer></script>
+  <script src="shared/entry.js?v=export" defer></script>
 </head>
 <body class="entry-page">
+  <aside id="sidebar" class="sidebar" hidden></aside>
+  <dialog id="entry-menu" class="drawer menu-drawer" aria-label="Menu"></dialog>
   <main id="entry" class="entry">
     <div id="entry-app" class="entry-card" hidden></div>
-    <section id="hub" class="entry-hub" aria-labelledby="hub-title">
-      <div class="heading"><div><h1 id="hub-title">Quản lý mầm non</h1><p class="muted">Chọn màn hình để thử với dữ liệu mẫu.</p></div></div>
-      <nav class="demo-hub" aria-label="Danh sách màn hình">
-        <a class="panel" href="mh-01/index.html"><small>MH-01</small><strong>Quản trị tài khoản</strong></a>
-        <a class="panel" href="mh-02/index.html"><small>MH-02</small><strong>Cập nhật danh mục dùng chung</strong></a>
-        <a class="panel" href="mh-03/index.html"><small>MH-03</small><strong>Thiết lập cấu hình vận hành</strong></a>
-        <a class="panel" href="mh-04/index.html"><small>MH-04</small><strong>Quản lý hồ sơ trẻ</strong></a>
-        <a class="panel" href="mh-05/index.html"><small>MH-05</small><strong>Quản lý xếp lớp</strong></a>
-        <a class="panel" href="mh-06/index.html"><small>MH-06</small><strong>Quản lý hồ sơ nhân sự</strong></a>
-        <a class="panel" href="mh-07/index.html"><small>MH-07</small><strong>Quản lý phân công giảng dạy</strong></a>
-        <a class="panel" href="mh-08/index.html"><small>MH-08</small><strong>Quản lý giao nhận trẻ</strong></a>
-        <a class="panel" href="mh-09/index.html"><small>MH-09</small><strong>Quản lý chuyên cần</strong></a>
-        <a class="panel" href="mh-10/index.html"><small>MH-10</small><strong>Quản lý thực đơn</strong></a>
-        <a class="panel" href="mh-11/index.html"><small>MH-11</small><strong>Quản lý suất ăn</strong></a>
-        <a class="panel" href="mh-12/index.html"><small>MH-12</small><strong>Lập bảng phải thu</strong></a>
-        <a class="panel" href="mh-13/index.html"><small>MH-13</small><strong>Quản lý thanh toán học phí</strong></a>
-        <a class="panel" href="mh-14/index.html"><small>MH-14</small><strong>Quản lý báo cáo</strong></a>
-      </nav>
+    <section id="hub" class="entry-hub" aria-labelledby="hub-title" hidden>
+      <div class="heading">
+        <div><h1 id="hub-title">Quản lý mầm non</h1><p class="muted">Chọn màn hình để thử với dữ liệu mẫu.</p></div>
+        <label class="role-control">Vai trò mẫu <select id="hub-role"></select></label>
+      </div>
+      <h2 id="hub-screens-local">Màn hình được mở</h2>
+      <nav id="hub-menu" class="demo-hub" aria-labelledby="hub-screens-local"></nav>
+      <p id="hub-empty" class="muted" role="status" hidden>Vai trò này chưa có quyền mở màn hình tại thời điểm đang xem.</p>
     </section>
   </main>
 </body>

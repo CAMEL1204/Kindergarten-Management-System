@@ -6,10 +6,14 @@ import hmac
 
 from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import APPROVED, BGH, CHILD, DECISION, END_REQUIRED, GV, REASON, START, action, id_field
-from ...shared.errors import AppError, StaleState, allowed, rule
+from ...shared.errors import AppError, StaleState, allowed, rule, valid
 from ...shared.security import require_active_child
-from ..domain.handoff import (ABSENCE_CHANNELS, ARRIVAL, CANCELLED, DEPARTURE, HANDOFF_ROLES, VALID, AbsenceNotice,
+from ..domain.handoff import (ABSENCE_CHANNELS, ARRIVAL, CANCELLED, DEPARTURE, VALID, AbsenceNotice,
                               HandoffPolicy, PickupRequest, TripCancellation, TripRecord, parse_child_list)
+
+ABSENCE_ROLES = "vp " + GV
+PICKUP_APPROVERS = BGH + " nh"
+CANCELLATION_APPROVERS = BGH + " hy"
 
 
 class _TripScopedApproval(ApprovalWorkflow):
@@ -85,6 +89,7 @@ class HandoffService:
         return trip, placement
 
     def record_absence(self, actor, data):
+        actor.require_role(ABSENCE_ROLES.split())
         first = require_active_child(actor, self.enrollment, data["tre"], data["tu_ngay"])
         last = require_active_child(actor, self.enrollment, data["tre"], data["den_ngay"])
         notice = AbsenceNotice(data["tu_ngay"], data["den_ngay"], first, last)
@@ -93,6 +98,7 @@ class HandoffService:
                                                nguoi_ghi=actor.id)}
 
     def cancel_absence(self, actor, data):
+        actor.require_role(ABSENCE_ROLES.split())
         notice = self.handoff.absence(data["id"])
         start = max(actor.day, notice["tu_ngay"])
         rule(not notice["luc_huy"] and actor.day < notice["den_ngay"], "Báo nghỉ đã hủy hoặc hết hạn.")
@@ -105,6 +111,7 @@ class HandoffService:
         return {"id": notice["id"]}
 
     def record_late_pickup(self, actor, data):
+        HandoffPolicy.ensure_writer(actor.role)
         trip, placement = self.trip_in_scope(actor, data["id"])
         closing = self.handoff.closing_time(placement["lop"], actor.day)
         rule(closing and trip["loai"] == "Đón" and trip["trang_thai"] == "Hợp lệ" and actor.hour >= closing,
@@ -115,10 +122,15 @@ class HandoffService:
 
     def record_trip(self, actor, data):
         child = data["tre"]
+        kind = data["loai"]
+        hour = data.get("gio")
+        if kind == ARRIVAL and not hour:
+            hour = actor.hour
+        valid(bool(hour), "Thiếu Giờ thực tế.", "gio")
         placement = require_active_child(actor, self.enrollment, child)
         self._writer_scope(actor, placement)
-        self._writer_scope(actor, placement, data["gio"])
-        record = TripRecord(data["loai"], data["gio"], actor.hour, actor.day)
+        self._writer_scope(actor, placement, hour)
+        record = TripRecord(kind, hour, actor.hour, actor.day)
         record.ensure_first_of_kind(self.handoff.latest_trip(child, actor.day, record.kind))
         guardian, authorization, request = (data.get(k) for k in ("giamHo", "uyQuyen", "yeuCau"))
         arrival = self.handoff.latest_trip(child, actor.day, ARRIVAL)
@@ -142,6 +154,7 @@ class HandoffService:
 
     def group_arrival(self, actor, data):
         """Ghi đón cho nhiều trẻ; trẻ lỗi chỉ hoàn tác phần của trẻ đó (điểm lưu con)."""
+        HandoffPolicy.ensure_writer(actor.role)
         children = parse_child_list(data["ds_tre"], self.group_limit)
         common = {k: v for k, v in data.items() if k != "ds_tre"}
         rows = []
@@ -155,6 +168,7 @@ class HandoffService:
         return {"rows": rows}
 
     def cancel(self, actor, data):
+        HandoffPolicy.ensure_writer(actor.role)
         trip, placement = self.trip_in_scope(actor, data["id"])
         departure = self.handoff.latest_trip(placement["tre"], actor.day, DEPARTURE) if trip["loai"] == ARRIVAL else None
         status = TripCancellation.next_status(trip, departure)
@@ -165,14 +179,17 @@ class HandoffService:
         return {"id": trip["id"]}
 
     def decide_cancellation(self, actor, data):
+        actor.require_role(CANCELLATION_APPROVERS.split())
         return self.cancellations.decide(actor, data["id"], data["quyet_dinh"])
 
     def request_pickup(self, actor, data):
+        HandoffPolicy.ensure_writer(actor.role)
         trip, placement = self.trip_in_scope(actor, data["luotDon"])
         PickupRequest.ensure_open_arrival(trip, self.handoff.latest_trip(placement["tre"], actor.day, DEPARTURE))
         return {"id": self.handoff.add_request(**data, nguoiLap=actor.id)}
 
     def verify_pickup(self, actor, data):
+        HandoffPolicy.ensure_writer(actor.role)
         row = self.handoff.request(data["id"])
         trip, placement = self.trip_in_scope(actor, row["luotDon"])
         allowed(actor.has_grant("DOI_CHIEU_CCCD", placement["lop"]), "Thiếu quyền đối chiếu CCCD.")
@@ -186,14 +203,16 @@ class HandoffService:
         return {"id": row["id"]}
 
     def decide_pickup(self, actor, data):
+        actor.require_role(PICKUP_APPROVERS.split())
         return self.pickups.decide(actor, data["id"], data["quyet_dinh"], data.get("ly_do"))
 
     def reveal_identity(self, actor, request_id):
         """Xem CCCD đầy đủ: chỉ người ghi lượt có quyền đối chiếu CCCD tại lớp, đúng ngày."""
+        HandoffPolicy.ensure_writer(actor.role)
         request = self.handoff.request(request_id)
         trip = self.handoff.trip(request["luotDon"])
         group = self.enrollment.placement(trip["xepLop"])["lop"]
-        allowed(actor.role in HANDOFF_ROLES and trip["luc_thuc_te"][:10] == actor.day
+        allowed(trip["luc_thuc_te"][:10] == actor.day
                 and actor.group_allowed(group, hour=actor.hour) and actor.has_grant("DOI_CHIEU_CCCD", group),
                 "Thiếu quyền đối chiếu CCCD cho lượt này.")
         return {"cccd": request["cccd"]}
@@ -203,25 +222,25 @@ ACTIONS = [
     action("08", "late_pickup_note", "Ghi người tiếp tục trông và phương án", GV + " truc",
            "handoff.record_late_pickup", id_field("ID lượt đón"), ("nhanSu", "ID nhân sự tiếp tục trông", "number"),
            ("phuong_an", "Phương án liên hệ và tiếp tục trông")),
-    action("08", "absence_cancel", "Hủy báo nghỉ", "vp " + GV, "handoff.cancel_absence", id_field("ID báo nghỉ"), REASON),
-    action("08", "absence", "Ghi báo nghỉ", "vp " + GV, "handoff.record_absence", CHILD, START, END_REQUIRED,
+    action("08", "absence_cancel", "Hủy báo nghỉ", ABSENCE_ROLES, "handoff.cancel_absence", id_field("ID báo nghỉ"), REASON),
+    action("08", "absence", "Ghi báo nghỉ", ABSENCE_ROLES, "handoff.record_absence", CHILD, START, END_REQUIRED,
            ("ly_do", "Nội dung"), ("kenh", "Kênh tiếp nhận", ABSENCE_CHANNELS), ("nguoi_bao", "Người báo")),
     action("08", "trip", "Ghi lượt đón hoặc trả", GV + " truc", "handoff.record_trip", CHILD,
-           ("loai", "Loại lượt", (ARRIVAL, DEPARTURE)), ("gio", "Giờ thực tế", "time"),
+           ("loai", "Loại lượt", (ARRIVAL, DEPARTURE)), ("gio?", "Giờ thực tế", "time"),
            ("giamHo?", "ID giám hộ", "number"), ("uyQuyen?", "ID giấy ủy quyền", "number"),
            ("yeuCau?", "ID yêu cầu nhận hộ", "number"), ("ghi_chu?", "Ghi chú")),
     action("08", "group_arrival", "Ghi đón theo nhóm", GV + " truc", "handoff.group_arrival",
-           ("ds_tre", "ID trẻ, cách nhau bằng dấu phẩy (tối đa 35)"), ("gio", "Giờ thực tế", "time"),
+           ("ds_tre", "ID trẻ, cách nhau bằng dấu phẩy (tối đa 35)"), ("gio?", "Giờ thực tế", "time"),
            ("ghi_chu?", "Ghi chú chung")),
     action("08", "cancel", "Hủy lượt đón hoặc xin hủy lượt trả", GV + " truc", "handoff.cancel", id_field("ID lượt"),
            REASON),
-    action("08", "cancel_decide", "Quyết định hủy lượt trả", BGH + " hy", "handoff.decide_cancellation",
+    action("08", "cancel_decide", "Quyết định hủy lượt trả", CANCELLATION_APPROVERS, "handoff.decide_cancellation",
            id_field("ID lượt trả"), DECISION),
     action("08", "pickup_request", "Lập yêu cầu nhận trẻ hộ", GV + " truc", "handoff.request_pickup",
            ("luotDon", "ID lượt đón", "number"), ("ho_ten", "Họ tên người nhận"), ("quan_he", "Quan hệ"),
            ("sdt", "Số điện thoại"), ("cccd", "CCCD")),
     action("08", "pickup_verify", "Xác minh người nhận hộ", GV + " truc", "handoff.verify_pickup", id_field("ID yêu cầu"),
            ("kenh_xac_nhan", "Kênh xác nhận"), ("noi_dung_xac_nhan", "Nội dung xác nhận"), ("cccd", "CCCD đã đối chiếu")),
-    action("08", "pickup_decide", "Quyết định nhận trẻ hộ", BGH + " nh", "handoff.decide_pickup", id_field("ID yêu cầu"),
+    action("08", "pickup_decide", "Quyết định nhận trẻ hộ", PICKUP_APPROVERS, "handoff.decide_pickup", id_field("ID yêu cầu"),
            DECISION, ("ly_do?", "Lý do từ chối")),
 ]

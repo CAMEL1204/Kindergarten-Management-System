@@ -245,9 +245,24 @@ Quyền bổ sung tại NV08 được cấp theo nhiệm vụ. Nhân sự trực
 
 Mã xử lý khảo sát dùng dạng `F1.x.y`, với `x` là số nghiệp vụ. Danh mục bao phủ phần nền tảng `F1.0` và 9 nghiệp vụ.
 
-### 8.1. Danh mục mã xử lý khảo sát
+### 8.1. Sơ đồ phân rã chức năng (BFD) đề xuất
 
-| Nhóm mã khảo sát | Chức năng xử lý | Hệ thống con |
+```mermaid
+flowchart TD
+    F1["F1 Hệ thống quản lý trường mầm non"]
+    F1 --> F10["F1.0 Quản trị hệ thống"]
+    F1 --> F11["F1.1 Hồ sơ trẻ (TV1)"]
+    F1 --> F12["F1.2 Xếp lớp (TV1)"]
+    F1 --> F13["F1.3 Điểm danh (TV1)"]
+    F1 --> F17["F1.7 Suất ăn (TV1)"]
+    F1 --> F14["F1.4 Nhân sự (TV2)"]
+    F1 --> F15["F1.5 Phân công giáo viên (TV2)"]
+    F1 --> F16["F1.6 Học phí (TV2)"]
+    F1 --> F18["F1.8 Đón trả trẻ (TV2)"]
+    F1 --> F19["F1.9 Báo cáo (TV2)"]
+```
+
+| Nhánh cấp 2 | Chức năng lá (cấp 3) | Hệ thống con |
 | --- | --- | --- |
 | F1.0 Quản trị hệ thống | F1.0.1 Quản lý tài khoản, vai trò và phân quyền trực. F1.0.2 Quản lý danh mục dùng chung. F1.0.3 Cấu hình khung giờ vận hành, bữa ăn và mốc chốt. | Ban giám hiệu (Văn phòng, Kế toán lập danh mục trình duyệt) |
 | F1.1 Hồ sơ trẻ | F1.1.1 Tiếp nhận, đối chiếu trùng và duyệt hồ sơ trẻ. F1.1.2 Theo dõi bổ sung giấy tờ và bàn giao danh sách chờ xếp lớp. F1.1.3 Cập nhật thông tin nhân thân, giám hộ chính và lịch sử hồ sơ. F1.1.4 Quản lý ủy quyền cố định nhận trẻ. F1.1.5 Đề nghị, ghi nhận và xác nhận lưu ý chăm sóc. | Văn phòng, Ban giám hiệu duyệt, Giáo viên đề nghị lưu ý |

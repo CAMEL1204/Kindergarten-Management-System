@@ -1,5 +1,7 @@
 # UC-06 · Lập bảng phải thu theo kỳ
 
+Thiết kế đích đọc tiền nộp thừa ban đầu từ PHIEU_THU và các lần sử dụng theo phiếu nguồn. MH-12 giữ ngăn căn cứ ngày và liên kết CAN_CU_NGAY.chuyenCan tới chuyên cần đã khóa. [ERD đích](../diagrams/erd-he-thong.md#bốn-phép-gộp-và-ánh-xạ-sqlite)
+
 | Thuộc tính | Đặc tả |
 | --- | --- |
 | Nghiệp vụ / nhánh chức năng | NV06 · F1.6.2 (đọc F1.6.1) |

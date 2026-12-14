@@ -13,16 +13,19 @@ class AccountService:
         self.accounts, self.hasher = accounts, hasher
 
     def create(self, actor, data):
+        actor.require_role({"bgh"})
         password_hash = self.hasher.hash(data["password"])
         return {"id": self.accounts.create(
             data["nhanSu"], data["ten_dang_nhap"], password_hash, data.get("vai_tro_co_ban"))}
 
     def set_password(self, actor, data):
+        actor.require_role({"bgh"})
         self.accounts.get(data["id"])
         self.accounts.set_password(data["id"], self.hasher.hash(data["password"]))
         return {"id": data["id"]}
 
     def change_status(self, actor, data):
+        actor.require_role({"bgh"})
         row = self.accounts.get(data["id"])
         account = Account(row["id"], row["ten_dang_nhap"], row["trang_thai"])
         operation = account.change_status(actor.id, data["trang_thai"])
@@ -31,6 +34,7 @@ class AccountService:
         return {"id": account.id}
 
     def grant(self, actor, data):
+        actor.require_role({"bgh"})
         group = data.get("lop")
         code = self.accounts.class_code(group) if group else None
         permission = self.accounts.permission(data["quyen"])
@@ -39,6 +43,7 @@ class AccountService:
         return {"id": self.accounts.grant(data["taiKhoan"], data["quyen"], grant, data["vai_tro"], actor.id)}
 
     def revoke(self, actor, data):
+        actor.require_role({"bgh"})
         row = self.accounts.grant_row(data["id"])
         PermissionGrant.ensure_not_revoked(row["luc_thu_hoi"])
         self.accounts.revoke(row["id"], actor.stamp)

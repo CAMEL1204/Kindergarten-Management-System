@@ -1,19 +1,32 @@
 "use strict";
 
-// Trang gốc: mở qua máy chủ thì là form đăng nhập rồi điều hướng theo quyền tài khoản;
-// mở trực tiếp bằng tệp (file://) thì giữ danh sách màn hình của bản demo tĩnh.
+// Trang gốc điều hướng theo tài khoản máy chủ hoặc vai trò của kịch bản mẫu khi mở bằng file://.
 (async () => {
-  if (location.protocol === "file:") return;
   const $ = (id) => document.getElementById(id);
+  if (location.protocol === "file:") {
+    const select = $("hub-role");
+    for (const [role, name] of Object.entries(DemoNav.roles)) select.add(new Option(name, role));
+    const requested = DemoNav.params.get("role") || DemoNav.readSession("hub-role", "bgh");
+    select.value = Object.hasOwn(DemoNav.roles, requested) ? requested : "bgh";
+    const render = () => {
+      const links = DemoNav.renderLocalHub(select.value);
+      $("hub-menu").innerHTML = links;
+      $("hub-empty").hidden = Boolean(links);
+      DemoNav.writeSession("hub-role", select.value);
+    };
+    select.onchange = render;
+    render();
+    $("hub").hidden = false;
+    return;
+  }
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
   const sessionKey = "kindergarten-session";
   const selectionKey = "kindergarten-api-role";
   const params = new URLSearchParams(location.search);
-  const day = params.get("date") || "2026-10-12";
-  const time = params.get("time") || "16:15";
+  let day = params.get("date");
+  let time = params.get("time");
   const app = $("entry-app");
-  const hub = $("hub");
   let token = sessionStorage.getItem(sessionKey);
 
   // Chỉ quay lại đường dẫn màn hình nội bộ /mh-NN/index.html, không chuyển sang nơi khác.
@@ -27,6 +40,8 @@
     }
   }
   const next = safeNext(params.get("next"));
+  day = day || next?.searchParams.get("date");
+  time = time || next?.searchParams.get("time");
 
   async function api(url, body, role) {
     const headers = { "Content-Type": "application/json", ...(token ? { "X-Session-Token": token } : {}),
@@ -45,7 +60,6 @@
   function show(html) {
     app.innerHTML = html;
     app.hidden = false;
-    hub.hidden = true;
   }
 
   function status(form, text, error = false) {
@@ -69,6 +83,9 @@
 
   // ---- Đăng nhập ----
   function loginView(message = "", username = "") {
+    document.title = "Quản lý mầm non · Đăng nhập";
+    $("sidebar").hidden = true;
+    $("entry").classList.remove("workspace");
     show(`<form id="login" class="panel entry-form" method="post" action="#" novalidate>
       <header class="entry-header"><span class="brand-mark" aria-hidden="true">MN</span>
         <div><h1>Đăng nhập</h1><p class="muted">Hệ thống quản lý trường mầm non</p></div></header>
@@ -82,10 +99,8 @@
         <button type="button" class="text-button" data-forgot>Quên mật khẩu?</button>
         <button type="submit" class="primary">Đăng nhập</button>
       </footer>
-    </form>${roleDemo ? `<details class="entry-demo"><summary>Mở bằng vai trò mẫu (không đăng nhập)</summary>
-      <p class="muted">Chế độ demo cho phép chọn vai trò trên từng màn hình.</p></details>` : ""}`);
+    </form>`);
     const form = $("login");
-    if (roleDemo) app.querySelector(".entry-demo").append(hub.querySelector(".demo-hub").cloneNode(true));
     form.querySelector("[data-forgot]").onclick = () => forgotView();
     form.onsubmit = async (event) => {
       event.preventDefault();
@@ -190,19 +205,21 @@
   function firstScreen(demo, role) {
     const entry = demo.entries[role];
     if (entry !== undefined) return entry;
-    return Object.keys(demo.screens).sort().find(id => demo.screens[id].roles.includes(role)) || null;
+    return DemoNav.firstAllowedScreen(demo, role) || null;
   }
 
   async function route() {
     let demo;
     try {
-      demo = await api("/api/demo?" + new URLSearchParams({ date: day, time }));
+      demo = await api("/api/demo?" + new URLSearchParams({ ...(day ? { date: day } : {}), ...(time ? { time } : {}) }));
     } catch (error) {
       if (error.status !== 401) throw error;
       token = null;
       sessionStorage.removeItem(sessionKey);
       return loginView(error.message);
     }
+    day = day || demo.businessDate || "2026-10-12";
+    time = time || demo.businessTime || "16:15";
     const roles = Object.keys(demo.roles);
     if (!roles.length) {
       await api("/api/logout", {});
@@ -211,57 +228,98 @@
       return loginView("Tài khoản chưa có vai trò được cấp tại thời điểm này.");
     }
     let notice = "";
+    let role = [params.get("role"), sessionStorage.getItem(selectionKey), ...roles].find(item => roles.includes(item));
     if (next) {
       const screen = next.pathname.slice(4, 6);
-      const wanted = [next.searchParams.get("role"), sessionStorage.getItem(selectionKey), ...roles];
-      const role = wanted.find(item => item && demo.roles[item] && demo.screens[screen].roles.includes(item));
-      if (role) {
+      const requested = next.searchParams.get("role");
+      const wanted = Object.hasOwn(demo.roles, requested) ? [requested] : [sessionStorage.getItem(selectionKey), ...roles];
+      role = wanted.find(item => roles.includes(item) && demo.screens[screen]?.roles.includes(item)) ||
+        (roles.includes(requested) ? requested : roles[0]);
+      if (demo.screens[screen]?.roles.includes(role)) {
         next.searchParams.set("role", role);
+        next.searchParams.set("date", day);
+        next.searchParams.set("time", time);
         sessionStorage.setItem(selectionKey, role);
         return location.replace(next.pathname + next.search);
       }
       notice = "Tài khoản không có quyền mở MH-" + screen + ". Đã mở trang theo vai trò của bạn.";
     }
-    const role = roles[0];
     sessionStorage.setItem(selectionKey, role);
     const screen = firstScreen(demo, role);
-    if (screen) {
+    if (screen && !params.has("hub")) {
       const target = new URLSearchParams({ role, date: day, time, ...(notice ? { note: notice } : {}) });
       return location.replace("mh-" + screen + "/index.html?" + target);
     }
-    await inboxView(demo, role, notice);
+    await hubView(demo, role, notice);
   }
 
-  // ---- Việc chờ duyệt (điểm vào của Ban giám hiệu) ----
-  async function inboxView(demo, role, notice) {
+  async function hubView(demo, role, notice) {
     const result = await api("/api/inbox?" + new URLSearchParams({ date: day, time }), null, role);
     const link = (screen, extra = {}) => "mh-" + screen + "/index.html?" + new URLSearchParams({ role, date: day, time,
       ...extra });
-    const items = result.items.map(item => `<li><a href="${esc(link(item.screen, { tab: item.tab }))}">
-      <span>${esc(item.label)}</span><small>MH-${esc(item.screen)} · ${esc(demo.screens[item.screen].menuLabel)}</small>
-      <strong class="badge warning">${esc(item.count)}</strong></a></li>`).join("");
-    const screens = demo.menuGroups.flatMap(([, ids]) => ids).filter(id => demo.screens[id].roles.includes(role))
-      .map(id => `<a class="panel" href="${esc(link(id))}"><small>MH-${id}</small><strong>${esc(demo.screens[id].menuLabel)}</strong></a>`)
-      .join("");
+    const pending = ["bgh", "deputy"].includes(role) ? {pending:"1"} : {};
+    const renderItem = item => `<li><a href="${esc(link(item.screen, { tab: item.tab, ...pending }))}">
+      <span>${esc(item.label)}</span>
+      <strong class="badge warning" aria-label="${esc(item.count)} hồ sơ">${esc(item.count)}</strong>
+      </a></li>`;
+    const queue = DemoNav.queueGroups(demo, role, result.items).map(([title, items]) => {
+      const screens = [...new Set(items.map(item => item.screen))];
+      return `<section class="entry-queue-group"><h2>${esc(title)}</h2>${screens.map(id =>
+        `<h3>${esc(demo.screens[id].menuLabel)}</h3><ul>${items.filter(item => item.screen === id)
+          .map(renderItem).join("")}</ul>`).join("")}</section>`;
+    }).join("");
+    const hubUrl = selected => "?" + new URLSearchParams({hub:"1", role:selected, date:day, time});
+    document.title = "Hàng đợi · Quản lý mầm non";
     show(`<div class="entry-inbox">
-      <div class="heading"><div><p class="eyebrow">${esc(demo.roles[role])} · ${esc(demo.username)}</p>
-        <h1>Việc chờ duyệt</h1><p class="muted">Ngày ${esc(day.split("-").reverse().join("/"))}, ${esc(time)}</p></div>
-        <div class="entry-session"><button type="button" data-password>Đổi mật khẩu</button>
-        <button type="button" data-logout>Đăng xuất</button></div></div>
+      <header class="app-menu-bar" hidden>
+        <button type="button" data-menu aria-label="Mở điều hướng"><span class="app-menu-icon" aria-hidden="true"></span></button><strong>Quản lý mầm non</strong>
+      </header>
+      <div class="heading hub-heading">
+        <div><h1 id="queue-title">Hàng đợi</h1><p class="muted">Ngày ${esc(DemoNav.fromISO(day))}, ${esc(time)}</p></div>
+        ${DemoNav.renderHubRoles(demo, role, hubUrl)}
+      </div>
       ${notice ? `<p class="notice">${esc(notice)}</p>` : ""}
-      <section class="panel entry-queue" aria-labelledby="queue-title"><h2 id="queue-title">Hàng đợi</h2>
-        ${items ? `<ul>${items}</ul>` : '<p class="muted">Không có việc chờ duyệt trong phạm vi của bạn.</p>'}</section>
-      <h2 class="entry-subtitle">Màn hình được mở</h2><nav class="demo-hub" aria-label="Màn hình được mở">${screens}</nav>
+      <section class="panel entry-queue" aria-labelledby="queue-title">
+        <div class="table-heading"><button type="button" id="hub-export" ${result.items.length ? "" : "disabled"}>Xuất Excel</button></div>
+        <p id="hub-export-error" role="status" hidden></p>
+        ${queue || '<p class="muted">Không có việc chờ duyệt trong phạm vi của bạn.</p>'}
+      </section>
     </div>`);
-    app.classList.add("wide");
-    app.querySelector("[data-logout]").onclick = async () => {
-      await api("/api/logout", {});
-      token = null;
-      sessionStorage.removeItem(sessionKey);
-      app.classList.remove("wide");
-      loginView("Đã đăng xuất.");
+    $("hub-export").onclick = async (event) => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      $("hub-export-error").hidden = true;
+      try {
+        await ExcelDownload.fetchFile("/api/inbox/export?" + new URLSearchParams({date:day, time}),
+          {"X-Demo-Role":role, ...(token ? {"X-Session-Token":token} : {})}, "hang-doi.xlsx");
+      } catch (error) {
+        $("hub-export-error").textContent = error.message;
+        $("hub-export-error").hidden = false;
+      } finally { button.disabled = false; }
     };
-    app.querySelector("[data-password]").onclick = () => openPasswordDialog();
+    const currentHub = hubUrl(role);
+    const menu = $("entry-menu");
+    $("entry").classList.add("workspace");
+    app.classList.add("wide");
+    DemoNav.mountAppSidebar({
+      html: DemoNav.renderRoleSidebar(demo, role, link, currentHub),
+      desktop: $("sidebar"), drawer: menu, trigger: app.querySelector("[data-menu]"),
+      demo, role, home: currentHub, password: openPasswordDialog,
+      session: async button => {
+        button.disabled = true;
+        try {
+          await api("/api/logout", {});
+          token = null;
+          sessionStorage.removeItem(sessionKey);
+          if (menu.open) menu.close();
+          app.classList.remove("wide");
+          loginView("Đã đăng xuất.");
+        } catch (error) {
+          button.disabled = false;
+          window.alert(error.message);
+        }
+      },
+    });
   }
 
   function openPasswordDialog() {
@@ -302,10 +360,8 @@
     dialog.showModal();
   }
 
-  let roleDemo = false;
   try {
     if (token) return await route();
-    roleDemo = (await api("/api/demo")).allowRoleHeader;
     loginView(params.get("note") || "");
   } catch (error) {
     show('<p class="notice">Không tải được API. Mở hệ thống qua <code>python prototype/server.py</code>.</p>');

@@ -74,6 +74,9 @@ class MenuScreen:
                    FROM BUA_AN b JOIN THUC_DON m ON m.id=b.thucDon""" + condition + " ORDER BY b.ngay,b.id")
         if not (teacher or view.actor.role == "bep"):
             return
+        if teacher:
+            view.panel("children", "Trẻ trong lớp", f"""SELECT DISTINCT t.id,t.ma,t.ho_ten,x.lop AS _lop
+                       FROM TRE t JOIN LICH_SU_XEP_LOP x ON x.tre=t.id WHERE {ACTIVE}""", scoped=True)
         view.panel("feedback", "Phản hồi & về sớm", f"""SELECT f.id,t.ma,t.ho_ten,b.id AS bua,b.ngay,f.noi_dung,f.gio_ve,
                    f.luc_ghi,f.luc_thay_the,x.lop AS _lop FROM PHAN_HOI_BUA_AN f JOIN BUA_AN b ON b.id=f.bua
                    JOIN TRE t ON t.id=f.tre JOIN LICH_SU_XEP_LOP x ON x.tre=f.tre WHERE {ACTIVE} AND b.ngay=:day""",

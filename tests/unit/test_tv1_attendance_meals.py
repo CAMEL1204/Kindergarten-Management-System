@@ -91,13 +91,16 @@ class SyncAfterTripMockedTv2(unittest.TestCase):
         self.repo.add_adjustment.assert_not_called()
         self.assertEqual(self.events.published, [SourceDataChanged("D4", "Lượt đón đổi chuyên cần")])
 
-    def test_after_lock_creates_pending_adjustment(self):
+    def test_teacher_arrival_after_lock_updates_result_and_keeps_snapshot(self):
+        self.repo.class_day.return_value["trang_thai"] = "Khóa ngày"
         self.repo.record_for.return_value = {"id": 7, "ngayLop": 3, "phien": 1, "ket_qua": "Chờ xác minh",
-                                             "luotDon": None, "baoNghi": None, "den_muon": 0}
+                                             "luotDon": None, "baoNghi": None, "den_muon": 0,
+                                             "co_mat_moc_sang": 0}
         self.service.sync_after_trip(make_actor("gv", DAY, "09:05"), self.placement, 9, "Đến muộn")
-        self.repo.update_record.assert_not_called()
-        request = self.repo.add_adjustment.call_args.kwargs
-        self.assertEqual((request["truoc"], request["sau"], request["trang_thai"]), ("Chờ xác minh", "Có mặt", "Chờ duyệt"))
+        values = self.repo.update_record.call_args.kwargs
+        self.assertEqual((values["ket_qua"], values["luotDon"], values["co_mat_moc_sang"]), ("Có mặt", 9, 0))
+        self.assertNotIn("ban_giao", values)
+        self.repo.add_adjustment.assert_not_called()
 
     def test_record_in_other_class_is_blocked(self):
         self.repo.record_for.return_value = {"id": 7, "ngayLop": 99, "phien": 1}
