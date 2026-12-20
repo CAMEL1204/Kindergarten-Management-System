@@ -114,6 +114,7 @@
       status(form, "Đang đăng nhập…");
       try {
         token = (await api("/api/login", values)).token;
+        Workday.reset();
         sessionStorage.setItem(sessionKey, token);
         await route();
       } catch (error) {
@@ -206,12 +207,6 @@
   }
 
   // ---- Điều hướng theo quyền ----
-  function firstScreen(demo, role) {
-    const entry = demo.entries[role];
-    if (entry !== undefined) return entry;
-    return DemoNav.firstAllowedScreen(demo, role) || null;
-  }
-
   async function route() {
     let demo;
     try {
@@ -250,46 +245,68 @@
       notice = "Tài khoản không có quyền mở MH-" + screen + ". Đã mở trang theo vai trò của bạn.";
     }
     sessionStorage.setItem(selectionKey, role);
-    const screen = firstScreen(demo, role);
-    if (screen && !params.has("hub")) {
-      const target = new URLSearchParams({ role, date: day, time, ...(notice ? { note: notice } : {}) });
-      return location.replace("mh-" + screen + "/index.html?" + target);
-    }
     await hubView(demo, role, notice);
   }
 
   async function hubView(demo, role, notice) {
-    const result = await api("/api/inbox?" + new URLSearchParams({ date: day, time }), null, role);
     const link = (screen, extra = {}) => "mh-" + screen + "/index.html?" + new URLSearchParams({ role, date: day, time,
       ...extra });
-    const pending = ["bgh", "deputy"].includes(role) ? {pending:"1"} : {};
-    const renderItem = item => `<li><a href="${esc(link(item.screen, { tab: item.tab, ...pending }))}">
+    const pending = {pending:"1"};
+    const renderItem = item => `<li><a href="${esc(link(item.screen, { tab: item.tab, ...pending, ...(["12","13"].includes(item.screen) ? {period:"*"} : {}) }))}">
       <span>${esc(item.label)}</span>
       <strong class="badge warning" aria-label="${esc(item.count)} hồ sơ">${esc(item.count)}</strong>
       </a></li>`;
-    const queue = DemoNav.queueGroups(demo, role, result.items).map(([title, items]) => {
+    function renderQueue(result) {
+      const groups = DemoNav.queueGroups(demo, role, result.items);
+      const total = groups.flatMap(([, items]) => items).reduce((sum, item) => sum + item.count, 0);
+      const queue = groups.map(([title, items]) => {
       const screens = [...new Set(items.map(item => item.screen))];
       return `<section class="entry-queue-group"><h2>${esc(title)}</h2>${screens.map(id =>
         `<h3>${esc(demo.screens[id].menuLabel)}</h3><ul>${items.filter(item => item.screen === id)
           .map(renderItem).join("")}</ul>`).join("")}</section>`;
     }).join("");
+      $("queue-total").textContent = total + " việc chờ duyệt";
+      $("hub-export").disabled = !total;
+      $("queue-items").innerHTML = queue;
+      $("approval-queue").hidden = !total && !["bgh","deputy","cc","td","nh","hy"].includes(role);
+      if (!total) $("queue-items").innerHTML = '<p class="wd-empty">Không có hồ sơ chờ duyệt.</p>';
+    }
     const hubUrl = selected => "?" + new URLSearchParams({hub:"1", role:selected, date:day, time});
-    document.title = "Hàng đợi · Quản lý mầm non";
+    document.title = "Việc hôm nay · Quản lý mầm non";
     show(`<div class="entry-inbox">
       <header class="app-menu-bar" hidden>
         <button type="button" data-menu aria-label="Mở điều hướng"><span class="app-menu-icon" aria-hidden="true"></span></button><strong>Quản lý mầm non</strong>
       </header>
+      <nav class="wd-tools" id="wd-tools" aria-label="Tiện ích"></nav>
       <div class="heading hub-heading">
-        <div><h1 id="queue-title">Hàng đợi</h1><p class="muted">Ngày ${esc(DemoNav.fromISO(day))}, ${esc(time)}</p></div>
+        <div><h1 id="queue-title">Việc hôm nay</h1><p class="muted">${esc(demo.roles[role])} · <span id="wd-time">${esc(DemoNav.fromISO(day))} · ${esc(time)}</span></p></div>
         ${DemoNav.renderHubRoles(demo, role, hubUrl)}
       </div>
       ${notice ? `<p class="notice">${esc(notice)}</p>` : ""}
-      <section class="panel entry-queue" aria-labelledby="queue-title">
-        <div class="table-heading"><button type="button" id="hub-export" ${result.items.length ? "" : "disabled"}>Xuất Excel</button></div>
-        <p id="hub-export-error" role="status" hidden></p>
-        ${queue || '<p class="muted">Không có việc chờ duyệt trong phạm vi của bạn.</p>'}
-      </section>
+      <div id="wd-stats" aria-label="Tổng quan theo vai trò"></div>
+      <div class="wd-board">
+        <div class="wd-stack">
+          <section class="panel wd-section" id="approval-queue" hidden>
+            <header><h2 id="queue-total">Chờ duyệt</h2><button type="button" id="hub-export" disabled>Xuất Excel</button></header>
+            <p id="hub-export-error" role="status" hidden></p>
+            <div class="entry-queue" id="queue-items"></div>
+          </section>
+          <section class="panel wd-section">
+            <header><h2>Việc cần làm</h2><span id="wd-count"></span><button id="wd-refresh">Làm mới</button></header>
+            <div id="wd-tasks"><p class="wd-empty">Đang kiểm tra công việc…</p></div>
+          </section>
+        </div>
+        <div class="wd-stack">
+          <section class="panel wd-section"><header><h2>Mở nhanh</h2></header><div class="wd-shortcuts" id="wd-shortcuts"></div></section>
+          <section class="panel wd-section"><header><h2>Gần đây</h2></header><div id="wd-recent"></div></section>
+        </div>
+      </div>
     </div>`);
+    const host = $("wd-tools");
+    host.onQueue = renderQueue;
+    const workday = Workday.mount({demo,role,day,time,api:url=>api(url,null,role),host,hub:true});
+    $("wd-refresh").onclick = workday.refresh;
+    workday.refresh();
     $("hub-export").onclick = async (event) => {
       const button = event.currentTarget;
       button.disabled = true;
@@ -315,6 +332,8 @@
         try {
           await api("/api/logout", {});
           token = null;
+          workday.destroy();
+          Workday.reset();
           sessionStorage.removeItem(sessionKey);
           if (menu.open) menu.close();
           app.classList.remove("wide");

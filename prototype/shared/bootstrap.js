@@ -14,10 +14,21 @@
     return;
   }
   if (!offline) document.documentElement.classList.add("server-prototype");
+  if (!offline) {
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "../shared/workday.css";
+    document.head.append(css);
+    const workday = document.createElement("script");
+    workday.src = "../shared/workday.js";
+    workday.async = false;
+    document.head.append(workday);
+  }
   const excel = document.createElement("script");
   excel.src = "../shared/excel.js";
   excel.onload = () => {
     const script = document.createElement("script");
+    script.async = false;
     script.src = offline ? "app.js" : "../shared/api-ui.js";
     document.head.append(script);
   };

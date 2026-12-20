@@ -91,16 +91,24 @@ class AttendanceScreen:
     """MH-09 (menu Điểm danh): tình hình đi học trong ngày, khóa ngày, tổng hợp kỳ, điều chỉnh sau khóa."""
 
     def render(self, view):
-        self.remind(view)
+        schedule = self.remind(view)
         view.panel("days", "Khóa ngày", """SELECT n.id,l.ma,n.ngay_hoc,n.trang_thai,n.luc_ban_giao,n.luc_tao_ban_giao,
                    CASE WHEN n.luc_tao_ban_giao IS NULL THEN 'Chưa tới mốc'
                         WHEN n.tao_bu=1 THEN 'Tạo bù' ELSE 'Đúng mốc' END AS ban_giao_ghi_nhan,
                    n.luc_khoa_ngay,n.lop AS _lop FROM NGAY_LOP n JOIN LOP l ON l.id=n.lop WHERE n.ngay_hoc=:day""",
                    scoped=True)
-        view.panel("attendance", "Trong ngày", """SELECT c.id,t.ma,t.ho_ten,c.ngay_hoc,c.ket_qua,c.den_muon,c.ban_giao,
+        view.panel("attendance", "Trong ngày", """SELECT c.id,t.ma,t.ho_ten,l.ma AS lop,c.ngay_hoc,c.ket_qua,c.den_muon,c.ban_giao,
                    c.co_mat_moc_sang,c.trang_thai_dong,c.phien,n.lop AS _lop
                    FROM CHUYEN_CAN_NGAY c JOIN NGAY_LOP n ON n.id=c.ngayLop JOIN TRE t ON t.id=c.tre
-                   WHERE n.ngay_hoc=:day ORDER BY t.ma,c.id""", scoped=True)
+                   JOIN LOP l ON l.id=n.lop WHERE n.ngay_hoc=:day ORDER BY t.ma,c.id""", scoped=True)
+        if view.actor.is_teacher:
+            # Đối chiếu với danh sách lớp mà không tạo kết quả điểm danh khi chỉ mở màn hình.
+            panel = view.find_panel("attendance")
+            panel["schedule"] = schedule
+            panel["roster"] = view.scoped_rows(f"""
+                SELECT DISTINCT x.lop AS _lop,l.ma AS lop,t.ma,t.ho_ten
+                FROM LICH_SU_XEP_LOP x JOIN TRE t ON t.id=x.tre JOIN LOP l ON l.id=x.lop
+                WHERE {ACTIVE} ORDER BY l.ma,t.ho_ten,t.ma""")
         view.panel("long_leave", "Nghỉ dài ngày", """SELECT l.ma AS lop,count(DISTINCT x.tre) AS so_tre,x.lop AS _lop
                    FROM LICH_SU_XEP_LOP x JOIN LOP l ON l.id=x.lop WHERE x.loai='Nghỉ dài ngày'
                    AND x.quyet_dinh='Đã duyệt' AND x.tu_ngay<=:day AND (x.den_ngay IS NULL OR :day<x.den_ngay)
@@ -126,6 +134,7 @@ class AttendanceScreen:
         """Nhắc theo mốc của từng lớp đang có trẻ: bàn giao sáng và chốt điểm danh một lần ở mốc khóa."""
         rows = view.scoped_rows(f"""
             SELECT l.id AS _lop,l.ma,n.trang_thai,n.luc_khoa_ngay,n.luc_tao_ban_giao,n.tao_bu,
+                   {CONFIG_OF_DAY.format("tra_tu")} AS tra_tu,{CONFIG_OF_DAY.format("tra_den")} AS tra_den,
                    {CONFIG_OF_DAY.format("khoa_ngay")} AS khoa_ngay,{CONFIG_OF_DAY.format("ban_giao")} AS ban_giao,
                    (SELECT count(*) FROM CHUYEN_CAN_NGAY c WHERE c.ngayLop=n.id AND c.trang_thai_dong='Hiệu lực'
                       AND c.ket_qua='Chờ xác minh') AS cho_xac_minh
@@ -146,6 +155,7 @@ class AttendanceScreen:
                             "warning", {"key": "lock", "label": f"Chốt điểm danh {name}", "data": {"lop": row["_lop"]}})
             elif row["khoa_ngay"]:
                 view.notice(f"{name}: bàn giao sáng lúc {row['ban_giao']}, khóa ngày lúc {row['khoa_ngay']}.")
+        return rows
 
 
 def period_totals(rows):

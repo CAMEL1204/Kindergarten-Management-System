@@ -44,7 +44,9 @@ Mọi giá trị thay đổi được nằm trong một tệp duy nhất [config
 
 Sidebar dùng 7 nhóm BFD và một mục cho mỗi màn hình MH-01–MH-14. Nhóm rỗng sau khi lọc quyền theo vai trò được ẩn. Khi mở HTML trực tiếp, tham số `scenario=1` bật công cụ minh họa lịch mẫu của MH-06 và biến động báo cáo mẫu của MH-14.
 
-| Vai trò demo | Tài khoản | Điểm vào sau đăng nhập | Ghi chú |
+Sau đăng nhập, **Việc hôm nay** tổng hợp công việc và lối tắt theo vai trò. Liên kết trực tiếp vẫn mở đúng màn hình nếu được cấp quyền. Dùng **Ctrl+K** để tìm nhanh chức năng, tên trẻ hoặc thông tin người giám hộ trong phạm vi được xem. **Gần đây** lưu tham chiếu trong phiên của thẻ trình duyệt. Lời nhắc được kiểm tra lại mỗi phút khi mở trang, theo ngày giờ của hệ thống.
+
+| Vai trò demo | Tài khoản | Màn hình nghiệp vụ | Ghi chú |
 | --- | --- | --- | --- |
 | Hiệu trưởng (`bgh`), Phó hiệu trưởng (`deputy`) | 2 `bgh.lan`, 8 `bgh.huong` | Việc chờ duyệt | Duyệt, cấu hình, tổng hợp toàn trường |
 | Văn phòng (`vp`) | 7 `vp.ngoc` | MH-04 | Hồ sơ trẻ, xếp lớp, mở lớp năm học, nhân sự, phân công |
@@ -134,7 +136,7 @@ node tests/ui/business-clock.test.js
 | Test tích hợp trên CSDL demo | 76 | 32 | RBAC đối chiếu ma trận chức năng (mọi cặp thao tác × vai không được phép), đăng nhập, đổi và quên mật khẩu, mở lớp năm học, bàn giao sáng tạo bù, nhắc chốt, rollback tiêm lỗi xuyên phân hệ, báo cáo khớp số tính tay, xuất Excel, HTTP biên |
 | Kiến trúc | 6 | | Không import chéo, không SQL ngoài tầng data |
 
-Tổng 251 test Python (gồm 4 ca vận hành và chuyển đổi bổ sung) và 10 test JavaScript. Test khung ứng dụng và FAB ngày giờ chạy trên Microsoft Edge. Đặt `EDGE_PATH` nếu Edge nằm ngoài thư mục cài đặt mặc định. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do.
+Tổng 252 test Python (gồm 4 ca vận hành và chuyển đổi bổ sung) và 10 test JavaScript. Test khung ứng dụng và FAB ngày giờ chạy trên Microsoft Edge. Đặt `EDGE_PATH` nếu Edge nằm ngoài thư mục cài đặt mặc định. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do.
 
 Mỗi thành viên làm trên nhánh riêng và gộp vào `main` qua pull request do thành viên còn lại xem xét. Quy ước mã gồm `QT-<nghiệp vụ>-<số>` cho quy tắc, `YC-<nghiệp vụ>-<số>` cho yêu cầu và `F1.x.y` cho xử lý chi tiết theo khảo sát.
 
