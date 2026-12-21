@@ -10,6 +10,7 @@ import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from time import time_ns
 from urllib.parse import parse_qs, quote, urlsplit
 
 from ..app import Application
@@ -36,7 +37,15 @@ class ApiHandler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
+        if not getattr(self, "path", "").startswith("/api/"):
+            self.send_header("Cache-Control", "no-store")
         super().end_headers()
+
+    def send_head(self):
+        # Phục vụ trực tiếp các tệp demo. Mốc sửa tệp không xác nhận được nội dung bản lưu.
+        for header in ("If-Modified-Since", "If-None-Match"):
+            del self.headers[header]
+        return super().send_head()
 
     def send_body(self, data, content_type, code=200, filename=None):
         self.send_response(code)
@@ -46,13 +55,21 @@ class ApiHandler(SimpleHTTPRequestHandler):
         if filename:
             self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(filename)}")
         self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            # Trình duyệt đã rời trang khi máy chủ trả dữ liệu.
+            self.close_connection = True
 
     def json_response(self, body, code=200):
         self.send_body(json.dumps(body, ensure_ascii=False).encode(), "application/json; charset=utf-8", code)
 
     def do_GET(self):
-        if urlsplit(self.path).path.startswith("/api/"):
+        path = urlsplit(self.path).path
+        if path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+        elif path.startswith("/api/"):
             self.api("GET")
         else:
             super().do_GET()
@@ -139,6 +156,9 @@ class ApiHandler(SimpleHTTPRequestHandler):
                                                               body.get("mat_khau_moi")))
         if method == "GET" and path == "/api/inbox":
             return self.json_response(self.app.inbox(role, context, token))
+        if method == "GET" and path == "/api/inbox/export":
+            name, content_type, data = self.app.export_inbox(role, context, context.get("format", "xlsx"), token)
+            return self.send_body(data, content_type, filename=name)
         if method == "GET" and (match := SCREEN.fullmatch(path)):
             return self.json_response(self.app.screen_data(match[1], role, context, token))
         if method == "GET" and (match := EXPORT.fullmatch(path)):
@@ -190,7 +210,8 @@ def main(argv=None):
     ticker.start()
     port = args.port if args.port is not None else settings.server.port
     with ThreadingHTTPServer((settings.server.host, port), make_handler(app)) as server:
-        print(f"Hệ thống quản lý mầm non đang chạy tại http://{settings.server.host}:{server.server_port}/", flush=True)
+        print(f"Thư mục giao diện: {settings.server.static_root}", flush=True)
+        print(f"Mở giao diện tại http://{settings.server.host}:{server.server_port}/?ui={time_ns()}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

@@ -22,23 +22,31 @@ TEACHERS = frozenset({"gv", "gv2", "gv3"})
 MANAGEMENT = frozenset({"bgh", "deputy"})
 
 SCREENS = {
-    "01": ("Tài khoản & phân quyền", "bgh deputy"),
-    "02": ("Danh mục dùng chung", "bgh deputy vp kt"),
-    "03": ("Cấu hình vận hành", "bgh deputy"),
-    "04": ("Hồ sơ trẻ & tiếp nhận", "bgh deputy vp gv gv2 gv3"),
-    "05": ("Xếp lớp & sĩ số", "bgh deputy vp"),
-    "06": ("Hồ sơ nhân sự", "bgh deputy vp"),
-    "07": ("Phân công & lịch", "bgh deputy vp gv gv2 gv3"),
-    "08": ("Đón trả & báo nghỉ", "bgh deputy vp gv gv2 gv3 truc nh hy"),
-    "09": ("Tình hình đi học trong ngày", "bgh deputy gv gv2 gv3 cc"),
-    "10": ("Thực đơn tuần", "bgh deputy bep gv gv2 gv3 td"),
-    "11": ("Suất ăn theo bữa", "bep gv gv2 gv3"),
-    "12": ("Bảng phải thu & đối soát tiền ăn", "bgh deputy kt"),
-    "13": ("Thu tiền, biên lai & công nợ", "bgh deputy kt"),
-    "14": ("Báo cáo", "bgh deputy vp kt bep gv gv2 gv3"),
+    "01": ("Quản trị tài khoản", "bgh"),
+    "02": ("Cập nhật danh mục dùng chung", "bgh deputy vp kt"),
+    "03": ("Thiết lập cấu hình vận hành", "bgh deputy"),
+    "04": ("Quản lý hồ sơ trẻ", "bgh deputy vp gv gv2 gv3"),
+    "05": ("Quản lý xếp lớp", "bgh deputy vp"),
+    "06": ("Quản lý hồ sơ nhân sự", "bgh deputy vp"),
+    "07": ("Quản lý phân công giảng dạy", "bgh deputy vp gv gv2 gv3"),
+    "08": ("Quản lý giao nhận trẻ", "vp gv gv2 gv3 truc nh hy"),
+    "09": ("Quản lý chuyên cần", "gv gv2 gv3 cc"),
+    "10": ("Quản lý thực đơn", "bgh deputy bep gv gv2 gv3 td"),
+    "11": ("Quản lý suất ăn", "bep gv gv2 gv3"),
+    "12": ("Lập bảng phải thu", "bgh deputy kt"),
+    "13": ("Quản lý thanh toán học phí", "bgh deputy kt"),
+    "14": ("Quản lý báo cáo", "bgh deputy vp kt bep gv gv2 gv3"),
 }
-# Nhãn trên menu khi khác tên màn hình (menu "Điểm danh" mở màn hình "Tình hình đi học trong ngày").
-MENU_LABELS = {"09": "Điểm danh"}
+# Nhóm và nhãn menu theo cây BFD. Quyền màn hình vẫn do SCREENS quản lý.
+MENU_GROUPS = (
+    ("Quản trị hệ thống", ("01", "03")),
+    ("Quản lý thông tin danh mục", ("02",)),
+    ("Quản lý trẻ và lớp học", ("04", "05", "08", "09")),
+    ("Quản lý nhân sự", ("06", "07")),
+    ("Báo cáo thống kê", ("14",)),
+    ("Quản lý học phí", ("12", "13")),
+    ("Quản lý bữa ăn", ("10", "11")),
+)
 # Màn hình mà giáo viên và vai trò được cấp quyền chỉ thấy lớp trong phạm vi.
 CLASS_SCOPED_SCREENS = frozenset({"04", "08", "09", "10", "11"})
 # Điểm vào sau đăng nhập theo vai: (nhãn, màn hình). None là trang Việc chờ duyệt ở trang gốc.
@@ -51,6 +59,11 @@ ENTRY_POINTS = {
 
 def screen_roles(screen):
     return SCREENS[screen][1].split()
+
+
+def _role_grant_active(grants, account_id, role, stamp):
+    # Thực đơn áp dụng toàn trường nên quyền theo một lớp không mở được vai duyệt thực đơn.
+    return grants.has_grant(account_id, GRANTED_ROLES[role], None, stamp, any_group=role != "td")
 
 
 class Actor:
@@ -78,8 +91,12 @@ class Actor:
         if screen not in SCREENS:
             raise NotFound("Màn hình không tồn tại.")
         allowed(self.role in screen_roles(screen), "Vai trò không có quyền mở màn hình.")
+        self.require_active_role()
+
+    def require_active_role(self):
         if self.role in GRANTED_ROLES:
-            allowed(self.has_grant(GRANTED_ROLES[self.role], any_group=True), "Quyền đã hết hiệu lực.")
+            allowed(_role_grant_active(self._grants, self.id, self.role, self.stamp),
+                    "Quyền đã hết hiệu lực hoặc không đúng phạm vi.")
 
     def require_role(self, roles, message="Vai trò không có quyền thực hiện."):
         allowed(self.role in roles, message)
@@ -115,13 +132,24 @@ class ActorFactory:
     def __init__(self, accounts, grants, teaching):
         self._accounts, self._grants, self._teaching = accounts, grants, teaching
 
+    def demo_roles(self, day, hour):
+        stamp = parse_day(day) + " " + parse_time(hour)
+        roles = {}
+        accounts = {account_id: self._accounts.account(account_id) for account_id in {pair[0] for pair in ROLES.values()}}
+        for role, (account_id, label) in ROLES.items():
+            account = accounts[account_id]
+            if account and account["trang_thai"] == "Hoạt động" and (
+                    role not in GRANTED_ROLES or _role_grant_active(self._grants, account_id, role, stamp)):
+                roles[role] = label
+        return roles
+
     def session_roles(self, account_id, day, hour):
         account = found(self._accounts.account(account_id))
         allowed(account["trang_thai"] == "Hoạt động", "Tài khoản đang bị khóa.")
         stamp = parse_day(day) + " " + parse_time(hour)
         return {
             role: label for role, (demo_account, label) in ROLES.items()
-            if (self._grants.has_grant(account_id, GRANTED_ROLES[role], None, stamp, True)
+            if (_role_grant_active(self._grants, account_id, role, stamp)
                 if role in GRANTED_ROLES else account.get("vai_tro_co_ban", role if demo_account == account_id else None) == role)
         }
 

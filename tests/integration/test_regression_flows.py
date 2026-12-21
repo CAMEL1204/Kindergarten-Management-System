@@ -27,11 +27,24 @@ class RegressionFlows(AppTestCase):
             try:
                 with urlopen(base + "/api/health") as res:
                     self.assertEqual(json.load(res), {"ok": True, "foreign_keys": True})
+                    self.assertEqual(res.headers["Cache-Control"], "no-store")
+                for asset in ("navigation.js", "styles.css"):
+                    url = base + "/shared/" + asset + "?v=account-card"
+                    with urlopen(url) as res:
+                        self.assertEqual(res.headers["Cache-Control"], "no-store")
+                        modified = res.headers["Last-Modified"]
+                        content = res.read()
+                        self.assertIn(b"account-avatar", content)
+                    request = Request(url, headers={"If-Modified-Since": modified})
+                    with urlopen(request) as res:
+                        self.assertEqual(res.status, 200)
+                        self.assertEqual(res.read(), content)
                 for screen, (_, roles) in SCREENS.items():
                     request = Request(base + "/api/screens/MH-" + screen, headers={"X-Demo-Role": roles.split()[0]})
                     with urlopen(request) as res:
                         self.assertTrue(json.load(res)["panels"])
                     with urlopen(base + "/mh-" + screen + "/index.html") as res:
+                        self.assertEqual(res.headers["Cache-Control"], "no-store")
                         self.assertIn(b"shared/bootstrap.js", res.read())
                 with self.assertRaises(HTTPError) as denied:
                     urlopen(Request(base + "/api/screens/13", headers={"X-Demo-Role": "gv"}))
@@ -87,7 +100,7 @@ class RegressionFlows(AppTestCase):
     def test_attendance_after_lock_and_authorization_expiry(self):
         self.act("09", "lock", "gv", "2026-10-14", hour="09:05", lop=1)
         trip = self.act("08", "trip", "gv", "2026-10-14", hour="09:05", tre=1, loai="Đón", gio="08:20", giamHo=1)
-        self.assertEqual(self.panel("09", "bgh", "adjustments", "2026-10-14"), [])
+        self.assertEqual(self.panel("09", "gv", "adjustments", "2026-10-14"), [])
         self.assertEqual(self.scalar("SELECT luotDon FROM CHUYEN_CAN_NGAY WHERE tre=1 AND ngay_hoc='2026-10-14'"),
                          trip["id"])
         with self.assertRaises(AppError):
@@ -98,7 +111,12 @@ class RegressionFlows(AppTestCase):
         movement = self.act("05", "placement", "vp", "2026-11-05", tre=1, lop=2, loai="Chuyển lớp",
                             tu_ngay="2026-10-13", ly_do="Ghi đúng lớp hồi tố")["id"]
         self.act("05", "placement_decide", "bgh", "2026-11-05", id=movement, quyet_dinh="Đã duyệt")
-        pending = next(r for r in self.panel("09", "bgh", "adjustments", "2026-10-13") if r["loai"] == "Ghi đúng lớp")
+        pending = next(r for r in self.panel("09", "gv", "adjustments", "2026-10-13") if r["loai"] == "Ghi đúng lớp")
+        self.assertNotIn(pending["id"], [row["id"] for row in self.panel("09", "cc", "adjustments", "2026-10-13")])
+        for decision in ("Đã duyệt", "Từ chối"):
+            with self.subTest(decision=decision), self.assertRaises(PermissionDenied):
+                self.act("09", "attendance_decide", "cc", "2026-10-13", id=pending["id"],
+                         quyet_dinh=decision, ly_do="Ngoài phạm vi lớp được giao")
         self.act("09", "attendance_decide", "bgh", "2026-10-13", id=pending["id"], quyet_dinh="Đã duyệt")
         self.assertEqual(self.scalar("SELECT count(*) FROM CHUYEN_CAN_NGAY WHERE tre=1 AND ngay_hoc='2026-10-13'"), 2)
         self.assertEqual(self.scalar("""SELECT c.luotDon FROM CHUYEN_CAN_NGAY c JOIN NGAY_LOP n ON n.id=c.ngayLop
@@ -194,8 +212,7 @@ class RegressionFlows(AppTestCase):
                             tu_ngay="2026-10-30", ly_do="Hiệu lực hồi tố")["id"]
         self.act("05", "placement_decide", "bgh", "2026-11-05", id=movement, quyet_dinh="Đã duyệt")
         self.assertEqual(self.panel("14", "bgh", "school")[0]["trang_thai"], "Cần cập nhật")
-        draft = self.act("14", "report", "vp", "2026-11-06", ma="BC01", hinh_thuc="Định kỳ", loai="SS", ky="2026-10",
-                         pham_vi="B")
+        draft = self.act("14", "report_edit", "vp", "2026-11-06", id=4)
         self.act("14", "report_send", "vp", "2026-11-06", id=draft["id"])
         self.assertEqual([r["gia_tri"] for r in self.panel("14", "bgh", "snapshots")], [0, 1, 0])
 

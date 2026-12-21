@@ -21,7 +21,7 @@
     luc_thuc_te: "Giờ thực tế", luc_ghi: "Giờ ghi", nguoi_lap: "Người lập", nguoi_duyet: "Người duyệt",
     trang_thai_dong: "Hiệu lực dòng", co_mat_moc_sang: "Có mặt tại mốc sáng", den_muon: "Đến muộn",
     so_xac_nhan: "Số xác nhận", so_de_nghi: "Số đề nghị", khoanDich: "ID khoản đích",
-    quyet_dinh: "Quyết định", donNghi: "ID đơn nghỉ", bienDong: "ID biến động",
+    quyet_dinh: "Quyết định", ket_qua: "Kết quả", donNghi: "ID đơn nghỉ", bienDong: "ID biến động",
     nam_hoc: "Năm học", chuc_danh: "Chức danh", ghi_chu: "Ghi chú", luotDon: "ID lượt đón",
     dot: "ID hồ sơ tiếp nhận", tiep_nhan: "Hồ sơ tiếp nhận", con_thieu: "Còn thiếu", kenh: "Kênh",
     ngay_sinh: "Ngày sinh", ngay_du_kien: "Ngày học dự kiến", ngay_dang_ky: "Ngày đăng ký", doi_chieu: "Đối chiếu",
@@ -37,15 +37,60 @@
     quan_he: "Quan hệ với trẻ", noi_dung: "Nội dung", can_cu: "Căn cứ",
     loai: "Loại", so_giay: "Số giấy", moc_nop: "Mốc nộp", hen_bo_sung: "Hẹn bổ sung",
     ngay_nhan: "Ngày nhận", luc_hieu_luc: "Thời điểm hiệu lực", luc_thu_hoi: "Thời điểm thu hồi",
+    quyen: "Mã quyền", soDu: "Biên lai nguồn", phieuNguon: "Phiếu nguồn", da_su_dung_du: "Đã sử dụng dư",
+    ben_giao: "Người giao", ben_nhan: "Người nhận", luc_giao: "Lúc giao", ly_do_lech: "Lý do chênh lệch",
+    khoa_nguon: "Khóa nguồn", phien_nguon: "Phiên nguồn", dieu_kien: "Điều kiện lọc",
+    bo_phan: "Bộ phận", luc_gui: "Lúc gửi", tre_han: "Trễ hạn", ghi_chu_nhap: "Ghi chú bản nháp",
+    phien: "Phiên", bua: "Bữa", ky_goc: "Kỳ gốc", id_ky: "Mã tham chiếu kỳ thu",
+    ngay_co_mat: "Số ngày có mặt", tien_tam_thu: "Tiền tạm thu", tien_quyet_toan: "Tiền quyết toán",
   };
   const label = (key) => names[key] || key.replaceAll("_", " ");
-  const format = (value) => Array.isArray(value) ? value.join(", ") : typeof value === "number" ?
-    new Intl.NumberFormat("vi-VN").format(value) : value ?? "";
+  function format(value) {
+    if (Array.isArray(value)) return value.join(", ");
+    if (typeof value === "number") return new Intl.NumberFormat("vi-VN").format(value);
+    if (typeof value === "string") {
+      if (/^\d{4}-\d\d$/.test(value)) return DemoNav.fromISO(value, "month");
+      if (/^\d{4}-\d\d-\d\d(?:[ T]\d\d:\d\d(?::\d\d)?(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)?)?$/.test(value)) {
+        return DemoNav.fromISO(value.slice(0, 10)) + (value.length > 10 ? " " + value.slice(11, 16) : "");
+      }
+    }
+    return value ?? "";
+  }
+
+  const localKinds = ["date", "month", "time"];
+  const localHint = { date:"dd/mm/yyyy", month:"mm/yyyy", time:"HH:mm" };
+  const hourPattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  function localInput(kind, value = "", attrs = "", limits = {}) {
+    const localized = kind === "time" ? String(value).slice(0, 5) : DemoNav.fromISO(value, kind);
+    return '<input type="text" autocomplete="off"' +
+      ' placeholder="' + localHint[kind] + '" title="' + localHint[kind] + '" data-local-kind="' + kind +
+      '" value="' + esc(localized) + '"' + attrs +
+      (limits.min ? ' data-min="' + esc(limits.min) + '"' : "") +
+      (limits.max ? ' data-max="' + esc(limits.max) + '"' : "") + '>';
+  }
+
+  function localValue(input) {
+    const kind = input.dataset.localKind;
+    const raw = input.value.trim();
+    if (!kind || !raw) return raw;
+    const value = kind === "time" ? (hourPattern.test(raw) ? raw : "") : DemoNav.toISO(raw, kind);
+    const error = !value ? "Nhập theo dạng " + localHint[kind] + (kind === "date" ? " và dùng ngày có thật." : ".") :
+      input.dataset.min && value < input.dataset.min ? "Giá trị sớm nhất là " + format(input.dataset.min) + "." :
+      input.dataset.max && value > input.dataset.max ? "Giá trị muộn nhất là " + format(input.dataset.max) + "." : "";
+    if (error) throw Object.assign(new Error(error), {input});
+    return value;
+  }
+
+  function formValues(form) {
+    const values = Object.fromEntries(new FormData(form));
+    for (const input of form.querySelectorAll("input[data-local-kind][name]:enabled")) values[input.name] = localValue(input);
+    return values;
+  }
   const initial = { "01":"bgh", "02":"bgh", "03":"bgh", "04":"vp", "05":"vp", "06":"vp", "07":"vp",
     "08":"gv", "09":"gv", "10":"gv", "11":"gv", "12":"kt", "13":"kt", "14":"bgh" };
   const defaults = { fees:"catalog", directory:"classes", week:"menu", day:"attendance", mine:"mine",
     don:"checkin", tra:"checkout", nghi:"absences", history:"roster" };
-  const startingPanel = { "08":"checkin", "09":"attendance", "11":"batches" };
+  const startingPanel = { "03":"config", "08":"checkin", "09":"attendance", "11":"batches", "13":"debts" };
   const selectionKey = "kindergarten-api-role";
   const sessionKey = "kindergarten-session";
   let token = sessionStorage.getItem(sessionKey);
@@ -53,10 +98,12 @@
   let demo, data, panelKey = requestedPanel || startingPanel[screen], role;
   let currentRecord = q.get("record");
   let facet = "", facetValue = "";
+  let statusFilter = "", selectedPeriod = q.get("period") || "";
+  let reportPeriodFilter = "", reportDeptFilter = "", reportFormFilter = "";
   const teacherMeals = () => screen === "11" && role.startsWith("gv");
   const teacherMealPanels = ["batches", "adjust"];
   const officeLayouts = {
-    "02": {tabs:{classes:"Lớp", class_references:"Năm học & nhóm tuổi"}, primary:{classes:"class", class_references:"catalog"}},
+    "02": {tabs:{classes:"Lớp học & Chỉ tiêu", class_references:"Năm học & nhóm tuổi"}, primary:{classes:"class"}},
     "04": {tabs:{intakes:"Đợt tiếp nhận", children:"Hồ sơ trẻ"}, lookup:"Tra cứu hồ sơ",
       primary:{intakes:"intake", children:"intake", contacts:"recipient"}, imports:["intakes","children"]},
     "05": {tabs:{unassigned:"Chờ xếp lớp", roster:"Danh sách & sĩ số", openings:"Mở lớp năm học"},
@@ -66,17 +113,13 @@
     "07": {tabs:{plans:"Phương án phân công", schedule:"Lịch & dạy thay"}, lookup:"Đối chiếu lịch",
       primary:{plans:"plan", schedule:"assignment"}},
     "08": {tabs:{absences:"Báo nghỉ"}, lookup:"Tra cứu giao nhận", primary:{absences:"absence"}},
-    "14": {tabs:{mine:"Báo cáo của tôi"}, lookup:"Tra cứu báo cáo", primary:{mine:"report"}},
+    "14": {tabs:{mine:"Báo cáo của tôi"}, primary:{mine:"report"}},
   };
-  const officeLayout = () => role === "vp" ? officeLayouts[screen] : null;
+  const officeLayout = () => (role === "vp" || (screen === "14" && !principalLayout())) ? officeLayouts[screen] : null;
   const principalLayouts = {
-    "01": {tabs:{account_follow_up:"Tài khoản cần đối chiếu", accounts:"Tài khoản", grants:"Quyền đã cấp"},
-      lookup:"Tra cứu quản trị", primary:{accounts:"account"}},
-    "02": {tabs:{decision_queue:"Chờ duyệt", catalog:"Danh mục & biểu phí", classes:"Lớp", waivers:"Miễn giảm"},
-      lookup:"Tra cứu danh mục", primary:{catalog:"catalog", classes:"class"}},
-    "03": {tabs:{current_config:"Cấu hình đang áp dụng"}, lookup:"Lịch sử áp dụng",
-      primary:{current_config:"config", config:"config"}},
-    "04": {tabs:{decision_queue:"Chờ quyết định", children:"Hồ sơ trẻ"}, lookup:"Tra cứu hồ sơ"},
+    "01": {tabs:{accounts:"Tài khoản người dùng", grants:"Quyền cấp riêng có thời hạn"},
+      lookup:"Tra cứu quản trị", primary:{accounts:"account", grants:"grant"}},
+    "04": {tabs:{decision_queue:"Chờ quyết định", children:"Hồ sơ trẻ", care:"Lưu ý chăm sóc"}, lookup:"Tra cứu hồ sơ"},
     "05": {tabs:{decision_queue:"Chờ quyết định", roster:"Tra cứu lớp"}, lookup:"Đối chiếu xếp lớp"},
     "06": {tabs:{decision_queue:"Biến động chờ xác nhận", staff:"Hồ sơ nhân sự", staff_follow_up:"Giấy tờ cần xử lý"},
       lookup:"Tra cứu nhân sự"},
@@ -85,12 +128,26 @@
     "09": {tabs:{decision_queue:"Điều chỉnh chờ duyệt"}, lookup:"Tra cứu chuyên cần"},
     "10": {tabs:{decision_queue:"Phiên chờ duyệt"}, lookup:"Tra cứu thực đơn"},
     "12": {tabs:{decision_queue:"Bảng thu chờ duyệt", finance_follow_up:"Cần đối chiếu tài chính"}, lookup:"Đối chiếu bảng thu"},
-    "13": {tabs:{decision_queue:"Chứng từ chờ quyết định", finance_follow_up:"Cần đối chiếu tài chính"}, lookup:"Tra cứu tài chính"},
-    "14": {tabs:{decision_queue:"Báo cáo chờ duyệt", school:"Tổng hợp toàn trường",
-      missing_reports:"Báo cáo chưa gửi theo kế hoạch"}, lookup:"Tra cứu báo cáo"},
+    "14": {tabs:{decision_queue:"Báo cáo chờ duyệt", inbox:"Báo cáo đã nhận", school:"Tổng hợp toàn trường"}},
   };
-  const principalLayout = () => role === "bgh" ? principalLayouts[screen] : null;
-  const workLayout = () => principalLayout() || officeLayout();
+  const principalLayout = () => ["bgh","deputy"].includes(role) ? principalLayouts[screen] : null;
+  const sharedLayouts = {
+    "02": {tabs:{classes:"Lớp học & Chỉ tiêu", fees:"Biểu phí", waivers:"Chế độ miễn giảm", catalog:"Danh mục hệ thống"},
+      primary:{classes:"class", fees:"catalog", waivers:"waiver", catalog:"catalog"}},
+    "03": {tabs:{config:"Phiên cấu hình", holidays:"Lịch nghỉ & Cấu hình ngày"}, lookup:"Cấu hình ngày đã ghi nhận",
+      primary:{config:"config"}, imports:["holidays"]},
+    "13": {tabs:{debts:"Công nợ", receipts:"Biên lai", credit:"Số dư cấn trừ", vouchers:"Chứng từ điều chỉnh / Hoàn tiền"},
+      primary:{receipts:"receipt", credit:"credit", vouchers:"voucher"}, lookup:"Tra cứu tài chính"},
+  };
+  const billingLayout = {
+    tabs:{bill:"Bảng phải thu", reconcile:"Đối soát", periods:"Kỳ thu"},
+    primary:{bill:"bill", periods:"period_add"},
+    lookup:"Tra cứu đối soát",
+    lookupPanels:["finance_follow_up","debts","basis"],
+  };
+  const billingWork = () => screen === "12" && role === "kt";
+  const workLayout = () => principalLayout() || officeLayout() || sharedLayouts[screen] ||
+    (billingWork() ? billingLayout : null);
   let pendingOnly = q.get("pending") === "1";
   let day = q.get("date");
   let time = q.get("time");
@@ -181,132 +238,98 @@
   const context = new URLSearchParams({ ...(day ? {date:day} : {}), ...(time ? {time} : {}), ...(group ? {group} : {}) });
   if (screen === "04" && q.get("status")) context.set("status", q.get("status"));
   const url = "/api/screens/" + screen;
-  const urlFor = (action) => url + (action ? "/actions/" + action : "") + "?" + context;
+  const screenUrl = () => url + "?" + context;
 
-  function nav() {
-    const sections = [
-      ["Hồ sơ & lớp", ["04","05"]], ["Vận hành trong ngày", ["08","09","10","11"]],
-      ["Nhân sự & lịch", ["06","07"]], ["Học phí", ["12","13"]], ["Báo cáo", ["14"]],
-      ["Quản trị", ["01","02","03"]],
-    ];
-    const links = (principalLayout() ? '<a class="text-button" href="../index.html?' +
-      esc(new URLSearchParams({date:day,time})) + '">Việc chờ duyệt</a>' : "") + sections.map(([name, ids]) => {
-      const items = ids.filter(id => demo.screens[id].roles.includes(role));
-      return items.length ? '<p class="nav-group">' + esc(name) + "</p>" + items.map(id =>
-        '<a href="' + esc(href(id)) + '"' + (id === screen ? ' aria-current="page"' : "") + ">" +
-          esc(demo.screens[id].menu || demo.screens[id].title) + "</a>").join("") : "";
-    }).join("");
-    const html = '<a href="../index.html" class="brand hub-link"><span class="brand-mark" aria-hidden="true">MN</span>Quản lý mầm non</a>' +
-      '<nav class="nav" aria-label="Điều hướng chính">' + links + "</nav>";
-    $("sidebar").innerHTML = html;
-    const menu = document.querySelector("dialog.menu-drawer");
-    if (menu) {
-      menu.innerHTML = html + '<div class="dialog-actions"><button type="button">Đóng menu</button></div>';
-      menu.querySelector("button").onclick = () => menu.close();
-      const button = $("menu-open") || document.querySelector(".mobile-menu");
-      if (button) button.onclick = () => menu.showModal();
-    }
+  function runAction(key, body) {
+    if (!can(key)) throw new Error("Vai trò không có quyền thực hiện.");
+    return api(url + "/actions/" + key + "?" + context, body);
   }
+
+  const home = () => "../index.html?" + new URLSearchParams({hub:"1",role,date:day,time});
 
   function shell() {
     const topbar = document.querySelector(".topbar");
-    const originalRole = $("role")?.closest(".role-control");
-    const session = document.createElement("div");
-    session.className = "session-controls";
-    if (token) {
-      originalRole?.remove();
-      const identity = document.createElement("div");
-      identity.className = "session-identity";
-      const username = document.createElement("strong");
-      username.textContent = demo.username;
-      const activeRole = document.createElement("span");
-      activeRole.textContent = ["gv", "gv2", "gv3"].includes(role) ? "Giáo viên" : demo.roles[role];
-      identity.append(username, activeRole);
-      session.append(identity);
-    }
+    topbar.hidden = true;
+    topbar.className = "app-menu-bar";
+    topbar.innerHTML = '<button type="button" id="menu-open" aria-label="Mở điều hướng"><span class="app-menu-icon" aria-hidden="true"></span></button><strong>Quản lý mầm non</strong>';
+    DemoNav.mountAppSidebar({
+      html: DemoNav.renderRoleSidebar(demo, role, href, home(), screen),
+      desktop: $("sidebar"),
+      drawer: document.querySelector("dialog.menu-drawer"),
+      trigger: $("menu-open"),
+      demo, role, home: home(), password: openPasswordDialog,
+      session: async button => {
+        if (!token) return signedOut();
+        button.disabled = true;
+        try {
+          await api("/api/logout", {});
+          clearSession();
+          location.reload();
+        } catch (error) {
+          message(error.message, true);
+          button.disabled = false;
+        }
+      },
+    });
 
-    if (!token || Object.keys(demo.roles).length > 1) {
-      const control = document.createElement("label");
-      control.className = "role-control";
-      control.textContent = token ? "Làm việc với vai trò" : "Vai trò mẫu";
-      const select = document.createElement("select");
-      for (const [key, name] of Object.entries(demo.roles)) select.add(new Option(name, key));
-      select.value = role;
-      control.append(select);
-      originalRole?.remove();
-      session.append(control);
-      select.onchange = () => {
-        sessionStorage.setItem(selectionKey, select.value);
-        const target = demo.screens[screen].roles.includes(select.value) ? screen :
-          Object.keys(demo.screens).find(id => demo.screens[id].roles.includes(select.value));
-        const kept = Object.fromEntries(q);
-        delete kept.group;
-        delete kept.role;
-        if (target !== screen) for (const key of ["record","tab","returnRecord","week","status"]) delete kept[key];
-        location.href = href(target, kept, select.value);
-      };
-    }
-
-    if (token) {
-      const passwordButton = document.createElement("button");
-      passwordButton.type = "button";
-      passwordButton.textContent = "Đổi mật khẩu";
-      passwordButton.onclick = () => openPasswordDialog();
-      session.append(passwordButton);
-    }
-    const sessionButton = document.createElement("button");
-    sessionButton.type = "button";
-    sessionButton.textContent = token ? "Đăng xuất" : "Đăng nhập";
-    session.append(sessionButton);
-    topbar.append(session);
-    sessionButton.onclick = async () => {
-      if (!token) return signedOut();
-      sessionButton.disabled = true;
-      try {
-        await api("/api/logout", {});
-        clearSession();
-        location.reload();
-      } catch (error) {
-        message(error.message, true);
-        sessionButton.disabled = false;
-      }
+    const title = demo.screens[screen].menuLabel;
+    document.title = title;
+    const descriptions = {
+      "01":"Quản lý trạng thái tài khoản và quyền theo lớp, ca, thời hạn.",
+      "02":"Theo dõi danh mục, biểu phí, miễn giảm và chỉ tiêu đang áp dụng.",
+      "03":"Xem các mốc vận hành hiện hành và thiết lập phiên tiếp theo.",
+      "04":"Theo dõi tiếp nhận, giám hộ, giấy tờ và lưu ý chăm sóc.",
+      "05":"Đối chiếu sĩ số theo ngày, lập xếp lớp và chuẩn bị chuyển tiếp năm học.",
+      "06":"Theo dõi hồ sơ, văn bằng, giấy tờ và biến động nhân sự.",
+      "07":"Đối chiếu lịch dạy, phương án phân công và nhu cầu dạy thay.",
+      "08":"Ghi nhận đón, trả, báo nghỉ và xử lý yêu cầu nhận trẻ hộ.",
+      "09":"Xem kết quả từ giao nhận và báo nghỉ, chốt ngày hoặc đề nghị điều chỉnh.",
+      "10":"Xem thực đơn theo ngày và bữa, theo dõi thay đổi và lưu ý ăn uống.",
+      "11":"Theo dõi từ chốt suất đến đối chiếu thực giao và thực nhận.",
+      "12":"Lập bảng theo kỳ, đối soát tiền ăn, trình duyệt và phát hành.",
+      "13":"Theo dõi công nợ, biên lai, số dư cấn trừ và chứng từ.",
+      "14":"Theo dõi tình trạng nộp và số liệu đã gửi theo kỳ báo cáo.",
     };
-    if ($("crumb")) $("crumb").textContent = "MH-" + screen;
-    nav();
-
+    const clockText = dmy(day) + " · " + time;
     $("main").innerHTML = `
-      <div class="heading"><div><p class="eyebrow">MH-${screen}</p><h1>${esc(demo.screens[screen].title)}</h1></div></div>
-      <form id="api-context" class="context panel"><div class="context-fields">
-        <label>Xem ngày <input name="date" type="date" value="${esc(day)}" required></label>
-        <label>Tính đến giờ <input name="time" type="time" value="${esc(time)}" required></label>
-        <label id="api-group-label" hidden>Lớp <select name="group" id="api-group"><option value="">Tất cả lớp được phép</option></select></label>
+      <div class="heading"><div><h1>${esc(title)}</h1>
+        <p class="muted">${esc(descriptions[screen])}</p></div><div id="api-links"></div></div>
+      <form id="api-context-filters" class="context panel context-fields" aria-label="Bộ lọc nghiệp vụ" hidden>
+        <label id="api-group-label" hidden>Lớp <select name="group" id="api-group" disabled><option value="">Tất cả lớp được phép</option></select></label>
+        <label id="api-period-label" hidden>Kỳ thu <select id="api-period" name="period" disabled></select></label>
         <label id="api-status-label" hidden>Trạng thái <select id="api-status" name="status" disabled>
           <option value="">Tất cả trạng thái</option><option>Đang học</option><option>Chưa xếp lớp</option>
           <option>Chờ duyệt</option><option>Nháp</option><option>Từ chối</option><option>Nghỉ dài ngày</option>
           <option>Bảo lưu</option><option>Thôi học</option><option>Nghỉ học</option>
         </select></label>
-        <button type="submit">Xem ngày và giờ này</button>
-      </div></form>
+      </form>
       <div id="day-rail" class="day-rail" hidden></div>
+      <section id="api-overview" class="screen-overview" aria-label="Tình hình hiện tại" hidden></section>
       <p id="api-scope" class="notice info" role="status" hidden></p>
       <div id="api-notices" aria-live="polite" hidden></div>
       <p id="api-message" role="status" hidden></p>
-      <div id="api-links"></div>
       <section class="panel weekly-menu" id="api-week-menu" aria-labelledby="api-week-title" hidden></section>
       <section class="panel records" id="api-records" aria-label="Dữ liệu nghiệp vụ" hidden>
         <div id="api-main-tabs" class="tabs" aria-label="Chế độ giao nhận" hidden></div>
         <div id="api-tabs" class="tabs demo-tabs" aria-label="Chế độ xem"></div>
         <p class="office-queue-filter" id="api-queue-filter" hidden><span>Đang xem việc chờ xử lý</span>
           <button type="button" class="text-button">Xem tất cả</button></p>
-        <div class="table-heading"><h2 id="api-title"></h2><span id="api-count" class="muted"></span>
-          <button type="button" class="primary office-primary" id="api-office-primary" hidden></button>
-          <button type="button" class="primary" id="api-meal-count" hidden>Chốt suất theo chuyên cần</button>
-          <span class="export-actions" id="api-export-actions" hidden>
+        <div class="table-heading"><div class="table-heading-title"><h2 id="api-title"></h2><span id="api-count" class="muted"></span></div>
+          <div class="table-heading-actions"><span id="api-imports"></span>
+          <div class="export-actions" id="api-export-actions" hidden>
             <button type="button" class="text-button" data-export="xlsx">Xuất Excel</button>
-            <button type="button" class="text-button" data-export="csv">Xuất CSV</button></span></div>
-        <div class="filters"><label class="search">Tìm trong danh sách <input id="api-search" type="search"></label>
-          <span id="api-facets"></span><span id="api-imports"></span>
+            <button type="button" class="text-button" data-export="csv">Xuất CSV</button>
+          </div>
           <button type="button" class="primary" id="api-single-action" hidden></button>
+          <button type="button" class="primary" id="api-meal-count" hidden>Chốt suất theo chuyên cần</button>
+          <button type="button" class="primary office-primary" id="api-office-primary" hidden></button></div></div>
+        <div class="filters"><label class="search">Tìm trong danh sách <input id="api-search" type="search"></label>
+          <label id="api-state-label" hidden>Trạng thái <select id="api-state"></select></label>
+          <label id="api-profile-flag-label" hidden>Cảnh báo <select id="api-profile-flag">
+            <option value="">Tất cả hồ sơ</option><option value="papers">Thiếu giấy tờ</option>
+            <option value="allergy">Có lưu ý dị ứng</option>
+          </select></label>
+          <span id="api-facets"></span>
           <label id="api-actions-label" hidden>Việc cần làm <select id="api-actions"></select></label></div>
         <div id="api-selection" class="selection" hidden></div>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng dữ liệu">
@@ -316,49 +339,68 @@
       <dialog id="api-drawer" class="drawer" aria-labelledby="api-drawer-title">
         <header class="dialog-header"><h2 id="api-drawer-title"></h2><button type="button" id="api-close" class="close" aria-label="Đóng">×</button></header>
         <form id="api-form" class="demo-form"><div class="dialog-body" id="api-fields"></div>
-          <p id="api-error" class="notice" role="alert" hidden></p>
+          <p id="api-error" class="notice" role="alert" tabindex="-1" hidden></p>
           <footer class="dialog-actions"><button type="submit" class="primary" id="api-save">Lưu thay đổi</button>
             <button type="submit" id="api-save-alt" hidden></button></footer>
         </form>
       </dialog>`;
+    // Ghim ở cấp body để nút không nằm trong luồng màn hình, kể cả khi CSS dùng chung chưa tải.
+    document.body.insertAdjacentHTML("beforeend", `
+      <button id="api-clock-toggle" class="api-clock-toggle" type="button" popovertarget="api-context" aria-haspopup="dialog"
+        aria-label="Chỉnh ngày giờ demo, hiện tại ${esc(clockText)}" title="Ngày giờ demo · ${esc(clockText)}"
+        style="position: fixed; right: 20px; bottom: 20px; z-index: 999; display: grid; place-items: center;
+          width: 44px; height: 44px; box-sizing: border-box; border: 0; border-radius: 9999px; padding: 0;
+          background: var(--primary, #0f766e); color: var(--panel, #fff)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9"></circle><path d="M12 7v5h4"></path>
+        </svg>
+      </button>
+      <form id="api-context" class="panel api-clock-popover" popover="auto" role="dialog"
+        aria-labelledby="api-clock-title"
+        style="position: fixed; inset: auto 20px 72px auto; margin: 0">
+        <h2 id="api-clock-title">Ngày giờ nghiệp vụ</h2>
+        <p class="api-clock-current"><span>Đang áp dụng</span><strong>${esc(clockText)}</strong></p>
+        <label>Ngày nghiệp vụ ${localInput("date", day, ' name="date" required autofocus')}</label>
+        <label>Giờ demo ${localInput("time", time, ' name="time" required')}</label>
+        <p id="api-context-error" class="notice" role="alert" tabindex="-1" hidden></p>
+        <button type="submit" class="primary">Áp dụng</button>
+      </form>`);
     $("api-close").onclick = () => $("api-drawer").close();
-    // Thông báo kiểm tra của trình duyệt đổi sang tiếng Việt, nêu tên ô và cách sửa.
-    const fieldName = (el) => (el.closest("label")?.firstChild?.textContent || el.getAttribute("aria-label") || "ô này").trim();
-    const fieldProblem = (el) => {
-      const v = el.validity, name = fieldName(el);
-      if (v.valueMissing) return el.tagName === "SELECT" ? "Chưa chọn \"" + name + "\". Chọn một mục trong danh sách." :
-        el.type === "checkbox" ? "Cần tích \"" + name + "\" trước khi lưu." : "Chưa nhập \"" + name + "\". Điền ô này rồi bấm lại.";
-      const shown = (value) => el.type === "date" ? dmy(value) : value;
-      if (v.rangeUnderflow) return el.type === "date" ? "\"" + name + "\" không được trước " + shown(el.min) + ". Chọn ngày từ " + shown(el.min) + " trở đi." :
-        "\"" + name + "\" nhỏ hơn mức cho phép (tối thiểu " + el.min + "). Nhập giá trị lớn hơn hoặc bằng " + el.min + ".";
-      if (v.rangeOverflow) return el.type === "date" ? "\"" + name + "\" không được sau " + shown(el.max) + ". Chọn ngày trước hoặc đúng " + shown(el.max) + "." :
-        "\"" + name + "\" lớn hơn mức cho phép (tối đa " + el.max + "). Nhập giá trị nhỏ hơn hoặc bằng " + el.max + ".";
-      if (v.typeMismatch || v.badInput || v.patternMismatch) return "\"" + name + "\" chưa đúng định dạng. Kiểm tra lại và nhập theo mẫu của ô.";
-      if (v.tooLong) return "\"" + name + "\" quá dài. Rút ngắn tối đa " + el.maxLength + " ký tự.";
-      return "";
-    };
-    $("api-drawer").addEventListener("invalid", (event) => {
-      event.target.setCustomValidity("");
-      event.target.setCustomValidity(fieldProblem(event.target));
-      event.target.setAttribute("aria-invalid", "true");
-    }, true);
-    $("api-drawer").addEventListener("input", (event) => {
-      event.target.setCustomValidity?.("");
-      event.target.removeAttribute?.("aria-invalid");
-    });
     $("api-status").value = q.get("status") || "";
-    $("api-context").onsubmit = (event) => {
-      event.preventDefault();
-      const fields = Object.fromEntries(new FormData(event.currentTarget));
-      location.href = href(screen, { ...fields, tab:panelKey || "", ...(pendingOnly ? {pending:"1"} : {}) });
+    const contextForm = $("api-context");
+    const contextError = $("api-context-error");
+    const contextFilters = $("api-context-filters");
+    const applyContext = (stamp) => {
+      const filters = Object.fromEntries(new FormData(contextFilters));
+      location.href = href(screen, { ...stamp, ...filters, tab:panelKey || "", ...(pendingOnly ? {pending:"1"} : {}) });
     };
-    $("api-search").oninput = drawTable;
-    document.querySelectorAll("[data-export]").forEach(button => button.onclick = async () => {
-      button.disabled = true;
-      try { await download(button.dataset.export); }
-      catch (error) { message(error.message, true); }
-      finally { button.disabled = false; }
+    bindFormErrors(contextForm, contextError);
+    contextForm.addEventListener("beforetoggle", event => {
+      if (event.newState !== "open") return;
+      contextForm.reset();
+      for (const input of contextForm.querySelectorAll("input")) input.setCustomValidity("");
+      clearFormError(contextForm, contextError);
     });
+    contextForm.onsubmit = (event) => {
+      event.preventDefault();
+      try {
+        applyContext(formValues(contextForm));
+      } catch (error) {
+        showFormError(contextForm, contextError, error);
+      }
+    };
+    contextFilters.onsubmit = event => event.preventDefault();
+    $("api-group").onchange = $("api-status").onchange = () => applyContext({date:day,time});
+    bindFormErrors($("api-form"), $("api-error"));
+    $("api-search").oninput = drawTable;
+    $("api-state").onchange = event => { statusFilter = event.target.value; drawTable(); };
+    $("api-profile-flag").onchange = drawTable;
+    $("api-period").onchange = event => {
+      selectedPeriod = event.target.value;
+      drawOverview();
+      drawTable();
+    };
     $("api-actions").onchange = (event) => {
       const action = data.actions.find(a => a.key === event.target.value);
       if (action) openAction(action);
@@ -367,34 +409,61 @@
   }
 
   // Xuất đúng bảng đang xem, theo phạm vi của vai trò hiện tại (máy chủ lọc và che số giấy tờ).
-  async function download(format, receipt) {
-    // Danh sách đón/trả theo lớp dựng từ bảng roster nên xuất bảng roster.
-    const exported = data?.panels.find(p => p.key === panelKey)?.exportAs || panelKey || "";
-    const params = new URLSearchParams({ ...Object.fromEntries(context), panel: exported, format });
+  async function download(format, receipt, reportDetail) {
+    const params = new URLSearchParams({ ...Object.fromEntries(context), panel: reportDetail?.panel || panelKey, format });
     if (receipt != null) params.set("receipt", receipt);
-    else {
+    else if (!reportDetail) {
+      params.set("view", screen === "02" && panelKey === "catalog" ? "catalog" : "table");
       params.set("q", $("api-search").value.trim());
+      if (statusFilter) params.set("table_status", statusFilter);
+      if (["12", "13"].includes(screen)) params.set("period", selectedPeriod);
+      if (screen === "04" && panelKey === "children") params.set("profile_flag", $("api-profile-flag").value);
       if (facet && facetValue) {
         params.set("facet", facet);
         params.set("value", facetValue);
       }
     }
-    await downloadFile(url + "/export?" + params, "bang." + format);
+    if (screen === "14") {
+      for (const [key, value] of Object.entries({
+        report_period:reportDetail ? "" : reportPeriodFilter, report_department:reportDetail ? "" : reportDeptFilter,
+        report_form:reportDetail ? "" : reportFormFilter, report_status:reportDetail ? "" : statusFilter,
+        report_version:reportDetail?.id,
+      })) if (value) params.set(key, value);
+    }
+    await downloadFile(url + "/export?" + params, "MH-" + screen + "-" + params.get("panel") + "." + format);
   }
 
   async function downloadFile(address, fallback) {
-    const response = await fetch(address, { headers: sessionHeaders() });
-    if (!response.ok) {
-      const result = await response.json().catch(() => ({}));
-      throw new Error(result.error || "Không xuất được bảng.");
+    await ExcelDownload.fetchFile(address, sessionHeaders(), fallback);
+  }
+
+  function drawExport(panel, rows, local = false) {
+    const actions = $("api-export-actions");
+    const key = panel.exportAs || (panel.key === "fees" ? "catalog" : panel.key);
+    actions.hidden = panel.key !== "decision_queue" && !data.export_panels.includes(key);
+    for (const button of actions.querySelectorAll("button")) {
+      const format = button.dataset.export;
+      button.hidden = local && format === "csv";
+      button.dataset.empty = rows.length ? "0" : "1";
+      button.disabled = !rows.length || button.dataset.busy === "1";
+      button.onclick = async () => {
+        if (button.disabled || button.hidden || actions.hidden) return;
+        button.dataset.busy = "1";
+        button.disabled = true;
+        try {
+          if (local) {
+            const fields = [...new Set(rows.flatMap(Object.keys))].filter(field => !field.startsWith("_"));
+            ExcelDownload.save(ExcelDownload.workbook(fields.map(officeLabel),
+              rows.map(row => fields.map(field => Array.isArray(row[field]) ? row[field].join(", ") : row[field]))),
+              "MH-" + screen + "-" + panel.key + (pendingOnly ? "-cho-duyet" : "") + ".xlsx");
+          } else await download(format);
+        } catch (error) { message(error.message, true); }
+        finally {
+          delete button.dataset.busy;
+          button.disabled = button.dataset.empty === "1";
+        }
+      };
     }
-    const header = response.headers.get("Content-Disposition") || "";
-    const name = decodeURIComponent(header.match(/filename\*=UTF-8''([^;]+)/)?.[1] || fallback);
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(await response.blob());
-    link.download = name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
   function message(text, error = false) {
@@ -403,9 +472,74 @@
     $("api-message").textContent = text;
   }
 
+  function clearFormError(form, summary) {
+    const hint = form.querySelector(".field-error");
+    if (hint) {
+      const input = form.querySelector('[aria-invalid="true"]');
+      input?.removeAttribute("aria-invalid");
+      const descriptions = input?.getAttribute("aria-describedby")?.split(" ").filter(id => id !== hint.id) || [];
+      if (descriptions.length) input.setAttribute("aria-describedby", descriptions.join(" "));
+      else input?.removeAttribute("aria-describedby");
+      hint.remove();
+    }
+    summary.hidden = true;
+  }
+
+  // Thông báo kiểm tra của trình duyệt đổi sang tiếng Việt, nêu tên ô và cách sửa.
+  function fieldProblem(el) {
+    const v = el.validity, name = (el.closest("label")?.firstChild?.textContent || el.getAttribute("aria-label") || "ô này").trim();
+    const shown = (value) => el.type === "date" ? dmy(value) : value;
+    if (v.valueMissing) return el.tagName === "SELECT" ? "Chưa chọn \"" + name + "\". Chọn một mục trong danh sách." :
+      el.type === "checkbox" ? "Cần tích \"" + name + "\" trước khi lưu." : "Chưa nhập \"" + name + "\". Điền ô này rồi bấm lại.";
+    if (v.rangeUnderflow) return el.type === "date" ? "\"" + name + "\" không được trước " + shown(el.min) + ". Chọn ngày từ " + shown(el.min) + " trở đi." :
+      "\"" + name + "\" nhỏ hơn mức cho phép (tối thiểu " + el.min + "). Nhập giá trị lớn hơn hoặc bằng " + el.min + ".";
+    if (v.rangeOverflow) return el.type === "date" ? "\"" + name + "\" không được sau " + shown(el.max) + ". Chọn ngày trước hoặc đúng " + shown(el.max) + "." :
+      "\"" + name + "\" lớn hơn mức cho phép (tối đa " + el.max + "). Nhập giá trị nhỏ hơn hoặc bằng " + el.max + ".";
+    if (v.typeMismatch || v.badInput || v.patternMismatch) return "\"" + name + "\" chưa đúng định dạng. Kiểm tra lại và nhập theo mẫu của ô.";
+    if (v.tooLong) return "\"" + name + "\" quá dài. Rút ngắn tối đa " + el.maxLength + " ký tự.";
+    return "";
+  }
+  function bindFormErrors(form, summary) {
+    form.addEventListener("invalid", event => {
+      event.preventDefault();
+      if (form.dataset.validating) return;
+      form.dataset.validating = "true";
+      const input = event.target;
+      showFormError(form, summary, Object.assign(new Error(fieldProblem(input) || input.validationMessage), {input}));
+      queueMicrotask(() => { delete form.dataset.validating; });
+    }, true);
+    for (const type of ["input", "change"]) form.addEventListener(type, (event) => {
+      const field = form.querySelector('[aria-invalid="true"]');
+      if (!field || field === event.target) clearFormError(form, summary);
+    });
+  }
+
+  function showFormError(form, summary, error) {
+    clearFormError(form, summary);
+    const named = form.elements.namedItem(error.field || "");
+    const input = error.input || (error.field === "giay_to" ? form.querySelector(".paper-row [data-key]") : named);
+    const label = input?.closest?.("label");
+    summary.textContent = error.message;
+    summary.hidden = false;
+    if (!label || input.disabled || input.type === "hidden" || input.closest("[hidden]")) {
+      summary.focus();
+      return;
+    }
+    const hint = document.createElement("span");
+    hint.id = summary.id + "-field";
+    hint.className = "field-error";
+    hint.textContent = error.message;
+    input.setAttribute("aria-invalid", "true");
+    input.setAttribute("aria-describedby", [input.getAttribute("aria-describedby"), hint.id].filter(Boolean).join(" "));
+    label.after(hint);
+    for (let part = input.parentElement; part && part !== form; part = part.parentElement) {
+      if (part.tagName === "DETAILS") part.open = true;
+    }
+    input.focus();
+  }
+
   function drawerError(error) {
-    $("api-error").textContent = error.message;
-    $("api-error").hidden = false;
+    showFormError($("api-form"), $("api-error"), error);
   }
 
   function filePayload(file) {
@@ -498,6 +632,63 @@
       table(result.rows, [...new Set(result.rows.flatMap(Object.keys))], "Dữ liệu xem trước");
   }
 
+  function openPlacementBatch() {
+    const children = [...new Map(panelRows("unassigned").map(row => [row.ma_tre,row])).values()];
+    const classes = panelRows("rollup").filter(row => row.chi_tieu > row.si_so);
+    showDrawer("Xếp lớp hàng loạt", (!children.length || !classes.length) ?
+      '<p class="muted">Cần có trẻ chờ xếp và lớp còn chỉ tiêu trong ngày đang xem.</p>' :
+      '<label>Lớp đích <select name="ma_lop" required><option value="">Chọn lớp</option>' + classes.map(row =>
+        '<option value="' + esc(row.ma) + '">' + esc(row.ma + " · Còn " + (row.chi_tieu - row.si_so) + " chỗ") + '</option>'
+      ).join("") + '</select></label>' +
+      '<label>Ngày hiệu lực ' + localInput("date",day,' name="tu_ngay" required') + '</label>' +
+      '<label>Lý do <input name="ly_do" required value="Xếp lớp từ danh sách chờ"></label>' +
+      '<fieldset class="placement-pick"><legend>Chọn trẻ chờ xếp</legend>' + children.map(row =>
+        '<label class="check"><input type="checkbox" name="ma_tre" value="' + esc(row.ma_tre) + '"> ' +
+        esc(row.ho_ten + " · " + row.ma_tre) + '</label>').join("") +
+      '</fieldset><div id="api-preview" aria-live="polite"></div>', Boolean(children.length && classes.length));
+    if (!children.length || !classes.length) return;
+    const form = $("api-form");
+    const save = $("api-save");
+    const address = step => url + "/imports/placements/" + step + "?" + context;
+    const cell = value => '"' + String(value).replaceAll('"','""') + '"';
+    let preview = null;
+    const reset = () => {
+      preview = null;
+      $("api-preview").replaceChildren();
+      save.textContent = "Xem trước";
+    };
+    reset();
+    $("api-fields").onchange = reset;
+    $("api-drawer").addEventListener("close", () => { $("api-fields").onchange = null; }, {once:true});
+    form.onsubmit = async event => {
+      event.preventDefault();
+      save.disabled = true;
+      try {
+        const values = formValues(form);
+        const children = new FormData(form).getAll("ma_tre");
+        if (!children.length) throw Object.assign(new Error("Chọn ít nhất một trẻ để xếp lớp."),
+          {input:form.querySelector('[name="ma_tre"]')});
+        const csv = ["ma_tre,ma_lop,loai,tu_ngay,den_ngay,ly_do", ...children.map(child =>
+          [child,values.ma_lop,"Xếp mới",values.tu_ngay,"",values.ly_do].map(cell).join(","))].join("\r\n");
+        const payload = await filePayload(new File([csv],"xep-lop.csv",{type:"text/csv"}));
+        const result = await api(address(preview ? "commit" : "preview"), {...payload,preview});
+        if (result.saved) {
+          $("api-drawer").close();
+          await load();
+          return message("Đã trình xếp lớp cho " + result.saved + " trẻ.");
+        }
+        preview = result.preview;
+        showPreview(result);
+        save.textContent = preview ? "Xác nhận trình xếp lớp" : "Xem trước";
+      } catch (error) {
+        reset();
+        drawerError(error);
+      } finally {
+        save.disabled = false;
+      }
+    };
+  }
+
   function printReceipt(row) {
     const page = window.open("", "_blank", "popup,width=800,height=650");
     if (!page) {
@@ -528,7 +719,7 @@
   async function load() {
     let outOfScope = "";
     try {
-      data = await api(urlFor());
+      data = await api(screenUrl());
     } catch (error) {
       // MH-08: lớp đang chọn không còn trong phạm vi ở ngày hoặc giờ mới. Mở các lớp được giao và nói rõ vì sao.
       if (screen !== "08" || error.status !== 403 || !group) throw error;
@@ -536,12 +727,12 @@
         " nằm ngoài phạm vi ngày " + dmy(day) + " lúc " + time + ".";
       context.delete("group");
       group = "";
-      data = await api(urlFor());
+      data = await api(screenUrl());
     }
-    if (screen === "10" && role.startsWith("gv")) {
-      $("api-context").hidden = true;
-      drawTeacherMenu();
-      return;
+    if (screen === "02" && data.panels.some(panel => panel.key === "catalog")) {
+      const catalog = data.panels.find(panel => panel.key === "catalog");
+      data.panels.push({...catalog, key:"fees", title:"Biểu phí", rows:catalog.rows.filter(row => row.loai === "Biểu phí")});
+      catalog.rows = catalog.rows.filter(row => row.loai !== "Biểu phí");
     }
     if (screen === "08") {
       rememberClassCodes(data.groups);
@@ -550,24 +741,40 @@
         { key:"checkin", title:"Đón theo danh sách lớp", rows:roster.rows, exportAs:"roster" },
         { key:"checkout", title:"Trả theo danh sách lớp", rows:roster.rows, exportAs:"roster" });
       drawScope(outOfScope);
+      if (!requestedPanel && ["nh","hy"].includes(role)) panelKey = role === "nh" ? "requests" : "departures";
     }
     if (workLayout() && (!panelKey || (!requestedPanel && ["08","09"].includes(screen) &&
         ["checkin","attendance"].includes(panelKey)))) {
-      panelKey = Object.keys(workLayout().tabs)[0];
+      panelKey = Object.keys(workLayout().tabs).find(key => key === "decision_queue" || data.panels.some(p => p.key === key));
     }
     if (teacherMeals() && !teacherMealPanels.includes(panelKey)) panelKey = "batches";
-    if (!data.panels.some(p => p.key === panelKey) && !(principalLayout() && ["decision_queue","current_config"].includes(panelKey))) {
-      panelKey = workLayout() ? Object.keys(workLayout().tabs)[0] : data.panels[0]?.key;
+    if (!data.panels.some(p => p.key === panelKey) && !(principalLayout() && panelKey === "decision_queue")) {
+      panelKey = Object.keys(workLayout()?.tabs || {}).find(key => data.panels.some(p => p.key === key)) || data.panels[0]?.key;
     }
     const filter = $("api-group");
     $("api-group-label").hidden = !["04","08","09","10","11"].includes(screen) || !data.groups.length;
+    filter.disabled = $("api-group-label").hidden;
     filter.innerHTML = '<option value="">Tất cả lớp được phép</option>' +
       data.groups.map(g => '<option value="' + g.id + '">' + esc(g.ma) + "</option>").join("");
     // Giáo viên chỉ được giao một lớp trong ngày: mở đúng lớp đó, dữ liệu đã được máy chủ lọc theo lớp/ca.
     filter.value = group || (["08","09","11"].includes(screen) && data.groups.length === 1 ? String(data.groups[0].id) : "");
+    if (["12","13"].includes(screen)) {
+      const periods = [...new Set([...panelRows("periods").map(row => row.ma), ...panelRows("debts").map(row => row.ky)])].sort();
+      const current = panelRows("periods").find(row => row.tu_ngay <= day && day <= row.den_ngay)?.ma || day.slice(0, 7);
+      if (!periods.includes(selectedPeriod) && selectedPeriod !== "*") selectedPeriod = periods.includes(current) ? current : periods.at(-1) || "*";
+      const control = $("api-period");
+      control.innerHTML = periods.map(period => `<option value="${esc(period)}">${esc(format(period))}</option>`).join("") +
+        '<option value="*">Tất cả kỳ thu</option>';
+      control.value = selectedPeriod;
+      control.disabled = $("api-period-label").hidden = !periods.length;
+    }
+    drawOverview();
+    if (screen === "10") drawTeacherMenu();
     if (!teacherMeals()) drawNotices();
     $("api-imports").innerHTML = (screen === "04" && can("intake") && !officeLayout() ?
       '<button type="button" class="primary" id="api-intake-new">Tạo hồ sơ tiếp nhận</button> ' : "") +
+      (screen === "05" && data.imports.some(profile => profile.key === "placements") ?
+        '<button type="button" id="api-placement-batch">Xếp lớp từ danh sách chờ</button> ' : "") +
       data.imports.map(profile =>
       '<button type="button" data-import="' + esc(profile.key) + '">' +
       esc(officeLayout() ? ({intakes:"Nhập hồ sơ hàng loạt",placements:"Nhập xếp lớp hàng loạt"})[profile.key] || profile.title :
@@ -575,6 +782,7 @@
     $("api-imports").querySelectorAll("[data-import]").forEach(button => button.onclick = () =>
       openImport(data.imports.find(profile => profile.key === button.dataset.import)));
     if ($("api-intake-new")) $("api-intake-new").onclick = () => openIntake();
+    if ($("api-placement-batch")) $("api-placement-batch").onclick = openPlacementBatch;
     const next = {
       "04": ["05", "unassigned", "Mở xếp lớp"], "08": ["09", "attendance", "Mở điểm danh"],
       "09": ["11", "batches", "Mở suất ăn"], "12": ["13", "receipts", "Mở thu tiền và biên lai"],
@@ -582,7 +790,8 @@
     if (next && demo.screens[next[0]].roles.includes(role)) {
       data.links.unshift({screen: next[0], label: next[2], context: {tab: next[1], ...(group ? {group} : {})}});
     }
-    let links = data.links.map(link => '<a class="text-button" href="' + esc(href(link.screen, link.context)) +
+    let links = data.links.filter(link => demo.screens[link.screen]?.roles.includes(role))
+      .map(link => '<a class="text-button" href="' + esc(href(link.screen, link.context)) +
       '">' + esc(link.label) + "</a>");
     if (screen === "11" && q.get("returnRecord")) {
       links.push('<a class="text-button" href="' + esc(href("10", { tab:"meals", record:q.get("returnRecord"),
@@ -592,6 +801,190 @@
     drawRail();
     $("api-records").hidden = false;
     drawTable();
+    if (screen === "02" && q.get("holiday") === "1" && can("catalog")) {
+      q.delete("holiday");
+      history.replaceState(null, "", location.pathname + "?" + q);
+      openAction(data.actions.find(action => action.key === "catalog"), {loai:"Lịch nghỉ",tu_ngay:day}, "Lập lịch nghỉ theo khoảng ngày");
+    }
+  }
+
+  const money = amount => new Intl.NumberFormat("vi-VN").format(amount) + " ₫";
+  const sum = (rows, field) => rows.reduce((total, row) => total + (Number(row[field]) || 0), 0);
+  const activeOnDay = row => row.tu_ngay <= day && (!row.den_ngay || day < row.den_ngay);
+  const currentConfig = () => panelRows("config").find(activeOnDay);
+  const inPeriod = row => !selectedPeriod || selectedPeriod === "*" || row.ky === selectedPeriod;
+  const isPayable = row => row.luc_phat_hanh && row.luc_phat_hanh <= day + " " + time && row.loai !== "Miễn giảm";
+
+  function drawOverview() {
+    const rows = panelRows;
+    const count = (key, field, value) => rows(key).filter(row => row[field] === value).length;
+    const unique = (items, field) => new Set(items.map(row => row[field]).filter(Boolean)).size;
+    const cards = {
+      "01": () => {
+        const stamp = day + " " + time;
+        const activeAccounts = new Set(rows("accounts").filter(row => row.trang_thai === "Hoạt động").map(row => row.id));
+        return [["Đang hoạt động", activeAccounts.size], ["Đã khóa", count("accounts","trang_thai","Khóa")],
+          ["Quyền chuyên trách có thời hạn đang hiệu lực", rows("grants").filter(row =>
+            ["TRUC_NV08","DUYET","DUYET_HUY_TRA","DUYET_CHUYEN_CAN","DUYET_THUC_DON"].includes(row.ma) &&
+            activeAccounts.has(row.taiKhoan) &&
+            !row.luc_thu_hoi && row.tu_luc <= stamp && stamp < row.den_luc).length]];
+      },
+      "02": () => {
+        const entries = [...rows("catalog"), ...rows("fees"), ...rows("class_references")];
+        const classes = rows("classes").filter(row => row.trang_thai === "Hoạt động" && activeOnDay(row));
+        const month = day.slice(0, 7);
+        const waivers = rows("waivers").filter(row => row.trang_thai === "Đã duyệt" &&
+          row.tu_ky <= month && (!row.den_ky || month <= row.den_ky));
+        return [["Chờ duyệt", [...entries,...rows("classes"),...rows("waivers")].filter(row => row.trang_thai === "Chờ duyệt").length],
+          ["Đang áp dụng", entries.filter(row => activeOnDay(row) && row.trang_thai === "Đã duyệt").length + classes.length + waivers.length],
+          ...(rows("classes").length ? [["Tổng chỉ tiêu hiện hành", sum(classes,"chi_tieu")]] : [])];
+      },
+      "03": () => {
+        const config = currentConfig();
+        if (!config) return [["Cấu hình đang áp dụng", "Chưa có phiên"]];
+        return [["Phiên đang áp dụng", config.phien, "Từ " + dmy(config.tu_ngay)],
+          ["Khung đón sáng", config.don_tu + "–" + config.don_den],
+          ["Khung trả chiều", config.tra_tu + "–" + config.tra_den],
+          ["Bàn giao sáng", config.ban_giao], ["Chốt điểm danh", config.khoa_ngay],
+          ["Chốt suất sáng", config.chot_sang], ["Chốt suất trưa", config.chot_trua], ["Chốt suất xế", config.chot_xe]];
+      },
+      "04": () => {
+        const visible = new Set(rows("children").map(row => row.ma));
+        const care = rows("care").filter(row => visible.has(row.ma) && activeOnDay(row) &&
+          !row.ly_do_tu_choi && !["Từ chối","Đã kết thúc"].includes(row.trang_thai));
+        return [...(role.startsWith("gv") ? [] : [["Chờ duyệt tiếp nhận", rows("children").filter(row => row.tiep_nhan === "Chờ duyệt").length],
+          ["Còn thiếu giấy tờ", rows("children").filter(row => row.con_thieu).length]]),
+          ["Trẻ có lưu ý chăm sóc", unique(care,"ma")]];
+      },
+      "05": () => [["Trẻ chờ xếp lớp", rows("unassigned").length], ...rows("rollup")
+        .filter(row => row.chi_tieu != null || row.si_so > 0).map(row => ["Lớp " + row.ma,
+          row.si_so + " / " + (row.chi_tieu ?? "—"), "Sĩ số / Chỉ tiêu", row.chi_tieu != null && row.si_so > row.chi_tieu])],
+      "06": () => [["Tổng nhân sự", rows("staff").length],
+        ["Đang công tác", rows("staff").filter(row => !["Tạm nghỉ","Nghỉ","Nghỉ phép"].includes(row.trang_thai)).length],
+        ["Tạm nghỉ / Nghỉ phép", rows("staff").filter(row => ["Tạm nghỉ","Nghỉ phép"].includes(row.trang_thai)).length],
+        ["Biến động chờ xác nhận", count("changes","ket_qua","Chờ xác nhận")]],
+      "07": () => [["Đơn nghỉ chờ duyệt", count("leave","quyet_dinh","Chờ duyệt")],
+        ...(role.startsWith("gv") ? [["Phân công đang hiệu lực", rows("schedule").filter(activeOnDay).length]] :
+          [["Lớp đủ phân công", Math.max(0, rows("staffing_coverage").length - rows("staffing_warnings").length)],
+            ["Lớp cần bổ sung giáo viên", rows("staffing_warnings").length],
+            ["Dạy thay chờ duyệt", rows("schedule").filter(row => row.thayCho && row.trang_thai === "Chờ duyệt").length]])],
+      "08": () => [["Tổng sĩ số", rows("roster").length],
+        ["Chưa đến", rows("roster").filter(row => row.trang_thai === "Chưa đón" && !row.bao_nghi).length],
+        ["Đã đón", count("roster","trang_thai","Đã đón")], ["Đã trả", count("roster","trang_thai","Đã trả")],
+        ["Báo nghỉ", rows("roster").filter(row => row.bao_nghi).length], ["Chờ duyệt nhận hộ", count("requests","trang_thai","Chờ duyệt")]],
+      "09": () => {
+        const attendance = rows("attendance").filter(row => row.trang_thai_dong === "Hiệu lực");
+        const longLeave = sum(rows("long_leave"),"so_tre");
+        const total = attendance.length + longLeave;
+        const percent = amount => total ? new Intl.NumberFormat("vi-VN",{style:"percent",maximumFractionDigits:1})
+          .format(amount / total) : "—";
+        return [...rows("days").map(row => ["Lớp " + row.ma, row.luc_khoa_ngay ? "Đã chốt lúc " + row.luc_khoa_ngay.slice(11,16) : "Chưa chốt",
+          row.luc_ban_giao ? "Bàn giao sáng " + (row.luc_ban_giao.includes(" ") ? row.luc_ban_giao.slice(11,16) : row.luc_ban_giao.slice(0,5)) : "Chưa ghi mốc bàn giao"]),
+          ["Điều chỉnh chờ duyệt", count("adjustments","trang_thai","Chờ duyệt")],
+          ...[["Có mặt","Có mặt"],["Nghỉ có phép","Vắng có phép"],["Nghỉ không phép","Vắng không phép"],
+            ["Chờ xác minh","Chờ xác minh"]].map(([label,status]) =>
+              [label,percent(attendance.filter(row => row.ket_qua === status).length)]),
+          ["Nghỉ dài ngày",percent(longLeave)]];
+      },
+      "10": () => {
+        const menus = rows("menu").filter(row => row.tuan === weekStart(day));
+        return [["Tuần từ " + dmy(weekStart(day)), menus[0]?.trang_thai || "Chưa có thực đơn",
+          menus.length ? "Phiên " + menus[0].phien : ""],
+          ...(data.panels.some(panel => panel.key === "care") ? [["Trẻ có lưu ý ăn uống", unique(rows("care"),"ma")]] : [])];
+      },
+      "11": () => [["Suất đã chốt cần chuẩn bị", sum(rows("batches"),"can_giao")],
+        ["Bảng đã chốt", rows("batches").length], ["Đang giao / Chờ nhận", rows("pending").length],
+        ["Đã nhận", rows("delivery").length]],
+      "12": () => {
+        const bills = rows("bill").filter(inPeriod);
+        const period = rows("periods").find(row => row.ma === selectedPeriod);
+        const states = ["Nháp","Chờ duyệt","Đã duyệt","Đã phát hành"];
+        return [["Kỳ thu", selectedPeriod === "*" ? "Tất cả kỳ" : format(selectedPeriod),
+          period?.dang_mo === 0 ? "Đã đóng" : (states.find(state => bills.some(row => row.trang_thai === state)) || period?.trang_thai || "")],
+          ["Trẻ được tính phí", unique(bills,"ma")], ["Tổng phải thu dự kiến", money(sum(rows("debts").filter(inPeriod),"so_tien"))]];
+      },
+      "13": () => {
+        const debts = rows("debts").filter(row => inPeriod(row) && isPayable(row));
+        return [["Tổng phải thu", money(sum(debts,"phai_thu"))], ["Đã thu theo kỳ", money(sum(debts,"da_phan_bo"))],
+          ["Dư nợ chưa thu", money(sum(debts,"con_no"))], ["Số dư có thể cấn trừ", money(sum(rows("credit"),"du_con_lai")), "Theo tất cả kỳ thu"]];
+      },
+      "14": () => {
+        const month = day.slice(0, 7);
+        const reports = new Map();
+        for (const report of [...rows("mine"),...rows("inbox"),...rows("school")].filter(row => row.ky === month)) {
+          if (!reports.has(report.ma) || reports.get(report.ma).so_phien < report.so_phien) reports.set(report.ma, report);
+        }
+        return principalLayout() ? [] : [["Kỳ báo cáo", format(month)],
+          ...["Nháp","Đã gửi","Yêu cầu bổ sung","Đã duyệt","Cần cập nhật"].map(status =>
+            [status, [...reports.values()].filter(row => row.trang_thai === status).length])];
+      },
+    }[screen]();
+    const extra = billingWork() ? `<ol class="billing-steps" aria-label="Trình tự lập bảng phải thu">
+      <li>Tạo bảng từ biểu phí và miễn giảm</li><li>Đối soát tiền ăn</li><li>Trình duyệt</li><li>Phát hành</li></ol>` : "";
+    const overview = $("api-overview");
+    overview.innerHTML = (cards.length ? '<div class="metrics">' + cards.map(([label, value, note, warning]) =>
+      `<div class="metric${warning ? " metric-warning" : ""}"><span>${esc(label)}</span><strong>${esc(value)}</strong>
+        ${note ? `<small class="muted">${esc(note)}</small>` : ""}</div>`).join("") + "</div>" : "") + extra +
+      (screen === "07" && !role.startsWith("gv") ? scheduleMatrix() : "") +
+      (screen === "14" && principalLayout() ? '<div id="api-report-plan"></div>' : "");
+    const matrix = $("api-schedule-export");
+    if (matrix) {
+      const table = matrix.closest("details").querySelector("table");
+      const [headings, ...rows] = Array.from(table.rows, row => Array.from(row.cells, cell => cell.textContent.trim()));
+      ExcelDownload.bind(matrix, "MH-07-schedule-matrix", headings, rows);
+    }
+    overview.hidden = false;
+  }
+
+  function drawReportPlan() {
+    const target = $("api-report-plan");
+    if (!target) return;
+    const period = reportPeriodFilter || day.slice(0, 7);
+    const progress = panelRows("report_periods").find(row => row.ky === period);
+    const plans = panelRows("report_plan").filter(row => row.ky === period);
+    const isOpen = target.querySelector("details")?.open || false;
+    const status = progress?.trang_thai || "Chưa có kế hoạch";
+    const count = plans.length ? ` · ${progress.da_duyet}/${progress.bat_buoc} đã duyệt` : "";
+    const summary = `<span>Kế hoạch báo cáo · ${esc(format(period))}</span>
+      <span class="badge ${status === "Đã đủ" ? "success" : "warning"}">${esc(status + count)}</span>`;
+    if (!plans.length) {
+      target.innerHTML = `<div class="panel report-plan-summary">${summary} <button type="button" disabled>Xuất Excel</button></div>`;
+      return;
+    }
+    const body = `<div class="table-heading"><button type="button" id="api-plan-export">Xuất Excel</button></div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Trạng thái theo kế hoạch">
+          <table><thead><tr><th scope="col">Chỉ tiêu</th><th scope="col">Bộ phận / Phạm vi</th><th scope="col">Hạn nộp</th><th scope="col">Trạng thái</th></tr></thead>
+          <tbody>${plans.map(row => `<tr>
+            <td><strong>${esc(row.ma)} · ${esc(officeValue("loai", row.chi_tieu))}</strong></td>
+            <td>${esc(row.bo_phan)} · ${esc(row.pham_vi === "Toàn trường" ? row.pham_vi : "Lớp " + row.pham_vi)}</td>
+            <td>${esc(format(row.han_gui))}</td>
+            <td><span class="badge ${row.trang_thai === "Đã duyệt" ? "success" : "warning"}">${esc(row.trang_thai)}</span></td>
+          </tr>`).join("")}</tbody></table></div>`;
+    target.innerHTML = `<details class="panel schedule-matrix report-planned-missing"${isOpen ? " open" : ""}>
+      <summary>${summary}</summary>${body}</details>`;
+    $("api-plan-export").onclick = async () => {
+      const params = new URLSearchParams(context);
+      params.set("panel", "report_plan");
+      params.set("report_period", period);
+      try { await downloadFile(url + "/export?" + params, "MH-14-report_plan.xlsx"); }
+      catch (error) { message(error.message, true); }
+    };
+  }
+
+  function scheduleMatrix() {
+    const classes = panelRows("staffing_coverage");
+    if (!classes.length) return "";
+    const schedule = panelRows("schedule").filter(row => activeOnDay(row) && row.trang_thai === "Đã duyệt");
+    const shifts = [...new Set(schedule.map(row => row.ca))];
+    if (!shifts.length) return "";
+    return `<details class="panel schedule-matrix"><summary>Lịch phân công theo lớp và ca</summary>
+      <div class="table-heading" id="api-schedule-export"></div>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Lịch phân công theo lớp và ca">
+      <table><thead><tr><th scope="col">Lớp</th>${shifts.map(shift => `<th scope="col">${esc(shift)}</th>`).join("")}</tr></thead>
+      <tbody>${classes.map(group => `<tr><th scope="row">${esc(group.ma)}</th>${shifts.map(shift => {
+        const lines = schedule.filter(row => row.lop === group.ma && row.ca === shift);
+        return '<td>' + (lines.map(row => esc(row.ho_ten)).join(", ") || '<span class="badge warning">Chưa phân công</span>') + '</td>';
+      }).join("")}</tr>`).join("")}</tbody></table></div></details>`;
   }
 
   // Dải mốc trong ngày: các mốc theo cấu hình đang áp dụng (MH-03, phiên 1). Giáo viên không đọc được MH-03 nên giá trị đặt cố định ở đây.
@@ -632,55 +1025,81 @@
 
   function drawTeacherMenu() {
     const currentWeek = weekStart(day);
-    const approved = new Map();
+    const versions = new Map();
     for (const menu of panelRows("menu")) {
-      if (menu.trang_thai === "Đã duyệt" && (!approved.has(menu.tuan) || approved.get(menu.tuan).phien < menu.phien)) {
-        approved.set(menu.tuan, menu);
-      }
+      if (!versions.has(menu.tuan) || versions.get(menu.tuan).phien < menu.phien) versions.set(menu.tuan, menu);
     }
     const mealsByWeek = new Map();
     for (const meal of panelRows("meals")) {
-      if (approved.get(meal.tuan)?.id !== meal.thucDon || !["Trưa", "Xế"].includes(meal.bua)) continue;
+      if (versions.get(meal.tuan)?.id !== meal.thucDon) continue;
       if (!mealsByWeek.has(meal.tuan)) mealsByWeek.set(meal.tuan, new Map());
       mealsByWeek.get(meal.tuan).set(meal.ngay + meal.bua, meal.mon);
     }
     const firstWeek = [offsetDay(currentWeek, -7), ...mealsByWeek.keys()].sort()[0];
-    const lastWeek = [currentWeek, ...mealsByWeek.keys()].sort().at(-1);
+    const lastWeek = [currentWeek, ...versions.keys()].sort().at(-1);
     const weekdays = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"];
     const section = $("api-week-menu");
     section.innerHTML = `<div class="weekly-menu-header">
       <h2 id="api-week-title"><button type="button" id="api-week-range" popovertarget="api-week-picker">
         <span id="api-week-range-text" aria-live="polite"></span>
       </button></h2>
-      <button type="button" id="api-week-current">Hôm nay</button>
+      <button type="button" id="api-week-current">Tuần này</button>
+      <span id="api-week-status" class="badge neutral"></span>
+      ${data.export_panels.includes("meals") ? '<button type="button" id="api-week-export">Xuất Excel</button>' : ""}
       <div id="api-week-picker" class="weekly-menu-picker" popover>
         <form id="api-week-form">
           <label>Chọn ngày trong tuần
-            <input type="date" id="api-week-date" min="${firstWeek}" max="${offsetDay(lastWeek, 6)}" required autofocus>
+            ${localInput("date", "", ' id="api-week-date" required autofocus', {min:firstWeek, max:offsetDay(lastWeek, 6)})}
           </label>
           <p class="muted" id="api-week-error" role="status" hidden></p>
           <button type="submit" class="primary">Xem tuần</button>
         </form>
       </div>
     </div>
-    <p class="muted weekly-menu-empty" id="api-week-empty" hidden>Tuần này chưa có thực đơn trưa và xế đã duyệt.</p>
+    <div id="api-week-actions" class="week-actions" hidden></div>
+    <p class="muted weekly-menu-empty" id="api-week-empty" hidden>Tuần này chưa có món ăn trong phạm vi đang xem.</p>
     <table class="weekly-menu-table" aria-labelledby="api-week-title">
-      <thead><tr><th scope="col">Ngày</th><th scope="col">Bữa trưa</th><th scope="col">Bữa xế</th></tr></thead>
+      <thead><tr><th scope="col">Ngày</th><th scope="col">Sáng</th><th scope="col">Trưa</th><th scope="col">Xế</th></tr></thead>
       <tbody id="api-week-days"></tbody>
     </table>`;
     const range = $("api-week-range");
     const picker = $("api-week-picker");
     const dateInput = $("api-week-date");
     const error = $("api-week-error");
+    const allergyNotes = panelRows("care").filter(row => row.trang_thai === "Đã xác nhận" && /dị ứng/i.test(row.noi_dung || ""));
+    const normalized = text => String(text || "").toLocaleLowerCase("vi").normalize("NFC");
+    function dishCell(dish) {
+      if (!dish) return '<td><span class="muted">—</span></td>';
+      const dishWords = " " + normalized(dish).replace(/[^\p{L}\p{N}]+/gu, " ") + " ";
+      const needsReview = allergyNotes.some(row => {
+        const allergy = normalized(row.noi_dung).match(/dị ứng\s*:?\s*(?:với\s+)?([^.!\n]+)/u);
+        return allergy?.[1].split(/,|;|\svà\s/u).some(food => food.trim() && dishWords.includes(" " + food.trim() + " "));
+      });
+      return "<td>" + esc(dish) + (needsReview ? '<span class="meta missing">Đối chiếu lưu ý dị ứng</span>' : "") + "</td>";
+    }
 
     function showWeek(week, selectedDay = week) {
       const dishes = mealsByWeek.get(week);
+      const version = versions.get(week);
       const period = dmy(week) + " – " + dmy(offsetDay(week, 6));
       $("api-week-range-text").textContent = period;
       range.setAttribute("aria-label", "Chọn tuần · " + period);
-      dateInput.value = selectedDay;
+      dateInput.value = DemoNav.fromISO(selectedDay);
       error.hidden = true;
       $("api-week-empty").hidden = Boolean(dishes?.size);
+      $("api-week-status").textContent = version ? "Phiên " + version.phien + " · " + version.trang_thai : "Chưa có thực đơn";
+      const exportButton = $("api-week-export");
+      if (exportButton) {
+        exportButton.disabled = !dishes?.size;
+        exportButton.onclick = async () => {
+          const params = new URLSearchParams(context);
+          params.set("panel", "meals");
+          params.set("menu_week", week);
+          try { await downloadFile(url + "/export?" + params, "MH-10-meals.xlsx"); }
+          catch (error) { message(error.message, true); }
+        };
+      }
+      drawWeekActions(version);
       $("api-week-days").innerHTML = weekdays.map((label, offset) => {
         const date = offsetDay(week, offset);
         const today = date === day;
@@ -689,8 +1108,7 @@
             <time datetime="${date}"${today ? ' aria-current="date"' : ""}>${dmy(date).slice(0, 5)}</time>
             ${today ? '<small class="weekly-menu-today-label">Hôm nay</small>' : ""}
           </th>
-          <td>${dishes?.get(date + "Trưa") ? esc(dishes.get(date + "Trưa")) : '<span class="muted">—</span>'}</td>
-          <td>${dishes?.get(date + "Xế") ? esc(dishes.get(date + "Xế")) : '<span class="muted">—</span>'}</td>
+          ${["Sáng","Trưa","Xế"].map(meal => dishCell(dishes?.get(date + meal))).join("")}
         </tr>`;
       }).join("");
     }
@@ -698,10 +1116,17 @@
     dateInput.oninput = () => { error.hidden = true; };
     $("api-week-form").onsubmit = (event) => {
       event.preventDefault();
-      const chosen = dateInput.value;
+      let chosen;
+      try { chosen = localValue(dateInput); }
+      catch (invalid) {
+        error.textContent = invalid.message;
+        error.hidden = false;
+        dateInput.focus();
+        return;
+      }
       const week = weekStart(chosen);
-      if (week > currentWeek && !mealsByWeek.has(week)) {
-        error.textContent = "Tuần được chọn chưa có thực đơn đã duyệt.";
+      if (week > currentWeek && !versions.has(week)) {
+        error.textContent = "Tuần được chọn chưa có thực đơn.";
         error.hidden = false;
         dateInput.focus();
         return;
@@ -718,6 +1143,34 @@
     section.hidden = false;
   }
 
+  function drawWeekActions(version) {
+    const controls = $("api-week-actions");
+    const classId = group || (data.groups.length === 1 ? data.groups[0].id : "");
+    const announced = version && classId && panelRows("menu_notices").some(notice => notice.tuan === version.tuan &&
+      notice.phien === version.phien && data.groups.find(item => item.ma === notice.lop)?.id === Number(classId));
+    const announce = can("announce") && version?.trang_thai === "Đã duyệt" && !announced;
+    const feedback = can("meal_feedback") && version?.tuan === weekStart(day);
+    controls.hidden = !(announce || announced || feedback);
+    controls.innerHTML = (announce ? '<button class="primary" type="button" data-announce>Ghi đã thông báo thực đơn</button>' :
+      announced ? '<span class="badge success">Đã thông báo cho lớp</span>' : "") +
+      (feedback ? '<button type="button" data-feedback>Ghi phản hồi hoặc lịch về sớm</button>' : "");
+    const announceButton = controls.querySelector("[data-announce]");
+    if (announceButton) announceButton.onclick = async () => {
+      if (!classId) return openAction(data.actions.find(action => action.key === "announce"), {id:version.id});
+      announceButton.disabled = true;
+      try {
+        await runAction("announce", {id:version.id, lop:classId});
+        await load();
+        message("Đã ghi thông báo thực đơn cho lớp.");
+      } catch (error) {
+        message(error.message, true);
+        announceButton.disabled = false;
+      }
+    };
+    const feedbackButton = controls.querySelector("[data-feedback]");
+    if (feedbackButton) feedbackButton.onclick = () => openAction(data.actions.find(action => action.key === "meal_feedback"));
+  }
+
   // Lời nhắc theo mốc do máy chủ tính; nút trên lời nhắc gửi đúng thao tác với lớp/bữa đã điền sẵn.
   function drawNotices() {
     const box = $("api-notices");
@@ -730,7 +1183,7 @@
       const action = notices[button.dataset.notice].action;
       button.disabled = true;
       try {
-        const result = await api(urlFor(action.key), action.data);
+        const result = await runAction(action.key, action.data);
         await load();
         message(action.label + " · đã ghi" + (result.id != null ? " #" + result.id : "") + ".");
       } catch (error) {
@@ -743,6 +1196,7 @@
   const rowActions = {
     account_follow_up:{account_state:"*"}, accounts:{account_state:"Hoạt động|Khóa"}, grants:{revoke:"*"},
     catalog:{catalog_submit:"Nháp",catalog_approve:"Chờ duyệt",catalog_end:"Đã duyệt",catalog_cancel:"Nháp"},
+    fees:{catalog_submit:"Nháp",catalog_approve:"Chờ duyệt",catalog_end:"Đã duyệt",catalog_cancel:"Nháp"},
     classes:{class_approve:"Chờ duyệt",class_cancel:"Chờ duyệt",class_end:"Hoạt động",class_revise:"Hoạt động|Ngừng"},
     waivers:{waiver_decide:"Chờ duyệt",waiver_revoke:"Đã duyệt"}, intakes:{intake_decide:"Chờ duyệt"},
     history:{birthdate_decide:"Chờ duyệt",guardian_main_decide:"Chờ duyệt"},
@@ -762,13 +1216,12 @@
     meals:{dish_edit:"Nháp"}, periods:{period_edit:"Đang mở",period_close:"Đang mở"},
     vouchers:{voucher_decide:"Chờ duyệt"}, inbox:{report_decide:"Đã gửi"}, mine:{report_send:"Nháp"},
   };
-  const statusOnly = new Set(Object.values(rowActions).flatMap(group => Object.keys(group)));
   const principalQueues = {
     "01":[["account_follow_up","account_state","Tài khoản cần đối chiếu"]],
-    "02":[["catalog","catalog_approve","Mục danh mục"],["classes","class_approve","Hiệu lực lớp"],
+    "02":[["catalog","catalog_approve","Mục danh mục"],["fees","catalog_approve","Biểu phí"],["classes","class_approve","Hiệu lực lớp"],
       ["waivers","waiver_decide","Đơn miễn giảm"]],
     "04":[["intakes","intake_decide","Tiếp nhận trẻ"],["history","birthdate_decide","Sửa ngày sinh","ngay_sinh"],
-      ["history","guardian_main_decide","Đổi giám hộ chính","chinh"]],
+      ["history","guardian_main_decide","Đổi giám hộ chính","chinh"],["care","care_confirm","Lưu ý chăm sóc"]],
     "05":[["moves","placement_decide","Xếp lớp và biến động"],["openings","opening_decide","Mở lớp năm học"]],
     "06":[["changes","staff_confirm","Biến động nhân sự"]],
     "07":[["plans","plan_decide","Phương án phân công"],["schedule","substitute_decide","Dạy thay"],
@@ -781,7 +1234,26 @@
     "14":[["inbox","report_decide","Duyệt báo cáo"]],
   };
   const recordStatus = (key, row) => (key === "changes" ? row.ket_qua : null) ||
-    row.trang_thai || row.quyet_dinh || row.ket_qua || "";
+    row.trang_thai || row.quyet_dinh || row.ket_qua || (key === "staff" ? "Đang công tác" : "");
+  function displayStatus(key, row) {
+    const status = recordStatus(key, row);
+    if (["catalog","fees","classes"].includes(key)) {
+      if (status === "Ngừng" || row.hieu_luc === "Hết hiệu lực") return "Ngừng áp dụng";
+      if (["Đã duyệt","Hoạt động"].includes(status)) return row.tu_ngay > day ? "Sắp áp dụng" : "Đang áp dụng";
+    }
+    if (key === "debts" && screen === "13") {
+      const debts = panelRows("debts").filter(item => inPeriod(item) && isPayable(item) && item.ma === row.ma);
+      const due = sum(debts,"con_no");
+      if (panelRows("credit").some(item => item.ma === row.ma && item.du_con_lai > 0)) return "Có số dư";
+      if (due <= 0) return "Đã hoàn thành";
+      return due < sum(debts,"phai_thu") ? "Nộp một phần" : "Chưa nộp";
+    }
+    if (key === "batches") {
+      if (panelRows("delivery").some(item => item.bangChot === row.id)) return "Đã nhận";
+      if (panelRows("pending").some(item => item.id === row.id)) return "Đang giao";
+    }
+    return status;
+  }
   function principalQueue(key) {
     return (principalQueues[screen] || []).flatMap(([source, action, kind, field]) => {
       if ((key && source !== key) || !can(action)) return [];
@@ -795,8 +1267,7 @@
   }
   const handoffTabs = [
     { title:"Đón", keys:["checkin","arrivals"] },
-    { title:"Trả", keys:["checkout","departures","recipients","late_pickup"] },
-    { title:"Nhận trẻ hộ", keys:["requests"] },
+    { title:"Trả", keys:["checkout","departures","recipients","late_pickup","requests"] },
     { title:"Báo nghỉ", keys:["absences"] }, { title:"Tra cứu", keys:["roster"] },
   ];
 
@@ -810,12 +1281,36 @@
     ["info", /^(Đã gửi|Đã thông báo|Sắp áp dụng|Tái nhập|Dạy thay|Dư có|Mở$|Đang cập nhật|Đang mở)/],
   ];
   const toneFor = (text) => (toneWords.find(([, pattern]) => pattern.test(String(text || ""))) || ["neutral"])[0];
+  const tabActions = {
+    "01": {accounts:["account"]},
+    "02": {catalog:["catalog"], classes:["class"], waivers:["waiver"]},
+    "03": {config:["config"]},
+    "04": {care:["care"]},
+    "07": {schedule:["leave"], leave:["leave"]},
+    "09": {days:["lock"], attendance:["lock"]},
+    "10": {menu:["menu"], feedback:["meal_feedback"]},
+    "11": {adjust:["meal_adjust"]},
+    "12": {periods:["period_add"], bill:["bill"]},
+    "13": {receipts:["receipt"], credit:["credit"], vouchers:["voucher"]},
+    "14": {mine:["report"]},
+  };
+  const nestedPanels = {
+    "07": ["staffing_coverage"],
+    "09": ["long_leave"],
+    "10": ["children"],
+    "11": ["details", "delivery", "pending"],
+    "12": ["credit"],
+    "13": ["allocations", "credit_uses"],
+    "14": ["snapshots", "sources", "reviews", "report_plan", "report_periods"],
+  };
 
   function pickPanel(key) {
     panelKey = key;
     pendingOnly = false;
     currentRecord = null;
-    facet = facetValue = "";
+    facet = facetValue = statusFilter = "";
+    reportPeriodFilter = reportDeptFilter = reportFormFilter = "";
+    $("api-profile-flag").value = "";
     picked.clear();
     $("api-search").value = "";
     drawTable();
@@ -825,18 +1320,15 @@
     if (!data) return;
     const principal = principalLayout();
     const queue = principal && panelKey === "decision_queue";
-    const currentConfig = principal && panelKey === "current_config";
     const records = queue ? principalQueue() : [];
     const panel = queue ? {key:panelKey, title:principal.tabs[panelKey], rows:[]} :
-      currentConfig ? {key:panelKey, title:principal.tabs[panelKey],
-        rows:panelRows("config").filter(row => row.tu_ngay <= day && (!row.den_ngay || day < row.den_ngay)).slice(0, 1)} :
       data.panels.find(p => p.key === panelKey);
     if (!panel) return;
-    $("api-export-actions").hidden = Boolean(queue || currentConfig || (principal && pendingOnly)) ||
-      (role.startsWith("gv") && (screen !== "14" || panel.key !== "mine"));
+    $("api-head").closest("table").classList.toggle("handoff-roster", Boolean(panel.exportAs && !workLayout()));
     const showStatus = screen === "04" && !role.startsWith("gv") && (!principal || panelKey === "children");
     $("api-status-label").hidden = !showStatus;
     $("api-status").disabled = !showStatus;
+    $("api-context-filters").hidden = ["api-group","api-period","api-status"].every(id => $(id).disabled);
     const office = workLayout();
     const activeTab = handoffTabs.find(tab => tab.keys.includes(panelKey));
     if (screen === "08" && !office) {
@@ -849,13 +1341,19 @@
       });
     }
     const teacherProfiles = screen === "04" && role.startsWith("gv");
+    $("api-profile-flag-label").hidden = screen !== "04" || panelKey !== "children";
+    const nested = nestedPanels[screen] || [];
     const panels = office ? Object.entries(office.tabs).flatMap(([key,title]) =>
-      data.panels.some(p => p.key === key) || (principal && ["decision_queue","current_config"].includes(key)) ? [{key,title}] : []) :
+      data.panels.some(p => p.key === key) || (principal && key === "decision_queue") ? [{key,title}] : []) :
       screen === "08" ? data.panels.filter(p => activeTab?.keys.includes(p.key)) :
       teacherProfiles ? data.panels.filter(p => ["children","care"].includes(p.key)) :
-        teacherMeals() ? data.panels.filter(p => teacherMealPanels.includes(p.key)) : data.panels;
-    const lookup = office?.lookup ? data.panels.filter(p =>
-      !Object.hasOwn(office.tabs, p.key) && (!p.exportAs || p.key === panelKey)) : [];
+        teacherMeals() ? data.panels.filter(p => teacherMealPanels.includes(p.key)) :
+          data.panels.filter(p => !nested.includes(p.key));
+    const lookup = office?.lookup ? data.panels.filter(p => {
+      if (billingWork()) return (panelKey === "reconcile" || billingLayout.lookupPanels.includes(panelKey)) &&
+        billingLayout.lookupPanels.includes(p.key);
+      return !Object.hasOwn(office.tabs, p.key) && !nested.includes(p.key) && (!p.exportAs || p.key === panelKey);
+    }) : [];
     $("api-tabs").hidden = panels.length <= 1 && !lookup.length;
     $("api-tabs").innerHTML = panels.map(p => '<button type="button" data-panel="' + esc(p.key) +
       '" aria-pressed="' + (p.key === panelKey) + '">' + esc(office?.tabs[p.key] || p.title) + "</button>").join("") +
@@ -872,22 +1370,24 @@
       pickPanel(event.target.value);
       $("api-office-lookup").focus();
     };
-    // MH-08 ghi đón, trả và báo nghỉ ngay trên dòng của trẻ, không nhập ID qua danh sách thao tác.
-    // MH-04 lập và bổ sung hồ sơ tiếp nhận bằng biểu mẫu riêng (nút Tạo hồ sơ tiếp nhận, Mở hồ sơ trên dòng).
-    const actions = teacherMeals() ? data.actions.filter(a => panelKey === "adjust" &&
-      ["meal_adjust","meal_receive"].includes(a.key)) :
-      data.actions.filter(a => !statusOnly.has(a.key) && !(screen === "08" && onRow.has(a.key)) &&
-      (a.key !== "pickup_request" || panelKey === "requests") &&
-      !(screen === "04" && intakeForm.has(a.key)));
+    const allowedActions = tabActions[screen]?.[panelKey] || [];
+    const actions = data.actions.filter(action => allowedActions.includes(action.key));
     const primary = office && data.actions.find(action => action.key === office.primary?.[panelKey]);
     const officeButton = $("api-office-primary");
-    officeButton.hidden = !primary;
-    officeButton.textContent = primary ? officeActionTitle(primary) : "";
+    const holidayLink = screen === "03" && panelKey === "holidays";
+    officeButton.hidden = !primary && !holidayLink;
+    officeButton.textContent = holidayLink ? "Lập lịch nghỉ theo khoảng ngày" : primary ? officeActionTitle(primary) : "";
     officeButton.onclick = primary ? () => {
       if (primary.key === "intake") return openIntake();
-      openAction(primary, panelKey === "unassigned" ? {loai:"Xếp mới"} : {});
-    } : null;
-    const singleAction = !office && screen === "07" && actions.length === 1 ? actions[0] : null;
+      const defaults = {
+        config: {...currentConfig(), tu_ngay:offsetDay(day, 1)},
+        placement: {loai:"Xếp mới"},
+        catalog: {loai:panelKey === "fees" ? "Biểu phí" : ""},
+        bill: {ky:panelRows("periods").find(row => row.ma === selectedPeriod && row.dang_mo === 1)?.id},
+      };
+      openAction(primary, defaults[primary.key] || {});
+    } : holidayLink ? () => { location.href = href("02",{tab:"catalog",holiday:"1"}); } : null;
+    const singleAction = !office && actions.length === 1 ? actions[0] : null;
     const directAction = $("api-single-action");
     directAction.hidden = !singleAction;
     directAction.textContent = singleAction ? officeActionTitle(singleAction) : "";
@@ -904,47 +1404,102 @@
       drawNotices();
     }
     const pendingFilter = $("api-queue-filter");
-    pendingFilter.hidden = !principal || !pendingOnly || Boolean(queue || currentConfig);
+    pendingFilter.hidden = !pendingOnly || Boolean(queue);
     pendingFilter.querySelector("button").onclick = () => {
       pendingOnly = false;
       drawTable();
-      $("api-office-lookup")?.focus();
+      ($("api-office-lookup") || $("api-tabs").querySelector('[aria-pressed="true"]') || $("api-search")).focus();
     };
-    const facetKeys = ["lop","loai","loai_nhan_su","chuc_danh","trang_thai","quyet_dinh",
-      "ca","vai_tro","ky","phuong_thuc","doi_chieu"];
-    const keys = ["05","06","07","13"].includes(screen)
+    const facetKeys = ["lop","loai","loai_nhan_su","chuc_danh","vai_tro_co_ban",
+      "ca","vai_tro","phuong_thuc","doi_chieu","bua","bo_phan","ky"];
+    const keys = ["01","02","05","06","07","11","13"].includes(screen)
       ? facetKeys.filter(key => panel.rows.some(row => row[key] != null)) : [];
     const values = [...new Set(panel.rows.map(row => row[facet]).filter(value => value != null))].sort();
     const selectOptions = options => options.map(option =>
-      '<option value="' + esc(option) + '">' + esc(facetKeys.includes(option) ? label(option) : option) + '</option>').join("");
+      '<option value="' + esc(option) + '">' + esc(facetKeys.includes(option) ? officeLabel(option) :
+        facet === "vai_tro_co_ban" ? officeValue(facet,option) : format(option)) + '</option>').join("");
     const controls = $("api-facets");
-    const signature = JSON.stringify([panel.key, keys, facet, values]);
-    if (controls.dataset.signature !== signature) {
-      controls.dataset.signature = signature;
-      controls.innerHTML = keys.length ? '<label>Lọc theo <select id="api-facet"><option value="">Chọn cột</option>' +
-        selectOptions(keys) + '</select></label>' + (facet ?
-        '<label>Giá trị <select id="api-facet-value"><option value="">Tất cả</option>' + selectOptions(values) +
-        '</select></label>' : "") : "";
-      if ($("api-facet")) {
-        $("api-facet").value = facet;
-        $("api-facet").onchange = event => { facet = event.target.value; facetValue = ""; drawTable(); };
+    if (screen === "14") {
+      $("api-search").placeholder = "Tìm mã, tên báo cáo, chỉ tiêu...";
+      const sourceRows = queue ? records.map(item => item.row) : panel.rows;
+      const periods = [...new Set([...sourceRows, ...panelRows("report_periods")].map(r => r.ky).filter(Boolean))].sort().reverse();
+      const depts = [...new Set(sourceRows.map(r => r.bo_phan).filter(Boolean))].sort();
+      const forms = [...new Set(sourceRows.map(r => r.hinh_thuc).filter(Boolean))].sort();
+      if (!periods.includes(reportPeriodFilter)) reportPeriodFilter = "";
+      if (!depts.includes(reportDeptFilter)) reportDeptFilter = "";
+      if (!forms.includes(reportFormFilter)) reportFormFilter = "";
+      const sig14 = JSON.stringify([panel.key, periods, depts, forms]);
+      if (controls.dataset.signature !== sig14) {
+        controls.dataset.signature = sig14;
+        controls.innerHTML =
+          (periods.length ? '<label>Kỳ <select id="api-report-period"><option value="">Tất cả kỳ</option>' +
+            periods.map(p => `<option value="${esc(p)}">${esc(format(p))}</option>`).join("") + '</select></label>' : "") +
+          (depts.length ? '<label>Bộ phận <select id="api-report-dept"><option value="">Tất cả bộ phận</option>' +
+            depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("") + '</select></label>' : "") +
+          (forms.length ? '<label>Hình thức <select id="api-report-form"><option value="">Tất cả hình thức</option>' +
+            forms.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join("") + '</select></label>' : "");
+        if ($("api-report-period")) $("api-report-period").onchange = e => { reportPeriodFilter = e.target.value; drawTable(); };
+        if ($("api-report-dept")) $("api-report-dept").onchange = e => { reportDeptFilter = e.target.value; drawTable(); };
+        if ($("api-report-form")) $("api-report-form").onchange = e => { reportFormFilter = e.target.value; drawTable(); };
       }
-      if ($("api-facet-value")) {
-        $("api-facet-value").value = facetValue;
-        $("api-facet-value").onchange = event => { facetValue = event.target.value; drawTable(); };
+      if ($("api-report-period")) $("api-report-period").value = reportPeriodFilter;
+      if ($("api-report-dept")) $("api-report-dept").value = reportDeptFilter;
+      if ($("api-report-form")) $("api-report-form").value = reportFormFilter;
+      drawReportPlan();
+    } else {
+      const signature = JSON.stringify([panel.key, keys, facet, values]);
+      if (controls.dataset.signature !== signature) {
+        controls.dataset.signature = signature;
+        controls.innerHTML = keys.length ? '<label>Lọc theo <select id="api-facet"><option value="">Chọn cột</option>' +
+          selectOptions(keys) + '</select></label>' + (facet ?
+          '<label>Giá trị <select id="api-facet-value"><option value="">Tất cả</option>' + selectOptions(values) +
+          '</select></label>' : "") : "";
+        if ($("api-facet")) {
+          $("api-facet").value = facet;
+          $("api-facet").onchange = event => { facet = event.target.value; facetValue = ""; drawTable(); };
+        }
+        if ($("api-facet-value")) {
+          $("api-facet-value").value = facetValue;
+          $("api-facet-value").onchange = event => { facetValue = event.target.value; drawTable(); };
+        }
       }
     }
     $("api-selection").hidden = true;
+    const visibleRows = pendingOnly && !queue ?
+      [...new Set((panel.key === "catalog" ? [...principalQueue("catalog"), ...principalQueue("fees")] : principalQueue(panel.key))
+        .map(item => item.row))] : panel.rows;
+    let periodRows = visibleRows;
+    if (["12","13"].includes(screen) && ["bill","debts"].includes(panel.key)) {
+      periodRows = visibleRows.filter(row => inPeriod(row) && (screen !== "13" || isPayable(row)));
+    } else if (screen === "12" && ["reconcile","basis"].includes(panel.key)) {
+      const inReconcilePeriod = row => inPeriod({ky:row.ky_goc});
+      const ids = new Set(panelRows("reconcile").filter(inReconcilePeriod).map(row => row.id));
+      periodRows = visibleRows.filter(panel.key === "reconcile" ? inReconcilePeriod : row => ids.has(row.doiSoat));
+    }
+    const statuses = [...new Set(periodRows.map(row => displayStatus(panel.key,row)).filter(Boolean))].sort();
+    const stateControl = $("api-state");
+    $("api-state-label").hidden = !statuses.length || showStatus;
+    stateControl.innerHTML = '<option value="">Tất cả trạng thái</option>' + selectOptions(statuses);
+    if (!statuses.includes(statusFilter)) statusFilter = "";
+    stateControl.value = statusFilter;
     if (panel.exportAs && !office) return drawHandoff(panel);
     const search = $("api-search").value.trim().toLocaleLowerCase("vi");
     if (queue) return drawPrincipalQueue(panel.title, records, search);
-    const sourceRows = principal && pendingOnly ? [...new Set(principalQueue(panel.key).map(item => item.row))] : panel.rows;
-    const filtered = sourceRows.filter(row => !facetValue || String(row[facet]) === facetValue)
+    const profileFlag = $("api-profile-flag").value;
+    const allergy = profileFlag === "allergy" ? new Set(panelRows("care").filter(row => activeOnDay(row) &&
+      !row.ly_do_tu_choi && /dị ứng/i.test(row.noi_dung || "")).map(row => row.ma)) : null;
+    const filtered = periodRows.filter(row => !facetValue || String(row[facet]) === facetValue)
+      .filter(row => screen !== "14" || ((!reportPeriodFilter || row.ky === reportPeriodFilter) &&
+        (!reportDeptFilter || row.bo_phan === reportDeptFilter) &&
+        (!reportFormFilter || row.hinh_thuc === reportFormFilter)))
+      .filter(row => !statusFilter || displayStatus(panel.key,row) === statusFilter)
+      .filter(row => (profileFlag !== "papers" || row.con_thieu) && (!allergy || allergy.has(row.ma)))
       .filter(row => Object.entries(row).filter(([key]) => !key.startsWith("_"))
       .map(([, value]) => value).join(" ").toLocaleLowerCase("vi").includes(search));
     const identifier = panel.key === "adjust" ? "bangChot" : "id";
     const rows = currentRecord ? [...filtered].sort((a,b) =>
       Number(String(b[identifier]) === currentRecord) - Number(String(a[identifier]) === currentRecord)) : filtered;
+    drawExport(panel, rows, pendingOnly);
     $("api-title").textContent = office ? officePanelTitle(panel) : panel.title;
     const hideCount = (screen === "09" && role.startsWith("gv") && panel.key === "attendance") ||
       (teacherMeals() && panel.key === "batches") ||
@@ -963,12 +1518,14 @@
     $("api-head").innerHTML = '<tr><th scope="col">Tên / Mã</th><th scope="col">Trạng thái</th>' +
       '<th scope="col" class="optional-col">Tóm tắt</th><th scope="col">Thao tác</th></tr>';
     $("api-rows").innerHTML = rows.map((row, index) => {
-      const status = row.trang_thai || row.quyet_dinh || row.ket_qua ||
+      const status = displayStatus(panel.key,row) ||
         (office && screen === "05" && panel.key === "roster" ? "Đang học" : "");
       const main = office ? officeRowTitle(panel.key, row) :
         row.so_bien_lai || row.ho_ten || row.ma || row.bua || row.loai || row.thao_tac || "Mục số " + (row.id ?? index + 1);
-      const sub = [row.ho_ten ? row.ma : ""].filter(Boolean).join(" · ");
-      const contextual = office ? officeRowActions(panel.key, row).filter(item => item.inline) : [];
+      const sub = screen === "14" && ["mine","inbox","school"].includes(panel.key)
+        ? [row.hinh_thuc, row.so_phien != null ? "Phiên " + row.so_phien : "", Number(row.tre_han) ? "Trễ hạn" : ""].filter(Boolean).join(" · ")
+        : [row.ho_ten ? row.ma : ""].filter(Boolean).join(" · ");
+      const contextual = officeRowActions(panel.key, row).filter(item => item.inline);
       return '<tr' + (String(row[identifier]) === currentRecord ? ' class="api-selected"' : "") +
         '><td><strong>' + esc(main) + '</strong><span class="meta">' + esc(sub) + '</span></td><td>' +
         (status ? '<span class="badge ' + toneFor(status) + '">' + esc(status) + "</span>" : "") +
@@ -976,6 +1533,8 @@
         '</td><td class="optional-col">' + summary.map(col =>
           row[col] == null ? "" : '<span class="meta">' + esc((office ? officeLabel(col) : label(col)) + " · " +
             (office ? officeValue(col, row[col]) : format(row[col]))) + '</span>').join("") +
+        (panel.key === "bill" ? panelRows("debts").filter(charge => charge.bang === row.id).map(charge =>
+          '<span class="meta">' + esc(charge.loai + " · " + money(charge.so_tien)) + '</span>').join("") : "") +
         '</td><td><button type="button" data-row="' + index + '" aria-label="Mở chi tiết: ' + esc(main) + '">Mở chi tiết</button> ' +
         contextual.map(item => '<button type="button" data-office-row="' + index + '" data-office-action="' +
           esc(item.key) + '">' + esc(item.title) + '</button>').join(" ") + '</td></tr>';
@@ -988,7 +1547,15 @@
   }
 
   function drawPrincipalQueue(title, records, search) {
-    const rows = records.filter(({kind,row}) => [kind,...Object.values(row)].join(" ").toLocaleLowerCase("vi").includes(search));
+    const rows = records.filter(({panel,row}) => screen !== "12" || panel.key !== "bill" || inPeriod(row))
+      .filter(({row}) => screen !== "14" || ((!reportPeriodFilter || row.ky === reportPeriodFilter) &&
+        (!reportDeptFilter || row.bo_phan === reportDeptFilter) &&
+        (!reportFormFilter || row.hinh_thuc === reportFormFilter)))
+      .filter(({kind,row}) => (screen === "14" ? Object.values(row) : [kind,...Object.values(row)])
+        .join(" ").toLocaleLowerCase("vi").includes(search));
+    drawExport({key:"decision_queue"}, rows.map(({panel, row, kind}) => ({
+      hang_doi:kind, ho_so:officeRowTitle(panel.key,row), ...row,
+    })), true);
     $("api-title").textContent = title;
     $("api-count").hidden = false;
     $("api-count").textContent = rows.length ? rows.length + " việc chờ xử lý" : "";
@@ -1051,7 +1618,6 @@
   }
 
   // ---- MH-08: đón, trả, báo nghỉ ngay trên danh sách lớp ----
-  const onRow = new Set(["trip", "group_arrival", "absence"]);
   const picked = new Set();
   const results = new Map();
   const codesKey = "kindergarten-class-codes";
@@ -1059,7 +1625,7 @@
   const tone = { "Chưa ghi":"danger" };
   const badge = (text) => '<span class="badge ' + (tone[text] || toneFor(text)) + '">' + esc(text) + "</span>";
   const facts = (items) => '<dl class="facts">' + items.map(([key, value]) =>
-    "<dt>" + esc(key) + "</dt><dd>" + esc(value || "—") + "</dd>").join("") + "</dl>";
+    "<dt>" + esc(key) + "</dt><dd>" + esc(format(value) || "—") + "</dd>").join("") + "</dl>";
 
   function classCodes() {
     try { return JSON.parse(sessionStorage.getItem(codesKey)) || {}; }
@@ -1101,8 +1667,10 @@
     const checkin = panel.key === "checkin";
     const grouped = checkin && can("group_arrival");
     const search = $("api-search").value.trim().toLocaleLowerCase("vi");
-    const rows = panel.rows.filter(row => [row.ma, row.ho_ten, row.lop, row.trang_thai].join(" ")
+    const rows = panel.rows.filter(row => !statusFilter || row.trang_thai === statusFilter)
+      .filter(row => [row.ma, row.ho_ten, row.lop, row.trang_thai].join(" ")
       .toLocaleLowerCase("vi").includes(search));
+    drawExport(panel, rows);
     // Đón nhóm chỉ cho trẻ chưa đón và không có báo nghỉ; trẻ có báo nghỉ đón riêng để xác nhận có mặt.
     const selectable = (row) => grouped && row.trang_thai === "Chưa đón" && !row.bao_nghi;
     for (const id of [...picked]) if (!panel.rows.some(row => row.id === id && selectable(row))) picked.delete(id);
@@ -1112,45 +1680,56 @@
     $("api-count").textContent = checkin ? "" : rows.length + " trẻ";
     $("api-head").innerHTML = "<tr>" + (grouped ? '<th scope="col" class="check-cell"><label><input type="checkbox" ' +
       'id="api-pick-all" aria-label="Chọn tất cả trẻ chưa đón đang hiện"' + (pickable.length ? "" : " disabled") +
-      "></label></th>" : "") + '<th scope="col">Trẻ</th><th scope="col">Trạng thái</th>' +
+      "></label></th>" : "") + '<th scope="col">Trẻ</th><th scope="col" class="roster-status">Trạng thái</th>' +
       '<th scope="col" class="time">Giờ đón</th><th scope="col" class="time">Giờ trả</th>' +
       '<th scope="col" class="action">Thao tác</th></tr>';
     $("api-rows").innerHTML = rows.map(row => {
       const result = results.get(panel.key + ":" + row.id);
       const buttons = [];
       if (checkin && row.trang_thai === "Chưa đón") {
-        if (can("trip")) buttons.push('<button type="button" data-arrive="' + row.id + '" aria-label="Ghi đón ' + esc(row.ho_ten) + '">Ghi đón</button>');
+        if (can("trip")) buttons.push('<button type="button" class="primary" data-arrive="' + row.id + '" aria-label="Ghi đón ' + esc(row.ho_ten) + '">Ghi đón</button>');
         if (can("absence") && !row.bao_nghi) buttons.push('<button type="button" data-absence="' + row.id + '" aria-label="Ghi báo nghỉ cho ' + esc(row.ho_ten) + '">Ghi báo nghỉ</button>');
       }
       if (!checkin && row.trang_thai === "Đã đón" && can("trip")) {
         buttons.push('<button type="button" class="primary" data-depart="' + row.id + '" aria-label="Ghi trả ' + esc(row.ho_ten) + '">Ghi trả</button>');
+        if (can("pickup_request") && !row.nhan_ho_cho) {
+          buttons.push('<button type="button" data-pickup="' + row.id + '" aria-label="Ghi nhận hộ cho ' + esc(row.ho_ten) + '">Ghi nhận hộ</button>');
+        }
       }
       const hint = !checkin && row.trang_thai === "Chưa đón" ? '<span class="meta">Chưa có lượt đón</span>' : "";
+      const status = badge(row.trang_thai) + (row.bao_nghi ? " " + badge("Báo nghỉ") : "") +
+        (row.nhan_ho_cho ? " " + badge("Nhận hộ: " + row.nhan_ho_cho) : "") +
+        (result ? '<span class="meta">' + badge(result.ok ? "Đã ghi" : "Chưa ghi") + " " + esc(result.text) + "</span>" : "");
+      const hours = [row.gio_don && "Đón " + row.gio_don, row.gio_tra && "Trả " + row.gio_tra].filter(Boolean).join(" · ");
       return "<tr" + (picked.has(row.id) ? " data-selected" : "") + ">" +
         (grouped ? '<td class="check-cell">' + (selectable(row) ? '<label><input type="checkbox" data-pick="' + row.id +
           '" aria-label="Chọn ' + esc(row.ho_ten) + '"' + (picked.has(row.id) ? " checked" : "") + "></label>" : "") +
           "</td>" : "") +
-        '<td class="child"><b>' + esc(row.ho_ten) + "</b><small>" + esc(row.ma + " · Lớp " + row.lop) + "</small></td>" +
-        "<td>" + badge(row.trang_thai) + (row.bao_nghi ? " " + badge("Báo nghỉ") : "") +
-          (row.nhan_ho_cho ? " " + badge("Nhận hộ: " + row.nhan_ho_cho) : "") +
-          (result ? '<span class="meta">' + badge(result.ok ? "Đã ghi" : "Chưa ghi") + " " + esc(result.text) + "</span>" : "") +
-        '</td><td class="time">' + esc(row.gio_don || "—") + '</td><td class="time">' + esc(row.gio_tra || "—") +
-        '</td><td class="action">' + (buttons.join(" ") || hint) + "</td></tr>";
+        '<td class="child"><b>' + esc(row.ho_ten) + "</b><small>" + esc(row.ma + " · Lớp " + row.lop) + "</small>" +
+          '<div class="compact-only">' + status + (hours ? '<small>' + esc(hours) + '</small>' : "") + '</div></td>' +
+        '<td class="roster-status">' + status + '</td><td class="time">' + esc(row.gio_don || "—") +
+        '</td><td class="time">' + esc(row.gio_tra || "—") + '</td><td class="action">' +
+        (buttons.length ? '<div class="roster-actions">' + buttons.join(" ") + '</div>' : hint) + "</td></tr>";
     }).join("") || '<tr><td class="empty" colspan="' + (grouped ? 6 : 5) +
       '">Không có trẻ trong lớp được phép theo ngày và bộ lọc này.</td></tr>';
     drawSelection(grouped, pickable);
     $("api-rows").onclick = (event) => {
-      const button = event.target.closest("[data-arrive],[data-depart],[data-absence]");
+      const button = event.target.closest("[data-arrive],[data-depart],[data-absence],[data-pickup]");
       if (!button) return;
       const row = panel.rows.find(item => String(item.id) === (button.dataset.arrive || button.dataset.depart ||
-        button.dataset.absence));
+        button.dataset.absence || button.dataset.pickup));
       if (button.dataset.arrive) openArrival(row);
       else if (button.dataset.depart) openDeparture(row);
+      else if (button.dataset.pickup) openAction(data.actions.find(action => action.key === "pickup_request"), {luotDon:row.luot_don});
       else openAbsence(row);
     };
     $("api-rows").onchange = (event) => {
       const id = Number(event.target.dataset.pick);
       if (!id) return;
+      if (event.target.checked && picked.size >= (demo.groupArrivalMax || 35)) {
+        event.target.checked = false;
+        return message("Mỗi lượt chỉ ghi đón tối đa " + (demo.groupArrivalMax || 35) + " trẻ.", true);
+      }
       if (event.target.checked) picked.add(id);
       else picked.delete(id);
       event.target.closest("tr").toggleAttribute("data-selected", event.target.checked);
@@ -1158,7 +1737,9 @@
     };
     if ($("api-pick-all")) $("api-pick-all").onchange = (event) => {
       for (const row of pickable) {
-        if (event.target.checked) picked.add(row.id);
+        if (event.target.checked) {
+          if (picked.size < (demo.groupArrivalMax || 35)) picked.add(row.id);
+        }
         else picked.delete(row.id);
       }
       drawHandoff(panel);
@@ -1176,7 +1757,7 @@
       all.checked = count > 0 && count === pickable.length;
       all.indeterminate = count > 0 && count < pickable.length;
     }
-    bar.innerHTML = "<strong>" + (picked.size ? "Đã chọn " + picked.size + " trẻ" : "Tích chọn trẻ đã đến để ghi đón") +
+    bar.innerHTML = "<strong>" + (picked.size ? "Đã chọn " + picked.size + "/" + (demo.groupArrivalMax || 35) + " trẻ" : "Tích chọn trẻ đã đến để ghi đón") +
       '</strong><span>Giờ đón ' + esc(time) + '</span>' +
       '<button type="button" class="primary" id="api-group-save"' + (picked.size ? "" : " disabled") + ">Ghi đón" +
       (picked.size ? " " + picked.size + " trẻ" : "") + "</button>" +
@@ -1190,7 +1771,7 @@
     const ids = [...picked];
     button.disabled = true;
     try {
-      const result = await api(urlFor("group_arrival"), { ds_tre: ids.join(","), gio: time });
+      const result = await runAction("group_arrival", { ds_tre: ids.join(","), gio: time });
       picked.clear();
       for (const row of result.rows) {
         results.set("checkin:" + row.tre, row.error ? { ok:false, text:row.error } : { ok:true, text:"Đón lúc " + time });
@@ -1213,18 +1794,17 @@
     $("api-form").onsubmit = async (event) => {
       event.preventDefault();
       $("api-save").disabled = true;
-      $("api-error").hidden = true;
+      clearFormError(event.currentTarget, $("api-error"));
       try {
-        const values = Object.fromEntries(new FormData(event.currentTarget));
-        const result = await api(urlFor(actionKey), build(values));
+        const values = formValues(event.currentTarget);
+        const result = await runAction(actionKey, build(values));
         $("api-drawer").close();
         const text = success(result, values);
         results.set(resultKey, { ok:true, text });
         await load();
         message(title.split(" · ").pop() + " · " + text);
       } catch (error) {
-        $("api-error").textContent = error.message;
-        $("api-error").hidden = false;
+        drawerError(error);
       } finally {
         $("api-save").disabled = false;
       }
@@ -1252,24 +1832,22 @@
 
   function openDeparture(row) {
     const people = (data.panels.find(p => p.key === "pickup_people")?.rows || []).filter(person => person.tre === row.id);
-    const guardians = people.filter(person => person.truong === "giamHo");
-    const defaultGuardian = guardians.length === 1 ? guardians[0] : null;
     const sameDay = (stamp) => stamp && stamp.slice(0, 10) === day ? stamp.slice(11, 16) : "";
     const waiting = row.nhan_ho_cho ? '<p class="notice">Yêu cầu nhận trẻ hộ đang ' + esc(row.nhan_ho_cho.toLowerCase()) +
       ". Trẻ vẫn ở trạng thái Đã đón cho đến khi yêu cầu được duyệt.</p>" : "";
     // Căn cứ được kiểm tra theo giờ trả: giấy ủy quyền hiệu lực hoặc thu hồi trong ngày khóa lựa chọn ngoài khung giờ.
     const choice = '<label>Người nhận <select name="nguoi" required><option value="">Chọn người đã đối chiếu</option>' +
-      people.map(person => '<option value="' + esc(person.truong + ":" + person.can_cu) + '"' +
-        (person === defaultGuardian ? ' selected' : '') + ' data-from="' +
+       people.map(person => '<option value="' + esc(person.truong + ":" + person.can_cu) + '" data-from="' +
         esc(sameDay(person.tu_luc)) + '" data-until="' + esc(sameDay(person.thu_hoi)) + '">' +
         esc(person.ho_ten + " · " + person.quan_he + " · " + pickupBasis(person)) + "</option>").join("") +
       "</select></label>" +
       '<p class="meta" id="api-pickup-hint" role="status"></p>' +
-      (people.length ? "" : '<p class="notice">Chưa có người nhận hợp lệ trong ngày.</p>');
+       (people.length ? "" : '<p class="notice">Chưa có người nhận hợp lệ trong ngày.</p>') +
+       (can("pickup_request") && row.luot_don && !row.nhan_ho_cho
+         ? '<p><button type="button" id="api-other-pickup">Lựa chọn khác · Lập yêu cầu nhận trẻ hộ</button></p>' : "");
     rowForm("Trả trẻ · " + row.ho_ten, facts([["Trẻ", row.ho_ten + " · " + row.ma],
       ["Lớp / ngày", row.lop + " · " + dmy(day)], ["Giờ đón", row.gio_don]]) + waiting + choice +
-      '<label>Giờ trả thực tế <input name="gio" type="time" value="' + esc(time) + '" min="' + esc(row.gio_don || "") +
-      '" required></label>',
+      '<label>Giờ trả thực tế ' + localInput("time", time, ' name="gio" required', {min:row.gio_don}) + '</label>',
       "Ghi trả", "trip", values => {
         const [field, id] = String(values.nguoi || "").split(":");
         return { tre: row.id, loai: "Trả", gio: values.gio, ...(field ? { [field]: id } : {}) };
@@ -1279,8 +1857,12 @@
       });
     const form = $("api-form");
     const select = form.elements.nguoi;
+    const other = $("api-other-pickup");
+    if (other) other.onclick = () => openAction(data.actions.find(action => action.key === "pickup_request"),
+      {luotDon: row.luot_don});
     const check = () => {
-      const hour = form.elements.gio.value;
+      const entered = form.elements.gio.value.trim();
+      const hour = hourPattern.test(entered) ? entered : "";
       for (const option of select.options) {
         if (!option.dataset.from && !option.dataset.until) continue;
         option.disabled = Boolean(hour && ((option.dataset.from && hour < option.dataset.from) ||
@@ -1306,8 +1888,8 @@
       '<label>Người báo <input name="nguoi_bao" maxlength="120" required list="api-reporters" value="' +
         esc(reporters[0] || "") + '"></label><datalist id="api-reporters">' + reporters.map(name =>
         '<option value="' + esc(name) + '">').join("") + "</datalist>" +
-      '<label>Từ ngày <input name="tu_ngay" type="date" value="' + esc(day) + '" required></label>' +
-      '<label>Đến hết ngày <input name="den_ngay" type="date" value="' + esc(day) + '" required></label>' +
+      '<label>Từ ngày ' + localInput("date", day, ' name="tu_ngay" required') + '</label>' +
+      '<label>Đến hết ngày ' + localInput("date", day, ' name="den_ngay" required') + '</label>' +
       '<label>Nội dung <input name="ly_do" maxlength="300" required></label>' +
       '<p class="meta">Minh chứng đính kèm (ảnh tin nhắn, đơn) sẽ bổ sung ở đợt sau.</p>',
       "Lưu báo nghỉ", "absence", values => ({ tre: row.id, ...values }), "checkin:" + row.id,
@@ -1321,18 +1903,23 @@
   }
 
   // ---- MH-04: hồ sơ tiếp nhận gồm Thông tin trẻ, Giám hộ và liên hệ, Giấy tờ; lưu nháp hoặc trình duyệt một lần ----
-  const intakeForm = new Set(["intake", "intake_submit"]);
   const panelRows = (key) => data.panels.find(p => p.key === key)?.rows || [];
 
   function intakeInput(name, text, value = "", type = "text", extra = "") {
-    return '<label>' + esc(text) + ' <input name="' + name + '" type="' + type + '" value="' + esc(value ?? "") + '"' +
-      extra + "></label>";
+    const attrs = ' name="' + name + '"' + extra;
+    const input = type === "date" ? localInput(type, value, attrs, name === "ngay_sinh" ? {max:day} : {}) :
+      '<input type="' + type + '" value="' + esc(value ?? "") + '"' + attrs + '>';
+    return '<label>' + esc(text) + " " + input + "</label>";
   }
 
   function paperRow(paper = {}) {
     const choice = (value) => '<option' + (paper.doi_chieu === value ? " selected" : "") + ">" + value + "</option>";
-    const field = (key, text, type = "text") => '<label>' + text + ' <input data-key="' + key + '" type="' + type +
-      '" value="' + esc(paper[key] ?? "") + '"></label>';
+    const field = (key, text, type = "text") => {
+      const attrs = ' data-key="' + key + '"';
+      const input = type === "date" ? localInput(type, paper[key], attrs) :
+        '<input' + attrs + ' value="' + esc(paper[key] ?? "") + '">';
+      return '<label>' + text + " " + input + "</label>";
+    };
     return '<div class="paper-row"' + (paper.id ? ' data-paper="' + esc(paper.id) + '"' : " data-paper") + ">" +
       field("loai", "Loại giấy tờ") + field("moc_nop", "Mốc nộp", "date") +
       '<label>Đối chiếu <select data-key="doi_chieu">' + choice("Thiếu") + choice("Đã đối chiếu") + "</select></label>" +
@@ -1363,13 +1950,13 @@
           (row.trang_thai || "")) + "</option>").join("") + "</select></label>" +
         '<div data-mode="new">' + intakeInput("ma_tre", "Mã trẻ", "", "text", " required") +
         intakeInput("ho_ten", "Họ tên trẻ", "", "text", " required") +
-        intakeInput("ngay_sinh", "Ngày sinh", "", "date", ' required max="' + esc(day) + '"') +
+        intakeInput("ngay_sinh", "Ngày sinh", "", "date", " required") +
         intakeInput("dinh_danh", "Định danh trẻ (nếu có)") + "</div>" :
       reentry ? facts([["Trẻ", record.ho_ten + " · " + record.ma_tre], ["Ngày sinh", dmy(record.ngay_sinh)],
           ["Đối chiếu", record.doi_chieu]]) :
         intakeInput("ma_tre", "Mã trẻ", record.ma_tre, "text", " required") +
         intakeInput("ho_ten", "Họ tên trẻ", record.ho_ten, "text", " required") +
-        intakeInput("ngay_sinh", "Ngày sinh", record.ngay_sinh, "date", ' required max="' + esc(day) + '"') +
+        intakeInput("ngay_sinh", "Ngày sinh", record.ngay_sinh, "date", " required") +
         intakeInput("dinh_danh", "Định danh trẻ", "", "text", record.dinh_danh ?
           ' placeholder="Đã lưu ' + esc(record.dinh_danh) + ', để trống để giữ"' : "");
     const existing = guardians.map(row => '<li>' + esc(row.ho_ten + " · " + row.quan_he + " · " +
@@ -1379,17 +1966,19 @@
         '<label>Kênh tiếp nhận <select name="kenh" required>' + ["Trực tiếp", "Trực tuyến"].map(option =>
           "<option" + (record?.kenh === option ? " selected" : "") + ">" + option + "</option>").join("") + "</select></label>" +
         intakeInput("ngay_du_kien", "Ngày học dự kiến", record?.ngay_du_kien, "date", " required") + "</fieldset>" +
-      '<fieldset class="group-row intake-section"><legend>Giám hộ và liên hệ</legend>' +
+      '<details class="group-row intake-section"><summary>Giám hộ và liên hệ' +
+        (hasMain ? " · Đã có giám hộ chính" : "") + '</summary>' +
         (existing ? '<ul class="intake-list">' + existing + "</ul>" : "") +
         '<p class="meta">' + (hasMain ? "Đã có giám hộ chính. Điền dưới đây để thêm giám hộ khác." :
           "Người đầu tiên được ghi là giám hộ chính.") + " Điền đủ bốn ô hoặc để trống để bổ sung sau.</p>" +
         intakeInput("ho_ten_giam_ho", "Họ tên giám hộ") + intakeInput("quan_he", "Quan hệ với trẻ") +
         intakeInput("sdt", "Điện thoại", "", "tel") + intakeInput("dinh_danh_giam_ho", "Định danh giám hộ (CCCD)") +
-      "</fieldset>" +
-      '<fieldset class="group-row intake-section"><legend>Giấy tờ</legend>' +
+      "</details>" +
+      '<details class="group-row intake-section"><summary>Giấy tờ' +
+        (papers.length ? " · " + papers.length + " mục" : "") + '</summary>' +
         '<p class="meta">Giấy tờ đến hạn cần đối chiếu và có ngày nhận. Giấy chưa nộp ghi Thiếu kèm hẹn bổ sung.</p>' +
         '<div id="api-papers">' + (papers.length ? papers.map(paperRow).join("") : paperRow()) + "</div>" +
-        '<p><button type="button" id="api-paper-add">Thêm giấy tờ</button></p></fieldset>';
+        '<p><button type="button" id="api-paper-add">Thêm giấy tờ</button></p></details>';
     showDrawer(record ? "Hồ sơ tiếp nhận " + record.ma + " · " + record.ho_ten : "Tạo hồ sơ tiếp nhận", content, true);
     const form = $("api-form");
     const save = $("api-save");
@@ -1417,17 +2006,20 @@
     form.onsubmit = async (event) => {
       event.preventDefault();
       const submitting = event.submitter === submit;
-      const values = Object.fromEntries([...new FormData(form)].filter(([, value]) => String(value).trim() !== ""));
-      values.giay_to = [...form.querySelectorAll(".paper-row")].map(row => {
-        const item = row.dataset.paper ? { id: Number(row.dataset.paper) } : {};
-        row.querySelectorAll("[data-key]").forEach(input => { if (input.value.trim()) item[input.dataset.key] = input.value.trim(); });
-        return item;
-      }).filter(item => item.id || ["loai", "moc_nop", "ngay_nhan", "hen_bo_sung"].some(name => item[name]));
-      if (record) values.dot = record.id;
       save.disabled = submit.disabled = true;
-      $("api-error").hidden = true;
+      clearFormError(form, $("api-error"));
       try {
-        const result = await api(urlFor(submitting ? "intake_submit" : "intake"), values);
+        const values = Object.fromEntries(Object.entries(formValues(form)).filter(([, value]) => String(value).trim() !== ""));
+        values.giay_to = [...form.querySelectorAll(".paper-row")].map(row => {
+          const item = row.dataset.paper ? { id: Number(row.dataset.paper) } : {};
+          for (const input of row.querySelectorAll("[data-key]")) {
+            const value = localValue(input);
+            if (value) item[input.dataset.key] = value;
+          }
+          return item;
+        }).filter(item => item.id || ["loai", "moc_nop", "ngay_nhan", "hen_bo_sung"].some(name => item[name]));
+        if (record) values.dot = record.id;
+        const result = await runAction(submitting ? "intake_submit" : "intake", values);
         $("api-drawer").close();
         currentRecord = String(panelKey === "intakes" ? result.id : result.tre);
         await load();
@@ -1437,9 +2029,6 @@
             ". Mở lại hồ sơ từ danh sách trẻ để bổ sung." : "Hồ sơ đã đủ mục bắt buộc, có thể trình duyệt."));
       } catch (error) {
         drawerError(error);
-        const target = error.field === "giay_to" ? form.querySelector(".paper-row [data-key]") :
-          error.field ? form.elements[error.field] : null;
-        if (target && !target.disabled) target.focus();
       } finally {
         save.disabled = submit.disabled = false;
       }
@@ -1449,8 +2038,8 @@
 
   function showDrawer(title, content, editing) {
     $("api-drawer-title").textContent = title;
+    clearFormError($("api-form"), $("api-error"));
     $("api-fields").innerHTML = content;
-    $("api-error").hidden = true;
     $("api-save").hidden = !editing;
     $("api-save").textContent = "Lưu thay đổi";
     $("api-save").className = "primary";
@@ -1461,14 +2050,19 @@
   const officeSummaryFields = {
     accounts:["ten_dang_nhap","vai_tro_co_ban"], account_follow_up:["bien_dong","tu_ngay","xu_ly"],
     grants:["thao_tac","pham_vi","den_luc"], rights:["thao_tac","he_thong_con"],
-    catalog:["loai","gia_tri","tu_ngay"], waivers:["ky","muc_tien","ty_le","can_cu"],
-    config:["phien","tu_ngay","ban_giao","khoa_ngay"], current_config:["tu_ngay","ban_giao","khoa_ngay","chot_trua","chot_xe"],
+    catalog:["loai","gia_tri","tu_ngay"], fees:["gia_tri","tu_ngay","den_ngay"], waivers:["tu_ky","den_ky","muc_tien","ty_le"],
+    config:["tu_ngay","ban_giao","khoa_ngay"], holidays:["gia_tri","tu_ngay","den_ngay"],
     days:["lop","ngay_hoc"], adjustments:["ngay_hoc","truoc","sau","chung_cu"],
     menu:["tuan","phien","luc_thong_bao"], meals:["ngay","bua","mon"],
     changed_meals:["ngay","bua","mon_cu","mon_moi"], menu_notices:["tuan","lop","luc_ghi"],
-    bill:["ky","luc_phat_hanh"], vouchers:["loai","so_tien","ly_do"],
-    inbox:["ky","bo_phan","pham_vi","so_phien"], school:["ky","bo_phan","pham_vi","so_phien"],
-    missing_reports:["ky","bo_phan","pham_vi","han_gui"], finance_follow_up:["ky","loai","ly_do"],
+    bill:["ky","luc_phat_hanh"], reconcile:["ky_goc","ngay_co_mat","tien_quyet_toan"],
+    basis:["ngay_hoc","ket_qua","phien_nguon"], periods:["tu_ngay","den_ngay","han_nop"],
+    debts:["ky","loai","con_no"], vouchers:["loai","so_tien","ly_do"],
+    credit:["so_bien_lai","so_tien","da_su_dung_du","du_con_lai"],
+    details:["co_suat","ly_do_loai"], pending:["thuc_giao","ben_giao","luc_giao"],
+    delivery:["can_giao","thuc_giao","thuc_nhan","trang_thai"],
+    inbox:["ky","bo_phan","pham_vi","gia_tri"], school:["ky","bo_phan","pham_vi","gia_tri"],
+    finance_follow_up:["ky","loai","ly_do"],
     classes:["nam_hoc","nhom_tuoi","chi_tieu","tu_ngay"], class_references:["loai","gia_tri"],
     children:["lop","ngay_sinh","moc_ho_so"], intakes:["ngay_du_kien","con_thieu","ngay_dang_ky"],
     papers:["loai","doi_chieu","hen_bo_sung"], guardians:["quan_he","chinh","sdt"], contacts:["quan_he","sdt"],
@@ -1486,12 +2080,15 @@
     absences:["lop","tu_ngay","den_ngay"], arrivals:["luc_thuc_te","ghi_chu"],
     departures:["luc_thuc_te","ly_do_huy","ghi_chu"], requests:["quan_he","ly_do","luc_xac_minh"],
     late_pickup:["ma","gio_don"], pickup_people:["quan_he","loai"],
-    recipients:["quan_he","tu_ngay","den_ngay"], mine:["ky","pham_vi","loai","so_phien"],
+    recipients:["quan_he","tu_ngay","den_ngay"], mine:["ky","bo_phan","pham_vi","gia_tri"],
     snapshots:["chi_tieu","gia_tri","gia_tri_hien_tai"], sources:["loai_nguon","dieu_kien"],
     reviews:["noi_dung","luc_ghi"],
   };
   const officeLabels = {
-    id:"Mã bản ghi", lop:"Lớp", loai:"Loại", vai_tro:"Vai trò", ca:"Ca", ky:"Kỳ báo cáo", so_phien:"Phiên",
+    id:"Mã bản ghi", lop:"Lớp", loai:screen === "14" ? "Mã chỉ tiêu" : "Loại", vai_tro:"Vai trò", ca:"Ca", ky:"Kỳ báo cáo", so_phien:"Phiên",
+    ten_bao_cao:"Tên báo cáo", nguoi_lap:"Người lập", ma_su_viec:"Mã sự việc", su_viec:"Nội dung sự việc",
+    han_rieng:"Hạn gửi riêng",
+    gia_tri:screen === "14" ? "Giá trị lúc gửi" : "Giá trị",
     chi_tieu:"Chỉ tiêu", si_so:"Sĩ số", chinh:"Giám hộ chính", can_cu:"Căn cứ",
     ho_so:"Hồ sơ mở lớp", so_giao_vien:"Số giáo viên", so_chu_nhiem:"Số giáo viên chủ nhiệm",
     moc_ho_so:"Tình trạng xếp lớp", nguoi_bao:"Người báo", ngay_du_kien:"Dự kiến đi học",
@@ -1503,19 +2100,17 @@
     ban_giao:"Bàn giao sáng", khoa_ngay:"Chốt điểm danh", chot_trua:"Chốt suất trưa", chot_xe:"Chốt suất xế",
     bo_phan:"Bộ phận", vai_tro_co_ban:"Vai trò", ten_dang_nhap:"Tên đăng nhập", bien_dong:"Biến động nhân sự", han_gui:"Hạn gửi",
   };
-  const officeLabel = field => officeLabels[field] || label(field);
+  const officeLabel = field => (screen === "12" && field === "ky" ? "Kỳ thu" : officeLabels[field]) || label(field);
   function officeValue(field, value) {
-    if (typeof value === "string" && /^\d{4}-\d\d-\d\d( \d\d:\d\d.*)?$/.test(value)) {
-      return dmy(value.slice(0, 10)) + value.slice(10, 16);
-    }
-    if (field === "chinh" && value != null) return Number(value) ? "Có" : "Không";
+    if (["chinh","tre_han"].includes(field) && value != null) return Number(value) ? "Có" : "Không";
     if (field === "truong") return label(value || "");
     if (field === "vai_tro_co_ban") return ({
       bgh:"Hiệu trưởng", deputy:"Phó hiệu trưởng", vp:"Văn phòng", gv:"Giáo viên",
       gv2:"Giáo viên", gv3:"Giáo viên", kt:"Kế toán", bep:"Bếp",
     })[value] || format(value);
     if (["loai","chi_tieu"].includes(field) && typeof value === "string") {
-      return ({SS:"Sĩ số", CC:"Chuyên cần", THU:"Thu học phí", SUAT:"Suất ăn"})[value] || value;
+      const name = ({SS:"Sĩ số", CC:"Chuyên cần", THU:"Thu học phí", SUAT:"Suất ăn"})[value];
+      return name && screen === "14" ? value + " · " + name : name || value;
     }
     return format(value);
   }
@@ -1526,8 +2121,10 @@
     })[panel.key] || panel.title;
   }
   function officeRowTitle(key, row) {
+    if (key === "snapshots") return officeValue("chi_tieu", row.chi_tieu);
+    if (key === "credit") return "Biên lai " + row.so_bien_lai;
     if (key === "schedule") return "Lớp " + row.lop + " · " + row.ho_ten;
-    if (["mine","inbox","school"].includes(key)) return row.ma + " · " + officeValue("loai", row.loai);
+    if (["mine","inbox","school"].includes(key)) return row.ten_bao_cao + " · " + row.ma;
     if (key === "menu") return "Tuần từ " + dmy(row.tuan) + " · Phiên " + row.phien;
     if (["config","current_config"].includes(key)) return "Phiên " + row.phien;
     if (key === "history") return panelRows("children").find(child => child.id === row.tre)?.ho_ten || "Thay đổi hồ sơ trẻ";
@@ -1548,12 +2145,32 @@
   };
   const principalActionLabels = {config:"Áp dụng phiên mới", intake_decide:"Quyết định tiếp nhận",
     staff_confirm:"Xác nhận biến động", report_decide:"Duyệt hoặc yêu cầu bổ sung"};
-  const officeActionTitle = action => (principalLayout() && principalActionLabels[action.key]) ||
+  const officeActionTitle = action => (["bgh","deputy"].includes(role) && principalActionLabels[action.key]) ||
     (officeLayout() && officeActionLabels[action.key]) || action.title;
 
   function officeRowActions(key, row) {
+    const billChild = key === "debts" && screen === "13" && isPayable(row) && row.con_no > 0 ?
+      panelRows("children").find(child => child.ma === row.ma) : null;
+    const availableCredit = billChild && panelRows("credit").find(item => item.ma === row.ma && item.du_con_lai > 0);
+    const delivery = key === "batches" && panelRows("pending").find(item => item.id === row.id);
+    const existingDelivery = key === "batches" && panelRows("delivery").some(item => item.bangChot === row.id);
+    const waitingAdjustment = key === "batches" && panelRows("adjust").some(item => item.bangChot === row.id && item.trang_thai === "Chờ xác nhận");
+    const leaveLines = key === "leave" && row.quyet_dinh === "Đã duyệt" ?
+      panelRows("schedule").filter(line => line.giaoVien === row.nhanSu && line.trang_thai === "Đã duyệt" &&
+        line.tu_ngay <= row.tu_ngay && (!line.den_ngay || line.den_ngay > row.den_ngay)) : [];
+    const original = leaveLines.length === 1 ? leaveLines[0] : {};
+    const catalogActions = [
+      ["catalog_submit", {id:row.id}, "Trình duyệt", row.trang_thai === "Nháp"],
+      ["catalog_cancel", {id:row.id}, "Hủy nháp", row.trang_thai === "Nháp"],
+      ["catalog_approve", {id:row.id}, "Duyệt", row.trang_thai === "Chờ duyệt"],
+    ];
     const context = {
-      accounts: [["password", {id:row.id}], ["grant", {taiKhoan:row.id}]],
+      accounts: [["account_state", {id:row.id,trang_thai:row.trang_thai === "Khóa" ? "Hoạt động" : "Khóa"},
+        row.trang_thai === "Khóa" ? "Mở khóa" : "Khóa", row.ten_dang_nhap !== demo.username],
+        ["password", {id:row.id}, "Đặt lại mật khẩu"], ["grant", {taiKhoan:row.id}]],
+      grants:[["revoke", {id:row.id}, "Thu hồi quyền", !row.luc_thu_hoi]],
+      catalog:catalogActions,
+      fees:catalogActions,
       children: [["birthdate_request", {tre:row.id}], ["guardian", {tre:row.id}], ["care", {tre:row.id}]],
       intakes: [["paper", {dot:row.id}]],
       guardians: [["authorization", {giamHo:row.id}]],
@@ -1562,14 +2179,34 @@
       staff: [["credential", {nhanSu:row.id}], ["staff_paper", {nhanSu:row.id}],
         ["staff_change", {nhanSu:row.id}, "Trình biến động"]],
       plans: row.trang_thai === "Nháp" ? [["assignment", {phuongAn:row.id}]] : [],
-      schedule: [["homeroom_change", {lop:data.groups.find(g => g.ma === row.lop)?.id}]],
-      classes: [["class_revise", {lop:row.lop,chi_tieu:row.chi_tieu}]],
-      mine: row.trang_thai === "Đã gửi" ? [] : [["report", {...row,ghi_chu:row.ghi_chu_nhap},
+      leave: [["assignment", {donNghi:row.id,thayCho:original.id,
+        lop:data.groups.find(g => g.ma === original.lop)?.id,ca:original.ca,
+        bat_dau:original.bat_dau,ket_thuc:original.ket_thuc,tu_ngay:row.tu_ngay,den_ngay:row.den_ngay,
+        vai_tro:"Dạy thay"}, "Lập dạy thay", leaveLines.length > 0]],
+      schedule: [["homeroom_change", {lop:data.groups.find(g => g.ma === row.lop)?.id,
+        nguoiBanGiao:panelRows("schedule").find(line => line.lop === row.lop &&
+          line.vai_tro === "Chủ nhiệm" && line.trang_thai === "Đã duyệt" && activeOnDay(line))?.giaoVien}]],
+      menu: row.trang_thai === "Nháp" ? [["meal", {thucDon:row.id}]] : [],
+      periods: Number(row.dang_mo) === 1 ? [["bill", {ky:row.id}, "Lập bảng phải thu"]] : [],
+      bill: [["reconcile", {id:row.id}, "Đối soát tiền ăn", row.trang_thai === "Nháp"],
+        ["bill_submit", {id:row.id}, "Trình duyệt", row.trang_thai === "Nháp"],
+        ["bill_publish", {id:row.id}, "Phát hành", row.trang_thai === "Đã duyệt"]],
+      debts: billChild ? [["receipt", {tre:billChild.id, so_tien:sum(panelRows("debts").filter(item =>
+        item.ma === row.ma && isPayable(item)),"con_no")}, "Ghi thu & phát hành biên lai"],
+        ["credit", {soDu:availableCredit?.id,khoanDich:row.id,so_tien:Math.min(availableCredit?.du_con_lai || 0,row.con_no)},
+          "Cấn trừ dư", Boolean(availableCredit)]] : [],
+      batches: [["meal_send", {bangChot:row.id,thuc_giao:row.can_giao}, "Ghi thực giao",
+        row.trang_thai === "Đã chốt" && !delivery && !existingDelivery && !waitingAdjustment],
+        ["meal_receive", {bangChot:row.id,thuc_nhan:delivery?.thuc_giao}, "Ghi thực nhận", Boolean(delivery)],
+        ["meal_adjust", {bangChot:row.id}, "Đề nghị điều chỉnh",
+          row.trang_thai === "Đã chốt" && !delivery && !existingDelivery && !waitingAdjustment]],
+      mine: row.trang_thai === "Đã gửi" || panelRows("mine").some(other => other.ma === row.ma && other.so_phien > row.so_phien)
+        ? [] : [["report_edit", {...row,ghi_chu:row.ghi_chu_nhap ?? row.ghi_chu},
         row.trang_thai === "Nháp" ? "Cập nhật nháp" : "Lập phiên mới"]],
     }[key] || [];
-    return context.flatMap(([key, values, title]) => {
+    return context.flatMap(([key, values, title, visible = true]) => {
       const action = data.actions.find(item => item.key === key);
-      return action ? [{key, action, values, inline:Boolean(title), title:title || officeActionTitle(action)}] : [];
+      return action && visible ? [{key, action, values, inline:Boolean(title), title:title || officeActionTitle(action)}] : [];
     });
   }
 
@@ -1590,12 +2227,18 @@
       plans:{schedule:r => r.phuongAn === row.id},
       adjustments:{attendance:r => r.ma === row.ma && r.ngay_hoc === row.ngay_hoc,
         days:r => r.ngay_hoc === row.ngay_hoc},
-      mine:{snapshots:r => r.phien === row.id, sources:r => r.phien === row.id, reviews:r => r.phien === row.id},
-      inbox:{snapshots:r => r.phien === row.id, sources:r => r.phien === row.id, reviews:r => r.phien === row.id},
-      school:{snapshots:r => r.phien === row.id, sources:r => r.phien === row.id, reviews:r => r.phien === row.id},
+      mine:{snapshots:r => r.phien === row.id},
+      inbox:{snapshots:r => r.phien === row.id},
+      school:{snapshots:r => r.phien === row.id},
       menu:{meals:r => r.thucDon === row.id, changed_meals:r => r.tuan === row.tuan && r.phien === row.phien,
         menu_notices:r => r.tuan === row.tuan && r.phien === row.phien},
-      bill:{debts:r => r.bang === row.id, reconcile:r => r.ma === row.ma && r.ky_goc === row.ky},
+      bill:{debts:r => r.bang === row.id, reconcile:r => r.ma === row.ma && r.ky_goc === row.ky,
+        credit:r => r.ma === row.ma && r.du_con_lai > 0},
+      reconcile:{basis:r => r.doiSoat === row.id},
+      batches:{details:r => r.bangChot === row.id, adjust:r => r.bangChot === row.id},
+      receipts:{allocations:r => r.phieu === row.id,
+        credit_uses:r => panelRows("credit").some(credit => credit.phieuNguon === row.id && credit.id === r.soDu)},
+      credit:{credit_uses:r => r.soDu === row.id},
     }[key] || {};
     return Object.entries(related).flatMap(([target, matches]) => {
       const panel = data.panels.find(item => item.key === target);
@@ -1620,6 +2263,65 @@
       }).join("") + '</section>';
   }
 
+  function mealHandoff(batch) {
+    const delivery = panelRows("delivery").find(item => item.bangChot === batch.id);
+    const pending = panelRows("pending").find(item => item.id === batch.id);
+    const stage = delivery ? "Đã bàn giao" : pending ? "Chờ xác nhận thực nhận" :
+      batch.trang_thai === "Đã chốt" ? "Chờ bếp giao" : "Chưa chốt suất";
+    const items = [["Giai đoạn", stage], ["Cần giao", delivery?.can_giao ?? batch.can_giao]];
+    if (delivery || pending) {
+      const handoff = delivery || pending;
+      items.push(["Thực giao", handoff.thuc_giao], ["Người giao", handoff.ben_giao]);
+      if (pending && !delivery) items.push(["Lúc giao", format(pending.luc_giao)]);
+    }
+    if (delivery) items.push(["Thực nhận", delivery.thuc_nhan], ["Người nhận", delivery.ben_nhan],
+      ["Kết quả", delivery.trang_thai], ["Lý do chênh lệch", delivery.ly_do_lech]);
+    return '<section class="group-row"><h3>Giao nhận suất ăn</h3>' + facts(items) + '</section>';
+  }
+
+  function snapshotValues(snapshot) {
+    return facts([["Số liệu lúc gửi", snapshot.gia_tri_cu ?? snapshot.gia_tri],
+      ["Số liệu nguồn hiện tại", snapshot.gia_tri_hien_tai]]);
+  }
+
+  const childDetailGroups = [
+    ["Thông tin chung & Giám hộ", ["guardians","contacts","history"]],
+    ["Giấy tờ hồ sơ", ["intakes","papers"]],
+    ["Ủy quyền nhận trẻ", ["authorizations"]],
+    ["Lưu ý chăm sóc", ["care"]],
+  ];
+
+  function detailTabs(groups, render) {
+    return '<div class="tabs demo-tabs detail-tabs" role="tablist" aria-label="Nội dung hồ sơ">' +
+      groups.map(([title], index) => `<button type="button" role="tab" id="detail-tab-${index}"
+        aria-controls="detail-content-${index}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}">${esc(title)}</button>`).join("") +
+      "</div>" + groups.map(([, keys], index) => `<section id="detail-content-${index}" role="tabpanel"
+        aria-labelledby="detail-tab-${index}"${index ? " hidden" : ""}>${render(keys,index) || '<p class="muted">Chưa có thông tin.</p>'}</section>`).join("");
+  }
+
+  function bindDetailTabs() {
+    const tabs = [...$("api-fields").querySelectorAll(".detail-tabs [role=tab]")];
+    const choose = selected => {
+      tabs.forEach(tab => {
+        const active = tab === selected;
+        tab.setAttribute("aria-selected", String(active));
+        tab.tabIndex = active ? 0 : -1;
+        $(tab.getAttribute("aria-controls")).hidden = !active;
+      });
+      selected.focus();
+    };
+    tabs.forEach((tab, index) => {
+      tab.onclick = () => choose(tab);
+      tab.onkeydown = event => {
+        const target = {Home:0,End:tabs.length - 1,ArrowLeft:(index + tabs.length - 1) % tabs.length,
+          ArrowRight:(index + 1) % tabs.length}[event.key];
+        if (target == null) return;
+        event.preventDefault();
+        choose(tabs[target]);
+      };
+    });
+  }
+
   function openDetail(panel, row, back) {
     if (screen === "04" && role.startsWith("gv") && panel.key === "children") {
       return openTeacherProfile(row);
@@ -1627,9 +2329,13 @@
     const statuses = rowActions[panel.key] || {};
     const status = panel.key === "changes" ? row.ket_qua : row.trang_thai || row.quyet_dinh || row.ket_qua;
     const options = data.actions.filter(a => statuses[a.key] &&
+      (a.key !== "account_state" || row.ten_dang_nhap !== demo.username || !demo.username) &&
       (statuses[a.key] === "*" || statuses[a.key].split("|").includes(status)));
-    if (panel.key === "batches" && status === "Đã chốt" && !teacherMeals()) {
-      options.push(...data.actions.filter(a => ["meal_adjust","meal_send","meal_receive"].includes(a.key)));
+    if (panel.key === "batches" && status === "Đã chốt") {
+      const delivered = panelRows("pending").some(item => item.id === row.id);
+      const waiting = panelRows("adjust").some(item => item.bangChot === row.id && item.trang_thai === "Chờ xác nhận");
+      const keys = delivered ? ["meal_receive"] : waiting ? [] : ["meal_send", "meal_adjust"];
+      options.push(...data.actions.filter(action => keys.includes(action.key)));
     }
     if (panel.key === "finance_follow_up" && screen === "13") {
       options.push(...data.actions.filter(a =>
@@ -1647,35 +2353,74 @@
     const draft = screen === "04" && can("intake") ? (panel.key === "intakes" && row.trang_thai === "Nháp" ? row.id :
       panel.key === "children" && row.tiep_nhan === "Nháp" ? row.dot : null) : null;
     const office = workLayout();
-    const contextual = office ? officeRowActions(panel.key, row) : [];
-    const sections = office ? officeRelated(panel.key, row) : [];
-    const related = sections.map(({panel, rows}, section) =>
-      '<details class="office-related"><summary>' + esc(officePanelTitle(panel)) + '</summary>' +
+    const contextual = officeRowActions(panel.key, row);
+    const credit = panel.key === "receipts" ? panelRows("credit").find(item => item.phieuNguon === row.id) :
+      panel.key === "credit" ? row : null;
+    if (screen === "13" && credit?.du_con_lai > 0) {
+      for (const action of data.actions.filter(item => ["credit", "voucher"].includes(item.key))) {
+        const values = action.key === "credit" ? {soDu: credit.id} :
+          {loai: "Hoàn số dư có", phieuGoc: credit.phieuNguon, tre: panelRows("children").find(item => item.ma === credit.ma)?.id};
+        contextual.push({key: action.key, action, values,
+          title: action.key === "credit" ? "Cấn trừ dư có" : "Lập chứng từ hoàn dư"});
+      }
+    }
+    const sections = office || ["11","12","13","14"].includes(screen) ? officeRelated(panel.key, row) : [];
+    const reportVersion = ["mine", "inbox", "school"].includes(panel.key);
+    const reviews = reportVersion
+      ? panelRows("reviews").filter(item => item.phien === row.id).map(item => facts([
+        ["Quyết định", item.quyet_dinh], ["Người quyết định", item.nguoi_duyet],
+        ["Thời điểm", format(item.luc_ghi)], ["Phản hồi", item.noi_dung],
+      ])).join("") : "";
+    const snapshotSources = panel.key === "snapshots" ? sourceEvidence(row) : "";
+    const openingCredit = panel.key === "receipts" ? facts([["Nộp thừa ban đầu", credit?.so_tien ?? 0]]) : "";
+    const sectionMarkup = sections.map(({panel, rows}, section) =>
+      '<details class="office-related"' + (["basis","snapshots"].includes(panel.key) ? " open" : "") +
+      '><summary>' + esc(officePanelTitle(panel)) + '</summary>' +
       (rows.length ? rows.map((item, index) => {
-        const summary = (officeSummaryFields[panel.key] || []).filter(field => item[field] != null)
+        const summary = panel.key === "snapshots" ? "" : (officeSummaryFields[panel.key] || []).filter(field => item[field] != null)
           .map(field => officeLabel(field) + " · " + officeValue(field, item[field])).join("  /  ");
         return '<div class="office-related-row"><div><strong>' + esc(officeRowTitle(panel.key, item)) + '</strong>' +
-          (summary ? '<span class="meta">' + esc(summary) + '</span>' : "") + '</div>' +
+          (summary ? '<span class="meta">' + esc(summary) + '</span>' : "") +
+          (panel.key === "snapshots" ? snapshotValues(item) : "") + '</div>' +
           '<button type="button" data-office-section="' + section + '" data-office-item="' + index + '">Mở chi tiết</button></div>';
-      }).join("") : '<p class="muted">Chưa có thông tin.</p>') + '</details>').join("");
+      }).join("") : '<p class="muted">Chưa có thông tin.</p>') + '</details>');
+    const groups = screen === "04" && panel.key === "children" ? childDetailGroups : panel.key === "staff" && screen === "06" ? [
+      ["Hồ sơ cá nhân", ["staff_history"]],
+      ["Bằng cấp & Giấy tờ", ["credentials","staff_papers"]],
+      ["Lịch sử biến động", ["changes"]],
+    ] : null;
+    const profile = facts(Object.entries(row).filter(([key]) => !key.startsWith("_") && (!office || key !== "id") &&
+      (panel.key !== "batches" || !["can_giao","thuc_giao","thuc_nhan","trang_thai"].includes(key)) &&
+      (panel.key !== "bill" || !["tre","id_ky"].includes(key)) &&
+      (!reportVersion || !["ghi_chu","ghi_chu_nhap","su_viec","ma_su_viec","han_rieng"].includes(key) || row[key] != null) &&
+      (panel.key !== "snapshots" || !["dieu_kien","ghi_chu","gia_tri","gia_tri_cu","gia_tri_hien_tai","phien",
+        "moi_khop","khong_con_khop","doi_phien"].includes(key)))
+      .map(([key,value]) => [office ? officeLabel(key) : label(key), (office ? officeValue(key,value) : format(value)) || "—"]));
+    const related = groups ? detailTabs(groups, (keys, index) =>
+      (index === 0 ? profile : "") +
+      sections.map((section, i) => keys.includes(section.panel.key) ? sectionMarkup[i] : "").join("")) : sectionMarkup.join("");
     showDrawer(office ? officeRowTitle(panel.key, row) : panel.title + (row.id != null ? " · #" + row.id : ""),
-      (back ? '<button type="button" class="text-button" id="api-office-back">Quay về hồ sơ</button>' : "") + '<dl class="facts">' +
-      Object.entries(row).filter(([k]) => !k.startsWith("_") && (!office || k !== "id"))
-        .map(([k,v]) => "<dt>" + esc(office ? officeLabel(k) : label(k)) + "</dt><dd>" +
-          esc((office ? officeValue(k,v) : format(v)) || "—") + "</dd>").join("") +
-      "</dl>" + (principalLayout() && panel.key === "menu" && row.trang_thai === "Chờ duyệt" ? principalMenuChanges(row) : "") +
+      (back ? '<button type="button" class="text-button" id="api-office-back">Quay về hồ sơ</button>' : "") +
+      (panel.key === "batches" ? mealHandoff(row) : "") + (panel.key === "snapshots" ? snapshotValues(row) : "") +
+      (reviews ? '<section class="group-row"><h3>Quyết định và phản hồi</h3>' + reviews + '</section>' : "") +
+      (reportVersion ? related : "") +
+      (groups ? related : profile) +
+      (principalLayout() && panel.key === "menu" && row.trang_thai === "Chờ duyệt" ? principalMenuChanges(row) : "") +
       (draft ? '<p><button type="button" class="primary" id="api-intake-open">Mở hồ sơ để bổ sung</button>' +
         (!row.con_thieu && can("intake_submit") ? ' <button type="button" id="api-intake-submit">Trình duyệt</button>' : "") +
-        "</p>" : "") + allowedOptions.map(a => '<button type="button" data-op="' + esc(a.key) + '">' +
+        "</p>" : "") + allowedOptions.filter(a => !contextual.some(item => item.key === a.key)).map(a => '<button type="button" data-op="' + esc(a.key) + '">' +
         esc(officeActionTitle(a)) + "</button> ").join("") +
       contextual.map(a => '<button type="button" data-office-detail="' + esc(a.key) + '">' + esc(a.title) + "</button> ").join("") +
-      related +
+       snapshotSources + openingCredit + (reportVersion || groups ? "" : related) +
       (canReveal ? '<button id="api-reveal" type="button">Đối chiếu CCCD</button><output id="api-cccd"></output>' : "") +
       (panel.key === "finance_follow_up" && screen === "12" ?
          '<p><a href="' + esc(href("13", {tab:"finance_follow_up"})) + '">Mở xử lý tài chính</a></p>' : "") +
+      (reportVersion && data.export_panels.includes(panel.key) ? '<p><button data-report-export="xlsx" type="button">Xuất Excel</button> ' +
+        '<button data-report-export="csv" type="button">Xuất phiên CSV</button></p>' : "") +
        (panel.key === "receipts" ? '<p><button id="api-print" type="button">In biên lai</button> ' +
-        '<button data-receipt="xlsx" type="button">Xuất biên lai Excel</button> ' +
+        '<button data-receipt="xlsx" type="button">Xuất Excel</button> ' +
         '<button data-receipt="csv" type="button">Xuất biên lai CSV</button></p>' : ""), false);
+    bindDetailTabs();
     $("api-fields").querySelectorAll("[data-op]").forEach(button => button.onclick = () =>
       openAction(options.find(a => a.key === button.dataset.op), {
         ...row, dinh_danh:"", so_giay:"", so_hieu:"", bangChot:row.id, luotDon:row.id,
@@ -1693,7 +2438,7 @@
     if ($("api-intake-submit")) $("api-intake-submit").onclick = async () => {
       $("api-intake-submit").disabled = true;
       try {
-        await api(urlFor("intake_submit"), { dot: draft });
+        await runAction("intake_submit", { dot: draft });
         $("api-drawer").close();
         await load();
         message("Đã trình duyệt hồ sơ tiếp nhận #" + draft + " cho Hiệu trưởng.");
@@ -1703,6 +2448,10 @@
       }
     };
     if ($("api-print")) $("api-print").onclick = () => printReceipt(row);
+    $("api-fields").querySelectorAll("[data-report-export]").forEach(button => button.onclick = async () => {
+      try { await download(button.dataset.reportExport, null, {panel:panel.key,id:row.id}); }
+      catch (error) { drawerError(error); }
+    });
     $("api-fields").querySelectorAll("[data-receipt]").forEach(button => button.onclick = async () => {
       try { await download(button.dataset.receipt, row.id); }
       catch (error) { drawerError(error); }
@@ -1717,13 +2466,32 @@
     };
   }
 
+  function sourceEvidence(snapshot) {
+    const rows = panelRows("sources").filter(item => item.dong === snapshot.id);
+    const baseline = rows.find(item => item.khoa_nguon == null);
+    const keys = rows.filter(item => item.khoa_nguon != null);
+    const sources = {
+      LICH_SU_XEP_LOP:"Lịch sử xếp lớp", CHUYEN_CAN_NGAY:"Chuyên cần theo ngày",
+      PHIEU_THU:"Phiếu thu", PHIEU_GIAO_NHAN_SUAT:"Phiếu giao nhận suất ăn",
+    };
+    const changes = ["moi_khop","khong_con_khop","doi_phien"]
+      .filter(key => snapshot[key]?.length).map(key => [label(key), format(snapshot[key])]);
+    return '<section class="group-row"><h3>Dẫn chứng lúc gửi</h3>' +
+      facts([["Dữ liệu dùng để tính", sources[baseline?.loai_nguon] || officeValue("chi_tieu", snapshot.chi_tieu)]]) +
+      '<details><summary>Điều kiện lọc và bản ghi nguồn</summary>' +
+      facts([["Mã nguồn", baseline?.loai_nguon], ["Điều kiện lọc", baseline?.dieu_kien ?? snapshot.ghi_chu]]) +
+      (changes.length ? facts(changes) : "") +
+      (keys.length ? keys.map(item => facts([["Khóa nguồn", item.khoa_nguon], ["Phiên nguồn", item.phien_nguon]])).join("") :
+        '<p class="muted">Không có bản ghi khớp tại lúc gửi.</p>') + '</details></section>';
+  }
+
   function openTeacherProfile(child) {
     const profile = facts([
       ["Mã trẻ", child.ma], ["Ngày sinh", dmy(child.ngay_sinh)], ["Định danh", child.dinh_danh],
       ["Lớp", child.lop], ["Nhóm tuổi", child.nhom_tuoi], ["Năm học", child.nam_hoc],
       ["Vào lớp từ", dmy(child.ngay_vao_lop)], ["Trạng thái", child.trang_thai],
     ]);
-    const sections = ["guardians", "authorizations", "intakes", "papers", "care"].map(key => {
+    function sectionFor(key) {
       const panel = data.panels.find(item => item.key === key);
       if (!panel) return "";
       const rows = panel.rows.filter(row => row.tre === child.id);
@@ -1736,8 +2504,10 @@
             /^\d{4}-\d{2}-\d{2}$/.test(value) ? dmy(value) : format(value)]))).join("");
       return '<section class="group-row"><h3>' + esc(panel.title) + '</h3>' +
         (content || '<p class="muted">Chưa có thông tin.</p>') + '</section>';
-    }).join("");
-    showDrawer(child.ho_ten, profile + sections, false);
+    }
+    showDrawer(child.ho_ten, detailTabs(childDetailGroups, (keys, index) =>
+      (index === 0 ? profile : "") + keys.map(sectionFor).join("")), false);
+    bindDetailTabs();
   }
 
   function choicesFor(field) {
@@ -1750,34 +2520,66 @@
       soDu:["credit"], khoanDich:["debts"], khoanGoc:["debts"], phieuGoc:["receipts"],
       ky:["periods"], kyGoc:["periods"], luotDon:["arrivals"], yeuCau:["requests"] };
     return data.panels.find(p => panels[field]?.includes(p.key))?.rows.filter(row =>
-      row.id != null && (field !== "ky" || row.dang_mo === 1)) || [];
+      row.id != null && (field !== "ky" || row.dang_mo === 1) &&
+      (field !== "soDu" || row.du_con_lai > 0)) || [];
   }
 
   function openAction(action, row = {}, title = officeActionTitle(action)) {
     const office = workLayout();
-    const fields = action.fields.map(f => {
+    const orderedFields = action.key === "bill" ? [...action.fields].sort((a,b) => (b.name === "ky") - (a.name === "ky")) :
+      action.fields;
+    const fields = orderedFields.map(f => {
       const req = f.required ? " required" : "";
-      const fieldLabel = office ? f.label.replace(/^ID /, "").replace(/^./, letter => letter.toUpperCase()) : f.label;
-      let value = row[f.name] ?? "";
-      if (f.name === "lop" && group) value = group;
+      const presentationLabels = {quyen:"Mã quyền", soDu:"Biên lai nguồn", phieuGoc:"Biên lai gốc",
+        ...(screen === "12" ? {ky:"Kỳ thu", tre:"Trẻ cần lập bảng"} : {})};
+      const fieldLabel = presentationLabels[f.name] ||
+        (office ? f.label.replace(/^ID /, "").replace(/^./, letter => letter.toUpperCase()) : f.label);
+      const defaultValues = {
+        grant:{tu_ngay:day,bat_dau:time},
+        config:{tu_ngay:offsetDay(day, 1)},
+        menu:{tuan:weekStart(day)},
+        meal:{ngay:day},
+        leave:{tu_ngay:day,den_ngay:day},
+        period_add:{ma:day.slice(0,7)},
+        report:{ky:reportPeriodFilter || day.slice(0,7), hinh_thuc:"Định kỳ",
+          loai:{vp:"SS",kt:"THU",bep:"SUAT"}[role] || "CC"},
+        receipt:{phuong_thuc:"Tiền mặt"},
+      };
+      let value = row[f.name] ?? defaultValues[action.key]?.[f.name] ?? "";
+      if (action.key === "report_edit" && f.name === "id" && value) {
+        return '<input type="hidden" name="id" value="' + esc(value) + '">';
+      }
+      if (["report","report_edit"].includes(action.key) && ["ghi_chu","su_viec"].includes(f.name)) {
+        return '<label>' + esc(fieldLabel) + '<textarea name="' + esc(f.name) + '">' + esc(value) + '</textarea></label>';
+      }
+      if (f.name === "lop" && !value && action.key !== "grant") {
+        value = group || (data.groups.length === 1 ? data.groups[0].id : "");
+      }
       if (f.name === "bangChot" && !value && screen === "11") value = q.get("record") || "";
       if (f.name === "gio") value = time;
-      if (f.type === "select") return '<label>' + esc(fieldLabel) + ' <select name="' + esc(f.name) + '"' + req +
-        '><option value="">Chọn</option>' + f.options.map(o => '<option value="' + esc(o) + '"' +
+      if (f.type === "select") {
+        const options = action.key === "catalog" && f.name === "loai" && role === "kt" ?
+          f.options.filter(option => ["Biểu phí","Loại miễn giảm"].includes(option)) : f.options;
+        return '<label>' + esc(fieldLabel) + ' <select name="' + esc(f.name) + '"' + req +
+        '><option value="">Chọn</option>' + options.map(o => '<option value="' + esc(o) + '"' +
           (o === value ? " selected" : "") + '>' + esc(office ? officeValue(f.name, o) : o) +
           '</option>').join("") + "</select></label>";
+      }
       const pickupChild = action.key === "pickup_request" && f.name === "luotDon";
-      const choices = pickupChild ? (data.panels.find(p => p.key === "roster")?.rows || [])
+      let choices = pickupChild ? (data.panels.find(p => p.key === "roster")?.rows || [])
         .filter(child => child.trang_thai === "Đã đón" && child.luot_don)
         .map(child => ({ ...child, id:child.luot_don })) : f.type === "number" ? choicesFor(f.name) : [];
-      if (pickupChild || choices.length || (f.type === "number" && f.name === "ky")) return '<label>' +
+      if (action.key === "meal_feedback" && f.name === "bua") choices = choices.filter(meal => meal.ngay === day);
+      if (pickupChild || choices.length || (f.type === "number" && (["ky","soDu","phieuGoc"].includes(f.name) ||
+        (action.key === "bill" && f.name === "tre") || (action.key === "meal_feedback" && ["tre","bua"].includes(f.name))))) return '<label>' +
         esc(pickupChild ? "Trẻ đã đón" : fieldLabel) + ' <select name="' + esc(f.name) + '"' + req +
         '><option value="">' + (pickupChild && !choices.length ? "Chưa có trẻ đang chờ trả" : "Chọn") + '</option>' +
         choices.map(option => '<option value="' + esc(option.id) + '"' +
           (String(option.id) === String(value) ? " selected" : "") + '>' + esc(
-          (office ? "" : "#" + option.id + " · ") +
-          ([option.ma, option.ho_ten || option.so_bien_lai || option.bua || option.loai || option.thao_tac]
-            .filter(Boolean).join(" · ") || (office ? "Mã " + option.id : ""))) +
+          (f.name === "soDu" ? option.so_bien_lai + " · " + format(option.du_con_lai) + " ₫" :
+            (office || ["quyen","phieuGoc"].includes(f.name) ? "" : "#" + option.id + " · ") +
+            ([option.ma, option.ho_ten || option.so_bien_lai || option.bua || option.loai || option.thao_tac]
+              .filter(Boolean).join(" · ") || (office ? "Mã " + option.id : "")))) +
           '</option>').join("") + '</select></label>';
       const kind = ({nam_hoc:"Năm học", nhom_tuoi:"Nhóm tuổi"})[f.name];
       const referencePanel = data.panels.find(p => p.key === "class_references" || p.key === "catalog");
@@ -1788,12 +2590,55 @@
           '><option value="">Chọn mã</option>' + codes.map(code => '<option' + (code === value ? " selected" : "") +
           '>' + esc(code) + '</option>').join("") + '</select></label>';
       }
+      if (localKinds.includes(f.type)) {
+        return '<label>' + esc(fieldLabel) + " " + localInput(f.type, value, ' name="' + esc(f.name) + '"' + req) + "</label>";
+      }
       const type = f.type === "count" ? "number" : f.type;
       return '<label>' + esc(fieldLabel) + ' <input name="' + esc(f.name) + '" type="' + esc(type) + '" value="' + esc(value) +
         '"' + req + (type === "number" ? ' min="' + (f.type === "count" ? 0 : 1) + '" step="1"' : "") + '></label>';
     }).join("");
-    showDrawer(title, fields, true);
+    const advisory = action.key === "config" ?
+      '<p class="notice info">Phiên mới áp dụng từ ngày hiệu lực. Ngày lớp đã ghi có thể làm dời mốc áp dụng. Hãy đối chiếu các mốc đón, trả, chuyên cần và chốt suất trước khi lưu.</p>' :
+      action.key === "receipt" ? '<p class="notice info">Tiền thu được phân bổ vào khoản nợ đã phát hành theo thứ tự kỳ thu. Phần dư được ghi vào số dư có.</p>' :
+      action.key === "homeroom_change" ? '<p class="notice info">Dùng phân công dạy thay khi GVCN nghỉ ngắn ngày, tối đa 5 ngày làm việc.</p>' : "";
+    showDrawer(title, advisory + fields, true);
+    if (action.key === "report") {
+      const {loai,hinh_thuc,ma_su_viec,su_viec,han_rieng,tiep_nhan} = $("api-form").elements;
+      for (const option of [...loai.options]) if (option.value !== loai.value) option.remove();
+      const updateReportFields = () => {
+        const adHoc = hinh_thuc.value === "Đột xuất";
+        for (const field of [ma_su_viec,su_viec,han_rieng]) {
+          field.closest("label").hidden = field.disabled = !adHoc;
+          field.required = adHoc && field !== han_rieng;
+        }
+        tiep_nhan.closest("label").hidden = tiep_nhan.disabled = adHoc || !role.startsWith("gv");
+      };
+      hinh_thuc.onchange = updateReportFields;
+      updateReportFields();
+    }
     $("api-save").textContent = title;
+    $("api-fields").querySelector("input:not([type=hidden]):enabled,select:enabled,textarea:enabled")?.focus();
+    if (action.key === "voucher") {
+      const {tre, loai, khoanGoc, phieuGoc, chieu_dieu_chinh, giam_chua_thu} = $("api-form").elements;
+      const receipts = new Map(panelRows("receipts").map(item => [String(item.id), item]));
+      const setFields = () => {
+        const refund = loai.value === "Hoàn số dư có";
+        const child = panelRows("children").find(item => String(item.id) === tre.value);
+        for (const field of [khoanGoc, chieu_dieu_chinh, giam_chua_thu]) {
+          field.closest("label").hidden = field.disabled = refund;
+        }
+        for (const option of phieuGoc.options) {
+          const receipt = receipts.get(option.value);
+          option.hidden = option.disabled = Boolean(receipt &&
+            ((child && receipt.ma !== child.ma) || (refund && !(receipt.du_con_lai > 0))));
+        }
+        if (phieuGoc.selectedOptions[0]?.disabled) phieuGoc.value = "";
+        phieuGoc.required = refund;
+      };
+      loai.onchange = setFields;
+      tre.onchange = setFields;
+      setFields();
+    }
     if (action.key === "catalog") {
       const kind = $("api-form").elements.loai;
       const value = $("api-form").elements.gia_tri;
@@ -1810,17 +2655,16 @@
     $("api-form").onsubmit = async (event) => {
       event.preventDefault();
       $("api-save").disabled = true;
-      $("api-error").hidden = true;
+      clearFormError(event.currentTarget, $("api-error"));
       try {
-        const result = await api(urlFor(action.key), Object.fromEntries(new FormData(event.currentTarget)));
+        const result = await runAction(action.key, formValues(event.currentTarget));
         $("api-drawer").close();
         await load();
         message(result.rows ? result.rows.map(row => "Trẻ mã " + row.tre + ": " +
           (row.error ? row.error : "đã ghi")).join(" · ") :
-          "Đã lưu" + (result.id != null ? " · mã " + result.id : "") + ". " + (result.warning || ""));
+           "Đã lưu." + (result.warning ? " " + result.warning : ""));
       } catch (error) {
-        $("api-error").textContent = error.message;
-        $("api-error").hidden = false;
+        drawerError(error);
       } finally {
         $("api-save").disabled = false;
       }
@@ -1842,21 +2686,27 @@
     context.set("time", time);
     const requested = q.get("role") || sessionStorage.getItem(selectionKey);
     const available = Object.keys(demo.roles);
-    role = [requested, initial[screen], ...available].find(
-      candidate => demo.roles[candidate] && demo.screens[screen].roles.includes(candidate));
+    role = Object.hasOwn(demo.roles, requested) ? requested : [initial[screen], ...available].find(
+      candidate => available.includes(candidate) && demo.screens[screen].roles.includes(candidate));
     if (!role) {
       role = available[0];
-      const target = Object.keys(demo.screens).find(id => demo.screens[id].roles.includes(role));
-      if (target) return location.replace(href(target));
-      await api("/api/logout", {});
-      clearSession();
-      return signedOut("Tài khoản chưa có vai trò được cấp tại thời điểm này.");
+      if (!role) {
+        if (token) await api("/api/logout", {});
+        clearSession();
+        return signedOut("Tài khoản chưa có vai trò được cấp tại thời điểm này.");
+      }
     }
     sessionStorage.setItem(selectionKey, role);
+    const note = requested && !Object.hasOwn(demo.roles, requested) ? "Vai trò đã chọn không còn hiệu lực." : "";
+    if (!demo.screens[screen].roles.includes(role)) {
+      const target = DemoNav.firstAllowedScreen(demo, role);
+      return location.replace(href(target, {note: note || "Vai trò đang dùng không có quyền mở MH-" + screen + "."}));
+    }
     shell();
     await load();
-    if (q.get("note")) message(q.get("note"), true);
+    if (q.get("note") || note) message(q.get("note") || note, true);
   } catch (error) {
+    console.error(error);
     if ($("api-message")) message(error.message, true);
     else $("main").textContent = "Không tải được API. Mở prototype qua python prototype/server.py.";
   }

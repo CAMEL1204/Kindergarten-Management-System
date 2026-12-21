@@ -61,8 +61,8 @@
           ["Kết quả giao nhận",receipt?.status??(b.delivery?"Chờ xác nhận thực nhận":"Chưa lập")],
           ["Số cần giao",receipt?.required??required(b)],["Số thực giao",b.delivery?.quantity],["Số thực nhận",receipt?.received],
           ["Bên giao xác nhận",b.delivery?.confirmedBy],["Bên nhận xác nhận",receipt?.confirmedBy],
-          ...(difference?[["Chênh lệch so với số cần giao",(difference<0?"Thiếu ":"Thừa ")+Math.abs(difference)+" suất"],
-            ["Lý do chênh lệch",receipt.reason]]:[]),
+          ...(difference?[["Chênh lệch so với số cần giao",(difference<0?"Thiếu ":"Thừa ")+Math.abs(difference)+" suất"]]:[]),
+          ...(receipt?.reason?[["Lý do chênh lệch",receipt.reason]]:[]),
         ]))+
         b.adjustments.map((a,i)=>card("Điều chỉnh "+(i+1)+" · "+a.status,facts([["Trẻ / nhóm",a.child],["Chiều",a.sign>0?"Tăng":"Giảm"],
           ["Số đề nghị",a.amount],["Bếp xác nhận",a.approved],["Lý do",a.reason],["Ý kiến bếp",a.feedback]]))).join("")+
@@ -104,13 +104,13 @@
         if(!Number.isInteger(received)||received<0)return {error:"Nhập số suất thực nhận nguyên không âm."};
         if(received>b.delivery.quantity)return {error:"Thực nhận không vượt số bếp đã giao ("+b.delivery.quantity+")."};
         const expected=required(b);
-        const mismatch=received!==expected;
+        const mismatch=received!==expected||b.delivery.quantity!==expected;
         const discrepancyReason=v.reason?.trim();
-        if(mismatch&&!discrepancyReason)return {error:"Nhập lý do khi số thực nhận khác số cần giao."};
+        if(mismatch&&!discrepancyReason)return {error:"Nhập lý do khi số cần giao, thực giao và thực nhận không khớp."};
         b.receipt={required:expected,received,status:mismatch?"Chênh lệch":"Khớp",
           reason:mismatch?discrepancyReason:undefined,confirmedBy:DemoNav.roles[s.role]};
         return "Đã bàn giao";
-      },[quantity(b.delivery.quantity,b.delivery.quantity),field("reason","Lý do nếu thực nhận khác số cần giao","",{type:"textarea",required:false})])];
+      },[quantity(b.delivery.quantity,b.delivery.quantity),field("reason","Lý do chênh lệch","",{type:"textarea",required:false})])];
       return [];
     },
   });

@@ -11,7 +11,12 @@ DEPARTMENTS = {"vp": ("Giáo vụ", "SS"), "kt": ("Kế toán", "THU"), "bep": (
                "gv": ("Giáo viên", "CC"), "gv2": ("Giáo viên", "CC"), "gv3": ("Giáo viên", "CC")}
 SCHOOL_WIDE = "Toàn trường"
 DRAFT, SENT, APPROVED, NEEDS_UPDATE, REVISE = "Nháp", "Đã gửi", "Đã duyệt", "Cần cập nhật", "Yêu cầu bổ sung"
-METRICS = ("SS", "CC", "THU", "SUAT")
+METRIC_NAMES = {"SS": "Sĩ số", "CC": "Chuyên cần", "THU": "Thu học phí", "SUAT": "Suất ăn"}
+METRICS = tuple(METRIC_NAMES)
+
+
+def report_title(metric, scope):
+    return f"{METRIC_NAMES.get(metric, metric)} · {scope if scope == SCHOOL_WIDE else 'Lớp ' + scope}"
 
 
 class ReportScope:
@@ -30,10 +35,6 @@ class ReportScope:
 
 class ReportVersioning:
     """Nháp được sửa ghi chú; phiên đã gửi phải chờ duyệt; phiên đã duyệt sinh phiên mới."""
-
-    @staticmethod
-    def ensure_same_context(current, draft):
-        rule(all(current[key] == value for key, value in draft.items()), "Mã đã dùng cho ngữ cảnh báo cáo khác.")
 
     @staticmethod
     def next_step(last, actor_id):

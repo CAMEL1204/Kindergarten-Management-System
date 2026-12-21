@@ -2,7 +2,9 @@
 
 Hình chữ nhật biểu diễn tác nhân ngoài phần mềm, hình bo tròn biểu diễn tiến trình, hình trụ biểu diễn kho dữ liệu logic. Mũi tên chỉ chiều truyền của dữ liệu ghi trên cạnh. Cùng mã ở hai hình là cùng một đối tượng. Mã tiến trình DFD tăng từ 1.0 để dành số 0 cho toàn hệ thống.
 
-[BFD và danh mục chức năng lá](bfd-toan-he-thong.md) · [Sơ đồ tác nhân và Use Case](use-case-toan-he-thong.md) · [Ma trận truy vết](../traceability.md) · [Danh mục khảo sát và biểu mẫu](../../survey/README.md)
+Các tiến trình con trong DFD giữ 43 mã xử lý chi tiết, được đối chiếu với 14 form trên BFD. D1–D10 giữ cùng phạm vi nghiệp vụ trong [ERD đích 48 thực thể](erd-he-thong.md).
+
+[BFD và danh mục mã chi tiết](bfd-toan-he-thong.md) · [Sơ đồ tác nhân và Use Case](use-case-toan-he-thong.md) · [Ma trận truy vết](../traceability.md) · [Danh mục khảo sát và biểu mẫu](../../survey/README.md)
 
 ## 1. Mức ngữ cảnh
 

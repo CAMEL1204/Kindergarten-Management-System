@@ -1,5 +1,7 @@
 # UC-15 · Chốt và đối chiếu suất ăn theo bữa
 
+Thiết kế đích lưu kết quả giao và nhận trên CHOT_SUAT. MH-11 đặt chi tiết suất, số thực giao và thực nhận trong ngăn bảng chốt. Bếp ghi số giao khi chưa có giao chờ nhận và đã xử lý đề nghị. Giáo viên xác nhận thực nhận sau khi bếp ghi giao. Số chốt ban đầu và điều chỉnh vẫn được giữ. [ERD đích](../diagrams/erd-he-thong.md#bốn-phép-gộp-và-ánh-xạ-sqlite)
+
 | Thuộc tính | Đặc tả |
 | --- | --- |
 | Nghiệp vụ / nhánh chức năng | NV07 · F1.7.3, F1.7.4 |

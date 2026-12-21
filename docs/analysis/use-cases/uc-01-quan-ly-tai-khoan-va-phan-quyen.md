@@ -1,5 +1,7 @@
 # UC-01 · Quản lý tài khoản và phân quyền trực
 
+Thiết kế đích lấy mã quyền từ bộ mã cố định. Lần cấp lưu mã cùng phạm vi, thời hạn và người cấp. MH-01 hiển thị mã quyền kèm tên thao tác. Form gửi ID quyền hiện hành và giữ quy trình cấp, thu hồi, tra nhật ký. [ERD đích](../diagrams/erd-he-thong.md#bốn-phép-gộp-và-ánh-xạ-sqlite)
+
 | Thuộc tính | Đặc tả |
 | --- | --- |
 | Nghiệp vụ / nhánh chức năng | F1.0 · F1.0.1 |

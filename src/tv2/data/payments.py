@@ -1,7 +1,7 @@
 """NV06 - Truy cập PHIEU_THU, PHAN_BO_THANH_TOAN, SO_DU_CO, SU_DUNG_SO_DU_CO,
 CHUNG_TU_DIEU_CHINH, BUT_TOAN_PHAN_BO và các view hiệu lực (kho D7)."""
 from ..domain.payments import Ledger
-from .billing import render_finance_follow_up, debts_panel
+from .billing import credit_sources_panel, debts_panel, render_finance_follow_up
 
 
 class PaymentRepository(Ledger):
@@ -86,9 +86,7 @@ class PaymentScreen:
                    FROM PHIEU_THU p JOIN PHIEU_HIEU_LUC h ON h.id=p.id JOIN TRE t ON t.id=p.tre
                    JOIN TAI_KHOAN a ON a.id=p.nguoi_thu JOIN NHAN_SU n ON n.id=a.nhanSu ORDER BY p.ngay_thu,p.id""")
         view.panel("allocations", "Phân bổ hiệu lực", "SELECT phieu,khoan,so_tien FROM PHAN_BO_HIEU_LUC ORDER BY phieu,khoan")
-        view.panel("credit", "Dư có", """SELECT s.id,s.phieuNguon,p.so_bien_lai,t.ma,s.so_tien,h.da_su_dung_du,h.du_con_lai
-                   FROM SO_DU_CO s JOIN PHIEU_THU p ON p.id=s.phieuNguon JOIN TRE t ON t.id=p.tre
-                   JOIN PHIEU_HIEU_LUC h ON h.id=p.id ORDER BY s.id""")
+        credit_sources_panel(view)
         view.panel("credit_uses", "Lịch sử cấn trừ & hoàn dư", """SELECT id,soDu,khoanDich,chungTu,loai,so_tien,
                    luc_hach_toan FROM SU_DUNG_SO_DU_CO ORDER BY id""")
         view.panel("vouchers", "Chứng từ điều chỉnh", """SELECT c.id,t.ma,c.loai,c.khoanGoc,c.phieuGoc,c.so_tien,

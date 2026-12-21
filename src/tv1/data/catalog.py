@@ -31,8 +31,9 @@ class CatalogRepository(CatalogQuery):
     def report_deadline(self, metric, department, period, scope):
         start = period + "-01"
         return self.sql.scalar("""SELECT han_gui FROM DANH_MUC WHERE chi_tieu=? AND bo_phan=? AND ky=? AND pham_vi=?
+                                  AND loai IN ('Loại báo cáo','Báo cáo') AND han_gui IS NOT NULL
                                   AND trang_thai='Đã duyệt' AND tu_ngay<=?
-                                  AND (den_ngay IS NULL OR den_ngay>?) ORDER BY phien DESC LIMIT 1""",
+                                  AND (den_ngay IS NULL OR den_ngay>?) ORDER BY phien DESC,id DESC LIMIT 1""",
                                (metric, department, period, scope, start, start))
 
     # Danh mục
@@ -219,3 +220,5 @@ class OperatingScreen:
                    khoa_ngay,chot_sang,chot_trua,chot_xe,nguon_sang,nguon_trua,nguon_xe,dinh_muc_sang,dinh_muc_trua,
                    dinh_muc_xe FROM CAU_HINH ORDER BY phien DESC""")
         view.panel("days", "Cấu hình ngày đã ghi nhận", "SELECT id,lop,ngay_hoc,cauHinh,trang_thai FROM NGAY_LOP ORDER BY ngay_hoc")
+        view.panel("holidays", "Lịch nghỉ", """SELECT id,ma,gia_tri,tu_ngay,den_ngay,trang_thai
+                   FROM DANH_MUC WHERE loai='Lịch nghỉ' ORDER BY tu_ngay DESC,phien DESC""")

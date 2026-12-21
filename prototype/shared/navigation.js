@@ -1,39 +1,194 @@
 
 "use strict";
 window.DemoNav = (() => {
-  const roles = { bgh:"Ban giám hiệu", vp:"Văn phòng", gv:"Giáo viên · Lớp A", kt:"Kế toán", bep:"Bộ phận bếp", truc:"Nhân sự trực",
+  const roles = { bgh:"Hiệu trưởng", deputy:"Phó hiệu trưởng chuyên môn", vp:"Văn phòng", gv:"Giáo viên · Lớp A",
+    gv2:"Giáo viên Hà", gv3:"Giáo viên Mai", kt:"Kế toán", bep:"Bộ phận bếp", truc:"Nhân sự trực",
     nh:"Được giao duyệt nhận trẻ hộ", hy:"Được giao duyệt hủy lượt trả", cc:"Được giao duyệt chuyên cần", td:"Được ủy quyền duyệt thực đơn" };
+  const profiles = { deputy:"bgh", gv2:"gv", gv3:"gv" };
+  const grantRights = { truc:"Trực NV08", nh:"Duyệt nhận trẻ hộ", hy:"Duyệt hủy lượt trả",
+    cc:"Duyệt chuyên cần", td:"Duyệt thực đơn" };
   const menu = [
-    ["Hồ sơ & lớp", [["04","Hồ sơ trẻ","bgh vp gv"],["05","Xếp lớp & sĩ số","bgh vp"]]],
-    ["Vận hành trong ngày", [["08","Đón trả & báo nghỉ","bgh vp gv truc nh hy"],["09","Điểm danh","bgh gv cc"],["10","Thực đơn tuần","bgh gv bep td"],["11","Suất ăn theo bữa","gv bep"]]],
-    ["Nhân sự & lịch", [["06","Hồ sơ nhân sự","bgh vp"],["07","Phân công & lịch của tôi","bgh vp gv"]]],
-    ["Học phí", [["02","Biểu phí & miễn giảm","bgh kt","fees"],["12","Bảng phải thu","bgh kt"],["13","Thu tiền & công nợ","bgh kt"]]],
-    ["Báo cáo", [["14","Báo cáo của tôi","gv vp kt bep","mine"],["14","Hộp báo cáo nhận được","bgh","inbox"],["14","Tổng hợp toàn trường","bgh","school"]]],
-    ["Quản trị", [["01","Tài khoản & phân quyền","bgh"],["02","Danh mục dùng chung","bgh vp","directory"],["03","Cấu hình vận hành","bgh"]]],
+    ["Quản trị hệ thống", [
+      ["01", "Quản trị tài khoản", "bgh"],
+      ["03", "Thiết lập cấu hình vận hành", "bgh deputy"],
+    ]],
+    ["Quản lý thông tin danh mục", [
+      ["02", "Cập nhật danh mục dùng chung", "bgh deputy vp kt"],
+    ]],
+    ["Quản lý trẻ và lớp học", [
+      ["04", "Quản lý hồ sơ trẻ", "bgh deputy vp gv"],
+      ["05", "Quản lý xếp lớp", "bgh deputy vp"],
+      ["08", "Quản lý giao nhận trẻ", "vp gv truc nh hy"],
+      ["09", "Quản lý chuyên cần", "gv cc"],
+    ]],
+    ["Quản lý nhân sự", [
+      ["06", "Quản lý hồ sơ nhân sự", "bgh deputy vp"],
+      ["07", "Quản lý phân công giảng dạy", "bgh deputy vp gv"],
+    ]],
+    ["Báo cáo thống kê", [
+      ["14", "Quản lý báo cáo", "bgh deputy gv vp kt bep"],
+    ]],
+    ["Quản lý học phí", [
+      ["12", "Lập bảng phải thu", "bgh deputy kt"],
+      ["13", "Quản lý thanh toán học phí", "bgh deputy kt"],
+    ]],
+    ["Quản lý bữa ăn", [
+      ["10", "Quản lý thực đơn", "bgh deputy gv bep td"],
+      ["11", "Quản lý suất ăn", "gv bep"],
+    ]],
   ];
+  const localScreens = new Map(menu.flatMap(([, items]) => items).map(item => [item[0], item]));
+  const screenTitle = id => localScreens.get(id)?.[1];
   const params = new URLSearchParams(location.search);
+  const scenarioRole = role => Object.hasOwn(profiles, role) ? profiles[role] : role;
+  function localRole(profile) {
+    const incoming = params.get("role");
+    return scenarioRole(incoming) === profile ? incoming : profile;
+  }
   const enc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[char]);
   function url(id, role, context = {}) {
     const query = new URLSearchParams({ ...(role ? { role } : {}), ...context }).toString();
     return `../mh-${id}/index.html${query ? "?" + query : ""}`;
   }
-  function render(id, role, tab = "") {
-    const groups = menu.map(([title, items]) => {
-      const links = items.filter(([, , allowed]) => allowed.split(" ").includes(role));
-      return links.length ? `<p class="nav-group">${enc(title)}</p>${links.map(([screen, label, , target]) => {
-        if (screen === "07" && role === "gv") target = "mine";
-        const current = screen === id && (!target || target === tab || (target === "directory" && ["school","classes"].includes(tab)));
-        return `<a href="${enc(url(screen, role, target ? { tab: target } : {}))}" ${current ? 'aria-current="page"' : ""}>${enc(label)}</a>`;
-      }).join("")}` : "";
+  function renderGroups(groups, isVisible, renderLink) {
+    return groups.map(([title, items]) => {
+      const links = items.filter(isVisible);
+      return links.length ? `<p class="nav-group">${enc(title)}</p>${links.map(renderLink).join("")}` : "";
     }).join("");
-    return `<a href="../index.html" class="brand hub-link"><span class="brand-mark" aria-hidden="true">MN</span>Quản lý mầm non</a>
-      <nav class="nav" aria-label="Điều hướng chính">${groups}</nav>`;
   }
-  function paint(id, role, mobileId, tab) {
-    const html = render(id, role, tab);
+  function sidebar(groups, isVisible, renderLink, home, activeScreen) {
+    const visible = groups.map(([title, items]) => [title, items.filter(isVisible)]).filter(([, items]) => items.length);
+    const openGroup = visible.find(([, items]) => items.some(item => (Array.isArray(item) ? item[0] : item) === activeScreen)) || visible[0];
+    return `<a href="${enc(home)}" class="brand hub-link"><span class="brand-mark" aria-hidden="true">MN</span>Quản lý mầm non</a>
+      <nav class="nav" aria-label="Điều hướng chính">${visible.map(group =>
+        `<details class="nav-branch"${group === openGroup ? " open" : ""}><summary class="nav-group">${enc(group[0])}</summary>
+          ${group[1].map(renderLink).join("")}</details>`).join("")}</nav>`;
+  }
+  function renderRoleSidebar(demo, role, href, home, activeScreen) {
+    return sidebar(demo.menuGroups, id => Object.hasOwn(demo.roles, role) && demo.screens[id].roles.includes(role), id =>
+      `<a href="${enc(href(id))}"${id === activeScreen ? ' aria-current="page"' : ""}>${enc(demo.screens[id].menuLabel)}</a>`, home, activeScreen);
+  }
+  let mobileShellViewport;
+  function syncMobileShell() {
+    const header = document.querySelector(".app-menu-bar");
+    if (!header) return;
+    header.hidden = !mobileShellViewport.matches;
+    if (header.hidden) {
+      const menu = document.querySelector(".menu-drawer[open]");
+      if (menu) menu.close();
+    }
+  }
+  function mountAppSidebar({html, desktop, drawer, trigger, demo, role, home, password, session}) {
+    if (!mobileShellViewport) {
+      mobileShellViewport = window.matchMedia("(max-width: 768px)");
+      mobileShellViewport.addEventListener("change", syncMobileShell);
+    }
+    syncMobileShell();
+    for (const container of [desktop, drawer]) {
+      const id = container.id + "-account-menu";
+      const activeRole = demo.roles[role];
+      const grants = Object.entries(demo.roles).filter(([key]) => key !== role);
+      const initial = Array.from(demo.username?.trim() || "")[0]?.toLocaleUpperCase("vi") || "";
+      const identity = `<span class="account-avatar" aria-hidden="true">${enc(initial)}</span>
+        <span class="sidebar-identity"><strong>${enc(demo.username)}</strong><small>${enc(activeRole)}</small></span>`;
+      const account = demo.username ? `<button type="button" class="sidebar-account" popovertarget="${enc(id)}"
+        aria-label="Tài khoản ${enc(demo.username)}" aria-haspopup="dialog">
+        ${identity}
+        <span class="account-chevron" aria-hidden="true"></span></button>
+        <div class="panel account-popover" id="${enc(id)}" popover="auto" role="dialog" aria-label="Tài khoản">
+          <div class="account-profile">${identity}</div>
+          ${grants.length ? '<div class="account-grants"><p>Quyền chuyên trách đang hiệu lực</p><ul>' +
+            grants.map(([, name]) => '<li>' + enc(name) + '</li>').join("") + '</ul></div>' : ""}
+          <div class="account-actions">
+            <a href="${enc(home)}">Về trang chủ</a>
+            <button type="button" data-account-password>Đổi mật khẩu</button>
+          </div>
+          <div class="account-exit"><button type="button" data-account-session>Đăng xuất</button></div>
+        </div>` : '<button type="button" data-account-session>Đăng nhập</button>';
+      container.innerHTML = html + `<footer class="sidebar-footer">${account}</footer>` +
+        (container === drawer ? '<button type="button" data-menu-close class="app-menu-close" aria-label="Đóng menu" autofocus>×</button>' : "");
+      const panel = container.querySelector(".account-popover");
+      const passwordButton = container.querySelector("[data-account-password]");
+      if (panel) {
+        const accountButton = container.querySelector(".sidebar-account");
+        panel.addEventListener("beforetoggle", event => {
+          if (event.newState !== "open") return;
+          const bounds = accountButton.getBoundingClientRect();
+          panel.style.bottom = document.documentElement.clientHeight - bounds.top + 8 + "px";
+          panel.style.left = bounds.left + "px";
+          panel.style.width = bounds.width + "px";
+        });
+        passwordButton.onclick = () => {
+          panel.hidePopover();
+          if (drawer.open) drawer.close();
+          password();
+        };
+      }
+      const sessionButton = container.querySelector("[data-account-session]");
+      sessionButton.onclick = () => session(sessionButton);
+    }
+    desktop.hidden = false;
+    drawer.querySelector("[data-menu-close]").onclick = () => drawer.close();
+    trigger.onclick = () => drawer.showModal();
+  }
+  function firstAllowedScreen(demo, role) {
+    return demo.menuGroups.flatMap(([, screens]) => screens).find(id => demo.screens[id].roles.includes(role));
+  }
+  function renderHubRoles(demo, role, href) {
+    const roles = Object.entries(demo.roles);
+    if (roles.length < 2) return "";
+    return `<details class="hub-roles"><summary>Chuyển vai trò</summary>
+      <nav class="panel" aria-label="Vai trò được cấp">${roles.map(([id, name]) =>
+        `<a href="${enc(href(id))}"${id === role ? ' aria-current="page"' : ""}>${enc(name)}</a>`).join("")}</nav>
+      </details>`;
+  }
+  function queueGroups(demo, role, items) {
+    return demo.menuGroups.flatMap(([title, ids]) => {
+      const matches = ids.flatMap(id => Object.hasOwn(demo.roles, role) && demo.screens[id].roles.includes(role)
+        ? items.filter(item => item.screen === id) : []);
+      return matches.length ? [[title, matches]] : [];
+    });
+  }
+  function localQuery(role, context = {}) {
+    const query = new URLSearchParams({role});
+    for (const key of ["date", "time"]) {
+      const value = context[key] || params.get(key);
+      if (value) query.set(key, value);
+    }
+    return query;
+  }
+  function canOpenLocal(screen, role, context = {}) {
+    const menuRole = ["gv2", "gv3"].includes(role) ? "gv" : role;
+    if (!localScreens.get(screen)?.[2].split(" ").includes(menuRole)) return false;
+    if (!Object.hasOwn(grantRights, role)) return true;
+    // MH-09 mặc định xem bảng ngày 13/10 lúc 09:00 của kịch bản điều chỉnh.
+    const [day, time] = role === "cc" ? ["2026-10-13", "09:00"] : window.Scenario.clock(screen);
+    const query = localQuery(role, context);
+    return hasGrant(grantRights[role], null, query.get("date") || day, query.get("time") || time);
+  }
+  function renderLocalHub(role) {
+    return renderGroups(menu, ([id]) => canOpenLocal(id, role), ([id, label]) =>
+      `<a class="panel" href="mh-${id}/index.html?${enc(localQuery(role))}">${enc(label)}</a>`);
+  }
+  function render(id, role, tab = "", context = {}) {
+    return sidebar(menu, ([screen]) => canOpenLocal(screen, role, context), ([screen, label]) => {
+      const target = screen === "07" && scenarioRole(role) === "gv" ? "mine" : "";
+      const current = screen === id && (!target || target === tab);
+      const query = localQuery(role, context);
+      if (target) query.set("tab", target);
+      return `<a href="../mh-${screen}/index.html?${enc(query)}" ${current ? 'aria-current="page"' : ""}>${enc(label)}</a>`;
+    }, "../index.html?" + localQuery(role, context), id);
+  }
+  function paint(id, role, mobileId, tab, context) {
+    const html = render(id, role, tab, context);
     document.getElementById("sidebar").innerHTML = html;
     document.getElementById(mobileId).innerHTML = html + '<div class="dialog-actions"><button type="button" data-close>Đóng menu</button></div>';
     const heading = document.querySelector("main .heading > div");
+    const title = heading?.querySelector("h1");
+    if (title) {
+      title.textContent = screenTitle(id);
+      document.title = screenTitle(id);
+    }
     if (window.Scenario && heading && !document.getElementById("clock-chip")) {
       const chip = document.createElement("p");
       chip.id = "clock-chip";
@@ -141,7 +296,7 @@ window.DemoNav = (() => {
   function hasGrant(right, group, day, time) {
     const account=readSession("accounts-v2",[]).find(r=>r.staff===demoStaff);
     return !staffUnavailable(demoStaff,day) && (account?.grants ?? demoGrants).some(g=>
-      !g.revoked && g.right===right && g.group===group && g.from<=day && day<=g.until && (!time||g.start<=time && time<g.end));
+      !g.revoked && g.right===right && (group===null || g.group===group) && g.from<=day && day<=g.until && (!time||g.start<=time && time<g.end));
   }
   function childPlacement(id, day) {
     return readSession("child-moves-v2",window.Scenario?.moves||[]).filter(m=>m.subject.id===id&&m.status==="Đã duyệt"&&m.effective<=day)
@@ -168,7 +323,9 @@ window.DemoNav = (() => {
     }
     return count;
   }
-  return { roles, url, params, enc, paint, fromISO, toISO, dateAttrs, convertDates, readSession, writeSession, staffChangeAt, workingDays,
+  return { roles, url, params, enc, paint, screenTitle, renderRoleSidebar, mountAppSidebar, renderHubRoles, queueGroups,
+    firstAllowedScreen, scenarioRole, localRole, canOpenLocal, renderLocalHub,
+    fromISO, toISO, dateAttrs, convertDates, readSession, writeSession, staffChangeAt, workingDays,
     demoStaff, demoGrants, staffUnavailable, hasGrant, childPlacement, tableAccess };
 })();
 

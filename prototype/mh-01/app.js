@@ -2,6 +2,7 @@
 (() => {
   const { mount,row,field,action,reason,facts,card,note,date } = Demo;
   const permissions = ["Trực NV08","Đối chiếu CCCD","Duyệt nhận trẻ hộ","Duyệt hủy lượt trả","Duyệt chuyên cần","Duyệt thực đơn"];
+  const permissionCodes = ["TRUC_NV08","DOI_CHIEU_CCCD","DUYET","DUYET_HUY_TRA","DUYET_CHUYEN_CAN","DUYET_THUC_DON"];
   const accounts = DemoNav.readSession("accounts-v2",[
     row("TK01","Nguyễn Ngọc Mai","Hoạt động",{ tab:"accounts", staff:"GV01", username:"gv01", summary:"Giáo viên · lớp A đến 14/10", grants:DemoNav.demoGrants }),
     row("TK02","Trần Thu Trang","Hoạt động",{ tab:"accounts", staff:"GV03", username:"gv03", summary:"Giáo viên · chủ nhiệm lớp A từ 15/10", grants:[],
@@ -32,11 +33,11 @@
     if (r.grants.some((g)=>!g.revoked && g.right === v.right && g.group === v.group && v.from <= g.until &&
         g.from <= v.until && v.start < g.end && g.start < v.end)) return { error:"Quyền này đã có ca cấp trùng." };
     r.grants.push(v);
-  }, [field("right","Quyền",permissions[0],{choices:permissions}),field("group","Lớp","A",{choices:["A","B"]}),
+  }, [field("right","Mã quyền",permissions[0],{choices:permissions.map((right,i)=>[right,permissionCodes[i]+" · "+right])}),field("group","Lớp","A",{choices:["A","B"]}),
     field("from","Từ ngày",asOf,{type:"date"}),field("until","Đến hết ngày","2026-10-16",{type:"date"}),
     field("start","Giờ bắt đầu","07:00",{type:"time"}),field("end","Giờ kết thúc","17:30",{type:"time"})]);
   mount({ id:"01",title:"Tài khoản & phân quyền",section:"Quản trị",roles:["bgh"],
-    tabs:[["accounts","Tài khoản"],["permissions","Danh mục quyền"]],records:entries,
+    tabs:[["accounts","Tài khoản"],["permissions","Mã quyền · Tra cứu"]],records:entries,
     onApply:()=>DemoNav.writeSession("accounts-v2",entries.filter(r=>r.tab==="accounts")),
     contexts:[field("date","Ngày xem hiệu lực",asOf,{choices:days.map(d=>[d,date(d)])})],
     resolveRecord:rows=>rows.find(r=>r.tab==="accounts"&&r.staff===DemoNav.params.get("staff")),

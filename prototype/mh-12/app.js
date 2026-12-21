@@ -73,7 +73,7 @@
         ["Ngày có mặt đã khóa",x.days],["Tạm tính tiền ăn",money(x.amount)],["Đối soát",x.held?"Treo":"Đã đối soát"],["Lý do treo",x.reasons.join(" · ")||"Không"]]))+
         card("Khoản phải thu kỳ "+month(b.period),facts([["Học phí",money(fee(b.period))],...(w?[["Miễn giảm · "+w.id,money(-discount(b.child,b.period))+" ("+w.percent+"%)"]]:[]),
           ...settled.map((t)=>["Quyết toán tiền ăn kỳ "+month(t.period),money(t.amount)+" ("+t.days+" ngày)"]),["Số phải nộp",money(total(b))]]))+
-        (b.child==="T01"?note("Dư có 300.000 đ từ biên lai BL01 được cấn ở MH-13, không cấn tại đây.","info"):"")+
+        note("Xem số dư và lịch sử cấn trừ theo biên lai nguồn ở Thu tiền & công nợ.","info")+
         (b.longLeave?note("Nghỉ dài ngày: giữ 100% học phí theo biểu phí."):"")+
         '<div class="demo-links">'+(s.role==="bgh"?link("Xem chuyên cần kỳ","09",s.role,{tab:"period",period:b.period})+" ":"")+
         link("Thu tiền & công nợ","13",s.role,{child:b.child})+"</div>";

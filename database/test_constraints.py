@@ -6,7 +6,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 ERD = ROOT.parent / "docs/analysis/diagrams/erd-he-thong.md"
-ENTITY_COUNT = 52
+ENTITY_COUNT = 48
+SQLITE_SPLIT_TABLES = (("D1", "QUYEN"), ("D7", "SO_DU_CO"),
+                       ("D8", "PHIEU_GIAO_NHAN_SUAT"), ("D10", "PHAN_HOI_DUYET"))
 IMPLEMENTATION_TABLES = ("BUT_TOAN_PHAN_BO", "DONG_MO_LOP", "GIAO_SUAT_CHO_NHAN", "GIAY_TO_NHAN_SU",
                          "LICH_SU_LIEN_HE", "LICH_SU_NHAN_SU", "MO_LOP", "THEO_DOI_TRA_MUON", "THONG_BAO_THUC_DON")
 D2_D9 = range(2, 10)
@@ -49,16 +51,17 @@ def main():
     verify(db, "integrity", "PRAGMA integrity_check", [("ok",)])
     verify(db, "foreign keys", "PRAGMA foreign_key_check", [])
     groups = re.findall(r"^\| (D\d+) \| ([A-Z_]+) \|", ERD.read_text(encoding="utf-8"), re.M)
-    assert len(groups) == ENTITY_COUNT
-    verify(db, f"{ENTITY_COUNT} ERD tables and implementation tables",
+    assert len(groups) == len({name for _, name in groups}) == ENTITY_COUNT
+    sqlite_groups = groups + list(SQLITE_SPLIT_TABLES)
+    verify(db, f"{ENTITY_COUNT} ERD entities plus split and implementation tables",
            "SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name",
-           sorted([(name,) for _, name in groups] + [(name,) for name in IMPLEMENTATION_TABLES]))
-    for group in sorted({g for g, _ in groups}, key=lambda g: int(g[1:])):
+           sorted([(name,) for _, name in sqlite_groups] + [(name,) for name in IMPLEMENTATION_TABLES]))
+    for group in sorted({g for g, _ in sqlite_groups}, key=lambda g: int(g[1:])):
         counts = [db.execute(f'SELECT count(*) FROM "{name}"').fetchone()[0]
-                  for g, name in groups if g == group]
+                  for g, name in sqlite_groups if g == group]
         assert min(counts) > 0, group
         print(group, len(counts), sum(counts))
-    missing = [name for g, name in groups if int(g[1:]) in D2_D9 and not {"phien_ghi", "luc_cap_nhat"} <= {
+    missing = [name for g, name in sqlite_groups if int(g[1:]) in D2_D9 and not {"phien_ghi", "luc_cap_nhat"} <= {
         r[1] for r in db.execute(f'PRAGMA table_info("{name}")')}]
     assert not missing, missing
     print("PASS D2-D9 implicit phien_ghi/luc_cap_nhat")
@@ -129,7 +132,8 @@ def main():
     rejected(db, "voucher rejected without reason", """UPDATE CHUNG_TU_DIEU_CHINH
         SET trang_thai='Từ chối', ly_do_tu_choi=' ' WHERE id=1""", "SQLITE_CONSTRAINT_CHECK")
     rejected(db, "voucher self-approval", "UPDATE CHUNG_TU_DIEU_CHINH SET nguoi_duyet=5 WHERE id=1", "SQLITE_CONSTRAINT_CHECK")
-    rejected(db, "duplicate periodic", "INSERT INTO BAO_CAO SELECT 9,'BC09',hinh_thuc,loai,ky,bo_phan,pham_vi FROM BAO_CAO WHERE id=1", "SQLITE_CONSTRAINT_UNIQUE")
+    rejected(db, "duplicate periodic", """INSERT INTO BAO_CAO (id,ma,hinh_thuc,loai,ky,bo_phan,pham_vi)
+             SELECT 9,'BC09',hinh_thuc,loai,ky,bo_phan,pham_vi FROM BAO_CAO WHERE id=1""", "SQLITE_CONSTRAINT_UNIQUE")
     rejected(db, "spent credit", "INSERT INTO SU_DUNG_SO_DU_CO (id,soDu,khoanDich,chungTu,loai,so_tien,luc_hach_toan) VALUES (3,1,3,NULL,'Cấn trừ',1,'2026-11-05')", "SQLITE_CONSTRAINT_TRIGGER")
     rejected(db, "plan self-approval", "UPDATE PHUONG_AN_PHAN_CONG SET nguoi_quyet_dinh=1 WHERE id=1", "SQLITE_CONSTRAINT_CHECK")
     rejected(db, "evidence row without version", """INSERT INTO NGUON_ANH_CHUP

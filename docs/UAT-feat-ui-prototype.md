@@ -1,15 +1,20 @@
 # Kịch bản kiểm thử nghiệp vụ và đối chiếu triển khai
 
-**Phạm vi** · `feat/ui-prototype` tại `5cb7a96`, đối chiếu 14 màn hình với UC-01–18, BFD, khảo sát và biểu mẫu. Bốn nhóm góp ý trong yêu cầu hiện tại được dùng làm tiêu chí nghiệm thu. Chưa xác định được biên bản góp ý riêng trong nhánh đang rà soát.
+**Phạm vi** · Bản làm việc hiện tại, đối chiếu 14 màn hình với UC-01–18, BFD, khảo sát và biểu mẫu. Bốn nhóm góp ý trong yêu cầu hiện tại được dùng làm tiêu chí nghiệm thu. Chưa xác định được biên bản góp ý riêng trong nhánh đang rà soát.
 
 ## Cách chạy và ghi kết quả
 
 1. Chạy `python prototype/server.py`, mở `http://127.0.0.1:8000/` (form đăng nhập; tài khoản, Email/SĐT giả và mật khẩu ban đầu ở tệp cục bộ `database/demo-logins.local.md`). Dùng dữ liệu demo. Nếu cần chạy hai nhánh trái ngược của cùng ca, dùng hai hồ sơ thử hoặc hai bản demo độc lập. Mở HTML trực tiếp sẽ chạy bản mô phỏng riêng, nên chỉ ghi nhận kết quả nghiệm thu từ bản chạy qua server.
-2. Chọn vai demo trên thanh đầu trang. Để thử đăng nhập bắt buộc, dùng cấu hình thử với `allow_role_header: false` và tài khoản demo đã có mật khẩu. VP = Văn phòng, BGH = Ban giám hiệu, GV = Giáo viên, KT = Kế toán. Dùng người duyệt khác người lập và giữ đúng lớp/phạm vi khi đổi vai.
+2. Đăng nhập bằng tài khoản tương ứng. Chỉ chọn vai chuyên trách khi tài khoản được cấp quyền còn hiệu lực. Để thử đăng nhập bắt buộc, dùng cấu hình thử với `allow_role_header: false` và tài khoản demo đã có mật khẩu. VP = Văn phòng, BGH = Ban giám hiệu, GV = Giáo viên, KT = Kế toán. Dùng người duyệt khác người lập và giữ đúng lớp/phạm vi khi đổi vai.
 3. Đặt **Ngày nghiệp vụ** và **Giờ** trên màn hình, mặc định 12/10/2026 lúc 16:15. Khi kiểm tra trước/đúng/sau mốc, đổi giờ nghiệp vụ rồi tải lại. Ghi mã trẻ, lớp, kỳ, mã chứng từ và phiên trước khi đổi màn. Dùng số liệu giả trong ảnh và tệp xuất.
 4. Với mỗi ca, ghi `ID | ngày/giờ | vai | mã đối tượng | bước lỗi | kết quả quan sát | Đạt/Không đạt/Bị chặn | ảnh hoặc tệp`. Sau bước ghi/duyệt, tải lại và kiểm tra bằng vai nhận kết quả. Nếu thao tác cần thiết không xuất hiện, ghi tên thao tác, vai, trạng thái và dừng tại bước đó.
 
 **Cột đối chiếu** · **Đáp ứng đủ** = đường thực thi và bằng chứng trong mã bao phủ kỳ vọng đã giới hạn ở dòng đó. **Một phần** = có bước chạy được và còn bước thiếu. **Thiếu** = chưa tìm thấy đường thực thi cho chức năng được mô tả. **Chưa kiểm chứng** = có dấu hiệu triển khai nhưng chưa đủ bằng chứng cho kết quả nêu trong ca. Đây là trạng thái đối chiếu code. Kết quả chạy tay do người kiểm thử ghi riêng.
+
+### Đối chiếu hai chế độ ở 1280 × 844
+
+- Máy chủ dùng CSDL riêng. Ở MH-14, GV An lập nháp CC lớp A kỳ 10/2026 ngày 12/10. Trên seed kiểm thử không áp dụng roster mở rộng, GV Mai tiếp nhận ngày 20/10, kiểm tra giữ nguyên ghi chú và chỉ có một hồ sơ. Đổi kỳ rồi quay lại tháng 10 để đối chiếu.
+- Bản `file://` mô phỏng trong trình duyệt. Kiểm tra Excel tại các bảng có quyền xuất, riêng MH-04 thử tìm không khớp rồi xóa bộ lọc. CSV máy chủ và bàn giao giữa tài khoản cần kiểm tra qua HTTP.
 
 ## 1. Quản trị, danh mục và cấu hình
 
@@ -87,7 +92,7 @@
 | BC01 · Giao kế hoạch và hạn nộp · F1.0.2, F1.9.1 / UC-02, UC-10 | MH-02: ① Duyệt loại báo cáo có bộ phận, lớp, kỳ, hạn. ② MH-14 xem trước/sau hạn khi chưa gửi. ③ Gửi trễ, thử lập định kỳ trùng bộ phận/loại/kỳ/phạm vi và hai báo cáo đột xuất mã riêng. | Thấy chưa gửi/quá hạn; gửi muộn vẫn được nhận và có cờ. Định kỳ trùng bị chặn, đột xuất tách phiên theo mã. | **Chưa kiểm chứng** · Có danh sách theo kế hoạch, cờ trễ hạn và ràng buộc định kỳ. Cần xác nhận đường lập cấu hình và cảnh báo cho người lập. |
 | BC02 · Lập, ghi chú, gửi và khóa ảnh chụp · F1.9.1–2 / UC-10 | MH-14: ① Người lập chọn loại/kỳ/phạm vi, thử lớp ngoài quyền. ② Lưu nháp, đối chiếu số đã chốt và đánh dấu nguồn chưa hoàn tất. ③ Thử ghi chú chung, ghi chú từng dòng, đính kèm. ④ Gửi và thử sửa/gửi lại cùng phiên. | Nháp riêng người lập, số đúng phạm vi, cảnh báo nguồn chưa hoàn tất. Khi gửi có ảnh chụp, căn cứ và phiên cố định. | **Một phần** · Có nháp, ghi chú chung và ảnh chụp tính khi gửi. Chưa có trường ghi chú từng dòng/đính kèm trong thao tác lập; chỉ tiêu CC chưa trả riêng trạng thái chưa khóa/chờ duyệt. |
 | BC03 · Phản hồi, duyệt và cập nhật khi nguồn đổi · F1.9.3 / UC-10 | ① Gửi phiên 1; sửa nguồn khi còn Đã gửi, xem số cũ và dấu lệch. ② BGH yêu cầu bổ sung, xem phản hồi bằng vai người lập, gửi lại và duyệt. ③ Đổi nguồn lần nữa, tạo phiên mới, so trước/sau duyệt. | Phiên đã gửi giữ nguyên số; BGH xử lý bổ sung. Phiên đã duyệt chuyển Cần cập nhật, tổng hợp vẫn giữ phiên duyệt cũ đến khi duyệt phiên mới. | **Một phần** · Có lịch sử phản hồi, so nguồn và test BC01 sĩ số 0 → 1. Chưa thấy kênh thông báo riêng cho người lập. |
-| BC04 · Tổng hợp toàn trường và xuất báo cáo · F1.9.4 / UC-10 | ① Kỳ có báo cáo đã duyệt, chưa gửi, đang chờ duyệt và Cần cập nhật. ② BGH mở Tổng hợp, so từng chỉ tiêu và tình trạng đầy đủ. ③ Xuất và đối chiếu Mẫu 05. | Chọn phiên duyệt mới nhất của mỗi báo cáo, đánh dấu kỳ còn thiếu/đang cập nhật. Ghép số toàn trường, tỷ lệ chuyên cần tính theo tổng lượt. | **Một phần** · Có danh sách phiên được duyệt mới nhất, kế hoạch chưa gửi và xuất bảng Excel/CSV. Chưa thấy phép ghép chỉ tiêu toàn trường theo Mẫu 05 và cờ đầy đủ theo kỳ. |
+| BC04 · Tổng hợp toàn trường và xuất báo cáo · F1.9.4 / UC-10 | ① Kỳ có báo cáo đã duyệt, chưa gửi, đang chờ duyệt và Cần cập nhật. ② BGH mở Tổng hợp, so từng chỉ tiêu và tình trạng đầy đủ. ③ Xuất và đối chiếu Mẫu 05. | Chọn phiên duyệt mới nhất của mỗi báo cáo, đánh dấu kỳ còn thiếu/đang cập nhật. Ghép số toàn trường, tỷ lệ chuyên cần tính theo tổng lượt. | **Một phần** · Có danh sách phiên được duyệt mới nhất, kế hoạch chưa gửi và xuất bảng Excel/CSV. MH-14 hiển thị tiến độ theo kỳ, gồm trạng thái chưa có kế hoạch hoặc chưa đủ số báo cáo. Chưa xác nhận phép ghép chỉ tiêu theo Mẫu 05. |
 
 ### Checklist theo tên báo cáo và nguồn biến động
 

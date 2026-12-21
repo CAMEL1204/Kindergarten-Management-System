@@ -8,7 +8,7 @@ from tests.support import AppTestCase
 
 class HandoverSnapshot(AppTestCase):
     def handover(self, day):
-        return self.panel("09", "bgh", "days", day, time="16:00")[0]
+        return self.panel("09", "gv", "days", day, time="16:00")[0]
 
     def ban_giao(self, child, day):
         return self.scalar("SELECT ban_giao FROM CHUYEN_CAN_NGAY WHERE tre=? AND ngay_hoc=?", child, day)
@@ -68,7 +68,7 @@ class Reminders(AppTestCase):
         self.assertIn("khóa ngày lúc 09:00", before[0]["text"])
         due = [n for n in self.notices("09", "gv", day, "09:00") if n.get("action")]
         self.assertEqual(due[0]["action"], {"key": "lock", "label": "Chốt điểm danh Lớp A", "data": {"lop": 1}})
-        self.assertFalse(any(n.get("action") for n in self.notices("09", "bgh", day, "09:00")))
+        self.assertFalse(any(n.get("action") for n in self.notices("09", "cc", day, "09:00")))
         self.act("09", "lock", "gv", day, hour="09:00", **due[0]["action"]["data"])
         after = [n["text"] for n in self.notices("09", "gv", day, "09:05")]
         self.assertTrue(any("đã chốt điểm danh lúc 09:00" in text for text in after))

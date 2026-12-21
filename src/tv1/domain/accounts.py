@@ -112,7 +112,10 @@ class PermissionGrant:
 
     def __init__(self, permission_code, group, group_code, start_day, start_time=None,
                  end_day=None, end_time=None):
-        rule(group or permission_code == SCHOOL_WIDE_PERMISSION, "Quyền này cần xác định lớp.")
+        if permission_code == SCHOOL_WIDE_PERMISSION:
+            rule(not group, "Quyền duyệt thực đơn áp dụng toàn trường.")
+        else:
+            rule(group, "Quyền này cần xác định lớp.")
         rule(not end_time or end_day, "Chọn ngày kết thúc khi nhập giờ kết thúc.")
         self.group = group
         self.scope = group_code if group else "Toàn trường"

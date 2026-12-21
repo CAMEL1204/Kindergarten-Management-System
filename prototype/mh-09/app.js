@@ -86,8 +86,9 @@ let toastTimer;
 const role = () => $("role").value;
 const day = () => $("date").value;
 const group = () => $("group").value;
+const accessTime = DemoNav.params.get("time") || "09:00";
 const canSee = (group, date) => role() === "management" ||
-  (role()==="delegate" ? DemoNav.hasGrant("Duyệt chuyên cần",group,date,"09:00")
+  (role()==="delegate" ? DemoNav.hasGrant("Duyệt chuyên cần",group,date,accessTime)
     : group==="A"&&!teacherLeave.includes(date)&&!DemoNav.staffUnavailable(DemoNav.demoStaff,date));
 const canReview = (request) => role() !== "teacher" && canSee(request.before.group, request.record.date) &&
   canSee(request.after.group, request.record.date) && request.status === "Chờ duyệt";
@@ -107,7 +108,9 @@ const card = (title, body) => `<section class="record-card"><h3>${title}</h3>${b
 const facts = (items) => `<dl class="facts">${items.map(([title, value]) => `<dt>${title}</dt><dd>${esc(value)}</dd>`).join("")}</dl>`;
 
 function renderMenu() {
-  DemoNav.paint("09", ({ teacher:"gv", management:"bgh", delegate:"cc" })[role()], "menu");
+  const context = {date:day(), time:accessTime};
+  $("role").querySelector('option[value="delegate"]').disabled = !DemoNav.canOpenLocal("09", "cc", context);
+  DemoNav.paint("09", ({ teacher:DemoNav.localRole("gv"), delegate:"cc" })[role()], "menu", "", context);
 }
 
 function visibleRows() {
@@ -145,27 +148,10 @@ function periodControls(){
   return '<label>Tìm theo tên hoặc mã trẻ<input id="period-filter" type="search" value="'+esc(periodQuery)+'"></label>'+
     '<div class="hours"><strong>'+badge(locked?"Khóa kỳ":hasScope?"Chưa khóa kỳ":"Ngoài phạm vi")+'</strong>'+
     '<span>Tổng hợp từ ngày đã khóa trong lịch mẫu.'+(waiting?" · "+waiting+" đề nghị chờ duyệt":"")+'</span>'+
-    (canLock?'<button id="lock-period" type="button">Khóa kỳ mẫu</button>':"")+
-    (hasScope?'<button id="export-period" type="button">Xuất CSV</button>':"")+'</div>';
+    (canLock?'<button id="lock-period" type="button">Khóa kỳ mẫu</button>':"")+'</div>';
 }
 const previousView=window.history?.state?.attendanceView;
 let periodQuery=previousView?.query||"";
-function exportPeriod(){
-  const rows=periodRows();
-  if(!rows.length){toast("Không có dữ liệu theo bộ lọc để xuất.");return;}
-  // Kỳ theo MM/yyyy, tỷ lệ dấu phẩy thập phân; mọi ô đặt trong ngoặc kép và chặn công thức như MH-14.
-  const period=$("period").value;
-  const periodText=/^\d{4}-\d{2}$/.test(period)?period.slice(5)+"/"+period.slice(0,4):
-    period.startsWith("w:")?"Tuần từ "+period.slice(2).split("-").reverse().join("/"):period;
-  const cell=v=>{const text=String(v);return '"'+(/^[\s]*[=+@-]/.test(text)?"'"+text:text).replaceAll('"','""')+'"';};
-  const table=[["Kỳ","Lớp","Mã trẻ","Họ tên","Có mặt","Ngày đã khóa","Chờ xác minh","Tỷ lệ"],
-    ...rows.map(r=>[periodText,group(),r.child,names[r.child],r.present,r.days,r.review,
-      r.days?(100*r.present/r.days).toFixed(1).replace(".",",")+"%":"Không áp dụng"])].map(row=>row.map(cell));
-  const url=URL.createObjectURL(new Blob(["\uFEFF"+table.map(row=>row.join(",")).join("\n")],{type:"text/csv;charset=utf-8"}));
-  const link=document.createElement("a");
-  link.href=url;link.download="chuyen-can-"+group()+"-"+$("period").value.replace(":","-")+".csv";
-  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
 function renderContext() {
   const inPeriod = view === "period";
   $("date-label").hidden = inPeriod;
@@ -178,7 +164,6 @@ function renderContext() {
         '<button type="button" id="lock-day">Khóa ngày mẫu</button>' : ""}`;
   if(inPeriod){
     $("period-filter").oninput=event=>{periodQuery=event.target.value;renderList();};
-    if($("export-period"))$("export-period").onclick=exportPeriod;
     if($("lock-period"))$("lock-period").onclick=()=>{
       const period=$("period").value, days=Object.keys(dates).filter(inSelectedPeriod);
       if(role()!=="teacher"||period.startsWith("w:")||!days.length||
@@ -214,33 +199,49 @@ function detailCell(record, label, request) {
 function renderList() {
   let headings;
   let rows;
+  let exportHeadings;
+  const exportRows = [];
   if (view === "period") {
     headings = ["Họ và tên", "Có mặt / Ngày đã khóa", "Ngày đang mở", "Chờ xác minh", "Tỷ lệ"];
-    rows = periodRows().map(({ child, days, present, review, open }) => `<tr>${nameCell(child)}<td>${present} / ${days}</td>
-      <td>${open}</td><td>${review}</td><td>${days ? new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 1 }).format(present / days) :
-        badge("Không áp dụng")}</td></tr>`);
+    exportHeadings = ["Kỳ", "Lớp", "Mã trẻ", "Họ tên", "Có mặt", "Ngày đã khóa", "Ngày đang mở", "Chờ xác minh", "Tỷ lệ"];
+    const period = $("period");
+    const percent = new Intl.NumberFormat("vi-VN", { style: "percent", maximumFractionDigits: 1 });
+    rows = periodRows().map(({ child, days, present, review, open }) => {
+      const rate = days ? percent.format(present / days) : "Không áp dụng";
+      exportRows.push([period.selectedOptions[0].text, group(), child, names[child], present, days, open, review, rate]);
+      return `<tr>${nameCell(child)}<td>${present} / ${days}</td><td>${open}</td><td>${review}</td>
+        <td>${days ? rate : badge(rate)}</td></tr>`;
+    });
   } else if (view === "requests") {
     headings = ["Họ và tên", "Trạng thái", "Đề xuất", "Thao tác"];
+    exportHeadings = ["Ngày", "Lớp", "Mã trẻ", "Họ tên", "Mã đề nghị", "Trạng thái", "Đề xuất"];
     rows = [...requests].reverse().filter(({ record, before, after }) => record.date === day() &&
       [before.group, after.group].includes(group()) && canSee(group(), record.date)).map((request) =>
       {
         const detail=request.after.group !== request.before.group ? "Ghi đúng lớp · Lớp " + request.after.group : "Đổi kết quả · " + request.after.result;
+        exportRows.push([day(), group(), request.record.child, names[request.record.child], request.id, request.status, detail]);
         return `<tr>${nameCell(request.record.child)}<td>${badge(request.status)}${meta(request.id)}<small class="compact-only">${esc(detail)}</small></td>
           <td class="optional-col">${esc(detail)}</td>${detailCell(request.record, "Xem đề nghị", request)}</tr>`;
       });
   } else {
     headings = ["Họ và tên", "Kết quả hiện hành", "Bàn giao sáng", "Căn cứ gần nhất", "Thao tác"];
+    exportHeadings = ["Ngày", "Lớp", "Mã trẻ", "Họ tên", "Kết quả hiện hành", "Bàn giao sáng", "Căn cứ gần nhất",
+      "Chờ duyệt điều chỉnh", "Cần đối chiếu hồi tố"];
     rows = visibleRows().filter(({ date }) => date === day()).map((record) => {
       const pending = pendingFor(record);
       const last = record.sources.at(-1);
       const transfer = selectableEvidence(record).some(({ proposal }) => proposal.group);
       const basis=last ? esc(last.kind + " · " + last.id) : "Chưa ghi";
+      exportRows.push([day(), group(), record.child, names[record.child], record.result, record.morning.ban_giao,
+        last ? last.kind + " · " + last.id : "Chưa ghi", pending ? "Có" : "", transfer ? "Có" : ""]);
       return `<tr>${nameCell(record.child)}<td>${statusBadge(record)}${pending ? meta("Điều chỉnh · Chờ duyệt") : ""}
         ${transfer ? meta("Cần đối chiếu hồi tố") : ""}<small class="compact-only">Bàn giao: ${record.morning.ban_giao}<br>${basis}</small></td>
         <td class="optional-col">${record.morning.ban_giao}</td><td class="optional-col">${basis}</td>
         ${detailCell(record, "Chi tiết")}</tr>`;
     });
   }
+  ExcelDownload.bind($("count").closest(".table-heading"), "MH-09-" + view, exportHeadings, exportRows,
+    role() !== "teacher" || view === "period");
   const empty = view !== "period" && !canSee(group(), day()) ? "Quyền được giao không áp dụng cho lớp hoặc ngày này." :
     view === "requests" ? "Chưa có đề nghị điều chỉnh trong ngữ cảnh này." : "Chưa có dữ liệu chuyên cần.";
   $("list").innerHTML = `<thead><tr>${headings.map((label, i) => `<th scope="col"
@@ -301,7 +302,7 @@ function sourceCard(record) {
     ${meta([entry.actual && "Giờ thực tế " + entry.actual, "Ghi nhận " + entry.recorded].filter(Boolean).join(" · "))}
     ${esc(entry.evidence)}</li>`).join("");
   const hasPickupRecord = record.sources.some(({ id }) => id.startsWith("GN-") || id.startsWith("BN-"));
-  const href = DemoNav.url("08", role() === "management" ? "bgh" : "gv",
+  const href = DemoNav.url("08", DemoNav.localRole("gv"),
     { date:record.date, group:record.group, child:record.child, tab:"lookup" });
   const link = role() !== "delegate" && hasPickupRecord ?
     '<p class="day-note"><a href="' + DemoNav.enc(href) + '">Mở MH-08 · Đón trả &amp; báo nghỉ</a></p>' : "";
@@ -442,7 +443,8 @@ $("date").value = "2026-10-13";
 $("period").innerHTML = option("2026-09", "09/2026") + option("2026-10", "10/2026") +
   option("w:2026-10-12", "Tuần 12–18/10/2026");
 $("period").value = "2026-10";
-$("role").value = previousView?.role||({ gv:"teacher", bgh:"management", cc:"delegate" })[DemoNav.params.get("role")] || "teacher";
+const incomingRole = previousView?.role || ({ gv:"teacher", cc:"delegate" })[DemoNav.scenarioRole(DemoNav.params.get("role"))];
+$("role").value = incomingRole === "delegate" ? "delegate" : "teacher";
 $("group").value = role() !== "teacher" && (previousView?.group||DemoNav.params.get("group")) === "B" ? "B" : "A";
 $("group").disabled = role() === "teacher";
 const incomingDate = previousView?.date||DemoNav.params.get("date");

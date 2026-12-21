@@ -2,7 +2,7 @@
 
 ## 1. Ma trận chức năng theo vai trò
 
-- Bao phủ đủ **43 chức năng lá** thuộc 10 nhánh `F1.0`–`F1.9` của BFD. Mỗi dòng gắn mã chức năng, màn hình `MH-01`–`MH-14` và ca UAT liên quan.
+- Bao phủ đủ **43 mã xử lý khảo sát** thuộc các nhóm mã `F1.0`–`F1.9`, truy vết đến 14 form trong 7 nhánh BFD. Mỗi dòng gắn mã xử lý, màn hình `MH-01`–`MH-14` và ca UAT liên quan.
 - Dùng các cột Hiệu trưởng, Phó hiệu trưởng chuyên môn, Văn phòng, Giáo viên, Kế toán, Bếp và các quyền được cấp riêng. Mỗi ô ghi thao tác, điều kiện lớp/ca/thời điểm và trạng thái **Đáp ứng đủ**, **Một phần**, **Thiếu** hoặc **Chưa kiểm chứng**. Dùng `—` cho vai ngoài phạm vi. Ghi riêng từng thao tác nếu một chức năng có nhiều mức đáp ứng.
 - Ghi đổi mật khẩu cá nhân và quên mật khẩu là yêu cầu bổ sung thuộc nhóm quản trị tài khoản. Ghi nhận phụ huynh hiện chưa có tài khoản và việc mở tài khoản phụ huynh thuộc phạm vi mở rộng sau. Trả nhóm theo UC-09 vẫn xuất hiện trong ma trận và được xếp vào đợt sau.
 
