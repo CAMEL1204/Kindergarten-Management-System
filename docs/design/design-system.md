@@ -24,7 +24,9 @@ Màu trạng thái dùng cặp chữ/nền ở mục 4. Mục tiêu cho chữ th
 
 ### Chữ, kích thước và bề mặt
 
-Dùng **Be Vietnam Pro** cho cả tiêu đề và nội dung. Font dự phòng `"Segoe UI", system-ui, sans-serif`. Dùng 400, 500, 600, 700 và tải bộ ký tự có dấu tiếng Việt. Cột tiền, giờ, số lượng và phần trăm dùng chữ số đồng độ rộng khi font hỗ trợ và căn phải để đối chiếu.
+Dùng **Source Serif 4** (600, 700) cho tiêu đề trang và tiêu đề khu vực, **IBM Plex Sans** (400–700) cho giao diện, bảng và form. Cả hai đã tải về `prototype/shared/fonts/` (bộ ký tự latin, latin-ext và vietnamese, khai báo ở `shared/fonts.css`), không phụ thuộc mạng. Font dự phòng `"Segoe UI", system-ui, sans-serif`.
+
+**Bản làm lại giao diện (12/2026).** Bảng màu ngữ nghĩa ở đầu mục này được thay bằng mực tím `#4B3F9E` (nút chính, mục đang chọn), nền `#F4F5FA`, chữ `#1D1B2E`, mực đỏ `#B42318` (con trỏ giờ hiện tại, lỗi), phấn vàng `#F2C14E` (mốc kế tiếp, số đếm việc chờ), lá non `#2F7D4F`. Màu "khóa" chuyển sang xám xanh `#334155`. Giá trị thật nằm ở `shared/base.css`. Điểm nhấn duy nhất là **dải mốc trong ngày** ở MH-08, MH-09, MH-11 (`drawRail` trong `shared/api-ui.js`), vẽ từ các mốc cấu hình MH-03: 07:00, 07:45, 08:30, 09:00, 09:15, 14:00, 16:00, 17:30. Giáo viên không đọc được MH-03 nên danh sách mốc đang đặt cố định trong `dayMilestones`. Cột tiền, giờ, số lượng và phần trăm dùng chữ số đồng độ rộng khi font hỗ trợ và căn phải để đối chiếu.
 
 | Token chữ | Cỡ / chiều cao dòng | Độ đậm | Dùng cho |
 | --- | --- | --- | --- |

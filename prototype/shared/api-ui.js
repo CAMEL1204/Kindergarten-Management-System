@@ -228,7 +228,7 @@
     if (!token || Object.keys(demo.roles).length > 1) {
       const control = document.createElement("label");
       control.className = "role-control";
-      control.textContent = token ? "Đổi vai trò được cấp" : "Vai trò mẫu";
+      control.textContent = token ? "Làm việc với vai trò" : "Vai trò mẫu";
       const select = document.createElement("select");
       for (const [key, name] of Object.entries(demo.roles)) select.add(new Option(name, key));
       select.value = role;
@@ -277,16 +277,17 @@
     $("main").innerHTML = `
       <div class="heading"><div><p class="eyebrow">MH-${screen}</p><h1>${esc(demo.screens[screen].title)}</h1></div></div>
       <form id="api-context" class="context panel"><div class="context-fields">
-        <label>Ngày nghiệp vụ <input name="date" type="date" value="${esc(day)}" required></label>
-        <label>Giờ demo <input name="time" type="time" value="${esc(time)}" required></label>
+        <label>Xem ngày <input name="date" type="date" value="${esc(day)}" required></label>
+        <label>Tính đến giờ <input name="time" type="time" value="${esc(time)}" required></label>
         <label id="api-group-label" hidden>Lớp <select name="group" id="api-group"><option value="">Tất cả lớp được phép</option></select></label>
         <label id="api-status-label" hidden>Trạng thái <select id="api-status" name="status" disabled>
           <option value="">Tất cả trạng thái</option><option>Đang học</option><option>Chưa xếp lớp</option>
           <option>Chờ duyệt</option><option>Nháp</option><option>Từ chối</option><option>Nghỉ dài ngày</option>
           <option>Bảo lưu</option><option>Thôi học</option><option>Nghỉ học</option>
         </select></label>
-        <button type="submit">Áp dụng</button>
+        <button type="submit">Xem ngày và giờ này</button>
       </div></form>
+      <div id="day-rail" class="day-rail" hidden></div>
       <p id="api-scope" class="notice info" role="status" hidden></p>
       <div id="api-notices" aria-live="polite" hidden></div>
       <p id="api-message" role="status" hidden></p>
@@ -306,7 +307,7 @@
         <div class="filters"><label class="search">Tìm trong danh sách <input id="api-search" type="search"></label>
           <span id="api-facets"></span><span id="api-imports"></span>
           <button type="button" class="primary" id="api-single-action" hidden></button>
-          <label id="api-actions-label" hidden>Thao tác <select id="api-actions"></select></label></div>
+          <label id="api-actions-label" hidden>Việc cần làm <select id="api-actions"></select></label></div>
         <div id="api-selection" class="selection" hidden></div>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Bảng dữ liệu">
           <table><thead id="api-head"></thead><tbody id="api-rows"></tbody></table>
@@ -316,11 +317,35 @@
         <header class="dialog-header"><h2 id="api-drawer-title"></h2><button type="button" id="api-close" class="close" aria-label="Đóng">×</button></header>
         <form id="api-form" class="demo-form"><div class="dialog-body" id="api-fields"></div>
           <p id="api-error" class="notice" role="alert" hidden></p>
-          <footer class="dialog-actions"><button type="submit" class="primary" id="api-save">Lưu vào SQLite</button>
+          <footer class="dialog-actions"><button type="submit" class="primary" id="api-save">Lưu thay đổi</button>
             <button type="submit" id="api-save-alt" hidden></button></footer>
         </form>
       </dialog>`;
     $("api-close").onclick = () => $("api-drawer").close();
+    // Thông báo kiểm tra của trình duyệt đổi sang tiếng Việt, nêu tên ô và cách sửa.
+    const fieldName = (el) => (el.closest("label")?.firstChild?.textContent || el.getAttribute("aria-label") || "ô này").trim();
+    const fieldProblem = (el) => {
+      const v = el.validity, name = fieldName(el);
+      if (v.valueMissing) return el.tagName === "SELECT" ? "Chưa chọn \"" + name + "\". Chọn một mục trong danh sách." :
+        el.type === "checkbox" ? "Cần tích \"" + name + "\" trước khi lưu." : "Chưa nhập \"" + name + "\". Điền ô này rồi bấm lại.";
+      const shown = (value) => el.type === "date" ? dmy(value) : value;
+      if (v.rangeUnderflow) return el.type === "date" ? "\"" + name + "\" không được trước " + shown(el.min) + ". Chọn ngày từ " + shown(el.min) + " trở đi." :
+        "\"" + name + "\" nhỏ hơn mức cho phép (tối thiểu " + el.min + "). Nhập giá trị lớn hơn hoặc bằng " + el.min + ".";
+      if (v.rangeOverflow) return el.type === "date" ? "\"" + name + "\" không được sau " + shown(el.max) + ". Chọn ngày trước hoặc đúng " + shown(el.max) + "." :
+        "\"" + name + "\" lớn hơn mức cho phép (tối đa " + el.max + "). Nhập giá trị nhỏ hơn hoặc bằng " + el.max + ".";
+      if (v.typeMismatch || v.badInput || v.patternMismatch) return "\"" + name + "\" chưa đúng định dạng. Kiểm tra lại và nhập theo mẫu của ô.";
+      if (v.tooLong) return "\"" + name + "\" quá dài. Rút ngắn tối đa " + el.maxLength + " ký tự.";
+      return "";
+    };
+    $("api-drawer").addEventListener("invalid", (event) => {
+      event.target.setCustomValidity("");
+      event.target.setCustomValidity(fieldProblem(event.target));
+      event.target.setAttribute("aria-invalid", "true");
+    }, true);
+    $("api-drawer").addEventListener("input", (event) => {
+      event.target.setCustomValidity?.("");
+      event.target.removeAttribute?.("aria-invalid");
+    });
     $("api-status").value = q.get("status") || "";
     $("api-context").onsubmit = (event) => {
       event.preventDefault();
@@ -444,7 +469,7 @@
         if (result.saved) {
           $("api-drawer").close();
           await load();
-          message("Đã lưu " + result.saved + " dòng vào SQLite.");
+          message("Đã nhập " + result.saved + " dòng từ tệp.");
           return;
         }
         checked = result.preview;
@@ -564,8 +589,45 @@
         group, week:q.get("week") || "" })) + '">Quay lại bữa trong thực đơn</a>');
     }
     $("api-links").innerHTML = links.join(" ");
+    drawRail();
     $("api-records").hidden = false;
     drawTable();
+  }
+
+  // Dải mốc trong ngày: các mốc theo cấu hình đang áp dụng (MH-03, phiên 1). Giáo viên không đọc được MH-03 nên giá trị đặt cố định ở đây.
+  const dayMilestones = [["07:00","Mở đón"], ["07:45","Chốt suất sáng"], ["08:30","Bàn giao sáng"], ["09:00","Khóa điểm danh"],
+    ["09:15","Chốt suất trưa"], ["14:00","Chốt suất xế"], ["16:00","Mở trả"], ["17:30","Đóng trả"]];
+  const minutesOf = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+  const weekdays = ["Chủ nhật","Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy"];
+  const span = (minutes) => minutes >= 60 ? Math.floor(minutes / 60) + " giờ" + (minutes % 60 ? " " + minutes % 60 + " phút" : "") : minutes + " phút";
+
+  function drawRail() {
+    const box = $("day-rail");
+    if (!["08","09","11"].includes(screen) || !day || !time) { box.hidden = true; return; }
+    const now = minutesOf(time);
+    const marks = dayMilestones.map(([at, name]) => ({ at, name, minutes: minutesOf(at) }));
+    const nextIndex = marks.findIndex(mark => mark.minutes > now);
+    const step = 100 / (marks.length - 1);
+    let place = nextIndex === -1 ? 100 : 0;
+    if (nextIndex > 0) place = (nextIndex - 1 + (now - marks[nextIndex - 1].minutes) /
+      (marks[nextIndex].minutes - marks[nextIndex - 1].minutes)) * step;
+    const next = marks[nextIndex];
+    const hint = !next ? "Đã qua mốc cuối ngày. Mọi việc trong ngày đã tới hạn." :
+      nextIndex === 0 ? "Chưa tới giờ mở đón. Mốc đầu tiên là " + next.name.toLowerCase() + " lúc " + next.at + "." :
+      "Còn " + span(next.minutes - now) + " nữa tới mốc " + next.name.toLowerCase() + " (" + next.at + ").";
+    const date = new Date(day + "T00:00:00Z");
+    box.innerHTML = '<div class="day-rail-head"><strong>' + esc(weekdays[date.getUTCDay()] + " " + dmy(day)) + '</strong>' +
+      '<span class="day-rail-now">Giờ đang xem ' + esc(time) + '</span></div>' +
+      '<div class="day-rail-track" role="img" aria-label="' + esc(hint) + '"><div class="day-rail-line"></div>' +
+      '<div class="day-rail-done" style="width:' + place + '%"></div>' +
+      marks.map((mark, index) => '<span class="day-rail-dot' + (mark.minutes <= now ? " past" : index === nextIndex ? " next" : "") +
+        '" style="left:' + index * step + '%"></span>').join("") +
+      '<div class="day-rail-pointer" id="day-rail-pointer" style="left:0"></div></div>' +
+      '<div class="day-rail-labels" aria-hidden="true">' + marks.map((mark, index) => '<span' + (index === nextIndex ? ' class="next"' : "") +
+        ' style="left:' + index * step + '%"><b>' + mark.at + '</b>' + esc(mark.name) + '</span>').join("") + '</div>' +
+      '<p class="day-rail-hint" role="status">' + esc(hint) + '</p>';
+    box.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => { const pointer = $("day-rail-pointer"); if (pointer) pointer.style.left = place + "%"; }));
   }
 
   function drawTeacherMenu() {
@@ -738,6 +800,17 @@
     { title:"Báo nghỉ", keys:["absences"] }, { title:"Tra cứu", keys:["roster"] },
   ];
 
+  // Màu trạng thái theo bảng ở docs/design/design-system.md mục 4. Chữ luôn đi kèm màu.
+  const toneWords = [
+    ["danger", /^(Từ chối|Quá hạn|Vắng không phép|Không đủ điều kiện)/],
+    ["locked", /^(Khóa|Thu hồi)/],
+    ["warning", /^(Cần |Yêu cầu bổ sung|Chênh lệch|Treo|Đến muộn|Trả muộn|Thiếu|Sắp hết hạn|Còn nợ|Vắng có phép|Báo nghỉ|Nghỉ|Bảo lưu|Thôi học|Tạm nghỉ)/],
+    ["pending", /^(Chờ|Đang chờ)/],
+    ["success", /^(Đã (duyệt|đón|trả|chốt|bàn giao|phát hành|đối soát|ghi|xác nhận|gửi duyệt xong)|Hoạt động|Có hiệu lực|Đang học|Có mặt|Khớp|Hợp lệ|Đang áp dụng)/],
+    ["info", /^(Đã gửi|Đã thông báo|Sắp áp dụng|Tái nhập|Dạy thay|Dư có|Mở$|Đang cập nhật|Đang mở)/],
+  ];
+  const toneFor = (text) => (toneWords.find(([, pattern]) => pattern.test(String(text || ""))) || ["neutral"])[0];
+
   function pickPanel(key) {
     panelKey = key;
     pendingOnly = false;
@@ -821,7 +894,7 @@
     directAction.onclick = singleAction ? () => openAction(singleAction) : null;
     $("api-actions-label").hidden = Boolean(office) || !actions.length || Boolean(singleAction);
     $("api-imports").hidden = Boolean(office && !office.imports?.includes(panelKey));
-    $("api-actions").innerHTML = '<option value="">Chọn thao tác</option>' +
+    $("api-actions").innerHTML = '<option value="">Chọn việc cần làm</option>' +
       actions.map(a => '<option value="' + esc(a.key) + '">' + esc(a.title) + "</option>").join("");
     if (teacherMeals()) {
       const count = data.actions.find(a => a.key === "meal_count");
@@ -878,7 +951,7 @@
       (screen === "07" && role.startsWith("gv") && panel.key === "schedule") ||
       (screen === "14" && role.startsWith("gv") && panel.key === "mine");
     $("api-count").hidden = hideCount;
-    $("api-count").textContent = hideCount ? "" : rows.length + " bản ghi";
+    $("api-count").textContent = hideCount ? "" : rows.length + " mục";
     if (office && screen === "05" && panel.key === "roster") {
       $("api-count").textContent = panelRows("rollup").map(item => "Lớp " + item.ma + " · " + item.si_so + " trẻ").join(" · ");
     }
@@ -893,21 +966,20 @@
       const status = row.trang_thai || row.quyet_dinh || row.ket_qua ||
         (office && screen === "05" && panel.key === "roster" ? "Đang học" : "");
       const main = office ? officeRowTitle(panel.key, row) :
-        row.so_bien_lai || row.ho_ten || row.ma || row.bua || row.loai || row.thao_tac || "Bản ghi";
-      const sub = [!office && row.id != null ? "#" + row.id : "", row.ho_ten ? row.ma : ""].filter(Boolean).join(" · ");
+        row.so_bien_lai || row.ho_ten || row.ma || row.bua || row.loai || row.thao_tac || "Mục số " + (row.id ?? index + 1);
+      const sub = [row.ho_ten ? row.ma : ""].filter(Boolean).join(" · ");
       const contextual = office ? officeRowActions(panel.key, row).filter(item => item.inline) : [];
       return '<tr' + (String(row[identifier]) === currentRecord ? ' class="api-selected"' : "") +
         '><td><strong>' + esc(main) + '</strong><span class="meta">' + esc(sub) + '</span></td><td>' +
-        (status ? '<span class="badge ' + (/^(Đã|Hoạt động|Khớp|Có mặt)/.test(status) ? "success" : "neutral") +
-          '">' + esc(status) + "</span>" : "—") +
+        (status ? '<span class="badge ' + toneFor(status) + '">' + esc(status) + "</span>" : "") +
         (row.con_thieu ? '<span class="meta missing">Còn thiếu: ' + esc(row.con_thieu) + "</span>" : "") +
         '</td><td class="optional-col">' + summary.map(col =>
           row[col] == null ? "" : '<span class="meta">' + esc((office ? officeLabel(col) : label(col)) + " · " +
             (office ? officeValue(col, row[col]) : format(row[col]))) + '</span>').join("") +
-        '</td><td><button type="button" data-row="' + index + '">Chi tiết</button> ' +
+        '</td><td><button type="button" data-row="' + index + '" aria-label="Mở chi tiết: ' + esc(main) + '">Mở chi tiết</button> ' +
         contextual.map(item => '<button type="button" data-office-row="' + index + '" data-office-action="' +
           esc(item.key) + '">' + esc(item.title) + '</button>').join(" ") + '</td></tr>';
-    }).join("") || '<tr><td colspan="4">Chưa có bản ghi phù hợp.</td></tr>';
+    }).join("") || '<tr><td class="empty" colspan="4">Không có mục nào khớp. Xóa ô tìm kiếm hoặc đổi bộ lọc để xem thêm.</td></tr>';
     $("api-rows").querySelectorAll("[data-row]").forEach(button => button.onclick = () => openDetail(panel, rows[button.dataset.row]));
     $("api-rows").querySelectorAll("[data-office-row]").forEach(button => button.onclick = () => {
       const item = officeRowActions(panel.key, rows[button.dataset.officeRow]).find(a => a.key === button.dataset.officeAction);
@@ -924,11 +996,12 @@
       '<th scope="col" class="optional-col">Thông tin đối chiếu</th><th scope="col">Thao tác</th></tr>';
     $("api-rows").innerHTML = rows.map(({panel,row,kind}, index) => '<tr><td><strong>' +
       esc(officeRowTitle(panel.key,row)) + '</strong><span class="meta">' + esc(kind) + '</span></td><td>' +
-      '<span class="badge warning">' + esc(recordStatus(panel.key,row)) + '</span></td>' +
+      '<span class="badge pending">' + esc(recordStatus(panel.key,row)) + '</span></td>' +
       '<td class="optional-col">' + (officeSummaryFields[panel.key] || []).filter(field => row[field] != null)
         .map(field => '<span class="meta">' + esc(officeLabel(field) + " · " + officeValue(field,row[field])) + '</span>').join("") +
-      '</td><td><button type="button" data-queue-row="' + index + '">Xem hồ sơ</button></td></tr>').join("") ||
-      '<tr><td colspan="4">' + (search ? "Không có hồ sơ phù hợp." : "Không có việc chờ xử lý.") + '</td></tr>';
+      '</td><td><button type="button" class="primary" data-queue-row="' + index + '" aria-label="Xem và quyết định: ' +
+        esc(officeRowTitle(panel.key,row)) + '">Xem và quyết định</button></td></tr>').join("") ||
+      '<tr><td class="empty" colspan="4">' + (search ? "Không có hồ sơ khớp ô tìm kiếm. Xóa ô tìm kiếm để xem đủ danh sách." : "Không còn việc nào chờ bạn xử lý.") + '</td></tr>';
     $("api-rows").querySelectorAll("[data-queue-row]").forEach(button => button.onclick = () => {
       const item = rows[button.dataset.queueRow];
       openDetail(item.panel,item.row);
@@ -963,9 +1036,9 @@
         <td>${esc(row.lop)}</td>
         <td>${esc(duty)}${row.nguoi_duoc_thay ? '<span class="meta">Thay cho ' + esc(row.nguoi_duoc_thay) + '</span>' : ""}
           ${row.ghi_chu ? '<span class="meta teaching-note">' + esc(row.ghi_chu) + '</span>' : ""}</td>
-        <td><span class="badge ${status === "Đang hiệu lực" ? "success" : "neutral"}">${esc(status)}</span></td>
-        <td><button type="button" data-row="${index}">Chi tiết</button></td></tr>`).join("") ||
-      '<tr><td colspan="5">Chưa có lịch phù hợp.</td></tr>';
+        <td><span class="badge ${status === "Đang hiệu lực" ? "success" : toneFor(status)}">${esc(status)}</span></td>
+        <td><button type="button" data-row="${index}">Mở chi tiết</button></td></tr>`).join("") ||
+      '<tr><td class="empty" colspan="5">Chưa có lịch trong khoảng này. Đổi ngày xem hoặc nhờ văn phòng kiểm tra phân công.</td></tr>';
     $("api-rows").querySelectorAll("[data-row]").forEach(button => button.onclick = () => {
       const item = rows[button.dataset.row];
       const {row, dates, shift, duty, status} = item;
@@ -983,8 +1056,8 @@
   const results = new Map();
   const codesKey = "kindergarten-class-codes";
   const can = (key) => data.actions.some(a => a.key === key);
-  const tone = { "Đã đón":"success", "Đã trả":"success", "Báo nghỉ":"warning", "Đã ghi":"success", "Chưa ghi":"danger" };
-  const badge = (text) => '<span class="badge ' + (tone[text] || "neutral") + '">' + esc(text) + "</span>";
+  const tone = { "Chưa ghi":"danger" };
+  const badge = (text) => '<span class="badge ' + (tone[text] || toneFor(text)) + '">' + esc(text) + "</span>";
   const facts = (items) => '<dl class="facts">' + items.map(([key, value]) =>
     "<dt>" + esc(key) + "</dt><dd>" + esc(value || "—") + "</dd>").join("") + "</dl>";
 
@@ -1046,11 +1119,11 @@
       const result = results.get(panel.key + ":" + row.id);
       const buttons = [];
       if (checkin && row.trang_thai === "Chưa đón") {
-        if (can("trip")) buttons.push('<button type="button" data-arrive="' + row.id + '">Đón</button>');
-        if (can("absence") && !row.bao_nghi) buttons.push('<button type="button" data-absence="' + row.id + '">Báo nghỉ</button>');
+        if (can("trip")) buttons.push('<button type="button" data-arrive="' + row.id + '" aria-label="Ghi đón ' + esc(row.ho_ten) + '">Ghi đón</button>');
+        if (can("absence") && !row.bao_nghi) buttons.push('<button type="button" data-absence="' + row.id + '" aria-label="Ghi báo nghỉ cho ' + esc(row.ho_ten) + '">Ghi báo nghỉ</button>');
       }
       if (!checkin && row.trang_thai === "Đã đón" && can("trip")) {
-        buttons.push('<button type="button" class="primary" data-depart="' + row.id + '">Trả</button>');
+        buttons.push('<button type="button" class="primary" data-depart="' + row.id + '" aria-label="Ghi trả ' + esc(row.ho_ten) + '">Ghi trả</button>');
       }
       const hint = !checkin && row.trang_thai === "Chưa đón" ? '<span class="meta">Chưa có lượt đón</span>' : "";
       return "<tr" + (picked.has(row.id) ? " data-selected" : "") + ">" +
@@ -1120,7 +1193,7 @@
       const result = await api(urlFor("group_arrival"), { ds_tre: ids.join(","), gio: time });
       picked.clear();
       for (const row of result.rows) {
-        results.set("checkin:" + row.tre, row.error ? { ok:false, text:row.error } : { ok:true, text:"Lượt đón #" + row.id + " lúc " + time });
+        results.set("checkin:" + row.tre, row.error ? { ok:false, text:row.error } : { ok:true, text:"Đón lúc " + time });
         if (row.error) picked.add(row.tre);
       }
       await load();
@@ -1166,7 +1239,7 @@
         '<label class="check"><input type="checkbox" name="xac_nhan" required> Đã đối chiếu báo nghỉ, trẻ có mặt</label>' : ""),
       "Ghi đón", "trip", () => ({ tre: row.id, loai: "Đón", gio: time,
         ...(row.bao_nghi ? { ghi_chu: "Có mặt dù có báo nghỉ #" + row.bao_nghi } : {}) }),
-      "checkin:" + row.id, result => "Đón lúc " + time + " · lượt #" + result.id);
+      "checkin:" + row.id, () => "Đón lúc " + time);
   }
 
   function pickupBasis(person) {
@@ -1202,7 +1275,7 @@
         return { tre: row.id, loai: "Trả", gio: values.gio, ...(field ? { [field]: id } : {}) };
       }, "checkout:" + row.id, (result, values) => {
         const person = people.find(item => item.truong + ":" + item.can_cu === values.nguoi);
-        return "Trả cho " + (person?.ho_ten || "người nhận") + " lúc " + values.gio + " · lượt #" + result.id;
+        return "Trả cho " + (person?.ho_ten || "người nhận") + " lúc " + values.gio;
       });
     const form = $("api-form");
     const select = form.elements.nguoi;
@@ -1239,7 +1312,12 @@
       '<p class="meta">Minh chứng đính kèm (ảnh tin nhắn, đơn) sẽ bổ sung ở đợt sau.</p>',
       "Lưu báo nghỉ", "absence", values => ({ tre: row.id, ...values }), "checkin:" + row.id,
       (result, values) => "Báo nghỉ " + dmy(values.tu_ngay) +
-        (values.den_ngay !== values.tu_ngay ? "–" + dmy(values.den_ngay) : "") + " qua " + values.kenh + " · #" + result.id);
+        (values.den_ngay !== values.tu_ngay ? "–" + dmy(values.den_ngay) : "") + " qua " + values.kenh);
+    // "Đến hết ngày" không được trước "Từ ngày": báo ngay cạnh ô thay vì chờ máy chủ từ chối.
+    const absenceForm = $("api-form");
+    const syncEnd = () => { absenceForm.elements.den_ngay.min = absenceForm.elements.tu_ngay.value; };
+    absenceForm.elements.tu_ngay.addEventListener("input", syncEnd);
+    syncEnd();
   }
 
   // ---- MH-04: hồ sơ tiếp nhận gồm Thông tin trẻ, Giám hộ và liên hệ, Giấy tờ; lưu nháp hoặc trình duyệt một lần ----
@@ -1374,7 +1452,7 @@
     $("api-fields").innerHTML = content;
     $("api-error").hidden = true;
     $("api-save").hidden = !editing;
-    $("api-save").textContent = "Lưu vào SQLite";
+    $("api-save").textContent = "Lưu thay đổi";
     $("api-save").className = "primary";
     $("api-save-alt").hidden = true;
     if (!$("api-drawer").open) $("api-drawer").showModal();
@@ -1423,7 +1501,7 @@
     dieu_kien:"Cách tính", gia_tri_de_nghi:"Giá trị đề nghị", gia_tri_truoc:"Giá trị trước",
     truoc:"Kết quả trước", sau:"Kết quả đề nghị", chung_cu:"Chứng cứ", truong:"Thông tin thay đổi",
     ban_giao:"Bàn giao sáng", khoa_ngay:"Chốt điểm danh", chot_trua:"Chốt suất trưa", chot_xe:"Chốt suất xế",
-    vai_tro_co_ban:"Vai trò", ten_dang_nhap:"Tên đăng nhập", bien_dong:"Biến động nhân sự", han_gui:"Hạn gửi",
+    bo_phan:"Bộ phận", vai_tro_co_ban:"Vai trò", ten_dang_nhap:"Tên đăng nhập", bien_dong:"Biến động nhân sự", han_gui:"Hạn gửi",
   };
   const officeLabel = field => officeLabels[field] || label(field);
   function officeValue(field, value) {
@@ -1578,7 +1656,7 @@
           .map(field => officeLabel(field) + " · " + officeValue(field, item[field])).join("  /  ");
         return '<div class="office-related-row"><div><strong>' + esc(officeRowTitle(panel.key, item)) + '</strong>' +
           (summary ? '<span class="meta">' + esc(summary) + '</span>' : "") + '</div>' +
-          '<button type="button" data-office-section="' + section + '" data-office-item="' + index + '">Chi tiết</button></div>';
+          '<button type="button" data-office-section="' + section + '" data-office-item="' + index + '">Mở chi tiết</button></div>';
       }).join("") : '<p class="muted">Chưa có thông tin.</p>') + '</details>').join("");
     showDrawer(office ? officeRowTitle(panel.key, row) : panel.title + (row.id != null ? " · #" + row.id : ""),
       (back ? '<button type="button" class="text-button" id="api-office-back">Quay về hồ sơ</button>' : "") + '<dl class="facts">' +
@@ -1715,6 +1793,7 @@
         '"' + req + (type === "number" ? ' min="' + (f.type === "count" ? 0 : 1) + '" step="1"' : "") + '></label>';
     }).join("");
     showDrawer(title, fields, true);
+    $("api-save").textContent = title;
     if (action.key === "catalog") {
       const kind = $("api-form").elements.loai;
       const value = $("api-form").elements.gia_tri;
@@ -1736,9 +1815,9 @@
         const result = await api(urlFor(action.key), Object.fromEntries(new FormData(event.currentTarget)));
         $("api-drawer").close();
         await load();
-        message(result.rows ? result.rows.map(row => "#" + row.tre + " " +
-          (row.error ? row.error : "đã ghi lượt #" + row.id)).join(" · ") :
-          "Đã ghi vào SQLite" + (result.id != null ? " · #" + result.id : "") + ". " + (result.warning || ""));
+        message(result.rows ? result.rows.map(row => "Trẻ mã " + row.tre + ": " +
+          (row.error ? row.error : "đã ghi")).join(" · ") :
+          "Đã lưu" + (result.id != null ? " · mã " + result.id : "") + ". " + (result.warning || ""));
       } catch (error) {
         $("api-error").textContent = error.message;
         $("api-error").hidden = false;

@@ -58,7 +58,8 @@
   function missing(form) {
     const empty = [...form.querySelectorAll("input[required]")].find(input => !input.value.trim());
     if (!empty) return false;
-    status(form, "Nhập " + empty.closest("label").firstChild.textContent.trim().toLowerCase() + ".", true);
+    status(form, "Chưa nhập " + empty.closest("label").firstChild.textContent.trim().toLowerCase() + ". Điền ô này rồi bấm lại.", true);
+    empty.setAttribute("aria-invalid", "true");
     empty.focus();
     return true;
   }
@@ -97,7 +98,8 @@
         await route();
       } catch (error) {
         busy(form, false);
-        status(form, error.message, true);
+        status(form, error.message + (error.status === 401 ? " Kiểm tra chữ hoa, chữ thường rồi nhập lại, hoặc chọn Quên mật khẩu." : ""), true);
+        form.elements.mat_khau.setAttribute("aria-invalid", "true");
         form.elements.mat_khau.select();
       }
     };
@@ -240,7 +242,7 @@
     const renderItem = item => `<li><a href="${esc(link(item.screen, { tab: item.tab, ...(role === "bgh" ? {pending:"1"} : {}) }))}">
       <span>${esc(item.label)}</span><small>MH-${esc(item.screen)} · ${esc(demo.screens[item.screen].menu)}</small>
       <strong class="badge warning" aria-label="${esc(item.count)} hồ sơ">${esc(item.count)}</strong>
-      ${role === "bgh" ? '<span class="queue-open">Xem hồ sơ</span>' : ""}</a></li>`;
+      ${role === "bgh" ? '<span class="queue-open">Mở danh sách chờ</span>' : ""}</a></li>`;
     const groups = [
       ["Giao nhận trẻ cần xử lý ngay", ["08"]],
       ["Hồ sơ & lớp", ["04","05"]],
@@ -261,14 +263,16 @@
       .map(id => `<a class="panel" href="${esc(link(id))}"><small>MH-${id}</small><strong>${esc(demo.screens[id].menu)}</strong></a>`)
       .join("");
     show(`<div class="entry-inbox">
-      <div class="heading"><div><p class="eyebrow">${esc(demo.roles[role])} · ${esc(demo.username)}</p>
-        <h1>Việc chờ duyệt</h1><p class="muted">Ngày ${esc(day.split("-").reverse().join("/"))}, ${esc(time)}</p></div>
+      <div class="heading"><div>
+        <h1>Việc chờ duyệt</h1><p class="muted">${result.items.length ? esc(result.items.reduce((sum, item) => sum + Number(item.count || 0), 0)) +
+          " hồ sơ đang chờ " + esc(demo.roles[role]) + " " + esc(demo.username) + " xử lý" : "Không có hồ sơ nào đang chờ " + esc(demo.username)}
+          · ngày ${esc(day.split("-").reverse().join("/"))}, ${esc(time)}</p></div>
         <div class="entry-session"><button type="button" data-password>Đổi mật khẩu</button>
         <button type="button" data-logout>Đăng xuất</button></div></div>
       ${notice ? `<p class="notice">${esc(notice)}</p>` : ""}
-      <section class="panel entry-queue" aria-labelledby="queue-title"><h2 id="queue-title">Hàng đợi</h2>
-        ${result.items.length ? queue : '<p class="muted">Không có việc chờ duyệt trong phạm vi của bạn.</p>'}</section>
-      <h2 class="entry-subtitle">Màn hình được mở</h2><nav class="demo-hub" aria-label="Màn hình được mở">${screens}</nav>
+      <section class="panel entry-queue" aria-labelledby="queue-title"><h2 id="queue-title">Chờ bạn quyết định</h2>
+        ${result.items.length ? queue : '<p class="muted">Không có hồ sơ nào chờ bạn. Mở một màn hình bên dưới để xem việc hằng ngày.</p>'}</section>
+      <h2 class="entry-subtitle">Mở màn hình làm việc</h2><nav class="demo-hub" aria-label="Màn hình được mở">${screens}</nav>
     </div>`);
     app.classList.add("wide");
     app.querySelector("[data-logout]").onclick = async () => {

@@ -106,11 +106,14 @@
 
 .clock-chip { margin-top:var(--space-2); }
 
-.nav a { display:flex; align-items:center; min-height:var(--size-control); padding-inline:var(--space-3); border-inline-start:3px solid transparent;
-  border-radius:var(--radius-control); color:var(--ink); font-size:14px; text-decoration:none; }
+.nav a { display:flex; align-items:center; min-height:var(--size-control); padding-inline:var(--space-4); border-inline-start:3px solid transparent;
+  border-bottom:1px solid var(--border); color:var(--ink); font-size:14px; text-decoration:none; }
+.nav a.text-button { color:var(--primary); font-weight:600; text-decoration:underline; text-underline-offset:3px; border-bottom:0; }
 .nav a:hover { background:var(--subtle); }
-.nav a[aria-current] { color:var(--primary-hover); background:var(--selected); border-inline-start-color:var(--primary); font-weight:700; }
+.nav a[aria-current] { color:var(--primary); background:var(--selected); border-inline-start-color:var(--primary); font-weight:700; }
+.nav .nav-group + a { border-top:1px solid var(--border); }
 .hub-link { color:var(--ink); text-decoration:none; }
+.nav-count { margin-inline-start:auto; min-width:24px; padding:0 8px; border-radius:var(--radius-badge); background:var(--chalk); color:var(--ink); font-size:12px; font-weight:700; text-align:center; }
 .hub-link:hover { background:var(--subtle); }
 .demo-tabs { flex-wrap:wrap; }
 .demo-records { margin-top:var(--space-4); }
@@ -126,7 +129,7 @@
 .dialog-header .close { flex:none; }
 .demo-links { display:flex; flex-wrap:wrap; gap:var(--space-3); }
 .demo-links a { color:var(--primary-hover); font-weight:600; }
-.demo-form { display:flex; flex-direction:column; min-height:0; }
+.demo-form { display:flex; flex-direction:column; flex:1; min-height:0; }
 .demo-form .dialog-body { flex:1; }
 .demo-form p.notice { margin-bottom:0; }
 .demo-form label input, .demo-form label select { width:100%; min-width:0; }
@@ -182,6 +185,8 @@
 /* Server session controls and sign-in dialog */
 .server-prototype .topbar > .role-control { display: none; }
 .session-controls { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; min-width: 0; }
+.session-controls .role-control select { max-width: 200px; }
+.session-identity { white-space: nowrap; }
 .session-controls > button { flex: none; }
 .session-identity { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
 .session-identity span { color: var(--muted); font-size: 13px; }
@@ -195,7 +200,19 @@
 .session-dialog .dialog-actions { gap: 12px; }
 
 /* Trang gốc: form đăng nhập 480–520 px trên desktop, co theo màn hình nhỏ, cuộn được khi bàn phím mở. */
-.entry-page { min-height: 100vh; min-height: 100dvh; }
+.entry-page { min-height: 100vh; min-height: 100dvh; background: var(--page); }
+.entry-card .entry-form { border-top: 4px solid var(--primary); }
+.entry-header h1 { font-family: var(--font-title); }
+.entry-queue h2, .entry-queue-group h3 { font-family: var(--font-title); }
+.entry-queue .queue-count { display:inline-grid; place-items:center; min-width:28px; padding:0 8px; border-radius:var(--radius-badge); background:var(--chalk); font-weight:700; }
+.entry-summary { font:600 20px/28px var(--font-title); margin-bottom:var(--space-2); }
+#api-error { margin: 0; border-radius: 0; background: var(--danger-bg); color: var(--danger-fg); border-inline-start-color: var(--danger); }
+#api-error::before { content: "Chưa lưu được. "; font-weight: 700; }
+#api-message.error::before { content: "Chưa hoàn tất. "; font-weight: 700; }
+#api-message:not(.error):not(:empty) { border-inline-start-color: var(--leaf); background: var(--success-bg); color: var(--success-fg); }
+.field-error { color: var(--danger-fg); font-size: 13px; font-weight: 500; }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
+.error-summary { margin: 0; }
 .entry { max-width: none; padding: clamp(16px, 8vh, 96px) 16px 32px; display: grid; justify-items: center; align-content: start; }
 .entry-hub { width: min(1120px, 100%); }
 .entry-card { width: min(500px, 100%); }
@@ -219,7 +236,11 @@
 .entry-queue ul { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
 .entry-queue a { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px var(--space-3);
   padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-control); color: var(--ink); text-decoration: none; }
-.entry-queue a:hover { background: var(--selected); }
+.entry-queue a { border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding-inline: 0; }
+.entry-queue ul { gap: 0; }
+.entry-queue a:hover { background: var(--selected); padding-inline: var(--space-3); }
+.entry-queue .badge.warning { background: var(--chalk); color: var(--ink); min-width: 32px; justify-content: center; font-size: 14px; }
+.entry-queue .queue-open { grid-column: 1; justify-self: start; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .entry-queue a small { grid-column: 1; color: var(--muted); }
 .entry-queue a strong { grid-row: 1 / span 2; grid-column: 2; }
 .entry-subtitle { margin-bottom: var(--space-3); }
