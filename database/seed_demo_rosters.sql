@@ -133,7 +133,7 @@ DROP TABLE demo_guardians;
 -- Áp dụng quy tắc mới cho các đề nghị tự sinh từ lượt đón còn hợp lệ của giáo viên.
 CREATE TEMP TABLE demo_confirmed_arrivals AS
 SELECT a.id AS adjustment_id, c.id AS attendance_id, g.id AS trip_id,
-       (substr(g.luc_thuc_te,12,5)>cfg.don_den) AS den_muon
+       (substr(g.luc_thuc_te,12,5)>=cfg.ban_giao) AS den_muon
 FROM DE_NGHI_DIEU_CHINH a
 JOIN CHUYEN_CAN_NGAY c ON c.id=a.chuyenCan
 JOIN LUOT_GIAO_NHAN g ON g.id=a.luotCanCu AND g.xepLop=c.xepLop

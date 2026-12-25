@@ -1,6 +1,6 @@
 """Chạy hệ thống quản lý mầm non (API SQLite + prototype) trên máy cục bộ.
 
-python prototype/server.py [--port 8000] [--config config/appsettings.json]
+python prototype/server.py [--port 8000] [--config config/appsettings.json] [--day 2026-10-12] [--time 16:15]
 """
 import sys
 from pathlib import Path

@@ -98,12 +98,27 @@ class AttendanceScreen:
                    n.luc_khoa_ngay,n.lop AS _lop FROM NGAY_LOP n JOIN LOP l ON l.id=n.lop WHERE n.ngay_hoc=:day""",
                    scoped=True)
         view.panel("attendance", "Trong ngày", """SELECT c.id,t.ma,t.ho_ten,c.ngay_hoc,c.ket_qua,c.den_muon,c.ban_giao,
-                   c.co_mat_moc_sang,c.trang_thai_dong,c.phien,n.lop AS _lop
+                   c.co_mat_moc_sang,c.can_cu_ket_luan,c.trang_thai_dong,c.phien,n.lop AS _lop
                    FROM CHUYEN_CAN_NGAY c JOIN NGAY_LOP n ON n.id=c.ngayLop JOIN TRE t ON t.id=c.tre
                    WHERE n.ngay_hoc=:day ORDER BY t.ma,c.id""", scoped=True)
-        view.panel("long_leave", "Nghỉ dài ngày", """SELECT l.ma AS lop,count(DISTINCT x.tre) AS so_tre,x.lop AS _lop
-                   FROM LICH_SU_XEP_LOP x JOIN LOP l ON l.id=x.lop WHERE x.loai='Nghỉ dài ngày'
-                   AND x.quyet_dinh='Đã duyệt' AND x.tu_ngay<=:day AND (x.den_ngay IS NULL OR :day<x.den_ngay)
+        # Trẻ thuộc diện điểm danh chưa có lượt đón: danh sách để giáo viên xác minh và kết luận (UC-13 bước 3).
+        view.panel("not_arrived", "Trẻ chưa đến", f"""SELECT t.id,t.ma,t.ho_ten,l.ma AS lop,x.lop AS _lop,
+                   coalesce(c.ket_qua,'Chờ xác minh') AS ket_qua,c.can_cu_ket_luan,
+                   (SELECT b.ly_do FROM BAO_NGHI b WHERE b.tre=t.id AND b.tu_ngay<=:day AND :day<b.den_ngay
+                    AND (b.luc_huy IS NULL OR :day<substr(b.luc_huy,1,10)) ORDER BY b.id DESC LIMIT 1) AS bao_nghi
+                   FROM LICH_SU_XEP_LOP x JOIN TRE t ON t.id=x.tre JOIN LOP l ON l.id=x.lop
+                   LEFT JOIN CHUYEN_CAN_NGAY c ON c.tre=t.id AND c.ngay_hoc=:day AND c.trang_thai_dong='Hiệu lực'
+                   WHERE {ACTIVE} AND coalesce(c.ket_qua,'Chờ xác minh')<>'Có mặt' AND NOT EXISTS (
+                   SELECT 1 FROM LICH_SU_XEP_LOP k WHERE k.tre=t.id AND k.loai='Nghỉ dài ngày' AND k.quyet_dinh='Đã duyệt'
+                   AND k.tu_ngay<=:day AND (k.den_ngay IS NULL OR :day<k.den_ngay)) ORDER BY l.ma,t.ma""", scoped=True)
+        # Dòng nghỉ dài ngày không ghi lớp; lớp lấy từ khoảng đi học còn hiệu lực. Trẻ vẫn đến trường thì không tính.
+        # da_ghi: số trẻ đã có dòng Vắng có phép trong bảng "Trong ngày", để màn hình không đếm hai lần.
+        view.panel("long_leave", "Nghỉ dài ngày", f"""SELECT l.ma AS lop,count(DISTINCT x.tre) AS so_tre,
+                   count(DISTINCT c.tre) AS da_ghi,x.lop AS _lop
+                   FROM LICH_SU_XEP_LOP k JOIN LICH_SU_XEP_LOP x ON x.tre=k.tre JOIN LOP l ON l.id=x.lop
+                   LEFT JOIN CHUYEN_CAN_NGAY c ON c.tre=k.tre AND c.ngay_hoc=:day AND c.trang_thai_dong='Hiệu lực'
+                   WHERE {ACTIVE} AND k.loai='Nghỉ dài ngày' AND k.quyet_dinh='Đã duyệt' AND k.tu_ngay<=:day
+                   AND (k.den_ngay IS NULL OR :day<k.den_ngay) AND coalesce(c.ket_qua,'Vắng có phép')='Vắng có phép'
                    GROUP BY x.lop,l.ma""", scoped=True)
         summary = view.panel("period", "Tổng hợp kỳ", """SELECT c.tre,t.ma,t.ho_ten,c.ngay_hoc,n.lop AS _lop,
                    c.ngay_hoc AS _ngay,c.ket_qua,n.trang_thai FROM CHUYEN_CAN_NGAY c JOIN NGAY_LOP n ON n.id=c.ngayLop
@@ -112,14 +127,15 @@ class AttendanceScreen:
         view.replace_last_rows(period_totals(summary))
         def can_view_adjustment(row):
             return (view.actor.role != "cc" or row["_lop_dich"] is None or
-                    view.actor.group_allowed(row["_lop_dich"], row["ngay_hoc"], view.actor.hour))
+                    view.actor.group_allowed(row["_lop_dich"]))
 
         view.panel("adjustments", "Điều chỉnh sau khóa", """SELECT a.id,t.ma,c.ngay_hoc,n.lop AS _lop,
                    d.lop AS _lop_dich,a.loai,a.truoc,
                    a.sau,a.ly_do,a.chung_cu,a.trang_thai,a.ly_do_tu_choi FROM DE_NGHI_DIEU_CHINH a
                    JOIN CHUYEN_CAN_NGAY c ON c.id=a.chuyenCan JOIN TRE t ON t.id=c.tre
                    JOIN NGAY_LOP n ON n.id=c.ngayLop LEFT JOIN NGAY_LOP d ON d.id=a.ngayLopDich
-                   WHERE n.ngay_hoc=:day""", scoped=True, row_filter=can_view_adjustment)
+                   WHERE n.ngay_hoc=:day OR (n.ngay_hoc<:day AND a.trang_thai='Chờ duyệt')
+                   ORDER BY c.ngay_hoc,a.id""", scoped=True, row_filter=can_view_adjustment)
 
     @staticmethod
     def remind(view):

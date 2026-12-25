@@ -3,21 +3,39 @@ from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import (BGH, CLASS, DECISION, DRAFT, END, END_REQUIRED, GV, PENDING, REASON,
                                 START, action, id_field)
 from ...shared.contracts import HomeroomPlanner
+from ...shared.dates import previous_day
 from ...shared.errors import StaleState, allowed, rule
 from ..domain.scheduling import (CONFLICT_WARNING, HOMEROOM, ROLES, AssignmentLine, AssignmentPlan, HomeroomChange,
-                                 LeaveRequest)
+                                 LeaveRequest, TeachingPost)
+
+
+class PostCheck:
+    """Kiểm tra QT-PC-01 cho một dòng phân công, dùng khi lập và lặp lại khi duyệt vì hồ sơ có thể đã đổi.
+
+    Lớp năm học mới chờ vào vận hành được phân GVCN trước: hai quyết định được duyệt theo thứ tự bất kỳ.
+    """
+
+    def __init__(self, staff, enrollment):
+        self.staff, self.enrollment = staff, enrollment
+        self.openings = None
+
+    def __call__(self, line):
+        staff, group, day = line["giaoVien"], line["lop"], line["tu_ngay"]
+        class_open = (self.enrollment.class_active(group, day)
+                      or (self.openings is not None and self.openings.awaiting_opening(group)))
+        TeachingPost.ensure_open(self.staff.name(staff), self.staff.teaching_obstacle(staff, day), class_open, day)
 
 
 class PlanApproval(ApprovalWorkflow):
-    """Duyệt phương án: trả lại về Nháp kèm ý kiến; khi duyệt kiểm tra trùng lịch từng dòng.
+    """Duyệt phương án: trả lại về Nháp kèm ý kiến; khi duyệt kiểm lại trùng lịch từng dòng.
 
     Duyệt xong báo cho NV02 các lớp vừa có GVCN, để lớp năm học mới vào vận hành khi đủ hai quyết định.
     """
 
     reason_message = "Cần ghi ý kiến khi trả lại."
 
-    def __init__(self, schedule):
-        self.schedule = schedule
+    def __init__(self, schedule, check_post):
+        self.schedule, self.check_post = schedule, check_post
         self.openings = None
 
     def after_decision(self, actor, record, approved):
@@ -35,7 +53,8 @@ class PlanApproval(ApprovalWorkflow):
 
     def before_approve(self, actor, record):
         for line in self.schedule.plan_lines(record["id"]):
-            AssignmentPlan.ensure_no_conflict(self.schedule.has_conflict(line, record["id"]))
+            self.check_post(line)
+            AssignmentPlan.ensure_no_conflict(line, self.schedule.conflicts(line, record["id"]))
 
     def rejected_status(self):
         return DRAFT
@@ -45,17 +64,34 @@ class PlanApproval(ApprovalWorkflow):
                                   luc_quyet_dinh=actor.stamp, y_kien=reason)
 
 
+class LeaveCheck:
+    """Giới hạn nghỉ ngắn tính trên cả các đơn liền nhau (QT-PC-06), dùng khi gửi và lặp lại khi duyệt."""
+
+    def __init__(self, schedule, enrollment, limit):
+        self.schedule, self.enrollment, self.limit = schedule, enrollment, limit
+
+    def __call__(self, leave, others):
+        leave.ensure_short_in_total(others, lambda start, end: self.enrollment.period_days(start, end) > 0)
+
+
 class LeaveApproval(ApprovalWorkflow):
     """Duyệt đơn nghỉ ngắn: từ chối không bắt buộc lý do."""
 
     status_field = "quyet_dinh"
     reject_needs_reason = False
 
-    def __init__(self, schedule):
-        self.schedule = schedule
+    def __init__(self, schedule, check_total):
+        self.schedule, self.check_total = schedule, check_total
 
     def load(self, record_id):
         return self.schedule.leave(record_id)
+
+    def check_scope(self, actor, record):
+        allowed(record["nhanSu"] != actor.staff, "Không được tự duyệt đơn nghỉ của mình.")
+
+    def before_approve(self, actor, record):
+        leave = LeaveRequest(record["tu_ngay"], previous_day(record["den_ngay"]), self.check_total.limit)
+        self.check_total(leave, self.schedule.leaves_of(record["nhanSu"], approved_only=True))
 
     def save(self, actor, record, status, reason):
         self.schedule.decide_leave(record["id"], status)
@@ -67,8 +103,8 @@ class SubstituteApproval(ApprovalWorkflow):
     reject_needs_reason = False
     self_approval_message = "Dòng không đủ điều kiện duyệt."
 
-    def __init__(self, schedule):
-        self.schedule = schedule
+    def __init__(self, schedule, check_post):
+        self.schedule, self.check_post = schedule, check_post
 
     def load(self, record_id):
         return self.schedule.line(record_id)
@@ -80,22 +116,25 @@ class SubstituteApproval(ApprovalWorkflow):
         return (record["nguoi_lap"],)
 
     def before_approve(self, actor, record):
-        AssignmentPlan.ensure_no_conflict(self.schedule.has_conflict(record))
+        self.check_post(record)
+        AssignmentPlan.ensure_no_conflict(record, self.schedule.conflicts(record))
 
     def save(self, actor, record, status, reason):
         self.schedule.update_line(record["id"], trang_thai=status, nguoi_duyet=actor.id)
 
 
 class ScheduleService(HomeroomPlanner):
-    def __init__(self, schedule, short_leave_limit):
+    def __init__(self, schedule, short_leave_limit, staff, enrollment):
         self.schedule, self.short_leave_limit = schedule, short_leave_limit
-        self.plans = PlanApproval(schedule)
-        self.leaves = LeaveApproval(schedule)
-        self.substitutes = SubstituteApproval(schedule)
+        self.check_post = PostCheck(staff, enrollment)
+        self.plans = PlanApproval(schedule, self.check_post)
+        self.check_total = LeaveCheck(schedule, enrollment, short_leave_limit)
+        self.leaves = LeaveApproval(schedule, self.check_total)
+        self.substitutes = SubstituteApproval(schedule, self.check_post)
 
     def bind_openings(self, recorder):
         """Gốc ghép nối gắn ClassOpeningRecorder của TV1 (hai dịch vụ cần nhau nên không qua hàm khởi tạo)."""
-        self.plans.openings = recorder
+        self.plans.openings = self.check_post.openings = recorder
 
     # HomeroomPlanner
     def propose_homeroom(self, actor, group, staff, start, code, school_year, shift, carried_line=None):
@@ -107,9 +146,10 @@ class ScheduleService(HomeroomPlanner):
                   "thayThe": carried["id"] if AssignmentLine.carries_over(carried, staff, start) else None,
                   "ca": shift["ca"], "bat_dau": shift["bat_dau"], "ket_thuc": shift["ket_thuc"]}
         AssignmentLine(values)
+        self.check_post(values)
         key = self.schedule.add_line(**values)
-        conflict = self.schedule.has_conflict({**values, "id": key, "den_ngay": None}, plan)
-        return {"id": plan, "warning": CONFLICT_WARNING if conflict else ""}
+        conflicts = self.schedule.conflicts({**values, "id": key}, plan)
+        return {"id": plan, "warning": CONFLICT_WARNING if conflicts else ""}
 
     def change_homeroom(self, actor, data):
         """Đề nghị đổi GVCN dài hạn: một phương án Chờ duyệt thay dòng GVCN hiện tại từ ngày hiệu lực."""
@@ -119,13 +159,14 @@ class ScheduleService(HomeroomPlanner):
         values = {"lop": group, "giaoVien": staff, "vai_tro": HOMEROOM, "tu_ngay": start, "thayThe": current["id"],
                   "ca": current["ca"], "bat_dau": current["bat_dau"], "ket_thuc": current["ket_thuc"]}
         AssignmentLine(values).ensure_replaces(self.schedule.line(current["id"]))
+        self.check_post(values)
         plan = self.schedule.add_plan(ma=f"DGVCN-{group}-{start}", nam_hoc=self.schedule.class_year(group),
                                       ngay_hieu_luc=start, nguoi_lap=actor.id, trang_thai=PENDING,
                                       luc_trinh=actor.stamp, ly_do=data["ly_do"],
                                       nguoi_ban_giao=data.get("nguoiBanGiao") or current["giaoVien"])
         key = self.schedule.add_line(**values, phuongAn=plan)
         warnings = []
-        if self.schedule.has_conflict({**values, "id": key, "den_ngay": None}, plan):
+        if self.schedule.conflicts({**values, "id": key}, plan):
             warnings.append(CONFLICT_WARNING)
         if self.schedule.on_short_leave(current["giaoVien"], start):
             warnings.append(HomeroomChange.SHORT_LEAVE_HINT)
@@ -147,7 +188,19 @@ class ScheduleService(HomeroomPlanner):
             line.ensure_plan_line(self.schedule.plan(values["phuongAn"]), actor.id)
             if values.get("thayThe"):
                 line.ensure_replaces(self.schedule.line(values["thayThe"]))
-        return {"id": self.schedule.add_line(**values)}
+        self.check_post(values)
+        warning = self._check_conflicts(values, values.get("phuongAn"))
+        return {"id": self.schedule.add_line(**values), **warning}
+
+    def _check_conflicts(self, line, plan):
+        """Chặn lưu dòng trùng lịch (UC-05 bước 3); riêng dòng đang chờ đổi chéo GVCN chỉ cảnh báo."""
+        conflicts = self.schedule.conflicts(line, plan)
+        AssignmentPlan.ensure_no_conflict(line, [other for other in conflicts
+                                                 if not AssignmentPlan.awaits_swap(line, other, plan)])
+        if not conflicts:
+            return {}
+        return {"warning": AssignmentPlan.conflict_text(line, conflicts[0]) +
+                " Thêm dòng thay GVCN ở lớp đó vào cùng phương án trước khi trình duyệt."}
 
     def change_draft_line(self, actor, data):
         row = self.schedule.line(data["id"])
@@ -165,8 +218,11 @@ class ScheduleService(HomeroomPlanner):
             line.ensure_plan_line(plan, actor.id)
             if values.get("thayThe"):
                 line.ensure_replaces(self.schedule.line(values["thayThe"]))
+            self.check_post(values)
+            warning = self._check_conflicts(values, plan["id"])
             self.schedule.update_line(row["id"], **{key: values[key]
                 for key in ("lop", "giaoVien", "ca", "bat_dau", "ket_thuc")})
+            return {"id": row["id"], **warning}
         return {"id": row["id"]}
 
     def submit_plan(self, actor, data):
@@ -174,6 +230,8 @@ class ScheduleService(HomeroomPlanner):
         AssignmentPlan.ensure_submittable(plan, actor.id, self.schedule.plan_has_lines(plan["id"]))
         if plan["trang_thai"] != DRAFT:
             raise StaleState("Trạng thái đã đổi. Tải lại danh sách.")
+        for line in self.schedule.plan_lines(plan["id"]):
+            AssignmentPlan.ensure_no_conflict(line, self.schedule.conflicts(line, plan["id"]))
         self.schedule.update_plan(plan["id"], trang_thai=PENDING, luc_trinh=actor.stamp)
         return {"id": plan["id"]}
 
@@ -182,6 +240,9 @@ class ScheduleService(HomeroomPlanner):
 
     def submit_leave(self, actor, data):
         leave = LeaveRequest(data["tu_ngay"], data["den_ngay"], self.short_leave_limit)
+        rule(not self.schedule.leave_overlap(actor.staff, leave.start, leave.end),
+             "Đã có đơn nghỉ chờ duyệt hoặc đã duyệt trùng ngày này.")
+        self.check_total(leave, self.schedule.leaves_of(actor.staff))
         return {"id": self.schedule.add_leave(tu_ngay=leave.start, den_ngay=leave.end, ly_do=data["ly_do"],
                                               nhanSu=actor.staff, quyet_dinh=PENDING)}
 

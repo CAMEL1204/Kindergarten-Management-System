@@ -73,6 +73,28 @@ CREATE INDEX idx_cap_quyen_quyen ON CAP_QUYEN (quyen);
 CREATE INDEX idx_cap_quyen_lop ON CAP_QUYEN (lop);
 CREATE INDEX idx_cap_quyen_nguoi_cap ON CAP_QUYEN (nguoi_cap);
 
+-- Hệ thống con cấp thêm cho người kiêm nhiệm; hệ thống con chính nằm ở TAI_KHOAN.vai_tro_co_ban.
+CREATE TABLE CAP_HE_THONG_CON (
+    id INTEGER PRIMARY KEY,
+    taiKhoan INTEGER NOT NULL,
+    vai_tro TEXT NOT NULL CHECK (vai_tro IN ('bgh','deputy','vp','gv','kt','bep')),
+    ly_do TEXT NOT NULL,
+    nguoi_cap INTEGER NOT NULL,
+    luc_cap TEXT NOT NULL,
+    nguoi_thu_hoi INTEGER,
+    luc_thu_hoi TEXT,
+    ly_do_thu_hoi TEXT,
+    CHECK ((luc_thu_hoi IS NULL AND nguoi_thu_hoi IS NULL AND ly_do_thu_hoi IS NULL)
+        OR (luc_thu_hoi IS NOT NULL AND nguoi_thu_hoi IS NOT NULL AND ly_do_thu_hoi IS NOT NULL)),
+    FOREIGN KEY (taiKhoan) REFERENCES TAI_KHOAN(id),
+    FOREIGN KEY (nguoi_cap) REFERENCES TAI_KHOAN(id),
+    FOREIGN KEY (nguoi_thu_hoi) REFERENCES TAI_KHOAN(id)
+) STRICT;
+CREATE UNIQUE INDEX idx_cap_he_thong_con_hieu_luc ON CAP_HE_THONG_CON (taiKhoan, vai_tro) WHERE luc_thu_hoi IS NULL;
+CREATE INDEX idx_cap_he_thong_con_taiKhoan ON CAP_HE_THONG_CON (taiKhoan);
+CREATE INDEX idx_cap_he_thong_con_nguoi_cap ON CAP_HE_THONG_CON (nguoi_cap);
+CREATE INDEX idx_cap_he_thong_con_nguoi_thu_hoi ON CAP_HE_THONG_CON (nguoi_thu_hoi);
+
 CREATE TABLE NHAT_KY_TAI_KHOAN (
     id INTEGER PRIMARY KEY,
     taiKhoan INTEGER NOT NULL,
@@ -195,6 +217,9 @@ CREATE TABLE DOT_TIEP_NHAN (
     ly_do TEXT,
     nguoi_duyet INTEGER,
     luc_duyet TEXT,
+    -- Người lập và người trình không được tự duyệt, kể cả khi kiêm hệ thống con Ban giám hiệu.
+    nguoi_lap INTEGER REFERENCES TAI_KHOAN(id),
+    nguoi_trinh INTEGER REFERENCES TAI_KHOAN(id),
     FOREIGN KEY (tre) REFERENCES TRE(id),
     FOREIGN KEY (nguoi_duyet) REFERENCES TAI_KHOAN(id)
 ) STRICT;
@@ -318,6 +343,7 @@ CREATE TABLE LUU_Y (
     den_ngay TEXT,
     trang_thai TEXT NOT NULL CHECK (trang_thai IN ('Chờ xác nhận', 'Đã xác nhận')),
     ly_do_tu_choi TEXT,
+    nguoi_lap INTEGER REFERENCES TAI_KHOAN(id),
     CHECK (tu_ngay < den_ngay),
     FOREIGN KEY (tre) REFERENCES TRE(id)
 ) STRICT;
@@ -441,6 +467,11 @@ CREATE TABLE CHUYEN_CAN_NGAY (
     ban_giao TEXT NOT NULL,
     trang_thai_dong TEXT NOT NULL DEFAULT 'Hiệu lực' CHECK (trang_thai_dong IN ('Hiệu lực', 'Đã thay thế')),
     phien INTEGER NOT NULL DEFAULT 1 CHECK (phien > 0),
+    -- Kết luận xác minh vắng của giáo viên (QT-DD-02), giữ lại khi trẻ có lượt đón để hủy lượt thì quay về.
+    ket_luan_vang TEXT CHECK (ket_luan_vang IN ('Vắng có phép', 'Vắng không phép')),
+    can_cu_ket_luan TEXT,
+    nguoi_ket_luan INTEGER REFERENCES TAI_KHOAN(id),
+    luc_ket_luan TEXT,
     FOREIGN KEY (ngayLop) REFERENCES NGAY_LOP(id),
     FOREIGN KEY (xepLop) REFERENCES LICH_SU_XEP_LOP(id),
     FOREIGN KEY (luotDon) REFERENCES LUOT_GIAO_NHAN(id),
@@ -474,6 +505,8 @@ CREATE TABLE DE_NGHI_DIEU_CHINH (
     chuyenCan INTEGER,
     luotCanCu INTEGER,
     boBaoNghi INTEGER REFERENCES BAO_NGHI(id),
+    -- Có giá trị khi giáo viên đề nghị một kết luận vắng sau mốc khóa (UC-14).
+    ket_luan_vang TEXT CHECK (ket_luan_vang IN ('Vắng có phép', 'Vắng không phép')),
     ngayLopDich INTEGER,
     xepLopDich INTEGER,
     loai TEXT NOT NULL DEFAULT 'Đổi kết quả' CHECK (loai IN ('Đổi kết quả', 'Ghi đúng lớp')),
@@ -580,6 +613,7 @@ CREATE TABLE BIEN_DONG_NHAN_SU (
     can_cu TEXT NOT NULL,
     -- NULL đến khi BGH xác nhận biến động do văn phòng lập.
     nguoi_xac_nhan INTEGER,
+    nguoi_lap INTEGER REFERENCES TAI_KHOAN(id),
     CHECK (tu_ngay < den_ngay),
     FOREIGN KEY (nhanSu) REFERENCES NHAN_SU(id),
     FOREIGN KEY (nguoi_xac_nhan) REFERENCES TAI_KHOAN(id)
@@ -709,6 +743,10 @@ CREATE TABLE BANG_PHAI_THU (
     tre INTEGER NOT NULL,
     trang_thai TEXT NOT NULL DEFAULT 'Nháp' CHECK (trang_thai IN ('Nháp', 'Chờ duyệt', 'Đã duyệt')),
     luc_phat_hanh TEXT,
+    nguoi_lap INTEGER REFERENCES TAI_KHOAN(id),
+    nguoi_trinh INTEGER REFERENCES TAI_KHOAN(id),
+    -- Ý kiến của lần quyết định gần nhất, bắt buộc khi trả lại (UC-06 bước 10).
+    y_kien TEXT,
     FOREIGN KEY (ky) REFERENCES KY_THU(id),
     FOREIGN KEY (tre) REFERENCES TRE(id),
     UNIQUE(tre,ky)
@@ -941,6 +979,8 @@ CREATE TABLE THUC_DON (
     luc_duyet TEXT,
     luc_thong_bao TEXT,
     ghi_chu_duyet TEXT,
+    nguoi_lap INTEGER REFERENCES TAI_KHOAN(id),
+    nguoi_trinh INTEGER REFERENCES TAI_KHOAN(id),
     UNIQUE(tuan,phien)
 ) STRICT;
 CREATE INDEX idx_thuc_don_trang_thai ON THUC_DON (trang_thai);
@@ -1253,6 +1293,67 @@ CREATE INDEX idx_nguon_anh_chup_dong ON NGUON_ANH_CHUP (dong);
 CREATE INDEX idx_nguon_anh_chup_ky ON NGUON_ANH_CHUP (ky);
 CREATE INDEX idx_nguon_anh_chup_khoa ON NGUON_ANH_CHUP (loai_nguon, khoa_nguon);
 
+-- Ghi chú của người lập cho một dòng số liệu (một lớp, một trẻ hoặc một khoản còn nợ).
+-- Tên dòng và giá trị là bản chụp để người duyệt đọc đúng nội dung lúc gửi.
+CREATE TABLE GHI_CHU_DONG_BAO_CAO (
+    id INTEGER PRIMARY KEY,
+    phien INTEGER NOT NULL,
+    ma_dong TEXT NOT NULL,
+    ten_dong TEXT NOT NULL,
+    don_vi TEXT NOT NULL,
+    gia_tri INTEGER,
+    ghi_chu TEXT NOT NULL,
+    FOREIGN KEY (phien) REFERENCES PHIEN_BAN_BAO_CAO(id),
+    UNIQUE(phien,ma_dong)
+) STRICT;
+
+CREATE TABLE TEP_BAO_CAO (
+    id INTEGER PRIMARY KEY,
+    phien INTEGER NOT NULL,
+    ten TEXT NOT NULL,
+    loai TEXT NOT NULL,
+    kich_thuoc INTEGER NOT NULL CHECK (kich_thuoc BETWEEN 1 AND 1048576),
+    noi_dung BLOB NOT NULL CHECK (length(noi_dung) = kich_thuoc),
+    nguoi_tai INTEGER NOT NULL,
+    luc_tai TEXT NOT NULL,
+    FOREIGN KEY (phien) REFERENCES PHIEN_BAN_BAO_CAO(id),
+    FOREIGN KEY (nguoi_tai) REFERENCES TAI_KHOAN(id),
+    UNIQUE(phien,ten)
+) STRICT;
+CREATE INDEX idx_tep_bao_cao_nguoi_tai ON TEP_BAO_CAO (nguoi_tai);
+
+CREATE TRIGGER giu_ghi_chu_dong_insert BEFORE INSERT ON GHI_CHU_DONG_BAO_CAO
+WHEN EXISTS (SELECT 1 FROM PHIEN_BAN_BAO_CAO v WHERE v.id=NEW.phien AND v.trang_thai<>'Nháp')
+BEGIN
+    SELECT RAISE(ABORT, 'Phiên báo cáo đã gửi, không đổi ghi chú dòng');
+END;
+CREATE TRIGGER giu_ghi_chu_dong_update BEFORE UPDATE ON GHI_CHU_DONG_BAO_CAO
+WHEN EXISTS (SELECT 1 FROM PHIEN_BAN_BAO_CAO v WHERE v.id IN (OLD.phien, NEW.phien) AND v.trang_thai<>'Nháp')
+BEGIN
+    SELECT RAISE(ABORT, 'Phiên báo cáo đã gửi, không đổi ghi chú dòng');
+END;
+CREATE TRIGGER giu_ghi_chu_dong_delete BEFORE DELETE ON GHI_CHU_DONG_BAO_CAO
+WHEN EXISTS (SELECT 1 FROM PHIEN_BAN_BAO_CAO v WHERE v.id=OLD.phien AND v.trang_thai<>'Nháp')
+BEGIN
+    SELECT RAISE(ABORT, 'Phiên báo cáo đã gửi, không đổi ghi chú dòng');
+END;
+
+CREATE TRIGGER giu_tep_bao_cao_insert BEFORE INSERT ON TEP_BAO_CAO
+WHEN EXISTS (SELECT 1 FROM PHIEN_BAN_BAO_CAO v WHERE v.id=NEW.phien AND v.trang_thai<>'Nháp')
+BEGIN
+    SELECT RAISE(ABORT, 'Phiên báo cáo đã gửi, không đổi tệp đính kèm');
+END;
+CREATE TRIGGER giu_tep_bao_cao_update BEFORE UPDATE ON TEP_BAO_CAO
+WHEN EXISTS (SELECT 1 FROM PHIEN_BAN_BAO_CAO v WHERE v.id IN (OLD.phien, NEW.phien) AND v.trang_thai<>'Nháp')
+BEGIN
+    SELECT RAISE(ABORT, 'Phiên báo cáo đã gửi, không đổi tệp đính kèm');
+END;
+CREATE TRIGGER giu_tep_bao_cao_delete BEFORE DELETE ON TEP_BAO_CAO
+WHEN EXISTS (SELECT 1 FROM PHIEN_BAN_BAO_CAO v WHERE v.id=OLD.phien AND v.trang_thai<>'Nháp')
+BEGIN
+    SELECT RAISE(ABORT, 'Phiên báo cáo đã gửi, không đổi tệp đính kèm');
+END;
+
 
 CREATE TABLE PHAN_HOI_DUYET (
     id INTEGER PRIMARY KEY,
@@ -1308,7 +1409,8 @@ BEGIN
         JOIN BANG_PHAI_THU b ON b.tre=p.tre JOIN KHOAN_PHAI_THU k ON k.bang=b.id
         JOIN KY_THU ky ON ky.id=b.ky
         WHERE s.id=NEW.soDu AND k.id=NEW.khoanDich AND b.trang_thai='Đã duyệt'
-          AND b.luc_phat_hanh <= NEW.luc_hach_toan AND ky.tu_ngay > p.ngay_thu
+          AND b.luc_phat_hanh <= NEW.luc_hach_toan
+          AND (ky.tu_ngay > p.ngay_thu OR b.luc_phat_hanh >= p.ngay_thu)
           AND k.loai <> 'Miễn giảm'
           AND NEW.so_tien <= (SELECT con_no FROM KHOAN_HIEU_LUC WHERE id=k.id)
     ) THEN RAISE(ABORT, 'Khoản đích không hợp lệ') END;
@@ -2048,18 +2150,41 @@ SELECT phieu,khoan,sum(so_tien) AS so_tien FROM (
     UNION ALL SELECT phieu,khoan,so_tien FROM BUT_TOAN_PHAN_BO
 ) GROUP BY phieu,khoan;
 
+-- Khoản giảm trừ (quyết toán tiền ăn âm) giảm số phải thu của các khoản khác trong cùng bảng, tiền ăn trước
+-- (QT-HP-05). Phần đã trừ được cộng lại vào chính dòng giảm trừ nên tổng của bảng không đổi. Dòng giảm trừ
+-- chỉ còn âm khi bảng không đủ khoản để trừ.
+CREATE VIEW KHOAN_GIAM_TRU AS
+WITH dong AS (
+    SELECT k.id, k.bang, k.so_tien<0 AS la_giam, k.loai<>'Tạm thu tiền ăn' AS uu_tien,
+           abs(k.so_tien+coalesce((SELECT sum(m.so_tien) FROM KHOAN_PHAI_THU m WHERE m.khoanApDung=k.id),0)) AS muc
+    FROM KHOAN_PHAI_THU k WHERE k.loai<>'Miễn giảm' AND k.bang IN (
+        SELECT g.bang FROM KHOAN_PHAI_THU g WHERE g.loai<>'Miễn giảm' AND g.so_tien<0)
+), cong AS (
+    SELECT id, la_giam, muc,
+           sum(muc) OVER (PARTITION BY bang,la_giam ORDER BY uu_tien,id
+                          ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)-muc AS truoc,
+           sum(CASE WHEN la_giam THEN 0 ELSE muc END) OVER (PARTITION BY bang) AS tong_thu,
+           sum(CASE WHEN la_giam THEN muc ELSE 0 END) OVER (PARTITION BY bang) AS tong_giam
+    FROM dong
+)
+SELECT id, CASE WHEN la_giam THEN 1 ELSE -1 END
+           * max(0,min(muc,CASE WHEN la_giam THEN tong_thu ELSE tong_giam END-truoc)) AS so_tien
+FROM cong;
+
 CREATE VIEW KHOAN_HIEU_LUC AS
 SELECT src.*, src.phai_thu-src.da_phan_bo-src.da_can_tru AS con_no FROM (
     SELECT k.id, k.so_tien
+      + coalesce(g.so_tien,0)
       + coalesce((SELECT sum(m.so_tien) FROM KHOAN_PHAI_THU m WHERE m.khoanApDung=k.id),0)
       + coalesce((SELECT sum(CASE WHEN c.loai='Điều chỉnh khoản' AND c.chieu_dieu_chinh='Tăng'
                                  THEN c.so_tien ELSE -c.so_tien-coalesce(c.giam_chua_thu,0) END)
                   FROM CHUNG_TU_DIEU_CHINH c WHERE c.khoanGoc=k.id AND c.trang_thai='Đã duyệt'
                     AND (c.loai='Hoàn chênh lệch thôi học' OR
                         (c.loai='Điều chỉnh khoản' AND c.chieu_dieu_chinh IS NOT NULL))),0) AS phai_thu,
-      coalesce((SELECT sum(p.so_tien) FROM PHAN_BO_HIEU_LUC p WHERE p.khoan=k.id),0) AS da_phan_bo,
-      coalesce((SELECT sum(u.so_tien) FROM SU_DUNG_SO_DU_CO u WHERE u.khoanDich=k.id),0) AS da_can_tru
-    FROM KHOAN_PHAI_THU k
+      coalesce((SELECT sum(max(p.so_tien,0)) FROM PHAN_BO_HIEU_LUC p WHERE p.khoan=k.id),0) AS da_phan_bo,
+      coalesce((SELECT sum(u.so_tien) FROM SU_DUNG_SO_DU_CO u WHERE u.khoanDich=k.id),0)
+      + coalesce((SELECT sum(min(p.so_tien,0)) FROM PHAN_BO_HIEU_LUC p WHERE p.khoan=k.id),0) AS da_can_tru
+    FROM KHOAN_PHAI_THU k LEFT JOIN KHOAN_GIAM_TRU g ON g.id=k.id
 ) src;
 
 CREATE VIEW PHIEU_HIEU_LUC AS
@@ -2069,9 +2194,10 @@ FROM (
         WHERE c.phieuGoc=p.id AND c.loai='Sửa biên lai' AND c.trang_thai='Đã duyệt'),0) AS so_thu,
       coalesce((SELECT sum(c.so_tien) FROM CHUNG_TU_DIEU_CHINH c
         WHERE c.phieuGoc=p.id AND c.loai='Hoàn chênh lệch thôi học' AND c.trang_thai='Đã duyệt'),0) AS da_hoan_chenh_lech,
-      coalesce((SELECT sum(a.so_tien) FROM PHAN_BO_HIEU_LUC a WHERE a.phieu=p.id),0) AS da_phan_bo,
+      coalesce((SELECT sum(max(a.so_tien,0)) FROM PHAN_BO_HIEU_LUC a WHERE a.phieu=p.id),0) AS da_phan_bo,
       coalesce((SELECT sum(u.so_tien) FROM SU_DUNG_SO_DU_CO u JOIN SO_DU_CO s ON s.id=u.soDu
-        WHERE s.phieuNguon=p.id),0) AS da_su_dung_du
+        WHERE s.phieuNguon=p.id),0)
+      + coalesce((SELECT sum(min(a.so_tien,0)) FROM PHAN_BO_HIEU_LUC a WHERE a.phieu=p.id),0) AS da_su_dung_du
     FROM PHIEU_THU p
 ) src;
 
@@ -2103,7 +2229,9 @@ BEGIN
     WHERE (NEW.so_tien>0 AND (NEW.so_tien>(SELECT con_no FROM KHOAN_HIEU_LUC WHERE id=NEW.khoan)
                          OR NEW.so_tien>(SELECT du_con_lai FROM PHIEU_HIEU_LUC WHERE id=NEW.phieu)))
        OR (NEW.so_tien<0 AND -NEW.so_tien>coalesce(
-           (SELECT so_tien FROM PHAN_BO_HIEU_LUC WHERE phieu=NEW.phieu AND khoan=NEW.khoan),0));
+           (SELECT so_tien FROM PHAN_BO_HIEU_LUC WHERE phieu=NEW.phieu AND khoan=NEW.khoan),0)
+         + coalesce((SELECT sum(u.so_tien) FROM SU_DUNG_SO_DU_CO u JOIN SO_DU_CO s ON s.id=u.soDu
+                     WHERE s.phieuNguon=NEW.phieu AND u.khoanDich=NEW.khoan),0));
 END;
 
 CREATE TRIGGER giu_chung_tu_da_hach_toan_delete

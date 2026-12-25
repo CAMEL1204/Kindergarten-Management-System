@@ -5,11 +5,12 @@ còn người dùng nhập "Đến hết ngày" theo kiểu tính cả ngày cu�
 """
 import re
 from calendar import monthrange
-from datetime import date, time, timedelta
+from datetime import date, timedelta
 
 from .errors import ValidationError
 
 _MONTH = re.compile(r"[0-9]{4}-[0-9]{2}")
+_TIME = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")
 
 
 def parse_day(value):
@@ -24,14 +25,10 @@ def parse_day(value):
 
 
 def parse_time(value):
-    """Kiểm tra chuỗi giờ HH:MM (không nhận giây)."""
-    try:
-        result = time.fromisoformat(value).isoformat(timespec="minutes")
-    except (TypeError, ValueError) as error:
-        raise ValidationError("Giờ phải có dạng HH:MM.") from error
-    if result != value:
-        raise ValidationError("Giờ phải có dạng HH:MM.")
-    return result
+    """Kiểm tra chuỗi giờ HH:MM từ 00:00 đến 23:59 (không nhận giây, không nhận múi giờ)."""
+    if isinstance(value, str) and _TIME.fullmatch(value):
+        return value
+    raise ValidationError("Giờ phải có dạng HH:MM.")
 
 
 def parse_month(value):

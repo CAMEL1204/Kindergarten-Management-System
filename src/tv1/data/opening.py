@@ -30,6 +30,9 @@ class OpeningRepository:
     def has_child(self, opening_id, child):
         return self.sql.exists("SELECT 1 FROM DONG_MO_LOP WHERE moLop=? AND tre=?", (opening_id, child))
 
+    def not_operating(self, group):
+        return self.sql.exists("SELECT 1 FROM MO_LOP WHERE lop=? AND luc_kich_hoat IS NULL", (group,))
+
     def waiting_for_homeroom(self, groups):
         """Hồ sơ đã duyệt mở lớp nhưng chưa vào vận hành, của các lớp cho trước."""
         marks = ",".join("?" for _ in groups)

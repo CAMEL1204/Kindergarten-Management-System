@@ -21,6 +21,9 @@ class MenuApproval(ApprovalWorkflow):
     def load(self, record_id):
         return self.menus.menu(record_id)
 
+    def creators(self, record):
+        return record["nguoi_lap"], record["nguoi_trinh"]
+
     def check_scope(self, actor, record):
         allowed(actor.role != "td" or actor.has_grant("DUYET_THUC_DON"), "Thiếu quyền duyệt toàn trường.")
 
@@ -40,7 +43,7 @@ class MenuService:
     def create(self, actor, data):
         actor.require_role({"bep"})
         WeeklyMenu.ensure_week_start(data["tuan"])
-        return {"id": self.menus.add_menu(data["tuan"], self.menus.next_revision(data["tuan"]))}
+        return {"id": self.menus.add_menu(data["tuan"], self.menus.next_revision(data["tuan"]), actor.id)}
 
     def add_meal(self, actor, data):
         actor.require_role({"bep"})
@@ -58,11 +61,11 @@ class MenuService:
 
     def submit(self, actor, data):
         actor.require_role({"bep"})
-        rule(self.menus.has_meals(data["id"]), "Cần có ít nhất một bữa.")
         row = self.menus.menu(data["id"])
+        rule(self.menus.has_meals(row["id"]), "Cần có ít nhất một bữa.")
         if row["trang_thai"] != DRAFT:
             raise StaleState("Trạng thái đã đổi. Tải lại danh sách.")
-        self.menus.update_menu(row["id"], trang_thai=PENDING, ghi_chu_duyet=None)
+        self.menus.update_menu(row["id"], trang_thai=PENDING, ghi_chu_duyet=None, nguoi_trinh=actor.id)
         return {"id": row["id"]}
 
     def decide(self, actor, data):
@@ -142,6 +145,7 @@ class MealService:
     def confirm_adjustment(self, actor, data):
         actor.require_role({"bep"})
         row = self.meals.adjustment(data["id"])
+        allowed(row["nguoi_de_nghi"] != actor.id, "Người đề nghị không được tự xác nhận điều chỉnh.")
         batch, day = self._batch_in_scope(actor, row["bangChot"])
         confirmed = data["so_xac_nhan"]
         state = MealBatchState(batch, self.meals.pending_delivery(batch["id"]))
@@ -165,6 +169,7 @@ class MealService:
         actor.require_role(GV.split())
         batch, _ = self._batch_in_scope(actor, data["bangChot"])
         delivery = self.meals.pending_delivery(batch["id"])
+        allowed(not delivery or delivery["ben_giao"] != actor.id, "Bên giao và bên nhận phải là hai người.")
         needed = self.meals.needed(batch)
         status = MealHandover.receive(batch, delivery, data["thuc_nhan"], needed, data.get("ly_do_lech"))
         key = self.meals.add_receipt(**data, can_giao=needed, thuc_giao=delivery["thuc_giao"],

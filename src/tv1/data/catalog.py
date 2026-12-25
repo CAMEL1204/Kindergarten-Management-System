@@ -93,6 +93,15 @@ class CatalogRepository(CatalogQuery):
     def classes(self):
         return self.sql.dicts("SELECT id,ma FROM LOP ORDER BY id")
 
+    def class_choices(self, day):
+        """Lớp kèm tình trạng ở ngày đang xem, để biểu mẫu chỉ cho chọn lớp dùng được (UAT QT03, QT04)."""
+        return self.sql.dicts("""SELECT l.id,l.ma,
+            CASE WHEN EXISTS (SELECT 1 FROM HIEU_LUC_LOP e WHERE e.lop=l.id AND e.trang_thai='Hoạt động'
+                              AND (e.den_ngay IS NULL OR e.den_ngay>?)) THEN 'Đang mở'
+                 WHEN EXISTS (SELECT 1 FROM HIEU_LUC_LOP e WHERE e.lop=l.id AND e.trang_thai='Hoạt động') THEN 'Đã ngừng'
+                 WHEN EXISTS (SELECT 1 FROM MO_LOP m WHERE m.lop=l.id AND m.luc_kich_hoat IS NULL) THEN 'Chờ mở'
+                 ELSE 'Nháp' END AS tinh_trang FROM LOP l ORDER BY l.id""", (day,))
+
     def add_class(self, code, year, age_group):
         return self.sql.insert("LOP", ma=code, nam_hoc=year["ma"], nhom_tuoi=age_group["ma"],
                                namHoc=year["id"], nhomTuoi=age_group["id"])

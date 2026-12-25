@@ -6,13 +6,15 @@ from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import BGH, CHILD, DECISION, DRAFT, END_REQUIRED, PENDING, START, action, id_field
 from ...shared.dates import next_day
 from ...shared.errors import NotFound, StaleState, rule
-from ..domain.billing import MEAL_SETTLEMENT, WAIVER, BillLifecycle, BillPlan, MealReconciliation, WaiverCalculator
+from ..domain.billing import (MEAL_ESTIMATE, MEAL_SETTLEMENT, WAIVER, BillLifecycle, BillPlan, MealReconciliation,
+                              WaiverCalculator)
+from ..domain.payments import CreditOffset
 
 
 class BillApproval(ApprovalWorkflow):
-    """Duyệt bảng phải thu: trả lại về Nháp, không bắt buộc lý do."""
+    """Duyệt bảng phải thu: trả lại về Nháp kèm ý kiến (UC-06 bước 10)."""
 
-    reject_needs_reason = False
+    reason_message = "Cần ý kiến khi trả lại bảng thu."
 
     def __init__(self, billing):
         self.billing = billing
@@ -20,16 +22,20 @@ class BillApproval(ApprovalWorkflow):
     def load(self, record_id):
         return self.billing.bill(record_id)
 
+    def creators(self, record):
+        return record["nguoi_lap"], record["nguoi_trinh"]
+
     def rejected_status(self):
         return DRAFT
 
     def save(self, actor, record, status, reason):
-        self.billing.update_bill(record["id"], trang_thai=status)
+        self.billing.update_bill(record["id"], trang_thai=status, y_kien=reason)
 
 
 class BillingService:
-    def __init__(self, billing, enrollment, attendance, catalog):
+    def __init__(self, billing, enrollment, attendance, catalog, ledger):
         self.billing, self.enrollment, self.attendance, self.catalog = billing, enrollment, attendance, catalog
+        self.ledger = ledger
         self.approval = BillApproval(billing)
 
     def save_period(self, actor, data):
@@ -67,8 +73,9 @@ class BillingService:
         BillPlan.ensure_school_days(days)
         tuition = self.catalog.fee("HP", period["tu_ngay"])
         meal = self.catalog.fee("TA", period["tu_ngay"])
-        lines = BillPlan.lines(days, tuition[1], meal[1])
-        key = self.billing.add_bill(child, period["id"])
+        period_days = self.enrollment.period_days(period["tu_ngay"], period["den_ngay"])
+        lines = BillPlan.lines(days, period_days, tuition[1], meal[1])
+        key = self.billing.add_bill(child, period["id"], actor.id)
         for line, (fee_id, _) in zip(lines, (tuition, meal)):
             charge = self.billing.add_charge(bang=key, kyGoc=period["id"], bieuPhi=fee_id, loai=line.kind,
                                              so_luong=line.quantity, don_gia=line.unit_price, so_tien=line.amount)
@@ -86,11 +93,16 @@ class BillingService:
         child = bill["tre"]
         days = self.enrollment.school_days(child, prior["tu_ngay"], prior["den_ngay"])
         MealReconciliation.ensure_target(bill, prior, period, self.billing.first_draft_after(child, prior["den_ngay"]),
-                                         self.billing.has_settlement(child, prior["id"]), days)
+                                         days)
         _, unit = self.catalog.fee("TA", prior["tu_ngay"])
         records = [record for day, group in days.items()
                    if (record := self.attendance.settled_record(child, day, group)) is not None]
-        result = MealReconciliation(len(days), records, unit, self.billing.meal_estimate(child, prior["id"]))
+        estimate = self.billing.meal_estimate(child, prior["id"])
+        waivers = self.billing.meal_waivers(child, prior["id"])
+        if not estimate and not waivers:  # Kỳ gốc chưa tạm thu: dùng miễn giảm đã duyệt của chính kỳ đó.
+            waivers = self.catalog.approved_waivers(child, MEAL_ESTIMATE, prior["ma"])
+        result = MealReconciliation(len(days), records, unit, estimate, waivers,
+                                    self.billing.settled_amount(child, prior["id"]))
         key = self.billing.add_reconciliation(
             tre=child, kyGoc=prior["id"], ngay_du_kien=len(days), tien_tam_thu=result.estimate,
             ngay_co_mat=result.present_days, tien_quyet_toan=result.total,
@@ -109,18 +121,19 @@ class BillingService:
         bill = self.billing.bill(data["id"])
         if bill["trang_thai"] != DRAFT:
             raise StaleState("Trạng thái đã đổi. Tải lại danh sách.")
-        self.billing.update_bill(bill["id"], trang_thai=PENDING)
+        self.billing.update_bill(bill["id"], trang_thai=PENDING, nguoi_trinh=actor.id)
         return {"id": bill["id"]}
 
     def decide(self, actor, data):
         actor.require_role(BGH.split())
-        return self.approval.decide(actor, data["id"], data["quyet_dinh"])
+        return self.approval.decide(actor, data["id"], data["quyet_dinh"], data.get("y_kien"))
 
     def publish(self, actor, data):
         actor.require_role({"kt"})
         bill = self.billing.bill(data["id"])
         BillLifecycle.ensure_publishable(bill)
         self.billing.update_bill(bill["id"], luc_phat_hanh=actor.stamp)
+        CreditOffset.apply(self.ledger, bill["tre"], bill["id"], actor.stamp)
         return {"id": bill["id"]}
 
 
@@ -135,6 +148,6 @@ ACTIONS = [
            ("kyGoc", "ID kỳ gốc", "number")),
     action("12", "bill_submit", "Trình bảng phải thu", "kt", "billing.submit", id_field("ID bảng phải thu")),
     action("12", "bill_decide", "Duyệt hoặc trả lại bảng thu", BGH, "billing.decide", id_field("ID bảng phải thu"),
-           DECISION),
+           DECISION, ("y_kien?", "Ý kiến khi trả lại")),
     action("12", "bill_publish", "Phát hành bảng phải thu", "kt", "billing.publish", id_field("ID bảng phải thu")),
 ]

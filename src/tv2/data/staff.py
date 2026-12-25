@@ -1,9 +1,42 @@
-"""NV04 - Truy cập NHAN_SU, VAN_BANG, BIEN_DONG_NHAN_SU (kho D5)."""
+"""NV04 - Truy cập NHAN_SU, VAN_BANG, BIEN_DONG_NHAN_SU (kho D5). Cài StaffDirectory cho TV1."""
+from ...shared.contracts import StaffDirectory
+from ...shared.text import plain
+from ..domain.staff import status_on, teaching_obstacle
 
 
-class StaffRepository:
+class StaffRepository(StaffDirectory):
     def __init__(self, sql):
         self.sql = sql
+
+    # StaffDirectory
+    def work_status(self, staff, day):
+        return status_on(self.sql.rows("""SELECT trang_thai,tu_ngay,den_ngay FROM BIEN_DONG_NHAN_SU
+            WHERE nhanSu=? AND nguoi_xac_nhan IS NOT NULL AND tu_ngay<=? ORDER BY tu_ngay DESC,id DESC LIMIT 2""",
+                                       (staff, day)), day)
+
+    def eligible_teachers(self, day):
+        return [{"id": row["id"], "ma": row["ma"], "ho_ten": row["ho_ten"]}
+                for row in self.sql.rows("SELECT id,ma,ho_ten FROM NHAN_SU ORDER BY id")
+                if any(self.teaching_obstacle(row["id"], when) is None
+                       for when in (day, self._next_working_day(row["id"], day)) if when)]
+
+    def _next_working_day(self, staff, day):
+        return self.sql.scalar("""SELECT min(tu_ngay) FROM BIEN_DONG_NHAN_SU WHERE nhanSu=? AND trang_thai='Đang làm'
+                                  AND nguoi_xac_nhan IS NOT NULL AND tu_ngay>?""", (staff, day))
+
+    def teaching_obstacle(self, staff, day):
+        """Lý do chưa đủ điều kiện đứng lớp tại ngày hoặc None (QT-NS-02)."""
+        credentials = self.sql.rows("SELECT loai,ten,chuyen_nganh,ngay_cap,doi_chieu FROM VAN_BANG WHERE nhanSu=?",
+                                    (staff,))
+        return teaching_obstacle(self.work_status(staff, day), credentials, day)
+
+    def name(self, staff):
+        return self.sql.scalar("SELECT ho_ten FROM NHAN_SU WHERE id=?", (staff,)) or f"Nhân sự #{staff}"
+
+    def same_name_staff(self, full_name, birthdate, exclude=0):
+        """Hồ sơ khác có cùng họ tên và ngày sinh (YC-NS-01)."""
+        return [row for row in self.sql.rows("SELECT id,ma,ho_ten FROM NHAN_SU WHERE ngay_sinh=? AND id<>? ORDER BY id",
+                                             (birthdate, exclude)) if plain(row["ho_ten"]) == plain(full_name)]
 
     def add_staff(self, **values):
         return self.sql.insert("NHAN_SU", **values)
@@ -45,11 +78,11 @@ class StaffScreen:
     """MH-06: hồ sơ, văn bằng, biến động (trạng thái tính tại ngày nghiệp vụ)."""
 
     def render(self, view):
-        view.panel("staff", "Hồ sơ nhân sự", """SELECT n.id,n.ma,n.ho_ten,n.ngay_sinh,n.loai_giay,n.chuc_danh,n.loai_nhan_su,
-                   n.so_giay,n.hop_dong,n.sdt,n.email,n.dia_chi,n.gioi_tinh,
-                   n.ngay_tiep_nhan,(SELECT trang_thai FROM BIEN_DONG_NHAN_SU b WHERE b.nhanSu=n.id
-                   AND b.nguoi_xac_nhan IS NOT NULL AND b.tu_ngay<=:day AND (b.den_ngay IS NULL OR :day<b.den_ngay)
-                   ORDER BY b.tu_ngay DESC LIMIT 1) AS trang_thai FROM NHAN_SU n ORDER BY n.id""")
+        repository = StaffRepository(view.sql)
+        for row in view.panel("staff", "Hồ sơ nhân sự", """SELECT n.id,n.ma,n.ho_ten,n.ngay_sinh,n.loai_giay,n.chuc_danh,
+                   n.loai_nhan_su,n.so_giay,n.hop_dong,n.sdt,n.email,n.dia_chi,n.gioi_tinh,
+                   n.ngay_tiep_nhan,NULL AS trang_thai FROM NHAN_SU n ORDER BY n.id"""):
+            row["trang_thai"] = repository.work_status(row["id"], view.actor.day).status
         view.panel("credentials", "Văn bằng", """SELECT id,nhanSu,loai,ten,chuyen_nganh,so_hieu,ngay_cap,han_dung,doi_chieu
                    FROM VAN_BANG""")
         view.panel("staff_papers", "Giấy tờ nhân sự", """SELECT g.id,g.nhanSu,n.ho_ten,g.loai,g.doi_chieu,g.ngay_nhan

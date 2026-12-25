@@ -31,6 +31,7 @@
 
 - **Bước 2 (nhân sự không đủ điều kiện):** Nhân sự đã nghỉ việc, đang tạm nghỉ hoặc không được giao đứng lớp không xuất hiện trong danh sách chọn. Lớp đã đóng tại ngày hiệu lực không xuất hiện (QT-PC-01).
 - **Bước 3 (trùng ca):** Hệ thống chặn lưu dòng trùng ca, báo tên lớp và ca đang trùng.
+- **Bước 3 (hai lớp đổi giáo viên chủ nhiệm cho nhau):** Dòng nhập trước trùng với phân công cũ của người đó ở lớp kia. Hệ thống lưu dòng và cảnh báo. Khi dòng thay ở lớp kia đã có trong cùng phương án thì hết trùng. Còn trùng thì không trình duyệt được.
 - **Bước 3 (thiếu định mức):** Hệ thống không chặn lưu. Lớp được đưa vào danh sách cảnh báo để Ban giám hiệu quyết định.
 - **Bước 5 (trả lại):** Ban giám hiệu trả lại kèm ý kiến. Phương án về `Nháp` để người phân công sửa và trình lại.
 - **Thay đổi giữa năm:** Người phân công tạo phương án điều chỉnh cho lớp và ngày hiệu lực mới. Ngày trước ngày hiệu lực, giáo viên cũ vẫn có quyền trên lớp. Từ ngày hiệu lực, giáo viên mới có quyền (QT-PC-04).

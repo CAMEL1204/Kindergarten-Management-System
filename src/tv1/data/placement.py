@@ -53,7 +53,11 @@ class PlacementRepository:
         return self.sql.exists("SELECT 1 FROM TRE WHERE id=?", (child,))
 
     def class_by_code(self, code):
-        return self.sql.scalar("SELECT id FROM LOP WHERE ma=? COLLATE NOCASE ORDER BY nam_hoc DESC LIMIT 1", (code,))
+        return self.sql.scalar("SELECT id FROM LOP WHERE ma=? COLLATE NOCASE ORDER BY ma=? DESC,nam_hoc DESC LIMIT 1",
+                               (code, code))
+
+    def class_code(self, group):
+        return self.sql.get("LOP", group)["ma"]
 
     def active_class_term(self, group, day):
         return self.sql.row("""
@@ -81,9 +85,15 @@ class PlacementRepository:
         GROUP BY b.day,t.chi_tieu HAVING count(DISTINCT r.tre)>=target ORDER BY b.day LIMIT 1""",
         (group, start, end, end, group, child, include_pending, start, end, end, start, start, start, cap))
 
-    def next_approved_start(self, child, start):
+    def next_approved_start(self, child, start, independent):
+        """Ngày bắt đầu của biến động đã duyệt kế tiếp, không tính loại chạy song song (independent)."""
         return self.sql.scalar("""SELECT min(tu_ngay) FROM LICH_SU_XEP_LOP
-            WHERE tre=? AND quyet_dinh='Đã duyệt' AND tu_ngay>=?""", (child, start))
+            WHERE tre=? AND quyet_dinh='Đã duyệt' AND tu_ngay>=? AND loai<>?""", (child, start, independent))
+
+    def on_long_leave(self, child, day):
+        """Ngày thuộc khoảng nghỉ dài ngày đã duyệt của trẻ (QT-DD-06)."""
+        return self.sql.exists("""SELECT 1 FROM LICH_SU_XEP_LOP WHERE tre=? AND loai='Nghỉ dài ngày'
+            AND quyet_dinh='Đã duyệt' AND tu_ngay<=? AND (den_ngay IS NULL OR ?<den_ngay)""", (child, day, day))
 
     def add(self, **values):
         return self.sql.insert("LICH_SU_XEP_LOP", **values)
@@ -94,15 +104,19 @@ class PlacementRepository:
     def set_decision(self, placement_id, decision):
         self.sql.update("LICH_SU_XEP_LOP", placement_id, quyet_dinh=decision)
 
-    def close_previous(self, child, start):
-        """Kết thúc mọi khoảng đã duyệt của trẻ đang phủ ngày start."""
+    def close_previous(self, child, start, only=None, keep=None):
+        """Kết thúc khoảng đã duyệt của trẻ đang phủ ngày start; only, keep giới hạn theo loại biến động."""
         self.sql.execute("""UPDATE LICH_SU_XEP_LOP SET den_ngay=?
-            WHERE tre=? AND quyet_dinh='Đã duyệt' AND tu_ngay<? AND (den_ngay IS NULL OR den_ngay>?)""",
-                         (start, child, start, start))
+            WHERE tre=? AND quyet_dinh='Đã duyệt' AND tu_ngay<? AND (den_ngay IS NULL OR den_ngay>?)
+              AND (? IS NULL OR loai=?) AND (? IS NULL OR loai<>?)""",
+                         (start, child, start, start, only, only, keep, keep))
 
 
 class PlacementScreen:
     """MH-05: danh sách theo ngày, chờ xếp, biến động, sĩ số."""
+
+    def __init__(self, staffing):
+        self.staffing = staffing
 
     def render(self, view):
         view.panel("roster", "Danh sách theo ngày", f"""SELECT x.id,t.ma,t.ho_ten,x.tre,l.ma AS lop,x.loai,x.tu_ngay,
@@ -131,8 +145,7 @@ class PlacementScreen:
                    FROM LOP l LEFT JOIN LICH_SU_XEP_LOP x ON x.lop=l.id AND {ACTIVE} GROUP BY l.id ORDER BY l.id""")
         self.render_openings(view)
 
-    @staticmethod
-    def render_openings(view):
+    def render_openings(self, view):
         """Mở lớp năm học: hai quyết định liên kết (mở lớp ở MH-05, GVCN ở MH-07) và tình trạng vận hành."""
         view.panel("openings", "Mở lớp năm học", """SELECT m.id,m.ma,
                    CASE WHEN m.trang_thai<>'Đã duyệt' AND coalesce(a.trang_thai,'')<>'Đã duyệt'
@@ -157,5 +170,5 @@ class PlacementScreen:
         view.panel("class_references", "Năm học và nhóm tuổi", """SELECT id,loai,ma,gia_tri,tu_ngay,den_ngay
                    FROM DANH_MUC WHERE loai IN ('Năm học','Nhóm tuổi') AND trang_thai='Đã duyệt'
                    ORDER BY loai,tu_ngay DESC,ma""")
-        view.panel("teachers", "Giáo viên", """SELECT id,ma,ho_ten FROM NHAN_SU WHERE loai_nhan_su='Giáo viên'
-                   ORDER BY ma""")
+        view.add_panel("teachers", "Nhân sự đủ điều kiện đứng lớp", self.staffing.eligible_teachers(view.actor.day),
+                       ["id", "ma", "ho_ten"])

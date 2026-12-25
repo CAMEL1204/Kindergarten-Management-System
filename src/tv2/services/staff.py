@@ -1,7 +1,7 @@
 """NV04 - Dịch vụ hồ sơ nhân sự và biến động (MH-06)."""
 from ...shared.commands import BGH, END, START, action, id_field
-from ...shared.errors import rule
-from ..domain.staff import STAFF_STATUSES, StaffChange
+from ...shared.errors import allowed, rule
+from ..domain.staff import STAFF_STATUSES, StaffChange, duplicate_warning
 
 
 class StaffService:
@@ -10,7 +10,8 @@ class StaffService:
 
     def add_staff(self, actor, data):
         self._validate_staff(actor, data)
-        return {"id": self.staff.add_staff(**data)}
+        warning = duplicate_warning(self.staff.same_name_staff(data["ho_ten"], data["ngay_sinh"]))
+        return {"id": self.staff.add_staff(**data), **warning}
 
     def add_credential(self, actor, data):
         self._validate_credential(data)
@@ -34,8 +35,11 @@ class StaffService:
         if "so_giay" in data:
             values["so_giay"] = data["so_giay"]
         self._validate_staff(actor, values)
+        renamed = (row["ho_ten"], row["ngay_sinh"]) != (values["ho_ten"], values["ngay_sinh"])
+        warning = duplicate_warning(self.staff.same_name_staff(values["ho_ten"], values["ngay_sinh"], row["id"])
+                                    if renamed else [])
         self.staff.edit("NHAN_SU", row, values, row["id"], actor.id, actor.stamp, data["can_cu"])
-        return {"id": row["id"]}
+        return {"id": row["id"], **warning}
 
     def edit_credential(self, actor, data):
         row = self.staff.record("VAN_BANG", data["id"])
@@ -67,10 +71,11 @@ class StaffService:
         change = StaffChange(data["trang_thai"], data["tu_ngay"], data.get("den_ngay"), self.short_leave_limit)
         return {"id": self.staff.add_change(nhanSu=data["nhanSu"], trang_thai=change.status, tu_ngay=change.start,
                                             den_ngay=change.end, can_cu=data["can_cu"], dung_lop=change.keeps_class,
-                                            day_thay=change.keeps_class)}
+                                            day_thay=change.keeps_class, nguoi_lap=actor.id)}
 
     def confirm_change(self, actor, data):
         row = self.staff.change(data["id"])
+        allowed(row["nguoi_lap"] != actor.id, "Người lập không được tự xác nhận biến động.")
         StaffChange.ensure_unconfirmed(row)
         self.staff.close_confirmed_from(row["nhanSu"], row["tu_ngay"])
         self.staff.confirm(row["id"], actor.id)

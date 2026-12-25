@@ -1,10 +1,16 @@
 """F1.0 - Danh mục dùng chung, hiệu lực lớp, miễn giảm và cấu hình vận hành (UC-03)."""
+import unicodedata
+
 from ...shared.dates import month_after
 from ...shared.errors import allowed, rule, valid
+from ...shared.reporting import METRIC_DEPARTMENTS
 
 FEE_KINDS = ("Biểu phí", "Loại miễn giảm")
-CATALOG_KINDS = ("Biểu phí", "Loại miễn giảm", "Lịch nghỉ", "Loại báo cáo", "Danh mục trường", "Năm học", "Nhóm tuổi")
+REPORT_KIND = "Loại báo cáo"
+CATALOG_KINDS = ("Biểu phí", "Loại miễn giảm", "Lịch nghỉ", REPORT_KIND, "Danh mục trường", "Năm học", "Nhóm tuổi")
 WAIVER_KINDS = ("Miễn giảm", "Loại miễn giảm")
+# HIEU_LUC_LOP.quyet_dinh giữ giá trị này khi lớp còn chờ, và giữ số quyết định khi đã duyệt.
+UNDECIDED = "Chưa duyệt"
 
 
 class CatalogPolicy:
@@ -19,12 +25,35 @@ class CatalogPolicy:
         allowed(is_management or kind in FEE_KINDS, "Ngoài phạm vi danh mục.")
 
 
+class ReportKind:
+    """Loại báo cáo phải có chỉ tiêu, bộ phận lập, phạm vi, kỳ và hạn gửi (UC-02 bước 1, YC-BC-05)."""
+
+    FIELDS = {"chi_tieu": "chỉ tiêu báo cáo", "bo_phan": "bộ phận lập", "pham_vi": "phạm vi",
+              "ky": "kỳ báo cáo", "han_gui": "hạn gửi"}
+
+    @classmethod
+    def ensure_complete(cls, data):
+        for key, label in cls.FIELDS.items():
+            valid(data.get(key), f"Loại báo cáo cần {label}.", key)
+        valid(METRIC_DEPARTMENTS.get(data["chi_tieu"]) == data["bo_phan"],
+              "Chỉ tiêu không thuộc bộ phận lập đã chọn.", "bo_phan")
+        first_day = data["ky"] + "-01"
+        valid(data["tu_ngay"] <= first_day <= (data.get("den_ngay") or first_day),
+              "Khoảng hiệu lực phải gồm ngày đầu của kỳ báo cáo.", "tu_ngay")
+
+
 class ClassTerm:
     """Hiệu lực lớp: chỉ tiêu không vượt trần sĩ số theo nhóm tuổi (NV02 §3)."""
 
     def __init__(self, target, cap):
         rule(0 <= target <= cap, f"Chỉ tiêu vượt {cap} trẻ.")
         self.target = target
+
+    @staticmethod
+    def ensure_decision_number(number, field="quyet_dinh"):
+        """Số quyết định gõ trùng tên trạng thái chờ sẽ làm lớp đã duyệt thành chưa duyệt."""
+        plain = " ".join(unicodedata.normalize("NFC", number).split()).casefold()
+        valid(plain != UNDECIDED.casefold(), "Nhập số ghi trên quyết định, không nhập trạng thái.", field)
 
 
 class WaiverRequest:

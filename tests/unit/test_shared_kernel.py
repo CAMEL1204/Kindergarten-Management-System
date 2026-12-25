@@ -9,6 +9,7 @@ from tests.unit.fakes import make_actor
 from src.shared import dates
 from src.shared.approval import ApprovalWorkflow
 from src.shared.commands import ActionCatalog, ActionSpec, FieldSpec
+from src.shared.contracts import WorkStatus
 from src.shared.errors import (AuthenticationError, BusinessRuleViolation, InfrastructureError, NotFound,
                                PermissionDenied, ValidationError, DataIntegrityError)
 from src.shared.events import DomainEvent, EventBus, SourceDataChanged
@@ -30,7 +31,7 @@ class DateBoundaries(unittest.TestCase):
     def test_parse_time_minute_precision(self):
         for value in ("00:00", "09:00", "23:59"):
             self.assertEqual(dates.parse_time(value), value)
-        for value in ("24:00", "9:00", "09:00:00", "09:60", "", None):
+        for value in ("24:00", "9:00", "09:00:00", "09:60", "09:00+07:00", "", None):
             with self.subTest(value=value), self.assertRaises(ValidationError):
                 dates.parse_time(value)
 
@@ -152,11 +153,22 @@ class ActorRbac(unittest.TestCase):
 
     def test_factory_checks_session_owner(self):
         accounts = Mock()
-        accounts.account.return_value = {"id": 7, "nhanSu": 7, "trang_thai": "Hoạt động"}
-        factory = ActorFactory(accounts, Mock(), Mock())
-        self.assertEqual(factory.build("vp", "2026-10-12", "08:00", session_account=7).id, 7)
+        accounts.account.return_value = {"id": 7, "nhanSu": 7, "trang_thai": "Hoạt động",
+                                         "vai_tro_co_ban": "vp", "he_thong_con": ["kt"]}
+        staffing = Mock()
+        staffing.work_status.return_value = WorkStatus("Đang làm")
+        factory = ActorFactory(accounts, Mock(), Mock(), staffing)
+        for role in ("vp", "kt"):
+            actor = factory.build(role, "2026-10-12", "08:00", session_account=7)
+            self.assertEqual((actor.id, actor.role), (7, role))
+        self.assertEqual(factory.build(None, "2026-10-12", "08:00", session_account=7).role, "vp")
+        for status in ("Tạm nghỉ", "Nghỉ"):
+            staffing.work_status.return_value = WorkStatus(status)
+            with self.subTest(status=status), self.assertRaises(AuthenticationError):
+                factory.build("vp", "2026-10-12", "08:00", session_account=7)
+        staffing.work_status.return_value = WorkStatus()
         with self.assertRaises(PermissionDenied):
-            factory.build("vp", "2026-10-12", "08:00", session_account=2)
+            factory.build("bep", "2026-10-12", "08:00", session_account=7)
         accounts.account.return_value = None
         with self.assertRaises(NotFound):
             factory.build("vp", "2026-10-12", "08:00")

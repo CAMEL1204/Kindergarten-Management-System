@@ -16,11 +16,11 @@ Sidebar và Hàng đợi dùng **Phụ lục B** để đối chiếu quyền m�
 
 | Mã · chức năng | MH · UAT | Hiệu trưởng | Phó HT chuyên môn | Văn phòng | Giáo viên | Kế toán | Bếp | Quyền cấp riêng |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F1.0.1 Quản lý tài khoản, vai trò và phân quyền trực | MH-01 · QT01, QT02 | Tạo, khóa/mở, đặt lại mật khẩu, cấp/thu hồi quyền theo lớp và khung giờ · **Đáp ứng đủ** | Xem tài khoản, quyền, nhật ký · **Đáp ứng đủ** | Cung cấp biến động nhân sự ở MH-06 làm căn cứ khóa/mở · **Đáp ứng đủ** | — | — | — | Quyền chỉ hiệu lực trong lớp và khoảng giờ được cấp, hết hạn hoặc thu hồi thì mất ngay · **Đáp ứng đủ** |
+| F1.0.1 Quản lý tài khoản, vai trò và phân quyền trực | MH-01 · QT01, QT02 | Tạo, khóa/mở, đặt lại mật khẩu, cấp/thu hồi hệ thống con kiêm nhiệm, cấp/thu hồi quyền theo lớp và khung giờ · **Đáp ứng đủ** | Xem tài khoản, quyền, nhật ký · **Đáp ứng đủ** | Cung cấp biến động nhân sự ở MH-06 làm căn cứ khóa/mở · **Đáp ứng đủ** | — | — | — | Quyền chỉ hiệu lực trong lớp và khoảng giờ được cấp, hết hạn hoặc thu hồi thì mất ngay · **Đáp ứng đủ** |
 | F1.0.1 Đăng nhập và điểm vào theo vai *(bổ sung)* | Trang gốc · QT09 | Đăng nhập → Việc chờ duyệt · **Đáp ứng đủ** | Đăng nhập → Việc chờ duyệt · **Đáp ứng đủ** | Đăng nhập → MH-04 · **Đáp ứng đủ** | Đăng nhập → MH-08, mở sẵn lớp được giao · **Đáp ứng đủ** | Đăng nhập → MH-13 · **Đáp ứng đủ** | Đăng nhập → MH-11 · **Đáp ứng đủ** | Vai được cấp xuất hiện trong ô đổi vai khi quyền còn hiệu lực · **Đáp ứng đủ** |
 | F1.0.1 Đổi mật khẩu cá nhân *(bổ sung)* | Thanh đầu trang, trang gốc · QT09 | Trong phiên, xác nhận mật khẩu hiện tại · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | — |
-| F1.0.1 Quên mật khẩu bằng OTP giả lập *(bổ sung)* | Trang gốc · QT09 | Email/SĐT gắn tài khoản → OTP demo (hạn 5 phút, 5 lần thử, dùng một lần) · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | — |
-| F1.0.2 Quản lý danh mục dùng chung | MH-02 · QT03, QT04, BC01 | Lập, trình, duyệt, ngừng, hủy nháp mọi loại danh mục; duyệt, ngừng lớp · **Chưa kiểm chứng** | như HT · **Chưa kiểm chứng** | Lập lớp, lập kỳ chỉ tiêu mới, hủy kỳ nháp; lập mục danh mục · **Chưa kiểm chứng** | — | Lập, trình, hủy nháp biểu phí và loại miễn giảm · **Chưa kiểm chứng** | — | — |
+| F1.0.1 Quên mật khẩu bằng OTP giả lập *(bổ sung)* | Trang gốc · QT09 | Email/SĐT gắn tài khoản → OTP ở cửa sổ máy chủ (hạn 5 phút, 5 lần thử, dùng một lần) · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | — |
+| F1.0.2 Quản lý danh mục dùng chung | MH-02 · QT03, QT04, BC01 | Lập, trình, duyệt, ngừng, hủy nháp mọi loại danh mục; duyệt, ngừng lớp · **Chưa kiểm chứng** | như HT · **Chưa kiểm chứng** | Lập lớp, lập kỳ chỉ tiêu mới, hủy kỳ nháp · **Chưa kiểm chứng** | — | Lập, trình, hủy nháp biểu phí và loại miễn giảm · **Chưa kiểm chứng** | — | — |
 | F1.0.3 Cấu hình khung giờ vận hành, bữa ăn và mốc chốt | MH-03 · QT06 | Áp dụng phiên cấu hình mới, xác nhận ảnh hưởng lịch · **Chưa kiểm chứng** | như HT · **Chưa kiểm chứng** | — | — | — | — | — |
 
 ## F1.1 Quản lý hồ sơ trẻ
@@ -47,9 +47,10 @@ Sidebar và Hàng đợi dùng **Phụ lục B** để đối chiếu quyền m�
 
 | Mã · chức năng | MH · UAT | Hiệu trưởng | Phó HT chuyên môn | Văn phòng | Giáo viên | Kế toán | Bếp | Quyền cấp riêng |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F1.3.1 Tạo bảng điểm danh và tự động ghi nhận nghỉ dài ngày | MH-09 · CC01 | Xem · **Một phần** | Xem · **Một phần** | — | Danh sách lấy từ lượt đón và báo nghỉ; trẻ nghỉ dài ngày không vào danh sách đi học nhưng chưa có dòng "Nghỉ dài ngày" riêng · **Một phần** | — | — | Duyệt chuyên cần: xem lớp được cấp · **Một phần** |
+| F1.3.1 Tạo bảng điểm danh và tự động ghi nhận nghỉ dài ngày | MH-09 · CC01 | Xem · **Một phần** | Xem · **Một phần** | — | Danh sách lấy từ lượt đón và báo nghỉ; trẻ nghỉ dài ngày vẫn trong danh sách lớp, tự ghi Vắng có phép và có ô đếm riêng · **Một phần** | — | — | Duyệt chuyên cần: xem lớp được cấp · **Một phần** |
 | F1.3.2 Bàn giao sáng theo mốc, tạo bù khi máy chủ mở lại | MH-09 · CC04 | Xem mốc, lúc ghi và nhãn Tạo bù · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | — | Hệ thống ghi theo mốc cấu hình từ dữ liệu có tại mốc · **Đáp ứng đủ** | — | — | — |
 | F1.3.2 Chốt điểm danh một lần ở mốc khóa | MH-09 · CC01, CC04 | Xem · **Đáp ứng đủ** | Xem · **Đáp ứng đủ** | — | Lời nhắc tại mốc khóa và nút chốt một chạm cho lớp/ca · **Đáp ứng đủ** | — | — | — |
+| F1.3.2 Xác minh và kết luận trẻ vắng trước mốc khóa | MH-09 · CC01 | Xem · **Đáp ứng đủ** | Xem · **Đáp ứng đủ** | — | Bảng Trẻ chưa đến kèm báo nghỉ; kết luận Vắng có phép hoặc Vắng không phép, ghi căn cứ, rút lại khi ghi nhầm; sau mốc khóa đưa kết luận vào đề nghị điều chỉnh · **Đáp ứng đủ** | — | — | — |
 | F1.3.3 Đề nghị và duyệt điều chỉnh chuyên cần sau khóa | MH-09 · CC02 | Quyết định · **Chưa kiểm chứng** | như HT · **Chưa kiểm chứng** | — | Đề nghị cho lớp/ca, đúng ngày · **Chưa kiểm chứng** | — | — | Duyệt chuyên cần: quyết định trong lớp được cấp · **Chưa kiểm chứng** |
 | F1.3.4 Tổng hợp và xuất chuyên cần | MH-09 · CC03 | Xem, xuất · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | — | Xem, xuất lớp/ca · **Đáp ứng đủ** | Đọc ngày đã khóa qua MH-12 · **Đáp ứng đủ** | — | — |
 | F1.3.4 Khóa kỳ chuyên cần | MH-09 · CC03 | **Thiếu** (chưa có lệnh khóa cả kỳ) | **Thiếu** | — | **Thiếu** | — | — | — |
@@ -110,7 +111,7 @@ Sidebar và Hàng đợi dùng **Phụ lục B** để đối chiếu quyền m�
 
 | Mã · chức năng | MH · UAT | Hiệu trưởng | Phó HT chuyên môn | Văn phòng | Giáo viên | Kế toán | Bếp | Quyền cấp riêng |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F1.9.1 Lập và ghi chú báo cáo | MH-14 · BC01, BC02 | Xem bản đã gửi · **Một phần** | như HT · **Một phần** | Lập nháp báo cáo bộ phận · **Một phần** (chưa ghi chú từng dòng) | Lập báo cáo lớp · **Một phần** | Lập báo cáo thu · **Một phần** | Lập báo cáo suất ăn · **Một phần** | — |
+| F1.9.1 Lập và ghi chú báo cáo | MH-14 · BC01, BC02 | Xem bản đã gửi · **Một phần** | như HT · **Một phần** | Lập nháp báo cáo bộ phận · **Một phần** | Lập báo cáo lớp · **Một phần** | Lập báo cáo thu · **Một phần** | Lập báo cáo suất ăn · **Một phần** | — |
 | F1.9.2 Gửi báo cáo | MH-14 · BC02 | — | — | Gửi, khóa ảnh chụp · **Một phần** | như VP · **Một phần** | như VP · **Một phần** | như VP · **Một phần** | — |
 | F1.9.3 Xem, phản hồi, duyệt | MH-14 · BC03 | Duyệt hoặc yêu cầu bổ sung, so nguồn khi đổi · **Một phần** | như HT · **Một phần** | — | — | — | — | — |
 | F1.9.4 Tổng hợp toàn trường | MH-14 · BC04 | Tổng hợp phiên duyệt mới nhất, xem tiến độ theo kỳ và xuất Excel/CSV · **Một phần** | như HT · **Một phần** | — | — | — | — | — |
@@ -122,7 +123,7 @@ Sidebar và Hàng đợi dùng **Phụ lục B** để đối chiếu quyền m�
 | Tài khoản phụ huynh | Phụ huynh chưa có tài khoản; trao đổi qua nhân sự nhà trường (báo nghỉ qua Điện thoại, Zalo, Đơn phụ huynh). Mở tài khoản phụ huynh thuộc phạm vi mở rộng sau. |
 | Trả nhóm theo UC-09 | Vẫn có dòng trong ma trận (F1.8.4), xếp vào đợt sau. |
 | Minh chứng đính kèm báo nghỉ | Đợt sau. |
-| Gửi OTP qua SMTP/SMS | Không tích hợp; OTP demo hiện trên màn hình và trong console trình duyệt. |
+| Gửi OTP qua SMTP/SMS | Không tích hợp; Mã OTP chỉ ghi ra cửa sổ máy chủ, không hiện trên màn hình. |
 
 ## Tối ưu thao tác
 
@@ -153,9 +154,11 @@ Viết tắt: HT = Hiệu trưởng, PHT = Phó HT chuyên môn, VP = Văn phòn
 | MH-01 | `account` | Tạo tài khoản | HT |
 | MH-01 | `password` | Đặt lại mật khẩu | HT |
 | MH-01 | `account_state` | Khóa hoặc mở tài khoản | HT |
+| MH-01 | `subsystem_grant` | Cấp hệ thống con kiêm nhiệm | HT |
+| MH-01 | `subsystem_revoke` | Thu hồi hệ thống con | HT |
 | MH-01 | `grant` | Cấp quyền | HT |
 | MH-01 | `revoke` | Thu hồi quyền | HT |
-| MH-02 | `catalog` | Lập mục danh mục | HT, PHT, VP, KT |
+| MH-02 | `catalog` | Lập mục danh mục | HT, PHT, KT |
 | MH-02 | `class` | Lập lớp | HT, PHT, VP |
 | MH-02 | `class_approve` | Duyệt hiệu lực lớp | HT, PHT |
 | MH-02 | `catalog_submit` | Trình mục danh mục | HT, PHT, KT |
@@ -224,6 +227,7 @@ Viết tắt: HT = Hiệu trưởng, PHT = Phó HT chuyên môn, VP = Văn phòn
 | MH-08 | `pickup_verify` | Xác minh người nhận hộ | GV, Trực |
 | MH-08 | `pickup_decide` | Quyết định nhận trẻ hộ | HT, PHT, NH |
 | MH-09 | `lock` | Chốt điểm danh ngày | GV |
+| MH-09 | `absence_conclude` | Kết luận trẻ vắng | GV |
 | MH-09 | `attendance_request` | Đề nghị điều chỉnh hoặc bỏ căn cứ báo nghỉ | GV |
 | MH-09 | `attendance_decide` | Quyết định điều chỉnh sau khóa | HT, PHT, CC |
 | MH-10 | `dish_edit` | Sửa món trong thực đơn nháp | Bếp |
@@ -251,7 +255,7 @@ Viết tắt: HT = Hiệu trưởng, PHT = Phó HT chuyên môn, VP = Văn phòn
 | MH-13 | `voucher` | Trình chứng từ điều chỉnh hoặc hoàn | KT |
 | MH-13 | `voucher_decide` | Quyết định và hạch toán chứng từ | HT, PHT |
 | MH-14 | `report` | Lập hồ sơ báo cáo. Chỉ GV có phân công phù hợp được tiếp nhận bàn giao định kỳ | VP, GV, KT, Bếp |
-| MH-14 | `report_edit` | Cập nhật nháp hoặc lập phiên mới của hồ sơ đang phụ trách | VP, GV, KT, Bếp |
+| MH-14 | `report_edit` | Cập nhật nháp hoặc lập phiên mới của hồ sơ đang phụ trách, gồm ghi chú theo dòng và tệp đính kèm | VP, GV, KT, Bếp |
 | MH-14 | `report_send` | Gửi và khóa ảnh chụp | VP, GV, KT, Bếp |
 | MH-14 | `report_decide` | Duyệt hoặc yêu cầu bổ sung | HT, PHT |
 

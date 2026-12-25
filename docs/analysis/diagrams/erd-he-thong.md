@@ -15,7 +15,7 @@ ERD đích gồm **48 thực thể logic** thuộc các kho của [DFD hệ th�
 | D9 | 9.0 · NV08 | UC-08–09 | Báo nghỉ, lượt đón/trả, yêu cầu nhận trẻ hộ và căn cứ nhận trẻ |
 | D10 | 10.0 · NV09 | UC-10 | Phiên bản, số liệu lúc gửi và quyết định duyệt |
 
-Số thực thể D1–D10 lần lượt là **7, 8, 1, 3, 3, 3, 10, 6, 3, 4**. [Schema SQLite hiện hành](../../../database/schema_sqlite.sql) có 61 bảng, gồm 48 tên dùng chung với ERD đích, 4 bảng được gộp trong thiết kế và 9 bảng phục vụ triển khai. Chẳng hạn, MO_LOP và DONG_MO_LOP vẫn phục vụ hồ sơ mở lớp trên MH-05. Tên chung giữa hai mô hình có thể khác cột và cách biểu diễn. Giao diện nhóm quyền, giao nhận, dư có và quyết định theo bản ghi chủ của ERD đích, thông qua các truy vấn SQLite hiện hành.
+Số thực thể D1–D10 lần lượt là **7, 8, 1, 3, 3, 3, 10, 6, 3, 4**. [Schema SQLite hiện hành](../../../database/schema_sqlite.sql) có 64 bảng, gồm 48 tên dùng chung với ERD đích, 4 bảng được gộp trong thiết kế và 12 bảng phục vụ triển khai. Chẳng hạn, MO_LOP và DONG_MO_LOP vẫn phục vụ hồ sơ mở lớp trên MH-05. CAP_HE_THONG_CON giữ các hệ thống con kiêm nhiệm của một tài khoản. GHI_CHU_DONG_BAO_CAO và TEP_BAO_CAO (`phien` → PHIEN_BAN_BAO_CAO) giữ ghi chú dòng và tệp của từng phiên báo cáo, vì bản nháp chưa có ANH_CHUP và một phiên có nhiều tệp. Tên chung giữa hai mô hình có thể khác cột và cách biểu diễn. Giao diện nhóm quyền, giao nhận, dư có và quyết định theo bản ghi chủ của ERD đích, thông qua các truy vấn SQLite hiện hành.
 
 ## Bốn phép gộp và ánh xạ SQLite
 
@@ -61,19 +61,19 @@ erDiagram
 | Kho | Thực thể (PK: id) | Khóa ngoại | Thuộc tính chính |
 | --- | --- | --- | --- |
 | D2 | TRE | — | Mã trẻ duy nhất, họ tên, ngày sinh, số định danh nếu có |
-| D2 | DOT_TIEP_NHAN | `tre` → TRE<br>`nguoi_duyet` → TAI_KHOAN? | Mã đợt, kênh và ngày đăng ký, kết quả đối chiếu trùng, ngày dự kiến học, trạng thái, lý do, người và thời điểm duyệt |
+| D2 | DOT_TIEP_NHAN | `tre` → TRE<br>`nguoi_lap` → TAI_KHOAN?<br>`nguoi_trinh` → TAI_KHOAN?<br>`nguoi_duyet` → TAI_KHOAN? | Mã đợt, kênh và ngày đăng ký, kết quả đối chiếu trùng, ngày dự kiến học, trạng thái, lý do, người và thời điểm duyệt |
 | D2 | GIAY_TO_TIEP_NHAN | `dot` → DOT_TIEP_NHAN | Loại giấy tờ, mốc phải nộp, tình trạng đối chiếu, lịch hẹn bổ sung, ngày nhận |
 | D2 | LICH_SU_HO_SO | `tre` → TRE<br>`nguoi_de_nghi` → TAI_KHOAN<br>`nguoi_thuc_hien` → TAI_KHOAN?<br>`nguoi_duyet` → TAI_KHOAN? | Đối tượng và khóa bản ghi thay đổi, trường, giá trị trước và giá trị đề nghị, căn cứ, người đề nghị/thực hiện/duyệt, thời điểm từng bước, kết quả, lý do quyết định |
 | D2 | NGUOI_LIEN_HE | — | Họ tên, số điện thoại và định danh. Quan hệ với trẻ là thuộc tính của GIAM_HO hoặc giấy ủy quyền |
 | D2 | GIAM_HO | `tre` → TRE<br>`nguoi` → NGUOI_LIEN_HE | Quan hệ với trẻ, giám hộ chính, từ ngày, đến ngày |
 | D2 | GIAY_UY_QUYEN | `giamHo` → GIAM_HO<br>`nguoiNhan` → NGUOI_LIEN_HE | Số giấy, quan hệ của người nhận với trẻ, từ ngày, ngày kết thúc lưu cuối mở, thời điểm thu hồi và căn cứ |
-| D2 | LUU_Y | `tre` → TRE | Dị ứng hoặc chế độ chăm sóc, căn cứ, hiệu lực, trạng thái xác nhận |
+| D2 | LUU_Y | `tre` → TRE<br>`nguoi_lap` → TAI_KHOAN? | Dị ứng hoặc chế độ chăm sóc, căn cứ, hiệu lực, trạng thái xác nhận |
 | D1 | LOP | `namHoc` → DANH_MUC<br>`nhomTuoi` → DANH_MUC | Mã lớp duy nhất. Năm học và nhóm tuổi lấy từ hai FK danh mục đúng loại |
 | D1 | HIEU_LUC_LOP | `lop` → LOP | Chỉ tiêu, trạng thái hoạt động, từ ngày, đến ngày, quyết định duyệt |
 | D3 | LICH_SU_XEP_LOP | `nguoi_lap` → TAI_KHOAN?<br>`tre` → TRE<br>`lop` → LOP? | Loại biến động, diện đi học, từ ngày, đến ngày, lúc ghi, lý do, quyết định duyệt |
 | D5 | NHAN_SU | — | Mã nhân sự, họ tên, ngày sinh, loại và số giấy tờ tùy thân, chức danh, loại nhân sự, loại hợp đồng, ngày tiếp nhận |
 | D5 | VAN_BANG | `nhanSu` → NHAN_SU | Loại giấy tờ, số hiệu, ngày cấp, hạn dùng, tình trạng đối chiếu |
-| D5 | BIEN_DONG_NHAN_SU | `nhanSu` → NHAN_SU<br>`nguoi_xac_nhan` → TAI_KHOAN? | Trạng thái làm việc, điều kiện được đứng lớp và được dạy thay, khoảng hiệu lực, căn cứ, người xác nhận |
+| D5 | BIEN_DONG_NHAN_SU | `nhanSu` → NHAN_SU<br>`nguoi_lap` → TAI_KHOAN?<br>`nguoi_xac_nhan` → TAI_KHOAN? | Trạng thái làm việc, điều kiện được đứng lớp và được dạy thay, khoảng hiệu lực, căn cứ, người xác nhận |
 | D6 | DON_NGHI | `nhanSu` → NHAN_SU | Khoảng nghỉ, lý do, quyết định duyệt |
 | D6 | PHUONG_AN_PHAN_CONG | `nguoi_ban_giao` → NHAN_SU?<br>`nguoi_lap` → TAI_KHOAN<br>`nguoi_quyet_dinh` → TAI_KHOAN? | Mã phương án duy nhất, năm học, ngày hiệu lực, trạng thái Nháp/Chờ duyệt/Đã duyệt, người lập, lúc trình, cảnh báo và lý do, người quyết định, lúc quyết định, ý kiến trả lại. Phương án đổi GVCN dài hạn ghi người bàn giao lớp |
 | D6 | PHAN_CONG | `lop` → LOP<br>`giaoVien` → NHAN_SU<br>`phuongAn` → PHUONG_AN_PHAN_CONG?<br>`thayCho` → PHAN_CONG?<br>`thayThe` → PHAN_CONG?<br>`donNghi` → DON_NGHI?<br>`bienDong` → BIEN_DONG_NHAN_SU?<br>`nguoi_lap` → TAI_KHOAN?<br>`nguoi_duyet` → TAI_KHOAN? | Vai trò, ca, giờ bắt đầu/kết thúc, khoảng ngày. Dòng phương án lấy quyết định duyệt từ phương án. Dòng dạy thay độc lập giữ người lập/duyệt và trạng thái riêng, căn cứ vắng là đơn nghỉ đã duyệt hoặc tạm nghỉ đã xác nhận ở NV04 |
@@ -98,6 +98,7 @@ erDiagram
     LUOT_GIAO_NHAN |o--o{ CHUYEN_CAN_NGAY : luotDon
     BAO_NGHI |o--o{ CHUYEN_CAN_NGAY : baoNghi
     CHUYEN_CAN_NGAY |o--o| CHUYEN_CAN_NGAY : thayThe
+    TAI_KHOAN |o--o{ CHUYEN_CAN_NGAY : nguoi_ket_luan
     CHUYEN_CAN_NGAY |o--o{ DE_NGHI_DIEU_CHINH : chuyenCan
     LUOT_GIAO_NHAN |o--o{ DE_NGHI_DIEU_CHINH : luotCanCu
     NGAY_LOP |o--o{ DE_NGHI_DIEU_CHINH : ngayLopDich
@@ -122,9 +123,9 @@ erDiagram
 | D9 | LUOT_GIAO_NHAN | `xepLop` → LICH_SU_XEP_LOP<br>`nguoi` → NGUOI_LIEN_HE?<br>`giamHo` → GIAM_HO?<br>`uyQuyen` → GIAY_UY_QUYEN?<br>`yeuCau` → YEU_CAU_NHAN_HO?<br>`nguoiGhi` → TAI_KHOAN<br>`nguoi_huy` → TAI_KHOAN?<br>`nguoi_duyet_huy` → TAI_KHOAN? | Loại đón/trả, thời điểm thực tế và lúc ghi, trạng thái hợp lệ/chờ duyệt hủy/đã hủy, người nhận thực tế với lượt trả, người hủy, thời điểm hủy, lý do hủy, người duyệt hủy lượt trả và lúc duyệt |
 | D9 | YEU_CAU_NHAN_HO | `luotDon` → LUOT_GIAO_NHAN<br>`nguoiLap` → TAI_KHOAN<br>`nguoi_xac_minh` → TAI_KHOAN?<br>`nguoi_duyet` → TAI_KHOAN? | Họ tên, quan hệ, số điện thoại và số CCCD (che theo quyền) của người đến nhận; kênh, thời điểm và nội dung xác nhận của người giám hộ; kết quả đối chiếu CCCD, người và thời điểm xác minh; trạng thái chờ xác minh/chờ duyệt/đã duyệt/từ chối; mã duyệt, người duyệt, lúc duyệt, lý do |
 | D4 | NGAY_LOP | `lop` → LOP<br>`cauHinh` → CAU_HINH | Ngày học, lúc bàn giao, lúc thực sự ghi bản bàn giao và cờ tạo bù (ghi sau mốc khi máy chủ mở lại), trạng thái khóa ngày/kỳ, thời điểm khóa ngày và thời điểm khóa kỳ |
-| D4 | CHUYEN_CAN_NGAY | `ngayLop` → NGAY_LOP<br>`xepLop` → LICH_SU_XEP_LOP<br>`luotDon` → LUOT_GIAO_NHAN?<br>`baoNghi` → BAO_NGHI?<br>`thayThe` → CHUYEN_CAN_NGAY? | Kết quả có mặt/vắng/chờ xác minh, kết quả bàn giao sáng, trạng thái hiệu lực/đã thay thế, phiên sửa. Trẻ và ngày lấy qua xepLop và ngayLop |
-| D4 | DE_NGHI_DIEU_CHINH | `boBaoNghi` → BAO_NGHI?<br>`chuyenCan` → CHUYEN_CAN_NGAY?<br>`luotCanCu` → LUOT_GIAO_NHAN?<br>`ngayLopDich` → NGAY_LOP?<br>`xepLopDich` → LICH_SU_XEP_LOP?<br>`nguoi_de_nghi` → TAI_KHOAN<br>`nguoi_duyet` → TAI_KHOAN? | Loại đề nghị đổi kết quả/ghi đúng lớp có hiệu lực, giá trị trước/sau, lý do, chứng cứ, người đề nghị/duyệt, thời điểm, trạng thái |
-| D8 | THUC_DON | — | Tuần, phiên, trạng thái duyệt, lúc duyệt và thông báo |
+| D4 | CHUYEN_CAN_NGAY | `ngayLop` → NGAY_LOP<br>`xepLop` → LICH_SU_XEP_LOP<br>`luotDon` → LUOT_GIAO_NHAN?<br>`baoNghi` → BAO_NGHI?<br>`thayThe` → CHUYEN_CAN_NGAY?<br>`nguoi_ket_luan` → TAI_KHOAN? | Kết quả có mặt/vắng/chờ xác minh, kết luận vắng kèm căn cứ và lúc ghi, kết quả bàn giao sáng, trạng thái hiệu lực/đã thay thế, phiên sửa. Trẻ và ngày lấy qua xepLop và ngayLop |
+| D4 | DE_NGHI_DIEU_CHINH | `boBaoNghi` → BAO_NGHI?<br>`chuyenCan` → CHUYEN_CAN_NGAY?<br>`luotCanCu` → LUOT_GIAO_NHAN?<br>`ngayLopDich` → NGAY_LOP?<br>`xepLopDich` → LICH_SU_XEP_LOP?<br>`nguoi_de_nghi` → TAI_KHOAN<br>`nguoi_duyet` → TAI_KHOAN? | Loại đề nghị đổi kết quả/ghi đúng lớp có hiệu lực, giá trị trước/sau, kết luận vắng đề nghị, lý do, chứng cứ, người đề nghị/duyệt, thời điểm, trạng thái |
+| D8 | THUC_DON | `nguoi_lap` → TAI_KHOAN?<br>`nguoi_trinh` → TAI_KHOAN? | Tuần, phiên, trạng thái duyệt, lúc duyệt và thông báo |
 | D8 | BUA_AN | `thucDon` → THUC_DON | Ngày, mã bữa sáng/trưa/xế và văn bản nội dung thực đơn của bữa |
 | D8 | PHAN_HOI_BUA_AN | `tre` → TRE<br>`bua` → BUA_AN<br>`nguoi_ghi` → TAI_KHOAN | Nội dung phản hồi, giờ dự kiến về, người ghi, lúc ghi, thời điểm thay thế hoặc hủy |
 | D8 | CHOT_SUAT | `bua` → BUA_AN<br>`ngayLop` → NGAY_LOP<br>`nguoi_chot` → TAI_KHOAN<br>`ben_giao` → TAI_KHOAN?<br>`ben_nhan` → TAI_KHOAN? | Mốc chốt, số suất chốt ban đầu, trạng thái. Số thực giao, lúc giao, số thực nhận, số cần giao tại lúc đối chiếu, lúc nhận và lý do lệch. Duy nhất (bua, ngayLop) |
@@ -164,7 +165,7 @@ erDiagram
 | Kho | Thực thể (PK: id) | Khóa ngoại | Thuộc tính chính |
 | --- | --- | --- | --- |
 | D7 | KY_THU | — | Mã kỳ, ngày đầu, ngày cuối, hạn nộp |
-| D7 | BANG_PHAI_THU | `ky` → KY_THU<br>`tre` → TRE | Trạng thái nháp/chờ duyệt/đã duyệt, thời điểm phát hành |
+| D7 | BANG_PHAI_THU | `ky` → KY_THU<br>`tre` → TRE<br>`nguoi_lap` → TAI_KHOAN?<br>`nguoi_trinh` → TAI_KHOAN? | Trạng thái nháp/chờ duyệt/đã duyệt, thời điểm phát hành, ý kiến khi trả lại |
 | D7 | DOI_SOAT_TIEN_AN | `tre` → TRE<br>`kyGoc` → KY_THU | Ngày dự kiến, tiền tạm thu, số ngày có mặt đã khóa, tiền quyết toán, trạng thái treo/đã đối soát, lý do, lần tính |
 | D7 | CAN_CU_NGAY | `doiSoat` → DOI_SOAT_TIEN_AN<br>`chuyenCan` → CHUYEN_CAN_NGAY | Phiên sửa nguồn, giá trị lúc tính, đơn giá áp dụng |
 | D7 | MIEN_GIAM_TRE | `nguoi_thu_hoi` → TAI_KHOAN?<br>`tre` → TRE<br>`loai` → DANH_MUC<br>`nguoi_lap` → TAI_KHOAN<br>`nguoi_duyet` → TAI_KHOAN? | Mức giảm theo số tiền hoặc tỷ lệ, khoản thu áp dụng, căn cứ đơn đề nghị, từ kỳ, đến kỳ (kỳ đầu tiên không còn áp dụng), người lập, người duyệt, lúc duyệt, trạng thái chờ duyệt/đã duyệt/từ chối/thu hồi |
@@ -235,7 +236,7 @@ erDiagram
 
 **Đối chiếu theo ngày.** Một báo nghỉ bao phủ mọi ngày d có tu_ngay ≤ d < den_ngay, và den_ngay phải sau tu_ngay. Báo nghỉ một ngày 14/10 lưu tu_ngay 14/10, den_ngay 15/10. Yêu cầu nhận trẻ hộ giữ kết quả xác minh và quyết định từ chối dù không phát sinh lượt trả. Khi tiếp nhận nhân sự, ghi điều kiện đứng lớp và dạy thay ban đầu trong lịch sử hiệu lực.
 
-**Quản trị hiệu lực.** Mỗi nhân sự có tối đa một tài khoản. CAP_QUYEN lưu từng lần cấp và thu hồi. Duyệt ngoại lệ, điều chỉnh sau khóa và thao tác ở lớp phải đối chiếu quyền tại thời điểm thực hiện. Danh mục, chỉ tiêu lớp, biểu phí và cấu hình đã sử dụng được giữ theo phiên; các khoảng đã duyệt của cùng mã và phạm vi không chồng lấn. Các trường người lập, ghi, xác nhận và duyệt trong bảng thuộc tính tham chiếu tài khoản thực hiện. Giữ chứng từ và phiên đã được viện dẫn khi kết thúc hiệu lực.
+**Quản trị hiệu lực.** Mỗi nhân sự có tối đa một tài khoản. Người kiêm nhiệm dùng một tài khoản có hệ thống con chính và các hệ thống con cấp thêm. SQLite lưu mỗi lần cấp thêm và thu hồi là một dòng CAP_HE_THONG_CON (`taiKhoan`, `nguoi_cap`, `nguoi_thu_hoi` → TAI_KHOAN), tối đa một dòng còn hiệu lực cho mỗi cặp tài khoản và hệ thống con. Người lập và người trình được lưu để chặn tự duyệt khi một người giữ cả hai vai. CAP_QUYEN lưu từng lần cấp và thu hồi. Duyệt ngoại lệ, điều chỉnh sau khóa và thao tác ở lớp phải đối chiếu quyền tại thời điểm thực hiện. Danh mục, chỉ tiêu lớp, biểu phí và cấu hình đã sử dụng được giữ theo phiên; các khoảng đã duyệt của cùng mã và phạm vi không chồng lấn. Các trường người lập, ghi, xác nhận và duyệt trong bảng thuộc tính tham chiếu tài khoản thực hiện. Giữ chứng từ và phiên đã được viện dẫn khi kết thúc hiệu lực.
 
 ## Ràng buộc bổ sung theo Use Case
 

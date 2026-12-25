@@ -45,7 +45,12 @@ class ForgotPassword(AppTestCase):
         self.app.codes.clock = self.clock
 
     def code(self, identifier="gv.an@demo.mamnon.test"):
-        return self.app.request_password_reset(identifier)["otp_demo"]
+        """Mã chỉ có trong nhật ký máy chủ, không có trong câu trả lời."""
+        with self.assertLogs("kms.auth", "INFO") as log:
+            result = self.app.request_password_reset(identifier)
+        code = log.records[-1].args[-1]
+        self.assertNotIn(code, str(result))
+        return code
 
     def test_correct_code_resets_once(self):
         code = self.code("  GV.AN@demo.mamnon.TEST ")
@@ -115,7 +120,8 @@ class HiddenDemoCode(AppTestCase):
     settings_overrides = {"demo": {"show_demo_otp": False}}
 
     def test_code_is_not_returned(self):
-        result = self.app.request_password_reset("gv.an@demo.mamnon.test")
+        with self.assertNoLogs("kms.auth", "INFO"):
+            result = self.app.request_password_reset("gv.an@demo.mamnon.test")
         self.assertNotIn("otp_demo", result)
         self.assertEqual(result["han_phut"], 5)
 

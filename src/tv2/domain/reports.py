@@ -4,12 +4,18 @@ Mỗi lần gửi chụp lại điều kiện lọc và phiên của từng dòn
 sau khi đã duyệt, chạy lại điều kiện là biết dòng nào mới khớp, không còn khớp
 hay đổi phiên (QT-BC-04). Gửi xong là khóa, sửa phải thành phiên mới (QT-BC-03);
 người lập chỉ lấy số liệu trong phạm vi của mình (QT-BC-02); gửi sau hạn được đánh dấu trễ (QT-BC-06).
+Bản nháp có ghi chú theo dòng và tệp minh chứng (YC-BC-01); gửi xong thì cả hai cũng khóa.
 """
-from ...shared.errors import allowed, rule
+import io
+import struct
+import unicodedata
+import zipfile
 
-DEPARTMENTS = {"vp": ("Giáo vụ", "SS"), "kt": ("Kế toán", "THU"), "bep": ("Bếp", "SUAT"),
-               "gv": ("Giáo viên", "CC"), "gv2": ("Giáo viên", "CC"), "gv3": ("Giáo viên", "CC")}
-SCHOOL_WIDE = "Toàn trường"
+from ...shared.errors import allowed, rule, valid
+from ...shared.reporting import METRIC_DEPARTMENTS, SCHOOL_WIDE
+
+DEPARTMENTS = {role: (METRIC_DEPARTMENTS[metric], metric) for role, metric in
+               {"vp": "SS", "kt": "THU", "bep": "SUAT", "gv": "CC", "gv2": "CC", "gv3": "CC"}.items()}
 DRAFT, SENT, APPROVED, NEEDS_UPDATE, REVISE = "Nháp", "Đã gửi", "Đã duyệt", "Cần cập nhật", "Yêu cầu bổ sung"
 METRIC_NAMES = {"SS": "Sĩ số", "CC": "Chuyên cần", "THU": "Thu học phí", "SUAT": "Suất ăn"}
 METRICS = tuple(METRIC_NAMES)
@@ -53,6 +59,71 @@ class ReportVersioning:
     @staticmethod
     def is_late(day, deadline):
         return int(bool(deadline and day > deadline))
+
+
+class Attachment:
+    """Tệp minh chứng: tên an toàn, đúng loại cho phép và nội dung khớp với đuôi tệp."""
+
+    MAX_BYTES, MAX_FILES, MAX_NAME = 1_048_576, 5, 120
+    OFFICE = "application/vnd.openxmlformats-officedocument."
+    TYPES = {
+        "pdf": ("application/pdf", b"%PDF-"),
+        "png": ("image/png", b"\x89PNG\r\n\x1a\n"),
+        "jpg": ("image/jpeg", b"\xff\xd8\xff"),
+        "jpeg": ("image/jpeg", b"\xff\xd8\xff"),
+        "docx": (OFFICE + "wordprocessingml.document", "word/document.xml"),
+        "xlsx": (OFFICE + "spreadsheetml.sheet", "xl/workbook.xml"),
+    }
+
+    def __init__(self, name, content):
+        self.name, self.content = unicodedata.normalize("NFC", name).strip(), content
+        stem, _, extension = self.name.rpartition(".")
+        # Ký tự điều khiển và ký tự đổi chiều chữ có thể giấu đuôi tệp thật.
+        safe = not any(char in '\\/:*?"<>|' or unicodedata.category(char).startswith("C") for char in self.name)
+        valid(safe and stem.strip(" .") and len(self.name) <= self.MAX_NAME,
+              f"Tên tệp phải có phần tên và đuôi, tối đa {self.MAX_NAME} ký tự, không chứa ký tự đặc biệt.", "dinh_kem")
+        kind = self.TYPES.get(extension.lower())
+        valid(kind, "Chỉ nhận tệp PDF, PNG, JPG, DOCX hoặc XLSX.", "dinh_kem")
+        self.content_type, mark = kind
+        matches = content.startswith(mark) if isinstance(mark, bytes) else self._has_part(content, mark)
+        valid(matches, f"Nội dung tệp {self.name} không đúng loại .{extension.lower()}.", "dinh_kem")
+
+    @staticmethod
+    def _has_part(content, part):
+        """DOCX, XLSX là gói zip có phần chính; chỉ đọc mục lục, không giải nén."""
+        try:
+            with zipfile.ZipFile(io.BytesIO(content)) as package:
+                return {part, "[Content_Types].xml"} <= set(package.namelist())
+        except (zipfile.BadZipFile, zipfile.LargeZipFile, struct.error, ValueError, OverflowError, NotImplementedError,
+                EOFError):
+            return False
+
+    @classmethod
+    def ensure_fits(cls, existing_names, added):
+        rule(len(existing_names) + len(added) <= cls.MAX_FILES,
+             f"Mỗi phiên báo cáo tối đa {cls.MAX_FILES} tệp đính kèm.", "dinh_kem")
+        seen = {name.casefold() for name in existing_names}
+        for item in added:
+            rule(item.name.casefold() not in seen, f"Phiên báo cáo đã có tệp tên {item.name}.", "dinh_kem")
+            seen.add(item.name.casefold())
+
+
+class LineNotes:
+    """Ghi chú gắn với dòng có thật trong số liệu, hoặc dòng đã ghi chú trước đó mà nay không còn khớp."""
+
+    MAX_ROWS = 100
+
+    @staticmethod
+    def build(rows, lines, unit, previous):
+        """rows: dòng người lập gửi; lines: MetricLine hiện tại; previous: ghi chú đã lưu của phiên trước."""
+        known = {note["ma_dong"]: (note["ten_dong"], None) for note in previous}
+        known.update({line.code: (line.title, line.value) for line in lines})
+        codes = [row["dong"] for row in rows]
+        valid(len(set(codes)) == len(codes), "Mỗi dòng số liệu chỉ ghi chú một lần.", "ghi_chu_dong")
+        for code in codes:
+            rule(code in known, f"Dòng số liệu {code} không có trong báo cáo này.", "ghi_chu_dong")
+        return [{"ma_dong": row["dong"], "ten_dong": known[row["dong"]][0], "don_vi": unit,
+                 "gia_tri": known[row["dong"]][1], "ghi_chu": row["ghi_chu"]} for row in rows]
 
 
 class SnapshotDiff:

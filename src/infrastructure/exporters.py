@@ -59,11 +59,16 @@ class CsvExporter(TableExporter):
 
     @staticmethod
     def safe(value):
-        """Chặn chèn công thức khi mở CSV bằng Excel: chuỗi bắt đầu bằng = + - @ được thêm dấu '."""
+        """Chặn chèn công thức khi mở CSV bằng Excel: thêm dấu ' trước chuỗi có thể thành công thức.
+
+        Bảng tính bỏ khoảng trắng đầu ô, nên xét ký tự đầu tiên sau khoảng trắng. Tab và xuống dòng ở đầu
+        ô cũng bị chặn vì có thể đẩy phần sau sang ô khác.
+        """
         if value is None:
             return ""
         value = display_value(value)
-        if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
+        if isinstance(value, str) and (value.startswith(("\t", "\r", "\n"))
+                                       or value.lstrip().startswith(("=", "+", "-", "@"))):
             return "'" + value
         return value
 

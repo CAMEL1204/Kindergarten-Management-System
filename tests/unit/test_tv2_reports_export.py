@@ -96,6 +96,7 @@ class FreshnessObserver(unittest.TestCase):
         reports.report.return_value = {"loai": "SS", "ky": "2026-10", "pham_vi": "Toàn trường", "bo_phan": "Giáo vụ",
                                        "hinh_thuc": "Định kỳ"}
         reports.add_snapshot.return_value = 9
+        reports.line_notes.return_value = [{"id": 3, "ma_dong": "A"}]
         catalog = Mock()
         catalog.report_deadline.return_value = "2026-11-05"
         metric = FixedMetric(2, {10: 1, 11: 3})
@@ -104,6 +105,7 @@ class FreshnessObserver(unittest.TestCase):
         self.assertEqual(metric.calls, [("2026-10-01", "2026-10-31", None)])
         self.assertEqual(reports.add_source.call_count, 3)  # 1 dòng điều kiện + 2 dòng nguồn
         self.assertEqual(reports.update_version.call_args.kwargs["tre_han"], 1)
+        reports.update_line_value.assert_called_once_with(3, None)  # dòng không còn khớp thì để trống giá trị
 
 
 class Exporters(unittest.TestCase):

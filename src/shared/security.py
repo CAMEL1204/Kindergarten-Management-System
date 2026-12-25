@@ -4,7 +4,7 @@ Actor chỉ dựa vào hợp đồng (GrantQuery của TV1, TeachingScope của 
 kiểm thử được bằng lớp giả mà không cần SQLite.
 """
 from .dates import parse_day, parse_time
-from .errors import NotFound, allowed, found, rule
+from .errors import STAFF_AWAY, AuthenticationError, NotFound, allowed, found, rule
 
 # Vai trò demo -> (ID tài khoản, tên hiển thị). Một tài khoản có thể mang nhiều vai trò.
 ROLES = {
@@ -129,8 +129,12 @@ def require_active_child(actor, enrollment, child, day=None):
 class ActorFactory:
     """Dựng Actor cho mỗi yêu cầu từ vai trò demo hoặc phiên đăng nhập."""
 
-    def __init__(self, accounts, grants, teaching):
-        self._accounts, self._grants, self._teaching = accounts, grants, teaching
+    def __init__(self, accounts, grants, teaching, staffing):
+        self._accounts, self._grants, self._teaching, self._staffing = accounts, grants, teaching, staffing
+
+    def _away(self, account, day):
+        """Nhân sự của tài khoản đang tạm nghỉ hoặc đã nghỉ việc tại ngày (YC-NS-05)."""
+        return self._staffing.work_status(account["nhanSu"], day).away
 
     def demo_roles(self, day, hour):
         stamp = parse_day(day) + " " + parse_time(hour)
@@ -138,7 +142,7 @@ class ActorFactory:
         accounts = {account_id: self._accounts.account(account_id) for account_id in {pair[0] for pair in ROLES.values()}}
         for role, (account_id, label) in ROLES.items():
             account = accounts[account_id]
-            if account and account["trang_thai"] == "Hoạt động" and (
+            if account and account["trang_thai"] == "Hoạt động" and not self._away(account, day) and (
                     role not in GRANTED_ROLES or _role_grant_active(self._grants, account_id, role, stamp)):
                 roles[role] = label
         return roles
@@ -147,11 +151,20 @@ class ActorFactory:
         account = found(self._accounts.account(account_id))
         allowed(account["trang_thai"] == "Hoạt động", "Tài khoản đang bị khóa.")
         stamp = parse_day(day) + " " + parse_time(hour)
-        return {
-            role: label for role, (demo_account, label) in ROLES.items()
-            if (_role_grant_active(self._grants, account_id, role, stamp)
-                if role in GRANTED_ROLES else account.get("vai_tro_co_ban", role if demo_account == account_id else None) == role)
-        }
+        if self._away(account, day):
+            raise AuthenticationError(STAFF_AWAY)
+        # Hệ thống con chính đứng đầu, rồi các hệ thống con kiêm nhiệm, cuối cùng là quyền chuyên trách.
+        # Mỗi yêu cầu vẫn chạy bằng đúng một vai, nên chức năng của các hệ thống con không bị gộp (UC-01 bước 2).
+        held = (account["vai_tro_co_ban"], *account["he_thong_con"])
+        roles = [role for role in dict.fromkeys(held) if role in ROLES]
+        roles += [role for role in GRANTED_ROLES if _role_grant_active(self._grants, account_id, role, stamp)]
+        return {role: self._label(role, account_id) for role in roles}
+
+    @staticmethod
+    def _label(role, account_id):
+        """Tên hiển thị của vai; "Giáo viên An" chỉ dành cho chính tài khoản mẫu đó."""
+        owner, label = ROLES[role]
+        return "Giáo viên" if role in TEACHERS and owner != account_id else label
 
     def build(self, role, day, hour, session_account=None):
         if session_account is not None:

@@ -6,8 +6,10 @@ from hashlib import scrypt, sha256
 
 from ...shared.dates import next_day
 from ...shared.errors import AuthenticationError, ValidationError, rule, valid
+from ...shared.security import TEACHERS
 
 ACTIVE, LOCKED = "Hoạt động", "Khóa"
+SUBSYSTEMS = ("bgh", "deputy", "vp", "gv", "kt", "bep")
 SCHOOL_WIDE_PERMISSION = "DUYET_THUC_DON"
 _EMAIL = re.compile(r"[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,20}")
 _PHONE = re.compile(r"0\d{8,10}")
@@ -105,6 +107,22 @@ class Account:
     @staticmethod
     def ensure_new_password(current, new):
         valid(isinstance(new, str) and new != current, "Mật khẩu mới phải khác mật khẩu hiện tại.", "mat_khau_moi")
+
+
+class SubsystemGrant:
+    """Hệ thống con cấp thêm cho người kiêm nhiệm (UC-01 bước 2): cấp và thu hồi có hiệu lực ngay."""
+
+    @staticmethod
+    def ensure_new(role, main_role, extra_roles):
+        """gv2, gv3 là tên mẫu của cùng hệ thống con Giáo viên."""
+        held = {"gv" if item in TEACHERS else item for item in (main_role, *extra_roles)}
+        rule(role not in held, "Tài khoản đã có hệ thống con này.", "vai_tro")
+
+    @staticmethod
+    def ensure_revocable(row, actor_id):
+        rule(row["luc_thu_hoi"] is None, "Hệ thống con đã thu hồi.")
+        rule(row["taiKhoan"] != actor_id or row["vai_tro"] != "bgh",
+             "Không được tự thu hồi hệ thống con Ban giám hiệu đang dùng.")
 
 
 class PermissionGrant:

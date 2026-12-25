@@ -118,9 +118,12 @@ class PasswordAndInboxRoutes(AppTestCase):
         return status, json.loads(data)
 
     def test_routes(self):
-        status, body = self.post("/api/password/forgot", {"dinh_danh": "vp.ngoc@demo.mamnon.test"})
+        with self.assertLogs("kms.auth", "INFO") as log:
+            status, body = self.post("/api/password/forgot", {"dinh_danh": "vp.ngoc@demo.mamnon.test"})
+        code = log.records[-1].args[-1]
         self.assertEqual(status, 200)
-        status, reset = self.post("/api/password/reset", {"dinh_danh": "0901000007", "otp": body["otp_demo"],
+        self.assertNotIn(code, json.dumps(body))
+        status, reset = self.post("/api/password/reset", {"dinh_danh": "0901000007", "otp": code,
                                                           "mat_khau_moi": "Van-phong-moi-1"})
         self.assertEqual((status, reset["ten_dang_nhap"]), (200, "vp.ngoc"))
         status, login = self.post("/api/login", {"ten_dang_nhap": "vp.ngoc", "mat_khau": "Van-phong-moi-1"})
@@ -130,7 +133,9 @@ class PasswordAndInboxRoutes(AppTestCase):
                                                       "mat_khau_moi": "Van-phong-moi-2"},
                                     {"X-Session-Token": login["token"]})
         self.assertEqual(status, 200)
-        status, data = self.request("GET", "/api/inbox?date=2026-10-20", headers={"X-Demo-Role": "bgh"})
+        from src.presentation.http_server import with_clock
+        self.app.settings = with_clock(self.app.settings, "2026-10-20")
+        status, data = self.request("GET", "/api/inbox", headers={"X-Demo-Role": "bgh"})
         self.assertEqual(status, 200)
         self.assertGreaterEqual(json.loads(data)["total"], 1)
         status, demo = self.request("GET", "/api/demo", headers={"X-Session-Token": changed["token"]})

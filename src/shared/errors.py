@@ -30,6 +30,10 @@ class AuthenticationError(AppError):
     status = 401
 
 
+# Dùng cho cả đăng nhập lẫn phiên đang mở (YC-NS-05, NFR-02).
+STAFF_AWAY = "Tài khoản tạm ngừng vì nhân sự đang tạm nghỉ hoặc đã nghỉ việc. Liên hệ Ban giám hiệu."
+
+
 class PermissionDenied(AppError):
     """Vai trò, phạm vi lớp hoặc thời hạn quyền không cho phép thao tác."""
 

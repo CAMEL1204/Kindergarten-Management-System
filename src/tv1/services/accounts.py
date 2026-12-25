@@ -1,20 +1,30 @@
 """F1.0 - Dịch vụ tài khoản, phân quyền, đăng nhập, đổi và quên mật khẩu (UC-01, UC-02)."""
+import logging
 import secrets
 import threading
 import time
 
 from ...shared.commands import END, START, action, id_field
-from ...shared.errors import AuthenticationError, ValidationError, allowed, rule, valid
-from ..domain.accounts import ACTIVE, Account, OneTimeCode, PermissionGrant, normalize_contact
+from ...shared.errors import STAFF_AWAY, AuthenticationError, ValidationError, allowed, rule, valid
+from ..domain.accounts import (ACTIVE, SUBSYSTEMS, Account, OneTimeCode, PermissionGrant, SubsystemGrant,
+                               normalize_contact)
+
+LOG = logging.getLogger("kms.auth")
 
 
 class AccountService:
-    def __init__(self, accounts, hasher):
-        self.accounts, self.hasher = accounts, hasher
+    def __init__(self, accounts, hasher, staffing):
+        self.accounts, self.hasher, self.staffing = accounts, hasher, staffing
+
+    def _ensure_working(self, staff, day, field=None):
+        """UC-01: chỉ tạo hoặc mở tài khoản cho nhân sự đã xác nhận và đang làm việc."""
+        rule(self.staffing.work_status(staff, day).working,
+             "Nhân sự chưa được xác nhận đang làm việc hoặc đã nghỉ. Xác nhận biến động ở hồ sơ nhân sự trước.", field)
 
     def create(self, actor, data):
         actor.require_role({"bgh"})
         password_hash = self.hasher.hash(data["password"])
+        self._ensure_working(data["nhanSu"], actor.day, "nhanSu")
         return {"id": self.accounts.create(
             data["nhanSu"], data["ten_dang_nhap"], password_hash, data.get("vai_tro_co_ban"))}
 
@@ -29,9 +39,26 @@ class AccountService:
         row = self.accounts.get(data["id"])
         account = Account(row["id"], row["ten_dang_nhap"], row["trang_thai"])
         operation = account.change_status(actor.id, data["trang_thai"])
+        if account.status == ACTIVE:
+            self._ensure_working(row["nhanSu"], actor.day)
         self.accounts.set_status(account.id, account.status)
         self.accounts.log(account.id, operation, actor.stamp, actor.id, data["ly_do"])
         return {"id": account.id}
+
+    def grant_subsystem(self, actor, data):
+        """UC-01 bước 2: cấp thêm hệ thống con cho người kiêm nhiệm, trên chính tài khoản đang có."""
+        actor.require_role({"bgh"})
+        row = self.accounts.get(data["taiKhoan"])
+        self._ensure_working(row["nhanSu"], actor.day, "taiKhoan")
+        SubsystemGrant.ensure_new(data["vai_tro"], row["vai_tro_co_ban"], self.accounts.extra_subsystems(row["id"]))
+        return {"id": self.accounts.add_subsystem(row["id"], data["vai_tro"], data["ly_do"], actor.id, actor.stamp)}
+
+    def revoke_subsystem(self, actor, data):
+        actor.require_role({"bgh"})
+        row = self.accounts.subsystem(data["id"])
+        SubsystemGrant.ensure_revocable(row, actor.id)
+        self.accounts.revoke_subsystem(row["id"], data["ly_do"], actor.id, actor.stamp)
+        return {"id": row["id"]}
 
     def grant(self, actor, data):
         actor.require_role({"bgh"})
@@ -125,22 +152,29 @@ class AuthService:
     FAILED = "Sai tên đăng nhập hoặc mật khẩu."
     RESET_SENT = "Nếu Email hoặc SĐT khớp một tài khoản đang hoạt động, mã OTP đã được tạo."
 
-    def __init__(self, accounts, hasher, sessions, codes=None, show_code=False):
+    def __init__(self, accounts, hasher, sessions, staffing, today, codes=None, show_code=False):
         self.accounts, self.hasher, self.sessions = accounts, hasher, sessions
+        self.staffing, self.today = staffing, today
         self.codes, self.show_code = codes, show_code
 
+    def _ensure_usable(self, row):
+        """Tài khoản không bị khóa và nhân sự không trong thời gian nghỉ tại ngày nghiệp vụ (YC-NS-05)."""
+        Account(row["id"], row["ten_dang_nhap"], row["trang_thai"]).ensure_can_login()
+        if self.staffing.work_status(row["nhanSu"], self.today).away:
+            raise AuthenticationError(STAFF_AWAY)
+
     def login(self, username, password):
-        allowed(isinstance(username, str) and isinstance(password, str), self.FAILED)
+        valid(isinstance(username, str) and isinstance(password, str), self.FAILED)
         row = self.accounts.by_username(username.strip())
         if row is None or not self.hasher.verify(password, row["mat_khau_bam"]):
             raise AuthenticationError(self.FAILED)
-        Account(row["id"], row["ten_dang_nhap"], row["trang_thai"]).ensure_can_login()
+        self._ensure_usable(row)
         return {"token": self.sessions.open(row["id"]), "account": row["id"]}
 
     def change_password(self, account_id, current, new):
         """Đổi mật khẩu trong phiên: xác nhận mật khẩu hiện tại, đóng mọi phiên cũ, mở phiên mới."""
         row = self.accounts.get(account_id)
-        Account(row["id"], row["ten_dang_nhap"], row["trang_thai"]).ensure_can_login()
+        self._ensure_usable(row)
         valid(isinstance(current, str) and self.hasher.verify(current, row["mat_khau_bam"]),
               "Mật khẩu hiện tại không đúng.", "mat_khau_hien_tai")
         Account.ensure_new_password(current, new)
@@ -152,19 +186,23 @@ class AuthService:
 
     def _account_by_contact(self, identifier):
         rows = self.accounts.by_contact(normalize_contact(identifier))
-        if len(rows) == 1 and rows[0]["trang_thai"] == ACTIVE:
+        if len(rows) == 1 and rows[0]["trang_thai"] == ACTIVE and not self.staffing.work_status(
+                rows[0]["nhanSu"], self.today).away:
             return rows[0]
         return None
 
     def request_reset(self, identifier):
-        """Sinh OTP cho tài khoản gắn Email/SĐT; câu trả lời giống nhau dù có khớp hay không."""
+        """Sinh OTP cho tài khoản gắn Email/SĐT; câu trả lời giống nhau dù có khớp hay không.
+
+        Mã không bao giờ nằm trong câu trả lời: người gọi chưa đăng nhập. Khi chưa có kênh gửi thật,
+        cấu hình show_demo_otp ghi mã ra cửa sổ chạy máy chủ để người vận hành đọc cho chủ tài khoản.
+        """
         row = self._account_by_contact(identifier)
-        result = {"message": self.RESET_SENT, "han_phut": self.codes.minutes}
         if row is not None:
             code = self.codes.issue(row["id"])
             if self.show_code:
-                result["otp_demo"] = code
-        return result
+                LOG.info("Mã OTP của tài khoản %s: %s", row["ten_dang_nhap"], code)
+        return {"message": self.RESET_SENT, "han_phut": self.codes.minutes}
 
     def reset_password(self, identifier, code, new):
         row = self._account_by_contact(identifier)
@@ -179,11 +217,16 @@ class AuthService:
 ACTIONS = [
     action("01", "account", "Tạo tài khoản", "bgh", "accounts.create", ("nhanSu", "ID nhân sự", "number"),
            ("ten_dang_nhap", "Tên đăng nhập"), ("password", "Mật khẩu", "password"),
-           ("vai_tro_co_ban?", "Vai trò cơ bản", ("bgh", "deputy", "vp", "gv", "kt", "bep"))),
+           ("vai_tro_co_ban?", "Vai trò cơ bản", SUBSYSTEMS)),
     action("01", "password", "Đặt lại mật khẩu", "bgh", "accounts.set_password", id_field("ID tài khoản"),
            ("password", "Mật khẩu mới", "password")),
     action("01", "account_state", "Khóa hoặc mở tài khoản", "bgh", "accounts.change_status",
            id_field("ID tài khoản"), ("trang_thai", "Trạng thái", ("Hoạt động", "Khóa")), ("ly_do", "Lý do")),
+    action("01", "subsystem_grant", "Cấp thêm hệ thống con", "bgh", "accounts.grant_subsystem",
+           ("taiKhoan", "ID tài khoản", "number"), ("vai_tro", "Hệ thống con", SUBSYSTEMS),
+           ("ly_do", "Vị trí công việc kiêm nhiệm")),
+    action("01", "subsystem_revoke", "Thu hồi hệ thống con", "bgh", "accounts.revoke_subsystem",
+           id_field("ID lần cấp hệ thống con"), ("ly_do", "Lý do")),
     action("01", "grant", "Cấp quyền", "bgh", "accounts.grant", ("taiKhoan", "ID tài khoản", "number"),
            ("quyen", "ID quyền", "number"), ("lop?", "ID lớp", "number"), ("vai_tro", "Tên nhóm quyền"),
            START, ("bat_dau?", "Giờ hiệu lực", "time"), END, ("ket_thuc?", "Giờ kết thúc", "time")),

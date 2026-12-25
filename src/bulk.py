@@ -3,12 +3,12 @@ import hashlib
 import hmac
 import json
 import secrets
-import unicodedata
 
 from .infrastructure.exporters import ExporterFactory
 from .infrastructure.importers import CellError, ExcelNumber, decode_file, read_rows
 from .shared.commands import END, START, FieldSpec
 from .shared.errors import AppError, NotFound, ValidationError, allowed, valid
+from .shared.text import plain
 from .tv1.domain.catalog import CATALOG_KINDS
 from .tv1.domain.placement import ATTENDING_KINDS, PlacementChange, PlacementTimeline
 from .tv1.services.catalog import entry_end
@@ -16,7 +16,8 @@ from .tv1.services.catalog import entry_end
 CONTACT = ("ho_ten_giam_ho", "quan_he", "sdt", "dinh_danh_giam_ho")
 PAPER = ("loai_giay", "moc_nop", "doi_chieu", "hen_bo_sung", "ngay_nhan")
 # Dòng nhập dùng cùng dịch vụ với biểu mẫu hồ sơ lẻ; lỗi của dịch vụ đổi về tên cột trong tệp.
-INTAKE_COLUMNS = {"ma": "ma_dot", "dot": "ma_dot", "tre": "ma_tre", "giay_to": "loai_giay"}
+INTAKE_COLUMNS = {"ma": "ma_dot", "dot": "ma_dot", "tre": "ma_tre", "giay_to": "loai_giay",
+                  "khac_tre": "ho_ten"}
 KINDS = {
     "intakes": ("04", "vp", "Hồ sơ trẻ, giám hộ và giấy tờ", (
         ("che_do", "Chế độ", ("Mới", "Tái nhập")), ("ma_tre", "Mã trẻ"),
@@ -54,10 +55,6 @@ def _profile(screen, kind, actor):
         raise NotFound("Mẫu nhập không tồn tại trên màn hình này.")
     allowed(actor.role in profile[1].split(), "Vai trò không có quyền nhập dữ liệu này.")
     return profile[2], [FieldSpec(*field) for field in profile[3]]
-
-
-def _normalize(value):
-    return unicodedata.normalize("NFC", value).casefold()
 
 
 def _issue(row, column, reason):
@@ -206,13 +203,13 @@ class BulkImport:
         if kind == "intakes":
             BulkImport._same_record(data, row, seen)
         elif kind == "placements":
-            key = ("ma_tre", _normalize(data["ma_tre"]))
+            key = ("ma_tre", plain(data["ma_tre"]))
             first = seen.setdefault(key, row)
             if first != row:
                 raise RowIssue("ma_tre", f"Trùng với dòng {first} trong tệp.")
         if kind == "intakes" and all(data.get(key) for key in CONTACT):
             contact = ("giam_ho", data["dinh_danh_giam_ho"])
-            identity = (_normalize(data["ho_ten_giam_ho"]), data["sdt"])
+            identity = (plain(data["ho_ten_giam_ho"]), data["sdt"])
             previous, first = seen.setdefault(contact, (identity, row))
             if identity != previous:
                 column = "ho_ten_giam_ho" if identity[0] != previous[0] else "sdt"
@@ -223,12 +220,12 @@ class BulkImport:
         """Các dòng cùng mã đợt là cùng một hồ sơ: dòng sau bổ sung giám hộ hoặc giấy tờ, thông tin trẻ
         và đợt nếu ghi lại phải khớp dòng trước. Mỗi trẻ chỉ có một hồ sơ trong tệp."""
         def value_key(column, value):
-            return _normalize(value) if column in ("ma_tre", "ho_ten") else value
+            return plain(value) if column in ("ma_tre", "ho_ten") else value
 
-        dot, child = _normalize(data["ma_dot"]), _normalize(data["ma_tre"])
+        dot, child = plain(data["ma_dot"]), plain(data["ma_tre"])
         owners = [("ma_tre", ("tre", child), dot)]
         if data["che_do"] == "Mới" and data.get("ho_ten") and data.get("ngay_sinh"):
-            owners.append(("ho_ten", ("ho_ten", _normalize(data["ho_ten"]), data["ngay_sinh"]), child))
+            owners.append(("ho_ten", ("ho_ten", plain(data["ho_ten"]), data["ngay_sinh"]), child))
         if data.get("dinh_danh"):
             owners.append(("dinh_danh", ("dinh_danh", data["dinh_danh"]), child))
         shared = [(column, value_key(column, data[column])) for column in
@@ -258,7 +255,7 @@ class BulkImport:
         draft = repo.intake_by_code(data["ma_dot"])
         if draft:
             _check(draft["trang_thai"] == "Nháp", "ma_dot", "Mã đợt đã trình duyệt hoặc đã có quyết định.")
-            _check(_normalize(repo.child(draft["tre"])["ma"]) == _normalize(data["ma_tre"]), "ma_tre",
+            _check(plain(repo.child(draft["tre"])["ma"]) == plain(data["ma_tre"]), "ma_tre",
                    "Mã trẻ khác hồ sơ nháp cùng mã đợt.")
             _check((draft["ly_do"] == "Tái nhập") == reentry, "che_do", "Chế độ khác hồ sơ nháp cùng mã đợt.")
             payload["dot"] = draft["id"]
@@ -268,6 +265,11 @@ class BulkImport:
             child = repo.child_by_code(data["ma_tre"])
             _check(bool(child) == reentry, "ma_tre",
                    "Tái nhập cần mã hồ sơ đã có." if reentry else "Mã trẻ đã có trong SQLite.")
+            # Nhập theo tệp không có bước Văn phòng xác nhận từng trẻ (UC-11 bước 2) nên không tự cho qua.
+            suspects = [] if reentry or not data.get("ho_ten") or not data.get("ngay_sinh") else (
+                repo.same_name_children(data["ho_ten"], data["ngay_sinh"]))
+            _check(not suspects, "ho_ten", "Nghi trùng hồ sơ: " + ", ".join(row["ma"] for row in suspects) +
+                   " có cùng họ tên và ngày sinh. Nếu là trẻ khác, lập hồ sơ riêng ở MH-04 để ghi kết quả đối chiếu.")
             payload["tre" if reentry else "ma_tre"] = child["id"] if reentry else data["ma_tre"]
         if any(data.get(key) for key in PAPER):
             for key in ("loai_giay", "moc_nop", "doi_chieu"):
@@ -298,7 +300,7 @@ class BulkImport:
             intake = children.latest_intake_before(child["id"], change.start)
             _check(intake and intake["trang_thai"] == "Đã duyệt" and children.papers_complete(intake["id"], change.start),
                    "ma_tre", "Trẻ chưa đủ điều kiện tiếp nhận và giấy tờ.")
-        following = repo.next_approved_start(child["id"], change.start)
+        following = repo.next_approved_start(child["id"], change.start, PlacementTimeline.independent_kind(change.kind))
         _check(following != change.start, "tu_ngay", "Trẻ đã có biến động được duyệt cùng ngày.")
         end = PlacementTimeline.end_before_next(change.start, following, change.end) or change.end
         try:
@@ -324,10 +326,7 @@ class BulkImport:
             warning = repo.calendar_impacts(start, end)
             _check(not warning, "tu_ngay", warning)
         _check(not repo.import_overlap(kind, data["ma"], start, end), "ma", "Trùng hoặc chồng hiệu lực với lô hoặc SQLite.")
-        if kind == "Loại báo cáo":
-            for key in ("chi_tieu", "bo_phan", "pham_vi", "ky", "han_gui"):
-                _check(data.get(key), key, "Bắt buộc với loại báo cáo.")
         try:
             scope.catalog.create_entry(actor, data)
         except ValidationError as error:
-            raise RowIssue("gia_tri", str(error)) from error
+            raise RowIssue(error.field or "gia_tri", str(error)) from error

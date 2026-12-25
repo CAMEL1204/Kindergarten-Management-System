@@ -15,8 +15,8 @@ Thiết kế đích lưu một quyết định và phản hồi trên từng PHI
 
 1. Người lập mở "Báo cáo của tôi", chọn loại báo cáo và kỳ. Hệ thống chỉ hiển thị loại báo cáo của bộ phận người lập. Hệ thống kiểm tra bộ phận chưa có báo cáo cùng loại, phạm vi và kỳ, trừ báo cáo đột xuất (QT-BC-06).
 2. Hệ thống lấy số liệu đã chốt trong phạm vi của người lập (QT-BC-02). Với chuyên cần, hệ thống hiển thị riêng lượt `Chờ xác minh` và đánh dấu kỳ còn ngày chưa khóa hoặc điều chỉnh chờ duyệt.
-3. Người lập thêm ghi chú chung, ghi chú theo từng dòng và tệp đính kèm, rồi lưu `Nháp`. Ban giám hiệu chưa thấy báo cáo nháp (QT-BC-01).
-4. Người lập xem lại và bấm "Gửi Ban giám hiệu". Hệ thống lưu ảnh chụp số liệu tại lúc gửi, ghi người gửi, thời điểm, phiên bản và khóa nội dung (QT-BC-03, QT-BC-04). Báo cáo gửi sau hạn được đánh dấu trễ hạn (QT-BC-06).
+3. Người lập thêm ghi chú chung, ghi chú theo từng dòng và tệp đính kèm, rồi lưu `Nháp`. Ban giám hiệu chưa thấy báo cáo nháp (QT-BC-01). Dòng để ghi chú là lớp (sĩ số, suất ăn), trẻ (chuyên cần) hoặc khoản còn nợ (thu học phí) trong phạm vi báo cáo. Tệp nhận PDF, PNG, JPG, DOCX, XLSX, tối đa 1 MiB mỗi tệp và 5 tệp mỗi phiên.
+4. Người lập xem lại và bấm "Gửi Ban giám hiệu". Hệ thống lưu ảnh chụp số liệu tại lúc gửi, ghi người gửi, thời điểm, phiên bản và khóa nội dung cùng ghi chú, tệp (QT-BC-03, QT-BC-04). Báo cáo gửi sau hạn được đánh dấu trễ hạn (QT-BC-06).
 5. Ban giám hiệu mở "Hộp báo cáo nhận được", lọc theo bộ phận, loại, kỳ, trạng thái. Ban giám hiệu đọc số liệu, ghi chú và viết phản hồi gắn với phiên bản đang xem.
 6. Ban giám hiệu chọn "Duyệt". Báo cáo chuyển sang `Đã duyệt`.
 7. Ban giám hiệu mở bảng tổng hợp toàn trường. Hệ thống ghép chỉ tiêu từ phiên bản đã duyệt mới nhất của từng báo cáo, đánh dấu kỳ chưa đầy đủ và theo dõi bộ phận chưa gửi hoặc gửi trễ hạn (QT-BC-05). Ban giám hiệu xuất Excel hoặc PDF (YC-BC-04).
@@ -25,7 +25,7 @@ Thiết kế đích lưu một quyết định và phản hồi trên từng PHI
 
 - **Bước 1 (đã có báo cáo cùng kỳ):** Hệ thống mở báo cáo đang có thay vì tạo mới.
 - **Bước 2 (ngoài phạm vi):** Giáo viên lớp A không lấy được số liệu lớp B. Kế toán không có loại báo cáo suất ăn hay chuyên cần (QT-BC-02).
-- **Bước 6 (yêu cầu bổ sung):** Ban giám hiệu chọn "Yêu cầu bổ sung" kèm nội dung. Báo cáo chuyển sang `Yêu cầu bổ sung`, người lập nhận thông báo (YC-BC-03). Người lập sửa, rồi gửi lại thành phiên bản mới. Phiên bản cũ và phản hồi được giữ (QT-BC-03).
+- **Bước 6 (yêu cầu bổ sung):** Ban giám hiệu chọn "Yêu cầu bổ sung" kèm nội dung. Báo cáo chuyển sang `Yêu cầu bổ sung`, người lập nhận thông báo (YC-BC-03). Người lập sửa, rồi gửi lại thành phiên bản mới. Phiên bản mới mang theo tệp của phiên bản cũ, người lập bỏ tệp không cần. Phiên bản cũ và phản hồi được giữ (QT-BC-03).
 - **Số liệu nguồn đổi sau khi gửi:** Báo cáo không tự đổi, hệ thống cảnh báo người lập. Nếu báo cáo đang `Đã gửi`, Ban giám hiệu xử lý như yêu cầu bổ sung khi cần (QT-BC-04).
 - **Số liệu nguồn đổi sau khi duyệt:** Báo cáo chuyển sang `Cần cập nhật`. Phiên bản đã duyệt vẫn dùng cho tổng hợp, kỳ được đánh dấu số liệu đang cập nhật. Người lập tạo phiên bản mới từ số liệu hiện hành rồi gửi lại (QT-BC-04, QT-BC-05).
 - **Báo cáo đột xuất:** Giáo viên lập báo cáo tình hình trẻ khi có sự việc, không bị giới hạn một báo cáo mỗi kỳ.
@@ -41,6 +41,8 @@ Thiết kế đích lưu một quyết định và phản hồi trên từng PHI
 | Ca | Dữ liệu | Kết quả mong đợi |
 | --- | --- | --- |
 | Nháp không hiện với Ban giám hiệu | Giáo viên Mầm 1 lưu nháp báo cáo chuyên cần tháng 10 | Hộp báo cáo của Ban giám hiệu không có báo cáo này (QT-BC-01). |
+| Ghi chú theo dòng và tệp | Giáo viên Mầm 1 ghi lý do cho một trẻ vắng, đính kèm một tệp PDF rồi gửi | Ban giám hiệu đọc được ghi chú kèm số ngày vắng lúc gửi và tải được tệp. Sau khi gửi không ai sửa được (YC-BC-01, QT-BC-03). |
+| Tệp không hợp lệ | Tệp `.exe`, tệp đổi đuôi thành `.pdf`, tệp trên 1 MiB, tệp thứ sáu | Từ chối và nêu lý do, bản nháp giữ nguyên. |
 | Gửi trễ hạn | Văn phòng gửi báo cáo sĩ số tháng 10 ngày 08/11, hạn ngày 05/11 | Báo cáo được nhận và đánh dấu trễ hạn (QT-BC-06). |
 | Sửa sau khi gửi | Kế toán phát hiện sai sau khi gửi | Không sửa trực tiếp. Ban giám hiệu yêu cầu bổ sung, Kế toán gửi phiên bản 2, phiên bản 1 được giữ. |
 | Nguồn đổi sau khi duyệt | Báo cáo chuyên cần Mầm 1 đã duyệt, sau đó một điều chỉnh tại `UC-14` được duyệt | Báo cáo chuyển `Cần cập nhật`. Bảng tổng hợp vẫn dùng phiên bản đã duyệt và đánh dấu đang cập nhật. |

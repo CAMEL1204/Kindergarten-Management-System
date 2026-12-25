@@ -1,5 +1,80 @@
 # Nhật ký kiểm tra
 
+## 2026-12-25 · Sửa E03 đến E16
+
+### Phạm vi
+
+- Máy chủ: `12/bill_decide` bắt buộc `y_kien` khi trả lại, lưu ở cột mới `BANG_PHAI_THU.y_kien` (CSDL cũ được bổ sung cột khi mở lại). Bỏ quyền `02/catalog` của văn phòng theo UC-02. API màn hình trả thêm `tinh_trang` của từng lớp theo ngày.
+- Giao diện: hộp xác nhận đón nhóm, câu lỗi mạng tiếng Việt, nút Thử lại, nhãn tiếng Việt cho mọi cột, nút Nhập danh mục hàng loạt, bộ lọc mặc định `Chưa đón`, nút Xóa bộ lọc, câu báo danh sách trống, ô chọn lớp chỉ có lớp dùng được, thanh bên thu dưới 1024 px.
+- E03 và E11 cùng một nguyên nhân: bảng tên tab viết tắt áp dụng cho mọi màn hình.
+- Kết quả: E2E 1.122 ca, `tests_backend/` 18.017 ca, đạt hết. Danh sách lỗi và test ở `docs/test-report-e2e.md`.
+
+### Ca biên đã kiểm
+
+| Nhóm | Ca |
+| --- | --- |
+| Ý kiến trả bảng thu | Thiếu, rỗng, chỉ khoảng trắng, `null`, có chữ; trình lại rồi duyệt không kèm ý kiến; CSDL cũ chưa có cột |
+| Đón nhóm | 1, 8, 34, 35, 36 trẻ; quay lại, Esc; mất mạng rồi thử lại; bấm hai lần; tên có thẻ HTML; một trẻ lỗi trong nhóm |
+| Lọc `Chưa đón` | Chưa ai đến, một phần, đủ lớp; dòng vừa ghi; xóa bộ lọc |
+| Tình trạng lớp | Nháp, chờ mở, đang mở, ngày cuối còn mở, ngày ngừng, ở MH-05 và MH-07 |
+| Danh sách trống | Không có dữ liệu, kỳ thu trống, tìm không khớp |
+| Bề ngang | 375, 768, 769, 900, 1023, 1024, 1440 px |
+| Lỗi mạng | Khi lưu, khi đăng nhập, khi tải, khi tải lại sau lúc đã lưu; phản hồi không phải JSON |
+
+### Chưa kiểm chứng
+
+- Nội dung tệp nhập danh mục qua giao diện (máy chủ đã kiểm ở `tests_backend/`).
+- Sửa một dòng cũ đang trỏ tới lớp đã ngừng: mã giữ lại lớp đó trong ô chọn, chưa có test riêng.
+- Trình duyệt khác Chrome và thiết bị thật.
+
+## 2026-12-25 · Sửa E01 và E02
+
+### Phạm vi
+
+- E01: `WebServer` trong `src/presentation/http_server.py` có hàng chờ 128 kết nối thay cho 5; `prototype/shared/bootstrap.js` báo lỗi kèm nút Thử lại khi tệp giao diện không tải được.
+- E02: `prototype/shared/api-ui.js` để trống `ly_do` và `y_kien` khi mở biểu mẫu từ ngăn chi tiết. Lúc sửa tìm thêm một ca cùng nguyên nhân: quyết định phương án phân công đã từng bị trả lại.
+- `tests_e2e/` chạy bằng đúng lớp `WebServer`, không còn nới hàng chờ riêng. Thêm 4 ca hồi quy, đều đỏ trước khi sửa và xanh sau khi sửa.
+- Kết quả: E2E 1.085 ca, 30 đỏ, đều là lỗi còn mở E03 đến E16. `tests_backend/`: 17.986 ca, đạt hết.
+
+### Ca biên đã kiểm
+
+| Nhóm | Ca |
+| --- | --- |
+| Mở trang cùng lúc | 1, 2, 4, 8, 13, 30 người trên máy chủ thật, tổng 320 lượt, 0 trang kẹt |
+| Tệp giao diện hỏng | Thiếu `navigation.js`, `excel.js`, `api-ui.js`, rồi thử lại |
+| Ô lý do | 53 biểu mẫu có ô lý do, ý kiến, căn cứ hoặc ghi chú; từ chối không nhập lý do; quyết định lại sau khi bị trả lại |
+
+### Chưa kiểm chứng
+
+- Hơn 30 người cùng lúc; tải kéo dài; `bootstrap.js` hoặc tệp CSS không tải được.
+
+## 2026-12-24 · Kiểm thử E2E trên trình duyệt
+
+### Phạm vi
+
+- Thêm bộ test `tests_e2e/` (Chrome thật, `pytest-playwright`, Page Object cho đăng nhập và 14 màn hình). Không sửa `src/`, `prototype/`, `database/`, `config/`; mã băm bốn thư mục này được so trước và sau mỗi lần chạy.
+- Tìm thấy 16 lỗi E01 đến E16: 2 Cao, 8 Trung bình, 6 Thấp. Bước tái hiện, mong đợi, thực tế và test tương ứng ở `docs/test-report-e2e.md`. Chưa sửa lỗi nào.
+
+### Ca biên đã kiểm
+
+| Nhóm | Ca |
+| --- | --- |
+| Mốc giờ | Trả 07:30, 07:31, 16:30, 16:31; đón 07:00, 08:29, 08:30, 08:59, 09:00; khóa ngày 08:59, 09:00; chốt trưa 09:14, 09:15; quá giờ trả 17:29, 17:30; phiên 479, 480 phút |
+| Số lượng | Nhóm đón 0, 1, 8, 34, 35, 36; trần lớp bốn nhóm tuổi, bằng trần và hơn 1; chỉ tiêu còn 1 và hết; suất xin 2 xác nhận 0, 1, 2, 3; giảm vừa hết và quá 1; tệp báo cáo 1, 5, 6; tệp 0 byte, 1 MiB, 1 MiB + 1 |
+| Ngày | Nghỉ ngắn 1, 5, 6 ngày, ngày ngược, chỉ cuối tuần, hai đơn liền nhau; tạm nghỉ 5, 6 ngày; ủy quyền trước, đúng, sau ngày cuối; chuyển lớp và đổi chủ nhiệm ngày D−1, D; dạy thay trước, đầu, cuối, sau; hạn báo cáo 05, 06; chứng chỉ 31, 30 ngày |
+| Tiền | Thiếu 1 đồng, vừa đủ, thừa 1 đồng, thừa 300.000 đồng; 0, âm, số lẻ, chữ; hoàn quanh giới hạn |
+| Ô nhập | Mọi ô của các biểu mẫu với giá trị rỗng, chỉ khoảng trắng, 2.001 ký tự, 0, −1, 1,5, 10^12, ngày, giờ, tháng sai |
+| Trạng thái | Bấm hai lần, hai máy cùng lưu, quyết định lại hồ sơ đã quyết định, thu hồi quyền và khóa tài khoản khi biểu mẫu đang mở, dữ liệu nền đổi giữa xem trước và xác nhận |
+| Giao diện | 375, 768, 769, 1023, 1024, 1440 px; mất mạng rồi thử lại; máy chủ lỗi; thẻ HTML; tab hoặc bản ghi không tồn tại |
+
+### Chưa kiểm chứng
+
+- Trình duyệt khác Chrome, điện thoại thật, trình đọc màn hình, tương phản màu.
+- Tổ hợp nhiều ô sai cùng lúc; giá trị lớn nhất còn hợp lệ của từng ô.
+- Trang để mở qua mốc giờ mà không tải lại, vì đồng hồ nghiệp vụ là cố định theo cấu hình.
+- Hơn 13 máy cùng lúc và tải kéo dài.
+- Qua giao diện: học phí khi chuyển lớp hoặc nghỉ giữa kỳ, đối soát sau điều chỉnh hồi tố, mở lớp năm học tới ngày hiệu lực, nội dung tệp nhập hồ sơ trẻ, xếp lớp và danh mục.
+
 ## 2026-12-01 · MH-04 hồ sơ tiếp nhận: lưu nháp, bổ sung, trình duyệt; nhập lô cùng cách làm
 
 ### Phạm vi và thay đổi
@@ -29,6 +104,40 @@
 - Phần giám hộ không lưu được khi chỉ có một phần thông tin vì `NGUOI_LIEN_HE` bắt buộc đủ cột; muốn giữ nháp từng ô cần đổi schema.
 - Bản demo mở bằng tệp (`mh-04/app.js`) giữ luồng "Lập đợt tiếp nhận" cũ. Ảnh `docs/slides/img/mh-04.png` chụp trước khi có nút mới.
 - Không xóa được giấy tờ hay giám hộ nhập nhầm trong hồ sơ nháp; chỉ sửa được.
+
+## 2026-11-30 · Audit toàn dự án sau merge `4ff8d80`
+
+### Phạm vi
+
+- Đã kiểm kê toàn bộ `src/`, `database/`, `tests/`, `prototype/`, `config/`, `docs/`, README, CLAUDE và các tệp tham chiếu trong kho.
+- Đã đọc các báo cáo audit trước để giữ nguyên các finding lịch sử và các mục còn mở.
+- Hai báo cáo tổng hợp mới là `docs/AUDIT_REPORT.md` và `docs/AUDIT_COVERAGE.md`.
+
+### Ba lượt kiểm tra
+
+| Nhóm | Lượt 1 | Lượt 2 | Lượt 3 | Bằng chứng |
+| --- | --- | --- | --- | --- |
+| Mã Python, config, test | Đã kiểm tra cú pháp, nhánh, exception và input/output | Đã đối chiếu module, contract, transaction, API và test | Đã chạy ca biên, rollback, quyền và dữ liệu sai | `compileall`, `test_architecture.py`, toàn bộ `tests/` |
+| Schema, seed, database | Đã kiểm tra bảng, FK, CHECK, UNIQUE, index, trigger | Đã đối chiếu ERD, DFD, repositories và seed | Đã chạy duplicate, missing FK, date/amount/state boundary | `database/test_constraints.py` |
+| Prototype và thiết kế | Đã kiểm tra 14 màn hình, shared JS, action keys và HTML | Đã đối chiếu screen-map, scenario, API và roles | Đã dùng các ca UI đã ghi ở các entry trước, giữ các giới hạn chưa xác nhận | `node --check`, các entry C-01–C-29 |
+| Survey, UC, BFD, DFD, ERD, traceability, forms | Đã kiểm tra element-level theo tài liệu hiện có | Đã đối chiếu mã, luồng, store, schema và code | Đã thử boundary nghiệp vụ và ghi ambiguity | Các entry A-01–A-20, B-01–B-16 |
+
+### Kết quả
+
+- `python -I database/build_demo_db.py`: đạt.
+- `python -I database/test_constraints.py`: đạt toàn bộ.
+- `python -m unittest discover -s tests -t .`: **163/163 đạt**.
+- `python -m compileall -q src tests database prototype`: đạt.
+- `node --check` trên mọi JavaScript: đạt.
+- HTTP integration localhost: đạt sau khi môi trường cho phép socket localhost.
+- Seed hiện có 54 bảng vật lý, 133 dòng, 52 bảng có dữ liệu.
+- Không phát hiện defect mới đã xác nhận trong code/schema/test sau regression. Các mục A-09, A-10, A-11, A-12, A-15, A-16, A-18, A-19, A-20 vẫn mở và không được đánh dấu đã sửa.
+
+### Chưa kiểm chứng
+
+- Chưa benchmark tải lớn hoặc profiling.
+- Chưa xác nhận screen reader thật, máy in thật, Excel thật sau export và toàn bộ viewport.
+- Các ambiguity tài liệu/model cần chủ sở hữu nghiệp vụ hoặc giảng viên chốt trước khi sửa.
 
 Mỗi lần kiểm tra ghi phạm vi, phần tử đã soát, các lượt đã làm, ca biên đã xét, bằng chứng và phần chưa kiểm chứng. Lần kiểm tra trước sạch không phải là bằng chứng.
 
@@ -501,3 +610,428 @@ Lần trước ghi lỗi T14 nhưng chưa xét trẻ có ngày thôi học sau t
 - Seed 133 dòng nhưng chuyên cần và biên lai chỉ có kỳ 10/2026, bảng phải thu chỉ có trạng thái "Đã duyệt" (phiếu chấm 1.3 cần 2–3 kỳ và đủ trạng thái hủy, quá hạn, công nợ). Sửa seed phải sửa cùng ERD, DFD, schema, `screen-map.md`.
 - Quy ước đặt tên `frm_dm_`, `frm_nv_` của hướng dẫn (dành cho C#/WinForms) chưa áp dụng; cần hỏi giảng viên về việc dùng Python.
 - Chưa đo hiệu năng: mỗi sự kiện nguồn đổi chạy lại toàn bộ ảnh chụp đã duyệt (ít dòng trong seed). `SessionStore` giữ phiên trong bộ nhớ, mất khi khởi động lại.
+
+## Kiểm thử API độc lập (`tests_api/`, 22/12/2026)
+
+Bộ test mới 2.254 test (không dùng bộ `tests/` cũ): 2.227 đạt, 27 lỗi, 0 bỏ qua (đã thêm nhân sự mẫu GV04 chưa có tài khoản để chạy 13 test cấp tài khoản). Mỗi test dùng bản sao CSDL riêng. Chi tiết phạm vi và phần chưa phủ ở `tests_api/COVERAGE.md`. Độ phủ mã `src/` lúc đo: 78% (có nhánh).
+
+### Lỗi hệ thống tìm được (27 test lỗi, 10 lỗi)
+
+| # | Mức | Mô tả | Test |
+|---|---|---|---|
+| 1 | Trung bình | JSON lồng sâu (32.000 dấu `[` hoặc 5.000 đối tượng lồng) gây `RecursionError` chưa bắt, kết nối bị ngắt không có phản hồi. Không cần đăng nhập | `test_01::test_deeply_nested_*` |
+| 2 | Trung bình | Giáo viên ghi lượt đón muộn làm ngày đã khóa chuyển thành "Có mặt" mà không qua điều chỉnh được duyệt (`sync_after_trip`) | `test_07::test_arrival_after_lock_does_not_change_locked_attendance` |
+| 3 | Thấp đến trung bình | Đăng nhập thiếu hoặc sai kiểu trường trả 403 thay vì 400/401 | `test_02::test_login_with_missing_or_wrong_type_fields_is_400_or_401` (8) |
+| 4 | Thấp đến trung bình | Hai đơn nghỉ ngắn ngày của cùng một giáo viên chồng ngày đều được nhận | `test_07::test_overlapping_leave_of_same_teacher_is_rejected` |
+| 5 | Thấp đến trung bình | `GET /%00` (tệp tĩnh) gây `ValueError`, kết nối bị ngắt | `test_01::test_static_path_traversal_does_not_leak[/%00]` |
+| 6 | Thấp | PUT, PATCH, DELETE, OPTIONS trên `/api/*` trả 501 kèm trang HTML thay vì 404/405 JSON | `test_01` (10 test) |
+| 7 | Thấp | Tham số `?group=٣` (chữ số Ả Rập) được chấp nhận do dùng `isdecimal()` | `test_01::test_invalid_group_param_is_400` |
+| 8 | Thấp | Lượt đón thứ bảy (2026-10-17) được ghi dù không phải ngày học | `test_07::test_trip_on_weekend_is_rejected_or_harmless` |
+| 9 | Thấp | Giờ trả bằng giờ đón: tầng nghiệp vụ cho phép, trigger CSDL từ chối 409 "Chưa có lượt đón hợp lệ" | `test_07::test_departure_at_same_minute_as_arrival_...` |
+| 10 | Thấp | Xuất bảng rỗng (MH-14, vai kế toán: `snapshots`, `reviews` chưa có dòng) trả 400 "Bảng không có cột để xuất" dù bảng nằm trong `export_panels`; nên trả tệp chỉ có dòng tiêu đề | `test_09::test_every_exportable_panel_exports_as_csv_and_xlsx[14]` |
+
+### Biên đã kiểm
+
+- HTTP: thân 32.768 và 32.769 byte, Content-Length sai, JSON hỏng/lồng, Host và Origin lạ, tham số lặp.
+- Xác thực: OTP hết hạn đúng tại `now >= hết hạn`, lần thử thứ 5 và 6, phiên hết hạn đúng mốc, mật khẩu 7 và 8 ký tự.
+- Tiền: 0, 1, 999.999.999.999, 10^12; phân bổ vượt số còn nợ 1 đồng; số biên lai trùng; đồng thời.
+- Mốc giờ MH-03: từng cặp liền kề tại mốc, trước 1 phút, sau 1 phút; khung đón và trả.
+- Sĩ số lớp: 8 và 9 (chỉ tiêu 8); chỉ tiêu mở lớp 5, 6, 30, 36.
+- Nghỉ: 5 và 6 ngày làm việc; ngày kết thúc cuối tuần; ngày hiệu lực tại biên năm học (2027-07-31 bị từ chối, 2027-08-01 được nhận).
+- Giờ khóa 09:00: 08:59, 09:00, 09:01; ca giáo viên 06:59, 07:00, 17:29, 17:30.
+- Nhập lô: 500 và 501 dòng; tệp đúng 1 MiB và quá 1 byte; XLSX có DOCTYPE, công thức, ô ngoài phạm vi.
+- Xuất: công thức bắt đầu bằng `= + - @`, thẻ XML và ký tự điều khiển.
+
+### Biên chưa kiểm hoặc chỉ kiểm một phần
+
+- Chốt suất ăn tại giờ chốt, số suất so với sĩ số, nhận không vượt giao.
+- Tuổi tối thiểu và tối đa theo nhóm khi tiếp nhận hồ sơ trẻ.
+- Chồng ca và dạy thay trong phân công.
+- Ngày 29/02 và chuyển năm ở kỳ báo cáo; kỳ thu sát ngày cuối năm.
+- Nhập lô ba loại `intakes`, `placements`, `catalog` đến bước ghi.
+- Tải lớn và tranh chấp khóa CSDL kéo dài.
+- Chưa có coverage sau khi thêm `test_10` và `test_11`.
+
+### Đã sửa và hồi quy (22/12/2026)
+
+Kết quả sau sửa: `tests_api` 2.257 test đạt, 0 lỗi; `tests/` (unittest) 245 test OK; `database/test_constraints.py` ALL PASS.
+
+| # | Cách sửa | Tệp |
+|---|---|---|
+| 1 | Bắt `RecursionError` khi đọc JSON, trả 400 | `src/presentation/http_server.py` |
+| 2 | Giữ nguyên: giáo viên tự ghi lượt đón sau khóa cập nhật kết quả ngay là thiết kế chủ ý (có test đơn vị và tích hợp). Test API đổi để khẳng định đúng hợp đồng: bản bàn giao sáng và cờ mốc sáng không đổi, không phát sinh đề nghị, vai không phải giáo viên bị 403. Đã xác nhận giữ thiết kế; UC-08 bước 7 đã sửa cho khớp | `src/tv1/services/attendance.py` (chú thích), `tests_api/test_07_domain.py` |
+| 3 | Đăng nhập thiếu hoặc sai kiểu trường trả 400 | `src/tv1/services/accounts.py` |
+| 4 | Chặn đơn nghỉ chờ duyệt hoặc đã duyệt trùng ngày của cùng giáo viên (409) | `src/tv2/data/scheduling.py`, `src/tv2/services/scheduling.py` |
+| 5 | Đường dẫn tĩnh có ký tự NUL trả 404 | `src/presentation/http_server.py` |
+| 6 | PUT, PATCH, DELETE, OPTIONS trả 405 JSON kèm `Allow` | `src/presentation/http_server.py` |
+| 7 | `?group=` chỉ nhận chữ số ASCII | `src/app.py` |
+| 8 | Ghi lượt đón, trả chỉ trong ngày đi học (không cuối tuần, không lịch nghỉ) | `src/tv2/services/handoff.py` |
+| 9 | Giờ trả phải sau giờ đón, khớp trigger CSDL; cùng phút trả 409 bằng thông báo nghiệp vụ | `src/tv2/domain/handoff.py` |
+| 10 | Bảng rỗng vẫn xuất được tệp chỉ có tiêu đề (bảng báo cáo khai báo cột cố định) | `src/presentation/screen_view.py`, `src/tv2/data/reports.py` |
+
+Test cũ đã cập nhật theo hành vi mới: `tests/unit/test_tv1_platform.py` (đăng nhập sai kiểu là lỗi dữ liệu), `test_tv2_handoff.py` (cùng phút bị từ chối, giả lập `school_days`), `test_tv2_staff_scheduling.py` (giả lập `leave_overlap`).
+
+## Kiểm thử backend bộ mới (`tests_backend/`, 23/12/2026)
+
+Viết lại từ tài liệu, không dùng kết quả của `src/`. Chi tiết 39 lỗi ở `docs/test-report-api.md`. Không sửa mã nguồn.
+
+### Kết quả
+
+| Bộ | Tổng | Đạt | Đỏ |
+|---|---|---|---|
+| `tests_backend/` | 16.432 | 16.244 | 188 |
+| Test cũ giữ lại (146/362 hàm) | 404 | 404 | 0 |
+
+188 ca đỏ thuộc 39 lỗi hệ thống: 6 Nghiêm trọng, 9 Cao, 19 Trung bình, 5 Thấp. Chưa lỗi nào được sửa.
+
+### Biên đã kiểm
+
+- 433 trường của 104 thao tác: thiếu, rỗng, `null`, sai kiểu, min−1, min, min+1, giữa miền, max−1, max, max+1, ID không tồn tại.
+- 104 thao tác × vai: 401, 403, đúng vai, hết hạn quyền, sai lớp.
+- Mốc giờ 07:45, 08:30, 09:00, 09:15, 14:00, 16:00: một phút trước và đúng mốc; một số mốc có thêm một phút sau.
+- OTP 5 phút và phiên 480 phút: một giây trước, đúng, một giây sau hạn; số lần nhập sai OTP quanh mốc 5.
+- Tiền: vào và rời lớp ở đầu, giữa, cuối kỳ; miễn giảm 0–101%; cấn trừ đúng số dư ±1 đồng; đối soát lần hai.
+- Sĩ số chỉ tiêu −1, đúng, +1; đơn nghỉ 0–6 ngày; danh sách 0, 1, 35, 36 trẻ; nhập lô 500, 501 dòng.
+- Trạng thái: lặp lại, sai thứ tự, tự duyệt, thử lại sau lỗi, yêu cầu song song.
+- Quyết định đề nghị chuyên cần trong ngày, hôm sau, hai ngày sau, ngày học đầu kỳ sau.
+
+### Biên chưa kiểm hoặc chỉ kiểm một phần
+
+- Giá trị hợp lệ sinh tự động chỉ khẳng định không báo sai định dạng và không lỗi máy chủ; mã trạng thái chính xác nằm ở các tệp nghiệp vụ, không phải mọi trường.
+- Mốc 17:30 mới kiểm ở thứ tự cấu hình và ca ngoài giờ 20:00.
+- Tổ hợp mọi trường, thử tải, mất điện giữa giao dịch, nâng cấp CSDL cũ, cấu hình hỏng.
+- Khóa kỳ chuyên cần, đối chiếu ngân hàng, trả theo nhóm: hệ thống chưa có chức năng.
+- Độ phủ 92% dòng và nhánh đo trước khi thêm `test_31_cross.py`, chưa đo lại.
+
+## Truy nguyên nhân gốc 39 lỗi backend (23/12/2026)
+
+Kết quả ở `docs/root-cause-api.md`. Không sửa mã nguồn.
+
+- So với bản đã commit `8ed3ff8`: 187/188 ca đỏ đã có sẵn. Ca còn lại thuộc L02.
+- Thử giả thuyết trên bản sao, mỗi lỗi một sửa đổi: 34 lỗi (183 ca) chuyển xanh. L15, L25, L33, L34, L38 (5 ca) là chức năng chưa có, chưa thử.
+- Phụ thuộc tìm được khi thử: sửa L04 mà chưa sửa L09 thì học phí trẻ nghỉ dài ngày sai.
+- Sửa 5 chỗ trong `tests_backend/` (`test_14`, `test_21`, `test_25`, `test_29`) vì dữ liệu dựng hoặc cách đọc kết quả sẽ báo đỏ nhầm sau khi sửa mã. Chạy lại toàn bộ: 16.432 ca, 188 đỏ, không ca nào đổi trạng thái.
+- Tệp `AUDIT_LOG.md` này từng bị một lệnh sửa làm mất hết xuống dòng cùng ngày. Đã khôi phục, đối chiếu đủ 504 dòng của bản đã commit và 538 dòng của bản lưu 01/12.
+
+Chưa kiểm: chạy cả bộ test cho từng giả thuyết, gộp mọi sửa đổi, miễn giảm tiền ăn một phần khi đối soát (L05), đơn nghỉ nối tiếp qua ngày lễ (L24).
+
+## Sửa lỗi nghiêm trọng L01–L06, L09, L13 (24/12/2026)
+
+Cách sửa và bằng chứng từng lỗi ở `docs/test-report-api.md`. Chưa commit.
+
+### Kết quả
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `tests_backend/` | 16.432 ca, 188 đỏ | 16.490 ca, 67 đỏ, không ca nào mới đỏ |
+| Test cũ giữ lại | 404 đạt | 404 đạt |
+| `tests/` và test giao diện | 245 và 9 | 246 và 9, đều đạt |
+
+- Gỡ riêng từng bản sửa: L01 18, L02 74, L03 3, L04 17, L05 16, L06 6, L09 17, L13 9 ca đỏ lại.
+- Lần chạy toàn bộ đầu tiên lộ 3 ca đỏ mới: nhập xếp lớp hàng loạt gọi hàm cũ thiếu tham số sau khi sửa L09. Đã sửa `src/bulk.py`, chạy lại đạt.
+- Một ca của bộ test cũ (`test_login_tokens_are_unique_and_independent`) đứt kết nối cục bộ một lần khi ba bộ test chạy song song. Chạy lại riêng 5 lần và cả bộ một lần đều đạt.
+- Test cũ trong `tests/` đổi theo hành vi mới: lấy mã OTP từ nhật ký máy chủ, đặt ngày giờ ở máy chủ thay vì trên địa chỉ, tính học phí theo số ngày của kỳ.
+
+### Biên đã kiểm
+
+- Đối soát: miễn 1, 50, 99, 100% với 0–3 ngày có mặt; miễn số tiền cố định, không xuống âm; kỳ gốc chưa tạm thu.
+- Bù trừ: nhỏ hơn, bằng, lớn hơn tiền ăn; lớn hơn cả bảng; nộp thiếu 1 đồng, đúng, thừa 1 đồng.
+- Học phí: 1 ngày, thiếu 1 ngày, đủ kỳ, có lịch nghỉ giữa kỳ, làm tròn nghìn đồng.
+- Nghỉ dài ngày: ngày trước, đầu, cuối, sau khoảng nghỉ; chuyển lớp, thôi học, bảo lưu trong khoảng nghỉ; trẻ vẫn tới trường.
+- Đề nghị chuyên cần: trước ngày học, đúng ngày, hôm sau, kỳ sau.
+- Đồng hồ: ngày không tồn tại, sai dạng, rỗng, 24:00. View công nợ với 4.860 khoản: 0,011 giây.
+
+### Chưa kiểm
+
+- Nghỉ dài ngày hồi tố đè lên ngày đã có chuyên cần (hiện bị từ chối), hai khoảng nghỉ dài ngày nối nhau.
+- Giảm trừ thừa chuyển sang kỳ sau, bảng cũ đã thu đủ có quyết toán âm.
+- Độ phủ dòng và nhánh chưa đo lại. Giao diện chỉ thử bằng mắt ở quên mật khẩu, MH-04, MH-08, MH-09.
+
+## Sửa lỗi Cao L07, L08, L10, L11, L12, L14, L15 và L32 (24/12/2026)
+
+Cách sửa và bằng chứng từng lỗi ở `docs/test-report-api.md`. Chưa commit.
+
+### Kết quả
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `tests_backend/` | 16.490 ca, 67 đỏ | 16.698 ca, 44 đỏ, không ca nào mới đỏ |
+| Test cũ giữ lại | 404 đạt | 404 đạt |
+| `tests/` và test giao diện | 246 và 9 | 255 và 9, đều đạt |
+| `database/test_constraints.py` | 84 phép kiểm đạt | 84 phép kiểm đạt |
+
+- Gỡ riêng từng bản sửa: L07 13, L08 4, L10 16, L11 7, L12 3, L14 7, L15 19, L32 11 ca đỏ lại.
+- Lỗi do chính đợt sửa gây ra, đã bắt được và sửa: `render_openings` còn là hàm tĩnh nhưng dùng `self` (26 ca đỏ).
+- `database/test_constraints.py` chèn biến động nhân sự với mã cố định 4, trùng dữ liệu mẫu mới. Đổi mã thử sang 90, điều kiện kiểm giữ nguyên.
+- Ba test trong `test_tv1_intake_drafts.py` coi khai sinh là đủ để trình duyệt, trái UC-11 bước 3. Đã sửa test theo tài liệu.
+- Trang đăng nhập gợi ý "Kiểm tra chữ hoa" cả khi tài khoản tạm ngừng vì nhân sự nghỉ. Nay chỉ hiện khi sai tên hoặc mật khẩu.
+
+### Biên đã kiểm
+
+- Tạm nghỉ 19/10–30/10: ngày trước, ngày đầu, giữa kỳ, ngày cuối, ngày trở lại; cho phiên đang mở, quên mật khẩu, mở tài khoản, phân công, lời nhắc. Biến động chưa xác nhận, nghỉ việc có ghi ngày kết thúc, nghỉ ngắn ngày.
+- Bằng cấp: cao đẳng, cử nhân, thạc sĩ, trung cấp, sai ngành, chứng chỉ, chưa đối chiếu. Hồ sơ hoặc lớp đổi giữa lúc trình và lúc duyệt.
+- Đối soát: ba lần 0 → 1 → 3 ngày có mặt, về đúng 0 đồng; chạy lại không đổi; dòng cũ đã phát hành; đang treo; trẻ khác.
+- Hai phiên thực đơn: cùng bữa, khác bữa, khác lớp; lời nhắc của giáo viên và bếp.
+- Giấy tờ: khác hoa thường, khác dấu, có thêm chữ, hẹn nộp sau, không có giấy nào, giấy bị trả lại sau khi trình.
+- Kết luận vắng: 00:00, 08:29, 08:30, 08:45, 08:59, 09:00, 16:00; trước và sau mốc bàn giao; đổi, lặp, rút; đón rồi hủy đón; hủy báo nghỉ; nghỉ dài ngày; sáu vai; duyệt, từ chối, trẻ đến trong lúc chờ duyệt; chuyển lớp hồi tố; đối soát không bị treo.
+- CSDL demo cũ: nâng cấp hai lần, không nhân đôi, không đè dòng người dùng đã nhập.
+
+### Chưa kiểm
+
+- Bằng và giấy tờ viết tắt; hai kỳ tạm nghỉ nối nhau; hợp đồng `Đang làm` có ngày kết thúc qua giao diện API (mới có unit test).
+- Phản hồi về sớm khi thực đơn có phiên mới. Hai giáo viên kết luận cùng một trẻ cùng lúc.
+- Độ phủ dòng và nhánh chưa đo lại. Giao diện chỉ thử ở đăng nhập, MH-01, MH-04, MH-07, MH-09, khổ máy tính.
+
+## Sửa L20: báo nghỉ chỉ là căn cứ xác minh (24/12/2026)
+
+Phạm vi: `src/tv1/domain/attendance.py`, `src/tv1/services/attendance.py`, dòng chuyên cần trong `database/seed_demo.sql`, hai nhãn ở `prototype/shared/api-ui.js`. Căn cứ: QT-DD-02, QT-DD-06, UC-08, UC-13, UC-14. Chưa commit.
+
+### Kết quả
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `tests_backend/` | 16.698 ca, 44 đỏ | 16.734 ca, 43 đỏ, không ca nào mới đỏ |
+| Test cũ giữ lại, `tests/`, giao diện, ràng buộc CSDL | 404, 255, 9, 84 | 404, 255, 9, 84, đều đạt |
+
+- Lỗi rộng hơn báo cáo ban đầu: chỉ cần máy chủ chụp bản bàn giao đúng 08:30 là trẻ có báo nghỉ tự thành `Vắng có phép`.
+- Lần chạy toàn bộ đầu tiên có 22 ca đỏ mới, đều do hàm dựng `adjustment` trong `cases.py`. Hàm này mang tên "bỏ căn cứ báo nghỉ" nhưng trên mã cũ lại tạo đề nghị `Chờ xác minh → Vắng có phép`, tức dựa vào chính lỗi L20. Đã sửa hàm dựng, không đổi kỳ vọng.
+- Bốn test đổi kỳ vọng vì trái QT-DD-02: `test_xac_minh_vang_co_phep_sau_khoa_roi_bo_can_cu`, `test_bo_can_cu_bao_nghi_van_nhu_cu` và unit test `test_notice_and_unknown`, `test_teacher_conclusion_order`. `test_ket_luan_truoc_moc_khoa` chỉ đếm kết luận của ngày đang thử vì dữ liệu mẫu nay có hai kết luận.
+
+### Biên đã kiểm
+
+- Hủy lượt đón của trẻ có báo nghỉ: 07:01, 08:05, 08:29, 08:30, 08:59, 09:20. Hủy báo nghỉ: 08:29, 08:30, 08:59.
+- Khoảng báo nghỉ: hết hôm trước, ngày cuối, đúng một ngày, ngày đầu, ở giữa, từ hôm sau. Nhiều ngày thì mỗi ngày cần kết luận riêng.
+- Báo nghỉ kèm: hai loại kết luận, rút kết luận, lượt đón, nghỉ dài ngày bắt đầu hôm sau, chuyển lớp hồi tố.
+- Sau khóa: để trống kết luận, chọn từng loại, bỏ căn cứ một lần và hai lần, nhân sự trực ghi rồi hủy lượt đón, dòng cũ không có người kết luận.
+- Lời nhắc chốt đếm cả trẻ có báo nghỉ; không tạo suất ăn; dòng lập sau khi đã bàn giao.
+
+- Đề nghị cũ còn chờ duyệt, lập theo báo nghỉ trước bản sửa: duyệt bị chặn, từ chối rồi lập lại kèm kết luận thì được. Thử một lần trên bản sao, không đưa vào bộ test. CSDL demo hiện không có đề nghị nào như vậy.
+
+### Chưa kiểm
+
+- Bản mở bằng tệp `mh-09/app.js` và `scenario.js` vẫn tự ghi `Vắng có phép` từ báo nghỉ; đây là bản trình diễn tĩnh cũ.
+- Giao diện chỉ thử MH-08, MH-09 ở khổ máy tính.
+
+## Sửa L16 và L26: hoàn dư theo đề nghị, tự trừ dư khi phát hành (24/12/2026)
+
+Phạm vi: `src/tv2/domain/payments.py`, `src/tv2/services/billing.py`, `src/tv2/data/payments.py`, `src/app.py`, `src/infrastructure/schema.py`, hai trigger và hai view trong `database/schema_sqlite.sql`, một dòng nhắc ở hộp phát hành trong `prototype/shared/api-ui.js`. Căn cứ: QT-HP-04, QT-HP-05, QT-HP-07, UC-06, UC-07, mục Số dư có học phí của ERD. Chưa commit.
+
+### Kết quả
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `tests_backend/` | 16.734 ca, 43 đỏ | 16.796 ca, 41 đỏ, không ca nào mới đỏ |
+| Test cũ giữ lại, `tests/`, giao diện, ràng buộc CSDL | 404, 255, 9, 84 | 404, 256, 9, 84, đều đạt |
+
+- Đo trước khi sửa cho thấy khoản trả bằng dư có không giảm và không hoàn được. Chỉ thêm tự cấn trừ sẽ làm mọi nhà đóng trước gặp lỗi này, nên sửa cùng lúc.
+- Lần chạy toàn bộ đầu có 4 ca đỏ mới, đều do hàm dựng `13/credit` trong `cases.py` cấn tay ngay sau khi phát hành. Đã dựng lại bằng nợ phát sinh sau, không đổi khẳng định.
+- `tests/integration/test_regression_flows.py` đổi kỳ vọng ở ca sửa giảm biên lai: nợ hiện lại ở tháng 11 (khoản đã trừ bằng dư) thay vì tháng 10, theo thứ tự trả kỳ cũ trước của QT-HP-07.
+
+### Biên đã kiểm
+
+- Số dư: 1 đồng; học phí trừ 1, bằng, cộng 1; cả bảng trừ 1, bằng, cộng 1; hai lần bảng; 999.999.999.999. Không có dư.
+- Thời điểm: nháp, chờ duyệt, bị trả lại, đã duyệt, phát hành, phát hành lại, hai yêu cầu cùng lúc. Ngày thu 31/10, 01/11, 02/11 với bảng tháng 11.
+- Nhiều biên lai, nhiều kỳ, trẻ khác, còn nợ kỳ cũ, miễn giảm 50% và 100%, quyết toán tiền ăn âm và dương.
+- Khoản trả bằng dư: giảm 1 đồng, 200.000, hết, quá 1 đồng; trả một phần bằng dư; hoàn khi thôi học; sửa giảm biên lai nguồn; dùng tiếp phần dư trả lại.
+- Hoàn theo đề nghị: 1 đồng, thiếu 1, bằng, quá 1; hai phiếu; thiếu lý do; từ chối; hoàn trước và sau khi phát hành; phiếu còn chờ lúc phát hành.
+- CSDL cũ: thay view và trigger, chạy hai lần.
+
+### Chưa kiểm
+
+- Phát hành đồng thời với duyệt phiếu hoàn trên cùng biên lai. Trẻ bảo lưu hoặc nghỉ dài ngày đề nghị hoàn dư.
+- Bản mở bằng tệp `mh-12/app.js`, `mh-13/app.js` không đổi. Giao diện chỉ thử ở khổ máy tính.
+- Độ phủ dòng và nhánh chưa đo lại.
+
+## Sửa L18 và L19: tệp tĩnh và ô CSV (24/12/2026)
+
+Phạm vi: `src/presentation/http_server.py` (danh sách loại tệp được phát, không liệt kê thư mục), `src/infrastructure/exporters.py` (`CsvExporter.safe`), test mới `tests_backend/test_36_output.py`. Chưa commit.
+
+### Kết quả
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `tests_backend/` | 16.796 ca, 41 đỏ | 16.951 ca, 38 đỏ, không ca nào mới đỏ |
+| Test cũ giữ lại, `tests/`, giao diện, ràng buộc CSDL | Đều đạt | Đều đạt |
+
+Viết test cho L18 thì thấy thêm: thư mục không có trang chủ (`/shared/`) hiện danh sách tệp. Cùng nguyên nhân nên sửa cùng lúc.
+
+### Biên đã kiểm
+
+- Tệp: 4 loại được phát; mã nguồn, CSDL, SQL, JSON, Markdown, tệp ẩn, tệp sao lưu, tệp không đuôi. GET và HEAD.
+- Cách viết đường dẫn: chữ hoa, dấu chấm hoặc cách ở cuối, `::$DATA`, mã hóa phần trăm, `..`, hai dấu gạch, tham số sau dấu hỏi.
+- Thư mục có và không có trang chủ. 15 trang giao diện cùng mọi tệp và phông chữ được gọi tới. Quét toàn bộ thư mục `prototype/`.
+- CSV: 4 dấu công thức nhân 10 kiểu khoảng trắng đầu ô; ô rỗng, chỉ có tab, số âm, số 0, ngày, công thức ở giữa ô, danh sách.
+
+### Chưa kiểm
+
+- Mở tệp CSV bằng Excel hay LibreOffice thật. Dấu công thức toàn khổ (`＝`, `＋`) không bị chặn.
+- Tên ngắn kiểu 8.3 của Windows và liên kết tượng trưng trong thư mục giao diện.
+
+## Sửa L17: giờ kèm múi giờ (24/12/2026)
+
+Phạm vi: `parse_time` trong `src/shared/dates.py`, test mới `tests_backend/test_37_time.py`, thêm một giá trị vào `tests/unit/test_shared_kernel.py`. Chưa commit.
+
+### Kết quả
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `tests_backend/` | 16.951 ca, 38 đỏ | 17.059 ca, 20 đỏ, không ca nào mới đỏ |
+| Test cũ giữ lại, `tests/`, giao diện, ràng buộc CSDL | Đều đạt | Đều đạt |
+
+Lỗi nặng hơn mô tả ban đầu: với thân yêu cầu hợp lệ, giờ sai được ghi vào CSDL chứ không chỉ qua bước kiểm định dạng. CSDL demo đang dùng không có giá trị nào như vậy.
+
+### Biên đã kiểm
+
+- Đủ 10.000 chuỗi từ `00:00` đến `99:99`: nhận đúng 1.440 phút trong ngày, từ chối phần còn lại.
+- Múi giờ dương, âm, bằng 0, nhỏ nhất 1 phút, lớn nhất 23:59, có giây, có phần triệu giây, `Z`.
+- Giây, khoảng trắng, xuống dòng cuối chuỗi, chữ số Ả Rập và toàn khổ, sai kiểu dữ liệu, rỗng, null.
+- 18 trường giờ của 7 thao tác, thân yêu cầu hợp lệ, mỗi trường 3 kiểu múi giờ: đều 400 đúng trường, CSDL không đổi.
+- Đồng hồ trong tệp cấu hình và tham số `--time`.
+
+### Chưa kiểm
+
+- Không thử lại trên trình duyệt: ô nhập giờ của `api-ui.js` (`hourPattern`) vốn đã chặn đúng các chuỗi này trước khi gửi.
+
+## Sửa L23, L24, L29, L31: bốn chỗ thiếu phép kiểm (24/12/2026)
+
+Phạm vi: duyệt lớp và mở lớp, đơn nghỉ ngắn, đề nghị sửa ngày sinh, chuyển lớp. Test mới `tests_backend/test_38_guards.py`; `tests/unit/test_tv2_staff_scheduling.py` thêm một giá trị giả cho kho dữ liệu, không đổi khẳng định. Chưa commit.
+
+### Kết quả
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `tests_backend/` | 17.059 ca, 20 đỏ | 17.165 ca, 14 đỏ, không ca nào mới đỏ |
+| Test cũ giữ lại, `tests/`, giao diện, ràng buộc CSDL | Đều đạt | Đều đạt |
+
+Viết test cho L31 thì thấy thêm: dòng `Chuyển lớp` trong hồ sơ mở lớp trỏ được về chính lớp nguồn. Cùng nguyên nhân nên sửa cùng lúc.
+
+### Biên đã kiểm
+
+- Số quyết định: sáu cách viết `Chưa duyệt`; năm số gần giống vẫn nhận; duyệt lại, hủy sau khi duyệt; kỳ chỉ tiêu mới; mở lớp.
+- Đơn nghỉ: tổng đúng 5 và 6 ngày; nối trước, nối sau, lấp giữa, chuỗi ba đơn; qua cuối tuần, qua ngày nghỉ của trường (nháp, chờ, đã duyệt), qua năm mới; cách nhau đúng một ngày làm việc; đơn bị từ chối, đơn của người khác; đơn cũ còn chờ.
+- Ngày sinh: hôm qua, hôm nay, ngày mai, đổi ngày máy chủ, năm 9999; đề nghị cũ còn chờ.
+- Chuyển lớp: trước, đúng và sau ngày thôi học hoặc bảo lưu; sau khi quay lại; chưa từng xếp lớp; lớp đích trùng lớp nguồn; nghỉ dài ngày; dòng xếp lớp có ngày cuối; trẻ rời lớp giữa lúc trình và lúc duyệt; hồ sơ mở lớp.
+
+### Chưa kiểm
+
+- `Quay lại` cho trẻ đã thôi học hoặc đang học bình thường.
+- Đơn nghỉ ngắn liền với đợt tạm nghỉ. Hai đơn gửi cùng lúc.
+- Trên trình duyệt chỉ thử đơn nghỉ.
+
+## Sửa L22, L27, L28: so trùng sai (24/12/2026)
+
+Phạm vi: phạm vi báo cáo, đối chiếu trùng trẻ khi lập, bổ sung, trình và sửa hồ sơ, nhập tệp. Test mới `tests_backend/test_39_duplicates.py`. Không đổi cấu trúc CSDL. Chưa commit.
+
+### Kết quả
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `tests_backend/` | 17.165 ca, 14 đỏ | 17.315 ca, 11 đỏ, không ca nào mới đỏ |
+| Test cũ giữ lại, `tests/`, giao diện, ràng buộc CSDL | Đều đạt | Đều đạt |
+
+Trong lúc sửa, bộ test đầu vào phát hiện căn cứ `khac_tre` bị bỏ lặng lẽ khi không có trẻ trùng. Nay căn cứ luôn được lưu nguyên văn vào lịch sử hồ sơ; gửi kèm khi tái nhập thì bị từ chối.
+
+### Biên đã kiểm
+
+- Tên trẻ: dấu tổ hợp, hoa thường, khoảng trắng. Ngày sinh lệch một ngày.
+- Số định danh: khác nhau, giống nhau, chỉ khác cách viết, thiếu ở một hoặc hai bên.
+- Căn cứ: có, không, rỗng, không có trẻ trùng, tái nhập; bổ sung nháp và sửa hồ sơ khi tên đổi và không đổi.
+- Phạm vi báo cáo: mã lớp và `Toàn trường` viết khác, hai lớp có mã chỉ khác hoa thường, nhập kế hoạch bằng tệp.
+
+### Chưa kiểm
+
+- Hai yêu cầu lập cùng một trẻ gửi cùng lúc.
+- Duyệt sửa ngày sinh làm hai trẻ thành trùng nhau: hệ thống không cảnh báo.
+- Trên trình duyệt chưa thử nhập tệp và lập báo cáo.
+
+## Sửa L21, L25, L30, L35–L39: các lỗi Trung bình và Thấp còn lại (24/12/2026)
+
+Phạm vi: cờ đến muộn, giám hộ chính cho kế toán, giấy tờ còn thiếu của hồ sơ đã duyệt, trùng ca khi lưu, nhân sự nghi trùng, dấu số liệu đang cập nhật, loại báo cáo trên MH-02, trình thực đơn. Test mới `tests_backend/test_40_remaining.py`. Không đổi cấu trúc CSDL. Chưa commit. Còn L33 và L34.
+
+### Kết quả
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `tests_backend/` | 17.315 ca, 11 đỏ | 17.487 ca, 2 đỏ, không ca nào mới đỏ |
+| Test cũ giữ lại, `tests/`, giao diện, ràng buộc CSDL | Đều đạt | Đều đạt |
+| Gỡ riêng từng phần, 29 lần | – | Đỏ thêm từ 1 đến 19 ca mỗi lần |
+
+Test sửa vì trái tài liệu hoặc theo quy tắc mới: hai test đến muộn dùng `don_den` thay cho `ban_giao`; test chủ sở hữu danh mục nay gửi đủ năm trường của `Loại báo cáo`.
+
+### Biên đã kiểm
+
+- Đến muộn: một phút trước, đúng và sau mốc bàn giao, với mốc sớm hơn và muộn hơn mặc định; đã hết khung đón nhưng chưa tới mốc.
+- Giám hộ chính: ngày bắt đầu và kết thúc trùng hoặc lệch một ngày so với hôm nay, đổi người, có thêm giám hộ phụ, không có ai hiệu lực.
+- Giấy tờ: mốc nộp đúng ngày học dự kiến và muộn hơn, nhiều giấy, nộp dần, hồ sơ nháp, bị từ chối.
+- Trùng ca: hai ca chạm nhau, lệch một phút, lồng nhau; hai khoảng ngày chạm và lệch một ngày; dòng cùng phương án, phương án nháp khác, dạy thay, sửa dòng, trình, duyệt; đổi chéo đủ và thiếu dòng.
+- Nhân sự: hoa thường, khoảng trắng, dấu tổ hợp, khác một chữ, lệch một ngày sinh, sửa thành trùng, sửa trường khác.
+- Kỳ báo cáo: bật, giữ khi phiên mới chưa duyệt, tắt khi đã duyệt, không lan sang kỳ khác.
+- Loại báo cáo: thiếu từng trường, 16 cặp chỉ tiêu và bộ phận, hiệu lực trước, đúng và sau ngày đầu kỳ, phạm vi viết khác.
+- Thực đơn: ID không tồn tại, thực đơn chưa có bữa.
+
+### Chưa kiểm
+
+- Hai người cùng lúc lưu hai dòng trùng ca. Trình và duyệt vẫn chặn.
+- Đổi chéo từ ba chủ nhiệm trở lên; đổi chéo trên trình duyệt.
+- `tests_api/` có một test đến muộn theo `don_den` (`test_late_arrival_flag_boundary_at_0830`). Test này đỏ từ trước vì đặt giờ qua `?time=`; ca 08:30 của nó còn trái tài liệu. Không sửa vì bộ này không còn dùng.
+
+## Sửa L33: một người giữ nhiều hệ thống con (24/12/2026)
+
+Phạm vi: tài khoản và phân quyền (MH-01), chọn vai theo phiên, mọi luồng duyệt, báo cáo theo bộ phận. Test mới `tests_backend/test_41_subsystems.py`. Có đổi cấu trúc CSDL: bảng `CAP_HE_THONG_CON`, cột `nguoi_lap` ở năm bảng, `nguoi_trinh` ở ba bảng. Chưa commit. Còn L34.
+
+### Kết quả
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `tests_backend/` | 17.487 ca, 2 đỏ | 17.771 ca, 1 đỏ, không ca nào mới đỏ |
+| Test cũ giữ lại, `tests/`, giao diện, ràng buộc CSDL | Đều đạt | Đều đạt |
+| Gỡ riêng từng phần, 27 lần | – | Đỏ thêm từ 1 đến 21 ca mỗi lần |
+
+Test sửa: `test_kiem_nhiem_hai_he_thong_con` đòi tài khoản thứ hai cho cùng một người, trái ERD, nay dùng thao tác cấp thêm và kiểm chặt hơn. Unit test xác nhận biến động thêm cột người lập và ca tự xác nhận.
+
+### Biên đã kiểm
+
+- Cấp: tám cặp vai chính và vai thêm; trùng vai chính, trùng vai đã cấp, `gv` cho tài khoản `gv2` và `gv3`; ba vai thêm cùng lúc; chín giá trị vai không hợp lệ; bốn yêu cầu cùng lúc chỉ một được ghi.
+- Người nhận: nghỉ và tạm nghỉ bắt đầu đúng hôm nay và ngày mai; tài khoản không tồn tại.
+- Thu hồi: phiên đang mở, thu hồi lần hai, cấp lại, giữ vai khác, tự thu hồi vai quản trị, khóa tài khoản, nghỉ việc.
+- Không gộp quyền: đủ 107 thao tác và 14 màn hình với người giữ cả Văn phòng và Kế toán, xét từng vai.
+- Tự duyệt: 20 quyết định, cùng một yêu cầu thì người lập bị 403 và người khác duyệt được; nhánh từ chối; người lập và người trình là hai người; vai lập đã thu hồi; quyền chuyên trách; hồ sơ cũ không có người lập.
+- Nâng cấp CSDL cũ, chạy hai lần.
+
+### Chưa kiểm
+
+- Thu hồi đúng lúc người đó đang gửi một thao tác.
+- Hai người lần lượt sửa một bản nháp rồi người sửa đi duyệt.
+- Trên trình duyệt chưa thử tự duyệt bằng hai vai, chỉ kiểm qua API.
+
+## Sửa L34: ghi chú theo dòng và tệp đính kèm của báo cáo (24/12/2026)
+
+Phạm vi: lập, sửa, gửi, tiếp nhận và xem báo cáo (MH-14), trường nhập có tệp, giới hạn thân yêu cầu, tuyến tải tệp. Test mới `tests_backend/test_42_report_notes.py`. Có đổi cấu trúc CSDL: bảng `GHI_CHU_DONG_BAO_CAO`, `TEP_BAO_CAO`, sáu trigger khóa phiên đã gửi. Chưa commit. Cả 39 lỗi đã sửa.
+
+### Kết quả
+
+| Bộ | Trước | Sau |
+|---|---|---|
+| `tests_backend/` | 17.771 ca, 1 đỏ | 17.986 ca, không ca đỏ |
+| Test cũ giữ lại, `tests/`, giao diện, ràng buộc CSDL | Đều đạt | Đều đạt |
+| Gỡ riêng từng phần, 29 lần | – | Đỏ thêm từ 1 đến 16 ca mỗi lần |
+
+Test sửa: unit test gửi báo cáo dùng kho giả, nay khai thêm ghi chú dòng. Ca đỏ của L34 giữ nguyên.
+
+### Biên đã kiểm
+
+- Kích thước tệp: 1 MiB trừ 1, đúng 1 MiB, cộng 1 và cộng 3 byte; tệp rỗng; năm tệp 1 MiB trong một lần gửi; mã hóa base64 hỏng.
+- Loại tệp: sáu đuôi hợp lệ, chữ hoa; đuôi lạ, không đuôi, đuôi kép; nội dung khác đuôi, thiếu một byte chữ ký, gói zip hỏng hoặc thiếu mục lục.
+- Tên tệp: 120 và 121 ký tự, đường dẫn, ký tự điều khiển, xuống dòng, ký tự đổi chiều chữ, ký tự ẩn, nửa cặp surrogate; trùng tên khác hoa thường và khác cách gõ dấu.
+- Số tệp: 0 + 5, 4 + 1, 4 + 2, 5 + 1, 6 trong một lần; đủ năm rồi bỏ một thêm một; bỏ và thêm lại cùng tên.
+- Ghi chú dòng: 100 và 101 dòng, 2.000 và 2.001 ký tự, thiếu trường, dòng trùng, dòng bịa, dòng của lớp khác, dòng không còn khớp khi gửi, khoản đã thu đủ, bảng chưa phát hành, ngày chưa khóa.
+- Trạng thái: sửa sau khi gửi, phiên mới sau duyệt và sau yêu cầu bổ sung, bàn giao khi còn nháp và khi đã có quyết định, sai một phần thì không lưu gì; sửa thẳng CSDL bị trigger chặn.
+- Phạm vi: đủ 13 vai tải tệp của nháp và của phiên đã duyệt; mã tệp lạ; bỏ tệp của báo cáo khác; chưa đăng nhập.
+- Nâng cấp CSDL cũ, chạy hai lần.
+
+### Chưa kiểm
+
+- Hai yêu cầu cùng lúc thêm tệp vào một bản nháp.
+- Báo cáo thu toàn trường có rất nhiều khoản nợ: chưa đo thời gian mở màn hình.
+- Mở tệp tải về bằng phần mềm văn phòng thật.
+- Chọn tệp bằng hộp thoại của trình duyệt. Khi thử, tệp được gán vào ô chọn bằng mã.

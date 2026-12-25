@@ -4,6 +4,7 @@ ActionSpec biết tiêu đề, vai trò được phép, các trường nhập v�
 ("dịch vụ.phương thức"). Tầng giao diện chỉ gọi ActionCatalog, không biết lớp
 dịch vụ cụ thể nào xử lý.
 """
+import base64
 import re
 
 from .dates import parse_day, parse_month, parse_time
@@ -29,6 +30,11 @@ class FieldSpec:
         self.kind = kind
         self.options = options
         self.text_limit = text_limit
+
+    @property
+    def upload_bytes(self):
+        """Phần thân yêu cầu trường này cần thêm để chở tệp; 0 nếu không có tệp."""
+        return 0
 
     def describe(self):
         spec = {"name": self.name, "label": self.label, "required": self.required, "type": self.kind}
@@ -63,6 +69,36 @@ class FieldSpec:
         return value
 
 
+class FileField(FieldSpec):
+    """Nội dung một tệp gửi dạng base64; làm sạch xong trả về bytes trong giới hạn kích thước."""
+
+    def __init__(self, key, label, max_bytes):
+        super().__init__(key, label)
+        self.kind, self.max_bytes = "file", max_bytes
+
+    @property
+    def upload_bytes(self):
+        return (self.max_bytes + 2) // 3 * 4
+
+    def describe(self):
+        return {**super().describe(), "max_bytes": self.max_bytes}
+
+    def clean(self, value):
+        if value is None or value == "":
+            valid(not self.required, f"Thiếu {self.label} hoặc tệp rỗng.", self.name)
+            return None
+        too_large = f"{self.label} vượt {self.max_bytes // 1024} KB."
+        valid(isinstance(value, str), f"{self.label} không hợp lệ.", self.name)
+        valid(len(value) <= self.upload_bytes, too_large, self.name)
+        try:
+            content = base64.b64decode(value, validate=True)
+        except ValueError as error:
+            raise ValidationError(f"{self.label} không hợp lệ.", field=self.name) from error
+        valid(content, f"Thiếu {self.label} hoặc tệp rỗng.", self.name)
+        valid(len(content) <= self.max_bytes, too_large, self.name)
+        return content
+
+
 class RowsField(FieldSpec):
     """Danh sách dòng con nhập cùng một lệnh (ví dụ các giấy tờ của một hồ sơ).
 
@@ -72,7 +108,7 @@ class RowsField(FieldSpec):
     def __init__(self, key, label, fields, max_rows=20):
         super().__init__(key, label)
         self.kind = "rows"
-        self.fields = [FieldSpec(*field) for field in fields]
+        self.fields = [field if isinstance(field, FieldSpec) else FieldSpec(*field) for field in fields]
         self.text_limit = self._text_limit
         self.max_rows = max_rows
 
@@ -86,8 +122,12 @@ class RowsField(FieldSpec):
         for field in getattr(self, "fields", ()):
             field.text_limit = value
 
+    @property
+    def upload_bytes(self):
+        return self.max_rows * sum(field.upload_bytes for field in self.fields)
+
     def describe(self):
-        return {**super().describe(), "fields": [field.describe() for field in self.fields]}
+        return {**super().describe(), "max_rows": self.max_rows, "fields": [field.describe() for field in self.fields]}
 
     def clean(self, value):
         if value is None or value == "" or value == []:
@@ -131,6 +171,10 @@ class ActionSpec:
                 result[spec.name] = value
         return result
 
+    @property
+    def upload_bytes(self):
+        return sum(field.upload_bytes for field in self.fields)
+
     def describe(self):
         return {"key": self.key, "title": self.title, "fields": [f.describe() for f in self.fields]}
 
@@ -157,6 +201,10 @@ class ActionCatalog:
         if spec is None:
             raise NotFound("Thao tác không tồn tại.")
         return spec
+
+    def upload_bytes(self, screen, key):
+        spec = self._specs.get((screen, key))
+        return spec.upload_bytes if spec else 0
 
     def visible(self, screen, role):
         return [spec.describe() for (s, _), spec in self._specs.items() if s == screen and role in spec.roles]

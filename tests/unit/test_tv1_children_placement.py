@@ -44,10 +44,10 @@ class ChildRecordRules(unittest.TestCase):
         with self.assertRaises(BusinessRuleViolation):
             BirthdateChange("2021-05-01", "2021-05-01")
         record = {"doi_tuong": "TRE", "truong": "ngay_sinh", "nguoi_de_nghi": 7}
-        BirthdateChange.ensure_reviewable(record, 2)
-        for changed in ({"nguoi_de_nghi": 2}, {"truong": "ho_ten"}, {"doi_tuong": "NHAN_SU"}):
+        BirthdateChange.ensure_reviewable(record)
+        for changed in ({"truong": "ho_ten"}, {"doi_tuong": "NHAN_SU"}):
             with self.subTest(changed=changed), self.assertRaises(BusinessRuleViolation):
-                BirthdateChange.ensure_reviewable(dict(record, **changed), 2)
+                BirthdateChange.ensure_reviewable(dict(record, **changed))
         with self.assertRaises(BusinessRuleViolation):
             BirthdateChange.ensure_unchanged("2021-06-01", "2021-05-01")
 

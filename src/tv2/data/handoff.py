@@ -116,7 +116,7 @@ class HandoffScreen:
                    NULL AS tu_luc,NULL AS thu_hoi,x.lop AS _lop
             FROM TRE t JOIN LICH_SU_XEP_LOP x ON x.tre=t.id JOIN GIAM_HO h ON h.tre=t.id
             JOIN NGUOI_LIEN_HE n ON n.id=h.nguoi
-            WHERE {ACTIVE} AND h.tu_ngay<=:day AND (h.den_ngay IS NULL OR :day<h.den_ngay)
+            WHERE {ACTIVE} AND h.chinh=1 AND h.tu_ngay<=:day AND (h.den_ngay IS NULL OR :day<h.den_ngay)
             UNION ALL
             SELECT t.id,t.ma,'Ủy quyền','uyQuyen',u.id,n.ho_ten,n.quan_he,u.luc_hieu_luc,u.luc_thu_hoi,x.lop
             FROM TRE t JOIN LICH_SU_XEP_LOP x ON x.tre=t.id JOIN GIAM_HO h ON h.tre=t.id
@@ -183,6 +183,6 @@ class HandoffScreen:
                    x.lop AS _lop,u.tu_ngay,u.den_ngay,u.luc_thu_hoi FROM TRE t JOIN LICH_SU_XEP_LOP x ON x.tre=t.id
                    JOIN GIAM_HO h ON h.tre=t.id LEFT JOIN GIAY_UY_QUYEN u ON u.giamHo=h.id
                    JOIN NGUOI_LIEN_HE n ON n.id=h.nguoi WHERE {ACTIVE}
-                   AND ((h.tu_ngay<=:day AND (h.den_ngay IS NULL OR :day<h.den_ngay))
+                   AND ((h.chinh=1 AND h.tu_ngay<=:day AND (h.den_ngay IS NULL OR :day<h.den_ngay))
                      OR (u.tu_ngay<=:day AND :day<u.den_ngay
                          AND (u.luc_thu_hoi IS NULL OR substr(u.luc_thu_hoi,1,10)>=:day)))""", scoped=True)

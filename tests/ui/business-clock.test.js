@@ -22,14 +22,19 @@ const edge = [
 ].find(file => file && existsSync(file));
 
 const appServer = [
-  "import sys",
+  "import sys, threading",
   "from pathlib import Path",
   "from http.server import ThreadingHTTPServer",
   "from src.app import Application",
-  "from src.presentation.http_server import make_handler",
+  "from src.presentation.http_server import make_handler, with_clock",
   "from tests.support import make_settings",
   "app = Application(make_settings(Path(sys.argv[1]), demo={'login_file': None}))",
   "app.prepare()",
+  "def follow_clock():",
+  "    for line in sys.stdin:",
+  "        app.settings = with_clock(app.settings, *line.split())",
+  "        print('clock', flush=True)",
+  "threading.Thread(target=follow_clock, daemon=True).start()",
   "with ThreadingHTTPServer(('127.0.0.1', 0), make_handler(app, quiet=True)) as server:",
   "    print(server.server_port, flush=True)",
   "    server.serve_forever()",
@@ -53,7 +58,7 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
   assert.equal(path.dirname(await fs.realpath(directory)), temp);
   const profile = path.join(directory, "edge");
   const server = spawn(process.env.PYTHON || "python", ["-B", "-c", appServer, path.join(directory, "test.db")],
-    {cwd:root, stdio:["ignore","pipe","inherit"], windowsHide:true});
+    {cwd:root, stdio:["pipe","pipe","inherit"], windowsHide:true});
   const browser = spawn(edge, ["--headless=new","--no-first-run","--disable-background-networking",
     "--remote-debugging-port=0", "--user-data-dir=" + profile, "about:blank"],
     {stdio:"ignore", windowsHide:true});
@@ -76,7 +81,10 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
     once(output,"line").then(([line]) => Number(line)),
     once(server,"close").then(() => { throw errors[0] || new Error("Máy chủ thử nghiệm không khởi động."); }),
   ]);
-  output.close();
+  const setClock = async (day, time) => {
+    server.stdin.write(day + " " + time + "\n");
+    await once(output,"line");
+  };
   const debugPort = await waitFor(async () => {
     if (errors[0]) throw errors[0];
     try {
@@ -142,11 +150,11 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
   for (const width of [1280,390]) {
     await call("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width===390});
     await call("Page.navigate",{url:"http://127.0.0.1:" + port +
-      "/mh-08/index.html?role=gv&date=2026-10-12&time=16%3A15"});
+      "/mh-08/index.html?role=gv&date=2026-12-31&time=23%3A59"});  // Ngày giờ trên địa chỉ không có tác dụng.
     await waitFor(() => evaluate("Boolean(document.querySelector('#api-records:not([hidden])'))"),"màn hình giao nhận trẻ");
     assert.equal(await evaluate("document.querySelector('#api-export-actions').hidden"),true);
     assert.equal(await evaluate("!document.querySelector('#api-group-label').hidden"),true);
-    assert.equal(await evaluate("Boolean(document.querySelector('#api-context-filters + #api-overview'))"),true);
+    assert.equal(await evaluate("Boolean(document.querySelector('#api-context-filters + #day-rail + #api-overview'))"),true);
     assert.equal(await evaluate("document.querySelectorAll('#api-clock-toggle').length"),1);
     assert.equal(await evaluate("Boolean(document.querySelector('body > #api-clock-toggle')?.querySelector('svg'))"),true);
     assert.equal(await evaluate("Boolean(document.querySelector('body > #api-context'))"),true);
@@ -170,9 +178,9 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
     assert.deepEqual(await evaluate("(" + (() => {
       const card = document.querySelector("#api-context");
       const style = getComputedStyle(card);
-      return [style.right,style.bottom,card.querySelector("[name=date]").value,card.querySelector("[name=time]").value,
-        card.querySelector(".api-clock-current strong").textContent,card.querySelector("button[type=submit]").textContent];
-    }).toString() + ")()"),["20px","72px","12/10/2026","16:15","12/10/2026 · 16:15","Áp dụng"]);
+      return [style.right,style.bottom,card.querySelector(".api-clock-current strong").textContent,
+        card.querySelectorAll("input, button").length];
+    }).toString() + ")()"),["20px","72px","12/10/2026 · 16:15",0]);
     await click(fab);
     assert.equal(await isOpen(),false);
     await click(fab);
@@ -201,15 +209,16 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
     }).toString() + ")()"),["fixed","20px","20px","999",20,20]);
     await evaluate("document.querySelector('link[href*=\"/styles.css\"]').disabled = false");
   }
-  await evaluate(`document.querySelector("#api-clock-toggle").click();
-    { const form = document.querySelector("#api-context"); form.elements.time.value = "16:20"; form.requestSubmit(); }`);
-  await waitFor(() => evaluate("document.querySelector('#api-clock-toggle')?.title.includes('16:20')"),"giờ demo mới");
+  await setClock("2026-10-12","16:20");
+  await call("Page.reload",{});
+  await waitFor(() => evaluate("document.querySelector('#api-clock-toggle')?.title.includes('16:20')"),"giờ mới của máy chủ");
   assert.equal(await evaluate("document.querySelector('.api-clock-current strong').textContent"),"12/10/2026 · 16:20");
 
   const origin = "http://127.0.0.1:" + port;
   await loginAs("bgh.lan");
   await call("Emulation.setDeviceMetricsOverride",{width:1280,height:844,deviceScaleFactor:1,mobile:false});
-  await call("Page.navigate",{url:origin + "/mh-14/index.html?role=bgh&tab=school&date=2026-11-06"});
+  await setClock("2026-11-06","16:15");
+  await call("Page.navigate",{url:origin + "/mh-14/index.html?role=bgh&tab=school"});
   await waitFor(() => evaluate("!!document.querySelector('#api-report-period')"),"Bộ lọc tổng hợp báo cáo");
   assert.deepEqual(await evaluate("[innerWidth,innerHeight]"),[1280,844]);
   assert.match(await evaluate("document.querySelector('#api-report-plan').textContent"),/Chưa có kế hoạch/);
@@ -249,6 +258,7 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
     search.dispatchEvent(new Event('input'));`);
   assert.equal(await evaluate("document.querySelector('[data-export=xlsx]').disabled"),true);
 
+  await setClock("2026-10-12","16:15");
   await loginAs("vp.ngoc");
   await call("Page.navigate",{url:origin + "/mh-14/index.html?role=vp"});
   await waitFor(() => evaluate("!!document.querySelector('#api-rows [data-office-action=report_edit]')"),"Cập nhật nháp báo cáo");
@@ -322,9 +332,8 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
     await click({x:5,y:75});
     assert.equal(await evaluate(account + ".matches(':popover-open')"),false);
   }
-  const clock = "date=2026-10-12&time=16%3A15";
   const hubReady = () => evaluate("Boolean(document.querySelector('#queue-title') && document.querySelector('#sidebar .sidebar-account'))");
-  await call("Page.navigate",{url:origin + "/index.html?hub=1&role=bgh&" + clock});
+  await call("Page.navigate",{url:origin + "/index.html?hub=1&role=bgh"});
   await waitFor(hubReady,"Hub Hiệu trưởng");
   assert.equal(await evaluate("document.querySelectorAll('#sidebar .nav-branch').length"),7);
   await call("Emulation.setDeviceMetricsOverride",{width:1280,height:844,deviceScaleFactor:1,mobile:false});
@@ -352,13 +361,13 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
   assert.match(queueHref.pathname,/^\/mh-\d{2}\/index\.html$/);
   assert.ok(queueHref.searchParams.get("tab"));
   assert.deepEqual(["role","date","time","pending"].map(key => queueHref.searchParams.get(key)),
-    ["bgh","2026-10-12","16:15","1"]);
+    ["bgh",null,null,"1"]);
   await evaluate("document.querySelector('.entry-queue a').click()");
   await waitFor(() => evaluate(`location.pathname === ${JSON.stringify(queueHref.pathname)} &&
     Boolean(document.querySelector('#api-records:not([hidden])'))`),"Mở màn hình nghiệp vụ từ hàng đợi");
   await evaluate("document.querySelector('#sidebar .sidebar-account').click(); document.querySelector('#sidebar .account-actions a').click()");
   await waitFor(hubReady,"Về trang chủ từ màn hình nghiệp vụ");
-  assert.equal(await evaluate("location.search"),"?hub=1&role=bgh&" + clock);
+  assert.equal(await evaluate("location.search"),"?hub=1&role=bgh");
 
   assert.equal(await evaluate("document.querySelector('.hub-roles').open"),false);
   await evaluate("document.querySelector('.hub-roles summary').click()");
@@ -366,7 +375,7 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
   await evaluate("document.querySelector('.hub-roles a[href*=\"role=nh\"]').click()");
   await waitFor(() => evaluate("new URLSearchParams(location.search).get('role') === 'nh' && " +
     "Boolean(document.querySelector('#sidebar nav a'))"),"Chuyển sang quyền duyệt nhận trẻ hộ");
-  assert.equal(await evaluate("location.search"),"?hub=1&role=nh&" + clock);
+  assert.equal(await evaluate("location.search"),"?hub=1&role=nh");
   assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#sidebar nav a'), link => link.textContent)"),["Quản lý giao nhận trẻ"]);
 
   await evaluate("document.querySelector('#sidebar .sidebar-account').click(); document.querySelector('#sidebar [data-account-session]').click()");
@@ -377,7 +386,7 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
     "bgh.lan":null, "vp.ngoc":"04", "gv.an":"08", "gv.ha":"08", "gv.mai":"08", "kt.minh":"13", "bep.thu":"11", "bgh.huong":null,
   })) {
     await loginAs(username);
-    await call("Page.navigate",{url:origin + "/index.html?" + clock});
+    await call("Page.navigate",{url:origin + "/index.html"});
     if (screen) {
       await waitFor(() => evaluate(`location.pathname === '/mh-${screen}/index.html' &&
         Boolean(document.querySelector('#api-records:not([hidden])'))`),"Màn hình mặc định của " + username);

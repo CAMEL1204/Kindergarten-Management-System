@@ -52,8 +52,9 @@ class ScreenView:
         self.panels[-1]["columns"] = [column[0] for column in cursor.description if not column[0].startswith("_")]
         return rows
 
-    def add_panel(self, key, title, rows):
-        self.panels.append({"key": key, "title": title, "rows": rows})
+    def add_panel(self, key, title, rows, columns=None):
+        """columns giữ tên cột khi bảng rỗng để vẫn xuất được tệp chỉ có dòng tiêu đề."""
+        self.panels.append({"key": key, "title": title, "rows": rows, **({"columns": columns} if columns else {})})
         return rows
 
     def replace_last_rows(self, rows):

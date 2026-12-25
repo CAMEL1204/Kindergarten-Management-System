@@ -9,8 +9,9 @@ ERD = ROOT.parent / "docs/analysis/diagrams/erd-he-thong.md"
 ENTITY_COUNT = 48
 SQLITE_SPLIT_TABLES = (("D1", "QUYEN"), ("D7", "SO_DU_CO"),
                        ("D8", "PHIEU_GIAO_NHAN_SUAT"), ("D10", "PHAN_HOI_DUYET"))
-IMPLEMENTATION_TABLES = ("BUT_TOAN_PHAN_BO", "DONG_MO_LOP", "GIAO_SUAT_CHO_NHAN", "GIAY_TO_NHAN_SU",
-                         "LICH_SU_LIEN_HE", "LICH_SU_NHAN_SU", "MO_LOP", "THEO_DOI_TRA_MUON", "THONG_BAO_THUC_DON")
+IMPLEMENTATION_TABLES = ("BUT_TOAN_PHAN_BO", "CAP_HE_THONG_CON", "DONG_MO_LOP", "GHI_CHU_DONG_BAO_CAO", "GIAO_SUAT_CHO_NHAN",
+                         "GIAY_TO_NHAN_SU",
+                         "LICH_SU_LIEN_HE", "LICH_SU_NHAN_SU", "MO_LOP", "TEP_BAO_CAO", "THEO_DOI_TRA_MUON", "THONG_BAO_THUC_DON")
 D2_D9 = range(2, 10)
 
 
@@ -230,10 +231,10 @@ def main():
 
     # UC-05: dạy thay do tạm nghỉ (PDT-2026-10-01).
     db.execute("""INSERT INTO BIEN_DONG_NHAN_SU (id,nhanSu,trang_thai,dung_lop,day_thay,tu_ngay,den_ngay,can_cu,nguoi_xac_nhan)
-        VALUES (4,3,'Tạm nghỉ',0,0,'2026-10-19','2026-11-02','Nghỉ ốm',2)""")
+        VALUES (90,3,'Tạm nghỉ',0,0,'2026-10-19','2026-11-02','Nghỉ ốm',2)""")
     rejected(db, "substitute with two bases", """INSERT INTO PHAN_CONG
         (lop,giaoVien,thayCho,donNghi,bienDong,vai_tro,ca,bat_dau,ket_thuc,tu_ngay,den_ngay,nguoi_lap,nguoi_duyet,trang_thai)
-        VALUES (1,4,2,1,4,'Dạy thay','Ngày','07:00','17:30','2026-10-19','2026-10-31',1,2,'Đã duyệt')""",
+        VALUES (1,4,2,1,90,'Dạy thay','Ngày','07:00','17:30','2026-10-19','2026-10-31',1,2,'Đã duyệt')""",
         "SQLITE_CONSTRAINT_CHECK")
     rejected(db, "substitute basis of other teacher", """INSERT INTO PHAN_CONG
         (lop,giaoVien,thayCho,bienDong,vai_tro,ca,bat_dau,ket_thuc,tu_ngay,den_ngay,nguoi_lap,nguoi_duyet,trang_thai)
@@ -241,15 +242,15 @@ def main():
         "SQLITE_CONSTRAINT_TRIGGER")
     rejected(db, "substitute beyond leave", """INSERT INTO PHAN_CONG
         (lop,giaoVien,thayCho,bienDong,vai_tro,ca,bat_dau,ket_thuc,tu_ngay,den_ngay,nguoi_lap,nguoi_duyet,trang_thai)
-        VALUES (1,4,2,4,'Dạy thay','Ngày','07:00','17:30','2026-10-19','2026-11-03',1,2,'Đã duyệt')""",
+        VALUES (1,4,2,90,'Dạy thay','Ngày','07:00','17:30','2026-10-19','2026-11-03',1,2,'Đã duyệt')""",
         "SQLITE_CONSTRAINT_TRIGGER")
     rejected(db, "substitute self-approval", """INSERT INTO PHAN_CONG
         (lop,giaoVien,thayCho,bienDong,vai_tro,ca,bat_dau,ket_thuc,tu_ngay,den_ngay,nguoi_lap,nguoi_duyet,trang_thai)
-        VALUES (1,4,2,4,'Dạy thay','Ngày','07:00','17:30','2026-10-19','2026-10-31',1,1,'Đã duyệt')""",
+        VALUES (1,4,2,90,'Dạy thay','Ngày','07:00','17:30','2026-10-19','2026-10-31',1,1,'Đã duyệt')""",
         "SQLITE_CONSTRAINT_CHECK")
     accepted(db, "substitute for temporary leave", """INSERT INTO PHAN_CONG
         (lop,giaoVien,thayCho,bienDong,vai_tro,ca,bat_dau,ket_thuc,tu_ngay,den_ngay,nguoi_lap,nguoi_duyet,trang_thai)
-        VALUES (1,4,2,4,'Dạy thay','Ngày','07:00','17:30','2026-10-19','2026-11-02',1,2,'Đã duyệt')""")
+        VALUES (1,4,2,90,'Dạy thay','Ngày','07:00','17:30','2026-10-19','2026-11-02',1,2,'Đã duyệt')""")
 
     db.executescript("""
         INSERT INTO LICH_SU_XEP_LOP (id,tre,lop,loai,dien_di_hoc,tu_ngay,den_ngay,luc_ghi,ly_do,quyet_dinh) VALUES

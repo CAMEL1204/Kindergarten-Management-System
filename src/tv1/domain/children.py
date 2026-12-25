@@ -2,16 +2,44 @@
 import unicodedata
 
 from ...shared.dates import next_day
-from ...shared.errors import rule, valid
+from ...shared.errors import allowed, rule, valid
+from ...shared.text import plain
 
 
 def same_name(first, second):
-    """So họ tên không phân biệt hoa thường và cách gõ dấu (NFC)."""
-    return unicodedata.normalize("NFC", first).casefold() == unicodedata.normalize("NFC", second).casefold()
+    """So họ tên không phân biệt hoa thường, cách gõ dấu và khoảng trắng thừa."""
+    return plain(first) == plain(second)
+
+
+class DuplicateReview:
+    """Đối chiếu nghi trùng (QT-HS-02, UC-11 bước 2): các trẻ đã có cùng họ tên và ngày sinh.
+
+    Được coi là trẻ khác khi hai số định danh đều có và khác nhau, hoặc Văn phòng ghi căn cứ. Thiếu cả hai
+    thì chặn. result là kết quả đối chiếu ghi ở đợt tiếp nhận, None khi không nghi trùng; finding và basis là
+    dòng lịch sử, basis None khi không có gì cần lưu.
+    """
+
+    def __init__(self, suspects, identity, basis=None):
+        codes = ", ".join(row["ma"] for row in suspects)
+        proven = all(self._different(row["dinh_danh"], identity) for row in suspects)
+        rule(proven or basis, f"Nghi trùng hồ sơ: {codes} có cùng họ tên và ngày sinh. Trẻ cũ quay lại thì chọn tái "
+             "nhập. Trẻ khác thì ghi căn cứ đối chiếu vào ô Căn cứ là trẻ khác.", "khac_tre")
+        self.basis = basis or ("số định danh khác nhau" if suspects else None)
+        self.finding = "Khác trẻ " + codes if suspects else "Không trùng trẻ đã có"
+        self.result = f"{self.finding}: {self.basis}" if suspects else None
+        self.warning = f"Trùng họ tên và ngày sinh với {codes}, đã ghi là trẻ khác." if suspects else None
+
+    @staticmethod
+    def _different(first, second):
+        """Bỏ dấu cách, dấu chấm, gạch nối trước khi so: cùng một số viết khác kiểu không phải hai trẻ."""
+        first, second = ("".join(filter(str.isalnum, number or "")).casefold() for number in (first, second))
+        return bool(first and second) and first != second
 
 
 class IntakeRequest:
     """Đợt tiếp nhận: trẻ đã có hồ sơ (tái nhập) hoặc trẻ mới cần đủ mã, họ tên, ngày sinh."""
+
+    NEW, REENTRY = "Trẻ mới", "Tái nhập"
 
     def __init__(self, existing_child, new_code=None, full_name=None, birthdate=None):
         self.reentry = existing_child is not None
@@ -22,10 +50,10 @@ class IntakeRequest:
         self.child = existing_child
 
     def comparison(self, existing_code=None):
-        return "Trùng mã " + existing_code + " đã nghỉ" if self.reentry else "Trẻ mới"
+        return "Trùng mã " + existing_code + " đã nghỉ" if self.reentry else self.NEW
 
     def reason(self):
-        return "Tái nhập" if self.reentry else None
+        return self.REENTRY if self.reentry else None
 
 
 GUARDIAN_FIELDS = (("ho_ten_giam_ho", "họ tên"), ("quan_he", "quan hệ"), ("sdt", "điện thoại"),
@@ -48,11 +76,13 @@ class IntakeChecklist:
     """Mục còn thiếu của hồ sơ tiếp nhận (QT-HS-01), dùng chung khi lưu nháp, trình duyệt và duyệt.
 
     Trẻ tái nhập đã có đợt được duyệt dùng lại hồ sơ cũ nên không bắt buộc bổ sung.
-    Trẻ mới cần giám hộ chính và ít nhất một giấy tờ đến hạn; mọi giấy tờ đến hạn
-    phải đã đối chiếu và có ngày nhận. Giấy tờ chưa đến hạn đi theo hẹn bổ sung.
+    Trẻ mới cần giám hộ chính và đủ giấy tờ của mốc đăng ký, mốc duyệt tiếp nhận (UC-11 bước 3), dù văn
+    phòng có khai dòng giấy đó hay hẹn ngày nộp sau. Giấy tờ khác đến hạn cũng phải đã đối chiếu và có
+    ngày nhận; chưa đến hạn thì đi theo hẹn bổ sung.
     """
 
     RECONCILED = "Đã đối chiếu"
+    REQUIRED = ("Phiếu đăng ký", "Khai sinh", "Thỏa thuận nhập học")
 
     def __init__(self, has_prior_approval, has_main_guardian, papers, day):
         self.items = []
@@ -60,14 +90,32 @@ class IntakeChecklist:
             return
         if not has_main_guardian:
             self.items.append("Giám hộ chính")
-        due = [paper for paper in papers if paper["moc_nop"] <= day]
-        if not papers:
-            self.items.append("Giấy tờ")
-        elif not due:
-            self.items.append("Giấy tờ đến hạn")
-        for paper in due:
-            if paper["doi_chieu"] != self.RECONCILED or not paper["ngay_nhan"]:
-                self.items.append(paper["loai"] + " chưa đối chiếu")
+        for kind in self.REQUIRED:
+            declared = [paper for paper in papers if self._is_kind(paper["loai"], kind)]
+            if not declared:
+                self.items.append(kind)
+            elif not any(map(self._reconciled, declared)) and not any(paper["moc_nop"] <= day for paper in declared):
+                self.items.append(declared[0]["loai"] + " chưa đối chiếu")
+        self.items += [paper["loai"] + " chưa đối chiếu" for paper in papers
+                       if paper["moc_nop"] <= day and not self._reconciled(paper)]
+
+    @classmethod
+    def outstanding(cls, papers):
+        """Giấy tờ hồ sơ đã duyệt còn phải theo dõi, kể cả chưa đến mốc nộp (QT-HS-01, QT-HS-03)."""
+        return "; ".join(paper["loai"] + " chưa đối chiếu" for paper in papers if not cls._reconciled(paper))
+
+    @classmethod
+    def _reconciled(cls, paper):
+        return paper["doi_chieu"] == cls.RECONCILED and bool(paper["ngay_nhan"])
+
+    @staticmethod
+    def _is_kind(name, kind):
+        """Loại giấy là ô nhập tự do: so không phân biệt hoa thường, dấu, i/y ("Giấy khai sinh bản sao")."""
+        def plain(text):
+            letters = unicodedata.normalize("NFD", text.casefold().replace("đ", "d"))
+            letters = "".join(letter for letter in letters if not unicodedata.combining(letter))
+            return " ".join(letters.replace("y", "i").split())
+        return plain(kind) in plain(name)
 
     @property
     def complete(self):
@@ -99,6 +147,10 @@ class CareNote:
         self.start = start
         self.end = next_day(last_day) if last_day else None
 
+    @staticmethod
+    def ensure_reviewer(row, actor_id):
+        allowed(row["nguoi_lap"] != actor_id, "Người ghi lưu ý không được tự xác nhận hoặc từ chối.")
+
 
 class GuardianLink:
     """Giám hộ: cờ chính chỉ 0 hoặc 1, mỗi trẻ chỉ một giám hộ chính còn hiệu lực."""
@@ -117,8 +169,8 @@ class BirthdateChange:
         self.current, self.proposed = current, proposed
 
     @staticmethod
-    def ensure_reviewable(record, actor_id):
-        rule(record["doi_tuong"] == "TRE" and record["truong"] == "ngay_sinh" and record["nguoi_de_nghi"] != actor_id,
+    def ensure_reviewable(record):
+        rule(record["doi_tuong"] == "TRE" and record["truong"] == "ngay_sinh",
              "Đề nghị không thuộc thẩm quyền.")
 
     @staticmethod

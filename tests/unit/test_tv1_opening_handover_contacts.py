@@ -60,6 +60,8 @@ class Handover(unittest.TestCase):
         self.assertEqual(HandoverSnapshot.label(None, None), "Chưa ghi nhận")
         self.assertEqual([handover_label(r) for r in ("Có mặt", "Vắng có phép", "Chờ xác minh", "Vắng không phép")],
                          ["Có mặt", "Báo nghỉ", "Chưa ghi nhận", "Chưa ghi nhận"])
+        self.assertEqual([handover_label(r, 4) for r in ("Có mặt", "Vắng có phép", "Chờ xác minh", "Vắng không phép")],
+                         ["Có mặt", "Báo nghỉ", "Báo nghỉ", "Chưa ghi nhận"])
         self.assertEqual(HandoverSnapshot.hour_on("2026-10-14", "2026-10-15 07:00"), "24:00")
         self.assertEqual(HandoverSnapshot.hour_on("2026-10-14", "2026-10-13 23:00"), "00:00")
 

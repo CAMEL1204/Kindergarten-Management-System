@@ -12,7 +12,7 @@
 ## Luồng sự kiện chính
 
 1. Đề nghị điều chỉnh được tạo theo một trong hai cách:
-   - **Tự động từ NV08:** Giáo viên hoặc nhân sự trực được cấp quyền ghi lượt đón mới hoặc hủy lượt đón từ mốc khóa có hiệu lực ([UC-03](uc-03-cau-hinh-moc-gio-va-bua-an.md)). Hệ thống tự tạo đề nghị gắn mã sự kiện NV08.
+   - **Tự động từ NV08:** Giáo viên hoặc nhân sự trực được cấp quyền ghi lượt đón mới hoặc hủy lượt đón từ mốc khóa có hiệu lực ([UC-03](uc-03-cau-hinh-moc-gio-va-bua-an.md)). Hệ thống tự tạo đề nghị gắn mã sự kiện NV08. Ngoại lệ: giáo viên tự ghi lượt đón mới của mình thì kết quả cập nhật ngay, giữ nguyên bản bàn giao sáng, không tạo đề nghị.
    - **Thủ công từ giáo viên:** Giáo viên chọn dòng đã khóa, ví dụ `Chờ xác minh` khi phụ huynh phản hồi sau mốc khóa hoặc ngày bị ảnh hưởng bởi xếp lớp hồi tố. Giáo viên chọn trạng thái đề xuất và nhập căn cứ.
 2. Hệ thống lưu đề nghị ở trạng thái `Chờ duyệt`: kết quả trước và sau, lý do, mã lượt đón hoặc căn cứ, người đề nghị, thời điểm đề nghị. Kết quả hiện hành giữ nguyên tới khi duyệt.
 3. Người duyệt đối chiếu lớp, ngày, căn cứ và kiểm tra điều kiện:

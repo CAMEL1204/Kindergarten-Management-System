@@ -1,7 +1,7 @@
 """NV01 - Truy cập TRE, DOT_TIEP_NHAN, GIAY_TO_TIEP_NHAN, GIAM_HO, NGUOI_LIEN_HE,
 GIAY_UY_QUYEN, LUU_Y, LICH_SU_HO_SO (kho D2). Cài CustodyQuery cho TV2."""
 from ...shared.contracts import CustodyQuery
-from ..domain.children import IntakeChecklist
+from ..domain.children import IntakeChecklist, same_name
 
 
 class ChildRepository(CustodyQuery):
@@ -18,9 +18,10 @@ class ChildRepository(CustodyQuery):
     def child(self, child_id):
         return self.sql.get("TRE", child_id)
 
-    def find_duplicate(self, full_name, birthdate, exclude=0):
-        return next((row["id"] for row in self.sql.rows("SELECT id,ho_ten FROM TRE WHERE ngay_sinh=? AND id<>?",
-                    (birthdate, exclude)) if row["ho_ten"].casefold() == full_name.casefold()), None)
+    def same_name_children(self, full_name, birthdate, exclude=0):
+        """Mọi trẻ khác có cùng họ tên và ngày sinh (YC-HS-01)."""
+        return [row for row in self.sql.rows("SELECT id,ma,ho_ten,dinh_danh FROM TRE WHERE ngay_sinh=? AND id<>? "
+                                             "ORDER BY id", (birthdate, exclude)) if same_name(row["ho_ten"], full_name)]
 
     def add_child(self, code, full_name, birthdate, identifier):
         return self.sql.insert("TRE", ma=code, ho_ten=full_name, ngay_sinh=birthdate, dinh_danh=identifier)
@@ -42,6 +43,13 @@ class ChildRepository(CustodyQuery):
                                (intake_id,))
         return IntakeChecklist(self.intake_has_prior_approval(record["tre"], intake_id),
                                self.has_current_main_guardian(record["tre"], day), papers, day)
+
+    def outstanding_papers(self):
+        """{ID đợt: giấy tờ chưa đối chiếu} của mọi đợt tiếp nhận."""
+        papers = {}
+        for row in self.sql.rows("SELECT dot,loai,doi_chieu,ngay_nhan FROM GIAY_TO_TIEP_NHAN ORDER BY id"):
+            papers.setdefault(row["dot"], []).append(row)
+        return {intake: IntakeChecklist.outstanding(rows) for intake, rows in papers.items()}
 
     def add_intake(self, **values):
         return self.sql.insert("DOT_TIEP_NHAN", **values)
@@ -186,11 +194,15 @@ class ChildScreen:
 
     @staticmethod
     def _mark_missing(view, rows, key, status):
-        """Hồ sơ nháp hoặc chờ duyệt ghi rõ mục còn thiếu theo cùng quy tắc với lúc trình và lúc duyệt."""
+        """Hồ sơ nháp hoặc chờ duyệt ghi rõ mục còn thiếu theo cùng quy tắc với lúc trình và lúc duyệt.
+        Hồ sơ đã duyệt ghi giấy tờ còn hẹn bổ sung để Văn phòng theo dõi tiếp (QT-HS-01)."""
         repository = ChildRepository(view.sql)
+        outstanding = repository.outstanding_papers()
         for row in rows:
             if row[status] in ("Nháp", "Chờ duyệt") and row[key]:
                 row["con_thieu"] = repository.intake_checklist(row[key], view.actor.day).text() or None
+            elif row[status] == "Đã duyệt":
+                row["con_thieu"] = outstanding.get(row[key]) or None
 
     def render(self, view):
         if view.actor.is_teacher:
@@ -198,9 +210,8 @@ class ChildScreen:
             return
         children = view.panel("children", "Hồ sơ trẻ", """WITH profiles AS (
             SELECT t.id,t.ma,t.ho_ten,t.ngay_sinh,t.dinh_danh,
-                   CASE WHEN x.dien_di_hoc=1 THEN l.ma END AS lop,
-                   CASE WHEN x.dien_di_hoc=1 THEN l.id END AS _lop,
-                   CASE WHEN x.dien_di_hoc=1 THEN 'Đủ điều kiện bắt đầu học'
+                   l.ma AS lop,l.id AS _lop,
+                   CASE WHEN a.id IS NOT NULL THEN 'Đủ điều kiện bắt đầu học'
                         WHEN EXISTS (SELECT 1 FROM LICH_SU_XEP_LOP k WHERE k.tre=t.id AND k.dien_di_hoc=1
                            AND (k.quyet_dinh='Chờ duyệt' OR (k.quyet_dinh='Đã duyệt' AND k.tu_ngay>:day)))
                              THEN 'Đã xếp dự kiến'
@@ -213,8 +224,15 @@ class ChildScreen:
                    d.id AS dot,d.trang_thai AS tiep_nhan,NULL AS con_thieu
             FROM TRE t LEFT JOIN LICH_SU_XEP_LOP x ON x.id=(SELECT y.id FROM LICH_SU_XEP_LOP y
                 WHERE y.tre=t.id AND y.quyet_dinh='Đã duyệt' AND y.tu_ngay<=:day
-                AND (y.den_ngay IS NULL OR y.den_ngay>:day) ORDER BY y.tu_ngay DESC,y.id DESC LIMIT 1)
-            LEFT JOIN LOP l ON l.id=x.lop LEFT JOIN DOT_TIEP_NHAN d ON d.id=(SELECT y.id FROM DOT_TIEP_NHAN y
+                AND (y.den_ngay IS NULL OR y.den_ngay>:day)
+                AND (y.loai<>'Nghỉ dài ngày' OR EXISTS (SELECT 1 FROM LICH_SU_XEP_LOP k WHERE k.tre=t.id
+                    AND k.dien_di_hoc=1 AND k.quyet_dinh='Đã duyệt' AND k.tu_ngay<=:day
+                    AND (k.den_ngay IS NULL OR k.den_ngay>:day)))
+                ORDER BY y.loai='Nghỉ dài ngày' DESC,y.tu_ngay DESC,y.id DESC LIMIT 1)
+            LEFT JOIN LICH_SU_XEP_LOP a ON a.id=(SELECT y.id FROM LICH_SU_XEP_LOP y WHERE y.tre=t.id AND y.dien_di_hoc=1
+                AND y.quyet_dinh='Đã duyệt' AND y.tu_ngay<=:day AND (y.den_ngay IS NULL OR y.den_ngay>:day)
+                ORDER BY y.tu_ngay DESC,y.id DESC LIMIT 1)
+            LEFT JOIN LOP l ON l.id=a.lop LEFT JOIN DOT_TIEP_NHAN d ON d.id=(SELECT y.id FROM DOT_TIEP_NHAN y
                 WHERE y.tre=t.id AND y.ngay_dang_ky<=:day ORDER BY y.ngay_dang_ky DESC,y.id DESC LIMIT 1)
             )
             SELECT * FROM profiles WHERE (:child_group IS NULL OR _lop=:child_group)

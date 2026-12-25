@@ -59,7 +59,7 @@ def login_file_text(accounts, hasher, initial_password):
         "",
         "Tệp này do `python prototype/server.py` sinh lại mỗi lần chạy và nằm trong `.gitignore`.",
         "Mật khẩu ban đầu dùng chung cho mọi tài khoản mới. Tài khoản đã đổi mật khẩu giữ mật khẩu mới.",
-        "Quên mật khẩu: nhập Email hoặc SĐT dưới đây, mã OTP demo hiện trên màn hình và trong console trình duyệt.",
+        "Quên mật khẩu: nhập Email hoặc SĐT dưới đây, mã OTP hiện ở cửa sổ đang chạy máy chủ.",
         "",
         "| Vai trò | Tên đăng nhập | Họ tên | Email | SĐT | Mật khẩu | Điểm vào | Trạng thái |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",

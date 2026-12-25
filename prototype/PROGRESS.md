@@ -98,7 +98,7 @@
 
 ## Kế hoạch triển khai: đăng nhập, mở lớp năm học, luồng giáo viên (02/12/2026)
 
-- Chạy qua server, trang gốc là form đăng nhập (`shared/entry.js`): điểm vào theo vai, quay lại link trực tiếp khi vai được mở màn hình, đổi và quên mật khẩu (OTP demo hiện trên màn hình và trong console). Mở bằng tệp vẫn là danh sách màn hình.
+- Chạy qua server, trang gốc là form đăng nhập (`shared/entry.js`): điểm vào theo vai, quay lại link trực tiếp khi vai được mở màn hình, đổi và quên mật khẩu (mã OTP chỉ ghi ra cửa sổ máy chủ). Mở bằng tệp vẫn là danh sách màn hình.
 - Bản chạy server (`api-ui.js`): menu MH-09 là "Điểm danh", tiêu đề "Tình hình đi học trong ngày"; lời nhắc theo mốc ở MH-09/MH-11 có nút chốt một chạm; MH-05 có tab Mở lớp năm học và Danh sách chuyển tiếp; MH-08 có báo nghỉ theo kênh Điện thoại/Zalo/Đơn phụ huynh, Lựa chọn khác khi trả và nhãn chờ nhận hộ; giáo viên một lớp được mở sẵn lớp đó.
 - Đã chạy trong trình duyệt ở 1024 px và 375 px: đăng nhập bằng bàn phím, phiên hết hạn quay về đăng nhập kèm đích, KT bị chuyển về MH-13 kèm lý do, quên mật khẩu bằng SĐT có khoảng trắng (mã sai rồi đúng), lập và trình hồ sơ mở lớp, báo nghỉ, ghi đón, Lựa chọn khác khi trả, chốt điểm danh một chạm, lời nhắc bếp.
 - Bản mô phỏng mở bằng tệp chưa có các luồng này.

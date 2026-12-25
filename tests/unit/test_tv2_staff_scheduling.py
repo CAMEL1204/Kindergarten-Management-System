@@ -5,7 +5,7 @@ from unittest.mock import Mock
 from tests.unit.fakes import make_actor
 from src.shared.errors import BusinessRuleViolation, PermissionDenied, ValidationError
 from src.tv2.domain.scheduling import AssignmentLine, AssignmentPlan, LeaveRequest
-from src.tv2.domain.staff import StaffChange
+from src.tv2.domain.staff import StaffChange, TeachingQualification, status_on, teaching_obstacle
 from src.tv2.services.scheduling import ScheduleService
 from src.tv2.services.staff import StaffService
 
@@ -34,13 +34,67 @@ class StaffChangeRules(unittest.TestCase):
 
     def test_confirm_closes_previous_then_confirms(self):
         repo = Mock()
-        repo.change.return_value = {"id": 4, "nhanSu": 3, "tu_ngay": "2026-10-19", "nguoi_xac_nhan": None}
+        pending = {"id": 4, "nhanSu": 3, "tu_ngay": "2026-10-19", "nguoi_xac_nhan": None}
+        repo.change.return_value = dict(pending, nguoi_lap=2)
+        with self.assertRaises(PermissionDenied):
+            StaffService(repo, 5).confirm_change(make_actor("bgh"), {"id": 4})
+        repo.confirm.assert_not_called()
+        repo.change.return_value = dict(pending, nguoi_lap=7)
         StaffService(repo, 5).confirm_change(make_actor("bgh"), {"id": 4})
         repo.close_confirmed_from.assert_called_once_with(3, "2026-10-19")
         repo.confirm.assert_called_once_with(4, 2)
-        repo.change.return_value = {"id": 4, "nhanSu": 3, "tu_ngay": "2026-10-19", "nguoi_xac_nhan": 2}
+        repo.change.return_value = dict(pending, nguoi_lap=7, nguoi_xac_nhan=2)
         with self.assertRaises(BusinessRuleViolation):
             StaffService(repo, 5).confirm_change(make_actor("bgh"), {"id": 4})
+
+
+def change(status, start, end=None):
+    return {"trang_thai": status, "tu_ngay": start, "den_ngay": end}
+
+
+def degree(kind="Cao đẳng sư phạm mầm non", **changes):
+    return {"loai": kind, "ten": None, "chuyen_nganh": None, "ngay_cap": "2018-06-01", "doi_chieu": "Đã đối chiếu",
+            **changes}
+
+
+class WorkStatusRules(unittest.TestCase):
+    def test_leave_ends_on_its_end_date(self):
+        # Danh sách truyền vào chỉ gồm biến động đã xác nhận, bắt đầu không sau ngày xét, mới nhất trước.
+        rows = [change("Tạm nghỉ", "2026-10-19", "2026-10-31"), change("Đang làm", "2025-08-01", "2026-10-19")]
+        for day, expected in (("2026-10-19", "Tạm nghỉ"), ("2026-10-30", "Tạm nghỉ"), ("2026-10-31", "Đang làm")):
+            with self.subTest(day=day):
+                self.assertEqual(status_on(rows, day).status, expected)
+        self.assertTrue(status_on(rows, "2026-10-31").returned)
+        self.assertEqual(status_on(rows, "2026-10-31").since, "2026-10-31")
+
+    def test_other_states(self):
+        self.assertIsNone(status_on([], "2026-10-12").status)
+        self.assertEqual(status_on([change("Nghỉ", "2026-10-19", "2026-10-31")], "2026-12-01").status, "Nghỉ")
+        contract = [change("Đang làm", "2026-10-01", "2026-11-01")]
+        self.assertTrue(status_on(contract, "2026-10-31").working)
+        self.assertFalse(status_on(contract, "2026-11-01").working)
+        rehired = status_on([change("Đang làm", "2026-10-19"), change("Nghỉ", "2026-09-01")], "2026-10-19")
+        self.assertTrue(rehired.working and rehired.returned)
+
+    def test_teaching_degree(self):
+        for row, accepted in ((degree(), True), (degree("Đại học", chuyen_nganh="Giáo dục mầm non"), True),
+                              (degree("BẰNG CAO ĐẲNG", ten="Cử nhân", chuyen_nganh="SƯ PHẠM  MẦM NON"), True),
+                              (degree("Trung cấp sư phạm mầm non"), False), (degree("Sư phạm mầm non"), False),
+                              (degree("Đại học sư phạm Toán"), False), (degree("Đại học kế toán"), False),
+                              (degree("Chứng chỉ sư phạm mầm non", ten="Đại học Sư phạm Hà Nội"), False),
+                              (degree(doi_chieu="Thiếu"), False), (degree(ngay_cap="2026-10-12"), True),
+                              (degree(ngay_cap="2026-10-13"), False)):
+            with self.subTest(row=row):
+                self.assertEqual(TeachingQualification.accepts(row, "2026-10-12"), accepted)
+
+    def test_obstacle_reason(self):
+        day = "2026-10-12"
+        self.assertIsNone(teaching_obstacle(status_on([change("Đang làm", day)], day), [degree()], day))
+        for rows, credentials, text in (([], [degree()], "xác nhận"), ([change("Nghỉ", day)], [degree()], "nghỉ việc"),
+                                        ([change("Tạm nghỉ", day, "2026-10-30")], [degree()], "tạm nghỉ"),
+                                        ([change("Đang làm", day)], [], "bằng")):
+            with self.subTest(text=text):
+                self.assertIn(text, teaching_obstacle(status_on(rows, day), credentials, day))
 
 
 class LeaveRequestBoundaries(unittest.TestCase):
@@ -97,12 +151,33 @@ class AssignmentRules(unittest.TestCase):
 class ScheduleServiceWithMocks(unittest.TestCase):
     def setUp(self):
         self.repo = Mock()
-        self.service = ScheduleService(self.repo, 5)
+        self.repo.leave_overlap.return_value = False
+        self.repo.leaves_of.return_value = []
+        self.staff, self.enrollment = Mock(), Mock()
+        self.staff.teaching_obstacle.return_value = None
+        self.service = ScheduleService(self.repo, 5, self.staff, self.enrollment)
+
+    def test_ineligible_line_is_neither_saved_nor_approved(self):
+        self.repo.plan.return_value = {"id": 9, "nguoi_lap": 7, "trang_thai": "Nháp", "ngay_hieu_luc": "2026-10-20"}
+        self.repo.plan_lines.return_value = [dict(LINE, id=1)]
+        self.repo.conflicts.return_value = []
+        for obstacle, class_open in (("đang tạm nghỉ", True), (None, False)):
+            self.staff.teaching_obstacle.return_value = obstacle
+            self.enrollment.class_active.return_value = class_open
+            with self.subTest(obstacle=obstacle, class_open=class_open):
+                with self.assertRaises(BusinessRuleViolation):
+                    self.service.add_line(make_actor("vp"), dict(LINE, phuongAn=9))
+                self.repo.plan.return_value = {"id": 9, "nguoi_lap": 7, "trang_thai": "Chờ duyệt"}
+                with self.assertRaises(BusinessRuleViolation):
+                    self.service.decide_plan(make_actor("bgh"), {"id": 9, "quyet_dinh": "Đã duyệt"})
+                self.repo.plan.return_value = {"id": 9, "nguoi_lap": 7, "trang_thai": "Nháp", "ngay_hieu_luc": "2026-10-20"}
+        self.repo.add_line.assert_not_called()
+        self.repo.update_plan.assert_not_called()
 
     def test_plan_with_conflict_is_not_approved(self):
         self.repo.plan.return_value = {"id": 9, "nguoi_lap": 7, "trang_thai": "Chờ duyệt"}
-        self.repo.plan_lines.return_value = [{"id": 1}]
-        self.repo.has_conflict.return_value = True
+        self.repo.plan_lines.return_value = [dict(LINE, id=1)]
+        self.repo.conflicts.return_value = [dict(LINE, id=2, ma_lop="B", ho_ten="Mai")]
         with self.assertRaises(BusinessRuleViolation):
             self.service.decide_plan(make_actor("bgh"), {"id": 9, "quyet_dinh": "Đã duyệt"})
         self.repo.update_plan.assert_not_called()

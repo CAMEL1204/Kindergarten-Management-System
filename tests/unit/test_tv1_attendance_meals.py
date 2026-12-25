@@ -6,7 +6,7 @@ from tests.unit.fakes import make_actor
 from src.shared.contracts import TripQuery
 from src.shared.errors import BusinessRuleViolation
 from src.shared.events import EventBus, SourceDataChanged
-from src.tv1.domain.attendance import AdjustmentReview, AttendanceEvaluator, DailyAttendance
+from src.tv1.domain.attendance import AdjustmentReview, AttendanceEvaluator, DailyAttendance, HandoverSnapshot
 from src.tv1.domain.meals import AdjustmentConfirmation, MealCount, MealHandover
 from src.tv1.services.attendance import AttendanceService
 
@@ -24,17 +24,41 @@ class Evaluation(unittest.TestCase):
     def test_present_late_and_morning_flag_boundaries(self):
         on_time = AttendanceEvaluator.evaluate(DAY, trip("08:30"), None, CONFIG)
         self.assertEqual((on_time["ket_qua"], on_time["den_muon"], on_time["co_mat_moc_sang"]), ("Có mặt", 0, 1))
-        late = AttendanceEvaluator.evaluate(DAY, trip("08:31"), None, CONFIG)
+        before_handover = AttendanceEvaluator.evaluate(DAY, trip("08:44"), None, CONFIG)
+        self.assertEqual((before_handover["den_muon"], before_handover["co_mat_moc_sang"]), (0, 0))
+        late = AttendanceEvaluator.evaluate(DAY, trip("08:45"), None, CONFIG)  # từ mốc bàn giao (QT-DT-06)
         self.assertEqual((late["den_muon"], late["co_mat_moc_sang"]), (1, 0))
         recorded_late = AttendanceEvaluator.evaluate(DAY, trip("08:10", "08:31"), None, CONFIG)
         self.assertEqual((recorded_late["den_muon"], recorded_late["co_mat_moc_sang"]), (0, 0))
 
     def test_notice_and_unknown(self):
-        excused = AttendanceEvaluator.evaluate(DAY, None, 4, CONFIG)
-        self.assertEqual((excused["ket_qua"], excused["baoNghi"], excused["luotDon"]), ("Vắng có phép", 4, None))
+        noted = AttendanceEvaluator.evaluate(DAY, None, 4, CONFIG)  # báo nghỉ chỉ là căn cứ (QT-DD-02)
+        self.assertEqual((noted["ket_qua"], noted["baoNghi"], noted["luotDon"]), ("Chờ xác minh", 4, None))
         both = AttendanceEvaluator.evaluate(DAY, trip("07:50"), 4, CONFIG)
         self.assertEqual((both["ket_qua"], both["baoNghi"]), ("Có mặt", None))  # lượt đón thắng báo nghỉ
         self.assertEqual(AttendanceEvaluator.evaluate(DAY, None, None, CONFIG)["ket_qua"], "Chờ xác minh")
+
+    def test_teacher_conclusion_order(self):
+        """Lượt đón > nghỉ dài ngày > kết luận của giáo viên; báo nghỉ không tự cho kết quả (QT-DD-02, QT-DD-05, QT-DD-06)."""
+        excused, unexcused = "Vắng có phép", "Vắng không phép"
+        for arrived, notice, long_leave, conclusion, expected in (
+                (None, None, False, unexcused, unexcused), (None, None, False, excused, excused),
+                (None, 4, False, unexcused, unexcused), (None, 4, False, None, "Chờ xác minh"),
+                (None, None, True, unexcused, excused), (trip("07:50"), None, False, unexcused, "Có mặt"),
+                (trip("07:50"), 4, True, unexcused, "Có mặt"), (None, None, False, None, "Chờ xác minh")):
+            with self.subTest(notice=notice, long_leave=long_leave, conclusion=conclusion):
+                self.assertEqual(AttendanceEvaluator.evaluate(DAY, arrived, notice, CONFIG, long_leave, conclusion)["ket_qua"],
+                                 expected)
+
+    def test_handover_uses_conclusion_known_at_cutoff(self):
+        snapshot = HandoverSnapshot(DAY, CONFIG)
+        for conclusion, at, notice, expected in (
+                ("Vắng có phép", "08:45", None, True), ("Vắng có phép", "08:46", None, None),
+                ("Vắng không phép", "08:45", 4, False), ("Vắng không phép", "08:46", 4, 4), (None, None, 4, 4)):
+            record = {"ket_luan_vang": conclusion, "luc_ket_luan": at and f"{DAY} {at}"}
+            with self.subTest(conclusion=conclusion, at=at):
+                self.assertEqual(snapshot.absence_basis(notice, record), expected)
+        self.assertEqual(snapshot.absence_basis(4, None), 4)
 
 
 class LockRules(unittest.TestCase):
@@ -84,7 +108,7 @@ class SyncAfterTripMockedTv2(unittest.TestCase):
         self.placement = {"id": 5, "tre": 1, "lop": 1}
 
     def test_before_lock_updates_record_directly(self):
-        self.repo.record_for.return_value = {"id": 7, "ngayLop": 3, "phien": 1}
+        self.repo.record_for.return_value = {"id": 7, "ngayLop": 3, "phien": 1, "ket_luan_vang": "Vắng không phép"}
         self.service.sync_after_trip(make_actor("gv", DAY, "08:20"), self.placement, 9, "Ghi lượt đón")
         self.assertEqual(self.repo.update_record.call_args.kwargs["ket_qua"], "Có mặt")
         self.assertEqual(self.repo.update_record.call_args.kwargs["phien"], 2)
@@ -95,7 +119,7 @@ class SyncAfterTripMockedTv2(unittest.TestCase):
         self.repo.class_day.return_value["trang_thai"] = "Khóa ngày"
         self.repo.record_for.return_value = {"id": 7, "ngayLop": 3, "phien": 1, "ket_qua": "Chờ xác minh",
                                              "luotDon": None, "baoNghi": None, "den_muon": 0,
-                                             "co_mat_moc_sang": 0}
+                                             "co_mat_moc_sang": 0, "ket_luan_vang": None}
         self.service.sync_after_trip(make_actor("gv", DAY, "09:05"), self.placement, 9, "Đến muộn")
         values = self.repo.update_record.call_args.kwargs
         self.assertEqual((values["ket_qua"], values["luotDon"], values["co_mat_moc_sang"]), ("Có mặt", 9, 0))
@@ -103,7 +127,7 @@ class SyncAfterTripMockedTv2(unittest.TestCase):
         self.repo.add_adjustment.assert_not_called()
 
     def test_record_in_other_class_is_blocked(self):
-        self.repo.record_for.return_value = {"id": 7, "ngayLop": 99, "phien": 1}
+        self.repo.record_for.return_value = {"id": 7, "ngayLop": 99, "phien": 1, "ket_luan_vang": None}
         with self.assertRaises(BusinessRuleViolation):
             self.service.sync_after_trip(make_actor("gv", DAY, "08:20"), self.placement, 9, "x")
 

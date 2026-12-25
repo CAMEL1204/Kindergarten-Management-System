@@ -23,7 +23,9 @@ class TripRules(unittest.TestCase):
     def test_departure_basis(self):
         record = TripRecord("Trả", "16:00", "16:05", "2026-10-14")
         arrival = {"id": 3, "luc_thuc_te": "2026-10-14 16:00"}
-        record.ensure_basis(arrival, 1, None, None)  # đón đúng phút trả vẫn hợp lệ
+        with self.assertRaises(BusinessRuleViolation):  # cùng phút bị từ chối, khớp trigger CSDL
+            record.ensure_basis(arrival, 1, None, None)
+        record.ensure_basis({"id": 3, "luc_thuc_te": "2026-10-14 15:59"}, 1, None, None)
         with self.assertRaises(BusinessRuleViolation):
             record.ensure_basis({"id": 3, "luc_thuc_te": "2026-10-14 16:01"}, 1, None, None)
         with self.assertRaises(BusinessRuleViolation):
@@ -86,6 +88,7 @@ class HandoffServiceCrossContract(unittest.TestCase):
         self.repo.savepoint.side_effect = lambda: nullcontext()
         self.enrollment = create_autospec(EnrollmentQuery, instance=True)
         self.enrollment.active_placement.return_value = PLACEMENT
+        self.enrollment.school_days.side_effect = lambda child, start, end: {start: 1}
         self.custody = create_autospec(CustodyQuery, instance=True)
         self.attendance = create_autospec(AttendanceRecorder, instance=True)
         self.service = HandoffService(self.repo, self.enrollment, self.custody, self.attendance, 35)
@@ -99,7 +102,8 @@ class HandoffServiceCrossContract(unittest.TestCase):
     def test_departure_does_not_touch_attendance(self):
         self.repo.latest_trip.side_effect = lambda child, day, kind: (
             {"id": 3, "luc_thuc_te": "2026-10-14 07:50"} if kind == "Đón" else None)
-        self.custody.guardian.return_value = {"tre": 1, "tu_ngay": "2026-10-01", "den_ngay": None, "nguoi": 9}
+        self.custody.guardian.return_value = {"tre": 1, "tu_ngay": "2026-10-01", "den_ngay": None, "nguoi": 9,
+                                              "chinh": 1}
         self.service.record_trip(make_actor("gv", "2026-10-14", "16:10"),
                                  {"tre": 1, "loai": "Trả", "gio": "16:00", "giamHo": 1})
         self.attendance.sync_after_trip.assert_not_called()

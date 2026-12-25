@@ -61,7 +61,7 @@ INSERT INTO HIEU_LUC_LOP (id, lop, chi_tieu, trang_thai, tu_ngay, den_ngay, quye
     (3, 3, 20, 'Hoạt động', '2025-09-01', '2026-06-30', 'QĐ năm trước');
 
 INSERT INTO VAN_BANG (id, nhanSu, loai, so_hieu, ngay_cap, han_dung, doi_chieu) VALUES
-    (1, 1, 'Sư phạm mầm non', 'SP01', '2016-06-01', NULL, 'Đã đối chiếu');
+    (1, 1, 'Cao đẳng sư phạm mầm non', 'SP01', '2016-06-01', NULL, 'Đã đối chiếu');
 
 INSERT INTO BIEN_DONG_NHAN_SU (id, nhanSu, trang_thai, dung_lop, day_thay, tu_ngay, den_ngay, can_cu, nguoi_xac_nhan) VALUES
     (1, 1, 'Đang làm', 1, 1, '2025-08-01', NULL, 'Hồ sơ nhân sự', 2),
@@ -148,11 +148,11 @@ INSERT INTO NGAY_LOP (id, lop, cauHinh, ngay_hoc, luc_ban_giao, trang_thai, luc_
     (1, 1, 1, '2026-10-12', '2026-10-12 08:30', 'Khóa ngày', '2026-10-12 09:00', NULL, '2026-10-12 08:30', 0),
     (2, 1, 1, '2026-10-13', '2026-10-13 08:30', 'Khóa ngày', '2026-10-13 09:00', NULL, '2026-10-13 08:30', 0);
 
-INSERT INTO CHUYEN_CAN_NGAY (id, ngayLop, xepLop, luotDon, baoNghi, tre, ngay_hoc, ket_qua, den_muon, co_mat_moc_sang, ban_giao, phien) VALUES
-    (1, 1, 2, 1, NULL, 1, '2026-10-12', 'Có mặt', 0, 1, 'Có mặt', 1),
-    (2, 1, 3, NULL, 1, 2, '2026-10-12', 'Vắng có phép', 0, 0, 'Báo nghỉ', 1),
-    (3, 2, 2, 4, NULL, 1, '2026-10-13', 'Có mặt', 0, 0, 'Chưa ghi nhận', 2),
-    (4, 2, 3, NULL, 1, 2, '2026-10-13', 'Vắng có phép', 0, 0, 'Báo nghỉ', 1);
+INSERT INTO CHUYEN_CAN_NGAY (id, ngayLop, xepLop, luotDon, baoNghi, tre, ngay_hoc, ket_qua, den_muon, co_mat_moc_sang, ban_giao, phien, ket_luan_vang, can_cu_ket_luan, nguoi_ket_luan, luc_ket_luan) VALUES
+    (1, 1, 2, 1, NULL, 1, '2026-10-12', 'Có mặt', 0, 1, 'Có mặt', 1, NULL, NULL, NULL, NULL),
+    (2, 1, 3, NULL, 1, 2, '2026-10-12', 'Vắng có phép', 0, 0, 'Báo nghỉ', 1, 'Vắng có phép', 'Đối chiếu báo nghỉ của phụ huynh', 1, '2026-10-12 08:10'),
+    (3, 2, 2, 4, NULL, 1, '2026-10-13', 'Có mặt', 0, 0, 'Chưa ghi nhận', 2, NULL, NULL, NULL, NULL),
+    (4, 2, 3, NULL, 1, 2, '2026-10-13', 'Vắng có phép', 0, 0, 'Báo nghỉ', 1, 'Vắng có phép', 'Đối chiếu báo nghỉ của phụ huynh', 1, '2026-10-13 08:10');
 
 INSERT INTO DE_NGHI_DIEU_CHINH (id, chuyenCan, luotCanCu, truoc, sau, ly_do, chung_cu, nguoi_de_nghi, nguoi_duyet, luc_de_nghi, luc_duyet, trang_thai) VALUES
     (1, 3, 4, 'Có mặt, đến muộn', 'Có mặt, đúng giờ', 'Sửa giờ đến', 'Sổ trực 08:29', 1, 2, '2026-10-13 09:05', '2026-10-13 09:10', 'Đã duyệt');
@@ -300,3 +300,21 @@ UPDATE TAI_KHOAN SET vai_tro_co_ban=CASE ten_dang_nhap
     WHEN 'gv.an' THEN 'gv' WHEN 'bgh.lan' THEN 'bgh' WHEN 'gv.ha' THEN 'gv2' WHEN 'gv.mai' THEN 'gv3'
     WHEN 'kt.minh' THEN 'kt' WHEN 'bep.thu' THEN 'bep' WHEN 'vp.ngoc' THEN 'vp'
     WHEN 'bgh.huong' THEN 'deputy' END;
+
+-- Nhân sự mới tiếp nhận, chưa được cấp tài khoản (dùng cho kiểm thử cấp tài khoản MH-01).
+INSERT INTO NHAN_SU (id, ma, ho_ten, ngay_sinh, loai_giay, so_giay, chuc_danh, loai_nhan_su, hop_dong, ngay_tiep_nhan, sdt, email) VALUES (9, 'GV04', 'Linh', '1996-06-15', 'CCCD', 'NS09', 'Giáo viên', 'Giáo viên', 'Thử việc', '2026-10-01', '0901000009', 'gv.linh@demo.mamnon.test');
+
+-- Mọi nhân sự mẫu đã được Ban giám hiệu xác nhận làm việc: điều kiện để có tài khoản (UC-01, QT-NS-02).
+INSERT INTO BIEN_DONG_NHAN_SU (id, nhanSu, trang_thai, dung_lop, day_thay, tu_ngay, den_ngay, can_cu, nguoi_xac_nhan) VALUES
+    (4, 2, 'Đang làm', 0, 0, '2025-08-01', NULL, 'Hồ sơ nhân sự', 2),
+    (5, 5, 'Đang làm', 0, 0, '2025-08-01', NULL, 'Hồ sơ nhân sự', 2),
+    (6, 6, 'Đang làm', 0, 0, '2025-08-01', NULL, 'Hồ sơ nhân sự', 2),
+    (7, 7, 'Đang làm', 0, 0, '2025-08-01', NULL, 'Hồ sơ nhân sự', 2),
+    (8, 8, 'Đang làm', 0, 1, '2025-08-01', NULL, 'Hồ sơ nhân sự', 2),
+    (9, 9, 'Đang làm', 1, 1, '2026-10-01', NULL, 'Hồ sơ nhân sự', 2);
+-- Bằng của giáo viên và phó hiệu trưởng chuyên môn: đủ điều kiện đứng lớp hoặc dạy thay (QT-NS-02).
+INSERT INTO VAN_BANG (id, nhanSu, loai, so_hieu, ngay_cap, han_dung, doi_chieu) VALUES
+    (2, 3, 'Cao đẳng sư phạm mầm non', 'SP02', '2014-06-15', NULL, 'Đã đối chiếu'),
+    (3, 4, 'Đại học giáo dục mầm non', 'SP03', '2017-06-20', NULL, 'Đã đối chiếu'),
+    (4, 8, 'Đại học giáo dục mầm non', 'SP08', '2010-06-18', NULL, 'Đã đối chiếu'),
+    (5, 9, 'Cao đẳng sư phạm mầm non', 'SP09', '2018-06-20', NULL, 'Đã đối chiếu');

@@ -80,7 +80,7 @@ window.DemoNav = (() => {
   }
   function mountAppSidebar({html, desktop, drawer, trigger, demo, role, home, password, session}) {
     if (!mobileShellViewport) {
-      mobileShellViewport = window.matchMedia("(max-width: 768px)");
+      mobileShellViewport = window.matchMedia("(max-width: 1023px)");
       mobileShellViewport.addEventListener("change", syncMobileShell);
     }
     syncMobileShell();
@@ -97,7 +97,7 @@ window.DemoNav = (() => {
         <span class="account-chevron" aria-hidden="true"></span></button>
         <div class="panel account-popover" id="${enc(id)}" popover="auto" role="dialog" aria-label="Tài khoản">
           <div class="account-profile">${identity}</div>
-          ${grants.length ? '<div class="account-grants"><p>Quyền chuyên trách đang hiệu lực</p><ul>' +
+          ${grants.length ? '<div class="account-grants"><p>Vai trò khác đang có, chuyển ở trang chủ</p><ul>' +
             grants.map(([, name]) => '<li>' + enc(name) + '</li>').join("") + '</ul></div>' : ""}
           <div class="account-actions">
             <a href="${enc(home)}">Về trang chủ</a>
@@ -247,6 +247,18 @@ window.DemoNav = (() => {
     if (!input.validity.valid) input.setCustomValidity(validityMessage(input));
   }, true);
   for (const type of ["input", "change"]) document.addEventListener(type, (event) => event.target.setCustomValidity?.(""), true);
+  // Gọi máy chủ. Mất mạng hoặc phản hồi hỏng được nói bằng tiếng Việt thay cho lỗi của trình duyệt.
+  async function request(url, options) {
+    try { return await fetch(url, options); }
+    catch { throw new Error("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại."); }
+  }
+  async function requestJSON(url, options) {
+    const response = await request(url, options);
+    const result = await response.json().catch(() => null);
+    if (response.ok && result) return result;
+    throw Object.assign(new Error(result ? result.error || "Yêu cầu không thành công." :
+      "Máy chủ đang gặp sự cố. Thử lại sau ít phút."), {status:response.status, field:result?.field});
+  }
   // Đổi mọi ô ngày/kỳ trong form về ISO. Trả về chuỗi lỗi nếu có ô sai định dạng.
   function convertDates(form, values) {
     for (const input of form.querySelectorAll("[data-kind]")) {
@@ -323,7 +335,7 @@ window.DemoNav = (() => {
     }
     return count;
   }
-  return { roles, url, params, enc, paint, screenTitle, renderRoleSidebar, mountAppSidebar, renderHubRoles, queueGroups,
+  return { request, requestJSON, roles, url, params, enc, paint, screenTitle, renderRoleSidebar, mountAppSidebar, renderHubRoles, queueGroups,
     firstAllowedScreen, scenarioRole, localRole, canOpenLocal, renderLocalHub,
     fromISO, toISO, dateAttrs, convertDates, readSession, writeSession, staffChangeAt, workingDays,
     demoStaff, demoGrants, staffUnavailable, hasGrant, childPlacement, tableAccess };

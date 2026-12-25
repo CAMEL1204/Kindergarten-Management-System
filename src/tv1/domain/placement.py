@@ -5,6 +5,8 @@ from ...shared.errors import rule, valid
 ATTENDING_KINDS = ("Xếp mới", "Tái nhập", "Chuyển lớp", "Quay lại")
 PLACEMENT_KINDS = ("Xếp mới", "Tái nhập", "Chuyển lớp", "Thôi học", "Nghỉ dài ngày", "Bảo lưu", "Quay lại")
 INTAKE_KINDS = ("Xếp mới", "Tái nhập")
+# Nghỉ dài ngày không đổi lớp: trẻ vẫn trong sĩ số và danh sách điểm danh (QT-XL-04, QT-DD-06).
+LONG_LEAVE, TRANSFER = "Nghỉ dài ngày", "Chuyển lớp"
 
 
 class PlacementChange:
@@ -19,6 +21,12 @@ class PlacementChange:
         valid(last_day is None or last_day >= start, "Ngày kết thúc phải từ ngày bắt đầu trở đi.")
         self.group, self.start = group, start
         self.end = next_day(last_day) if last_day else None
+
+    @staticmethod
+    def ensure_transfer(source, target):
+        """Chuyển lớp kết thúc ở lớp nguồn và bắt đầu ở lớp khác (QT-XL-03, UC-12)."""
+        rule(source, "Trẻ không thuộc lớp nguồn nào tại ngày hiệu lực. Trẻ quay lại dùng Quay lại hoặc Tái nhập.", "lop")
+        rule(source["lop"] != target, "Lớp đích trùng lớp trẻ đang học.", "lop")
 
     @property
     def needs_intake(self):
@@ -37,6 +45,14 @@ class ClassCapacity:
 
 class PlacementTimeline:
     """Khoảng hiệu lực của trẻ: không hai biến động đã duyệt cùng ngày bắt đầu."""
+
+    @staticmethod
+    def independent_kind(kind):
+        """Loại biến động chạy song song với kind: nghỉ dài ngày và chuyển lớp không kết thúc lẫn nhau.
+
+        Mọi biến động đi học khác cũng không bị cắt bởi khoảng nghỉ dài ngày bắt đầu sau đó.
+        """
+        return TRANSFER if kind == LONG_LEAVE else LONG_LEAVE
 
     @staticmethod
     def end_before_next(start, next_start, current_end):
@@ -62,6 +78,10 @@ class SchoolCalendar:
     def is_school_day(self, day):
         iso = day.isoformat()
         return day.weekday() < 5 and not any(start <= iso < end for start, end in self.holidays)
+
+    def count(self, start, end_exclusive):
+        """Số ngày có lịch học của trường trong khoảng [start, end_exclusive)."""
+        return sum(self.is_school_day(day) for day in each_day(start, end_exclusive))
 
     def school_days(self, ranges):
         """ranges: (lớp, từ ngày, đến ngày không tính). Trả về {ngày: lớp}."""

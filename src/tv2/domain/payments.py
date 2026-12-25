@@ -18,8 +18,12 @@ class Ledger(ABC):
     """Cổng sổ cái mà lớp chứng từ cần; PaymentRepository cài lớp này (DIP)."""
 
     @abstractmethod
-    def open_charges(self, child, stamp):
-        """Khoản đã phát hành còn nợ, cũ trước mới sau: dòng có id, con_no."""
+    def open_charges(self, child, stamp, bill=None):
+        """Khoản đã phát hành còn nợ, cũ trước mới sau: dòng có id, con_no. Có bill thì chỉ lấy bảng đó."""
+
+    @abstractmethod
+    def open_credits(self, child):
+        """Dư có còn dùng được của trẻ, phiếu cũ trước: dòng có id, du_con_lai."""
 
     @abstractmethod
     def effective_charge(self, charge_id):
@@ -31,7 +35,7 @@ class Ledger(ABC):
 
     @abstractmethod
     def allocations(self, charge=None, receipt=None):
-        """Phân bổ dương còn hiệu lực, mới trước cũ sau: phieu, khoan, so_tien."""
+        """Phần phiếu đã trả cho khoản, gồm cả cấn trừ dư có, mới trước cũ sau: phieu, khoan, so_tien."""
 
     @abstractmethod
     def post(self, voucher_id, receipt_id, charge_id, value):
@@ -92,6 +96,17 @@ class CreditKeeper:
             ledger.add_credit(receipt_id, effective["du_con_lai"])
 
 
+class CreditOffset:
+    """Dư có tự trừ vào bảng vừa phát hành: phiếu cũ dùng trước, không vượt số còn nợ của bảng (QT-HP-07)."""
+
+    @staticmethod
+    def apply(ledger, child, bill_id, stamp):
+        for credit in ledger.open_credits(child):
+            plan, _ = PaymentAllocator.allocate(credit["du_con_lai"], ledger.open_charges(child, stamp, bill_id))
+            for charge_id, value in plan:
+                ledger.use_credit(credit["id"], "Cấn trừ", value, stamp, target_charge=charge_id)
+
+
 class ReceiptPolicy:
     @staticmethod
     def ensure_reconciled(method, reconciled):
@@ -141,7 +156,7 @@ class ChargeAdjustment(AdjustmentVoucher):
     def post(self, ledger, voucher, child, stamp):
         rule(voucher["chieu_dieu_chinh"], "Chứng từ thiếu chiều điều chỉnh.")
         adjusted = ledger.effective_charge(voucher["khoanGoc"])
-        rule(adjusted["phai_thu"] >= adjusted["da_can_tru"], "Mức giảm vượt khoản sau cấn trừ.")
+        rule(adjusted["phai_thu"] >= 0, "Mức giảm vượt số phải thu của khoản.")
         rows = ledger.allocations(charge=voucher["khoanGoc"])
         for receipt_id, charge_id, value in PaymentAllocator.release(-adjusted["con_no"], rows):
             ledger.post(voucher["id"], receipt_id, charge_id, -value)
@@ -174,8 +189,9 @@ class ReceiptCorrection(AdjustmentVoucher):
 
 
 class CreditRefund(AdjustmentVoucher):
+    """Hoàn khi phụ huynh đề nghị hoặc trẻ thôi học (QT-HP-07); căn cứ là lý do ghi trên chứng từ."""
+
     kind = CREDIT_REFUND
-    needs_withdrawal = True
 
     def check_links(self, charge, receipt, direction):
         rule(receipt and not charge, "Hoàn dư chỉ chọn phiếu nguồn.")

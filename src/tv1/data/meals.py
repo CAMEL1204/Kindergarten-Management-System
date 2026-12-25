@@ -20,7 +20,12 @@ class MealRepository:
         return self.sql.insert("CHOT_SUAT", **values)
 
     def batch_of(self, meal_id, day_id):
-        return self.sql.scalar("SELECT id FROM CHOT_SUAT WHERE bua=? AND ngayLop=?", (meal_id, day_id))
+        """Bảng chốt của bữa này (Sáng, Trưa, Xế) trong ngày lớp, kể cả khi chốt theo phiên thực đơn khác.
+
+        Mỗi phiên thực đơn có dòng bữa riêng, nên so theo tên bữa chứ không theo mã dòng (QT-SA-02).
+        """
+        return self.sql.scalar("""SELECT c.id FROM CHOT_SUAT c JOIN BUA_AN b ON b.id=c.bua
+                                  WHERE c.ngayLop=? AND b.bua=(SELECT bua FROM BUA_AN WHERE id=?)""", (day_id, meal_id))
 
     def add_line(self, **values):
         return self.sql.insert("CHI_TIET_SUAT", **values)
@@ -78,14 +83,16 @@ class MealScreen:
             SELECT b.id AS bua,b.bua AS ten_bua,l.id AS _lop,l.ma,
                    CASE b.bua WHEN 'Sáng' THEN {CUTOFF_OF_DAY.format("sang")} WHEN 'Trưa' THEN {CUTOFF_OF_DAY.format("trua")}
                         ELSE {CUTOFF_OF_DAY.format("xe")} END AS moc_chot,
-                   (SELECT c.id FROM CHOT_SUAT c JOIN NGAY_LOP n ON n.id=c.ngayLop
-                    WHERE c.bua=b.id AND n.lop=l.id AND n.ngay_hoc=:day) AS bang_chot,
+                   (SELECT c.id FROM CHOT_SUAT c JOIN NGAY_LOP n ON n.id=c.ngayLop JOIN BUA_AN k ON k.id=c.bua
+                    WHERE k.bua=b.bua AND n.lop=l.id AND n.ngay_hoc=:day) AS bang_chot,
                    (SELECT c.so_ban_dau+coalesce((SELECT sum(CASE WHEN d.chieu='Tăng' THEN d.so_xac_nhan
                            ELSE -d.so_xac_nhan END) FROM DIEU_CHINH_SUAT d WHERE d.bangChot=c.id),0)
-                    FROM CHOT_SUAT c JOIN NGAY_LOP n ON n.id=c.ngayLop
-                    WHERE c.bua=b.id AND n.lop=l.id AND n.ngay_hoc=:day) AS can_giao
+                    FROM CHOT_SUAT c JOIN NGAY_LOP n ON n.id=c.ngayLop JOIN BUA_AN k ON k.id=c.bua
+                    WHERE k.bua=b.bua AND n.lop=l.id AND n.ngay_hoc=:day) AS can_giao
             FROM BUA_AN b JOIN THUC_DON m ON m.id=b.thucDon AND m.trang_thai='Đã duyệt' CROSS JOIN LOP l
             WHERE b.ngay=:day AND EXISTS (SELECT 1 FROM LICH_SU_XEP_LOP x WHERE x.lop=l.id AND {ACTIVE})
+              AND NOT EXISTS (SELECT 1 FROM BUA_AN s JOIN THUC_DON p ON p.id=s.thucDon AND p.trang_thai='Đã duyệt'
+                              WHERE s.ngay=b.ngay AND s.bua=b.bua AND p.phien>m.phien)
             ORDER BY CASE b.bua WHEN 'Sáng' THEN 1 WHEN 'Trưa' THEN 2 ELSE 3 END,l.ma""")
         kitchen = view.actor.role == "bep"
         for row in rows:

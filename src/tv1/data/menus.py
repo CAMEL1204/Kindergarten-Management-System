@@ -10,8 +10,8 @@ class MenuRepository:
     def next_revision(self, week):
         return self.sql.scalar("SELECT coalesce(max(phien),0)+1 FROM THUC_DON WHERE tuan=?", (week,))
 
-    def add_menu(self, week, revision):
-        return self.sql.insert("THUC_DON", tuan=week, phien=revision)
+    def add_menu(self, week, revision, creator):
+        return self.sql.insert("THUC_DON", tuan=week, phien=revision, nguoi_lap=creator)
 
     def menu(self, menu_id):
         return self.sql.get("THUC_DON", menu_id)
@@ -39,9 +39,9 @@ class MenuRepository:
         return self.sql.insert("PHAN_HOI_BUA_AN", **values)
 
     def batch_for(self, meal_id, group):
-        return self.sql.scalar("""SELECT s.id FROM CHOT_SUAT s JOIN NGAY_LOP n ON n.id=s.ngayLop
-                                  WHERE s.bua=? AND n.lop=?""", (meal_id, group))
-
+        return self.sql.scalar("""SELECT s.id FROM BUA_AN m JOIN BUA_AN b ON b.ngay=m.ngay AND b.bua=m.bua
+                                  JOIN CHOT_SUAT s ON s.bua=b.id JOIN NGAY_LOP n ON n.id=s.ngayLop
+                                  WHERE m.id=? AND n.lop=?""", (meal_id, group))
 
     def mark_announced(self, menu, group, account, stamp):
         self.sql.execute("""INSERT INTO THONG_BAO_THUC_DON(thucDon,lop,nguoi_ghi,luc_ghi)

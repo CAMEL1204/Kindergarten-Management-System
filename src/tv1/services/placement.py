@@ -2,9 +2,11 @@
 from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import BGH, CHILD, DECISION, END, PENDING, REASON, START, action, id_field
 from ...shared.contracts import EnrollmentQuery
+from ...shared.dates import previous_day
 from ...shared.errors import allowed, rule
 from ...shared.events import SourceDataChanged
-from ..domain.placement import PLACEMENT_KINDS, ClassCapacity, PlacementChange, PlacementTimeline, SchoolCalendar
+from ..domain.placement import (LONG_LEAVE, PLACEMENT_KINDS, TRANSFER, ClassCapacity, PlacementChange,
+                                PlacementTimeline, SchoolCalendar)
 
 
 class EnrollmentDirectory(EnrollmentQuery):
@@ -23,17 +25,26 @@ class EnrollmentDirectory(EnrollmentQuery):
         calendar = SchoolCalendar(self.catalog.holidays())
         return calendar.school_days(self.placements.attending_ranges(child, start, end_exclusive))
 
+    def period_days(self, start, end_exclusive):
+        return SchoolCalendar(self.catalog.holidays()).count(start, end_exclusive)
+
     def roster_size(self, group, day):
         return self.placements.roster_size(group, day)
 
     def has_withdrawal(self, child, day):
         return self.placements.has_withdrawal(child, day)
 
+    def class_active(self, group, day):
+        return self.placements.active_class_term(group, day) is not None
+
     def child_exists(self, child):
         return self.placements.child_exists(child)
 
     def class_by_code(self, code):
         return self.placements.class_by_code(code)
+
+    def class_code(self, group):
+        return self.placements.class_code(group)
 
 
 class PlacementApproval(ApprovalWorkflow):
@@ -64,10 +75,14 @@ class PlacementApproval(ApprovalWorkflow):
                 intake = self.children.latest_intake_before(child, start)
                 rule(intake and intake["trang_thai"] == "Đã duyệt" and self.children.papers_complete(intake["id"], start),
                      "Chưa đủ điều kiện bắt đầu học.")
+            if row["loai"] == TRANSFER:
+                # Mở lớp năm học: xếp lớp năm cũ có thể kết thúc đúng ngày lớp mới bắt đầu.
+                PlacementChange.ensure_transfer(self.placements.active_placement(child, start)
+                                                or self.placements.active_placement(child, previous_day(start)), row["lop"])
             rule(self.placements.active_class_term(row["lop"], start), "Lớp chưa hoạt động vào ngày hiệu lực.")
             self.capacity.ensure_room(self.placements.class_size_without(row["lop"], child, start))
-        new_end = PlacementTimeline.end_before_next(start, self.placements.next_approved_start(child, start),
-                                                    row["den_ngay"])
+        next_start = self.placements.next_approved_start(child, start, PlacementTimeline.independent_kind(row["loai"]))
+        new_end = PlacementTimeline.end_before_next(start, next_start, row["den_ngay"])
         if row["dien_di_hoc"]:
             self.check_capacity(row["lop"], child, start, new_end or row["den_ngay"])
         if new_end:
@@ -75,7 +90,12 @@ class PlacementApproval(ApprovalWorkflow):
         affected = self.attendance.affected_by_move(child, start)
         PlacementTimeline.ensure_retro_target(affected, row["lop"])
         self.attendance.request_relocation(actor, row, affected)
-        self.placements.close_previous(child, start)
+        if row["loai"] == LONG_LEAVE:
+            self.placements.close_previous(child, start, only=LONG_LEAVE)
+        elif row["loai"] == TRANSFER:
+            self.placements.close_previous(child, start, keep=LONG_LEAVE)
+        else:
+            self.placements.close_previous(child, start)
 
     def save(self, actor, record, status, reason):
         self.placements.set_decision(record["id"], status)
@@ -95,6 +115,8 @@ class PlacementService:
         change = PlacementChange(data["loai"], data.get("lop"), data["tu_ngay"], data.get("den_ngay"))
         if change.attending:
             rule(self.placements.active_class_term(change.group, change.start), "Lớp chưa hoạt động vào ngày hiệu lực.")
+        if change.kind == TRANSFER:
+            PlacementChange.ensure_transfer(self.placements.active_placement(data["tre"], change.start), change.group)
         return {"id": self.placements.add(tre=data["tre"], lop=change.group, loai=change.kind, tu_ngay=change.start,
                                           den_ngay=change.end, ly_do=data["ly_do"], dien_di_hoc=int(change.attending),
                                           luc_ghi=actor.stamp, quyet_dinh=PENDING, nguoi_lap=actor.id)}

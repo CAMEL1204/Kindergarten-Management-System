@@ -42,7 +42,7 @@ class DemoSettings:
     initial_password: str
     # Tệp đăng nhập sinh cục bộ (đường dẫn này nằm trong .gitignore).
     login_file: Path
-    # Hiện mã OTP giả lập trên màn hình quên mật khẩu (không tích hợp SMTP/SMS).
+    # Ghi mã OTP ra nhật ký máy chủ khi chưa tích hợp SMTP/SMS. Không bao giờ trả mã cho phía gọi.
     show_demo_otp: bool
 
 

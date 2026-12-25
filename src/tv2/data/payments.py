@@ -1,7 +1,7 @@
 """NV06 - Truy cập PHIEU_THU, PHAN_BO_THANH_TOAN, SO_DU_CO, SU_DUNG_SO_DU_CO,
 CHUNG_TU_DIEU_CHINH, BUT_TOAN_PHAN_BO và các view hiệu lực (kho D7)."""
 from ..domain.payments import Ledger
-from .billing import credit_sources_panel, debts_panel, render_finance_follow_up
+from .billing import credit_sources_panel, debts_panel, main_guardians_panel, render_finance_follow_up
 
 
 class PaymentRepository(Ledger):
@@ -9,14 +9,21 @@ class PaymentRepository(Ledger):
         self.sql = sql
 
     # Ledger
-    def open_charges(self, child, stamp):
+    def open_charges(self, child, stamp, bill=None):
         return self.sql.rows("""
             SELECT k.id, h.con_no FROM KHOAN_PHAI_THU k JOIN KHOAN_HIEU_LUC h ON h.id=k.id
             JOIN BANG_PHAI_THU b ON b.id=k.bang JOIN KY_THU y ON y.id=b.ky
             WHERE b.tre=? AND b.trang_thai='Đã duyệt' AND b.luc_phat_hanh<=?
-              AND k.loai<>'Miễn giảm' AND h.con_no>0
+              AND k.loai<>'Miễn giảm' AND h.con_no>0 AND (? IS NULL OR b.id=?)
             ORDER BY y.tu_ngay,k.id
-        """, (child, stamp))
+        """, (child, stamp, bill, bill))
+
+    def open_credits(self, child):
+        return self.sql.rows("""
+            SELECT s.id, h.du_con_lai FROM SO_DU_CO s JOIN PHIEU_THU p ON p.id=s.phieuNguon
+            JOIN PHIEU_HIEU_LUC h ON h.id=p.id
+            WHERE p.tre=? AND h.du_con_lai>0 ORDER BY p.ngay_thu,p.id
+        """, (child,))
 
     def effective_charge(self, charge_id):
         return self.sql.get("KHOAN_HIEU_LUC", charge_id)
@@ -26,10 +33,14 @@ class PaymentRepository(Ledger):
 
     def allocations(self, charge=None, receipt=None):
         return self.sql.rows("""
-            SELECT a.phieu,a.khoan,a.so_tien FROM PHAN_BO_HIEU_LUC a
+            SELECT a.phieu,a.khoan,sum(a.so_tien) AS so_tien FROM (
+                SELECT phieu,khoan,so_tien FROM PHAN_BO_HIEU_LUC
+                UNION ALL SELECT s.phieuNguon,u.khoanDich,u.so_tien FROM SU_DUNG_SO_DU_CO u
+                          JOIN SO_DU_CO s ON s.id=u.soDu WHERE u.khoanDich IS NOT NULL) a
             JOIN PHIEU_THU p ON p.id=a.phieu JOIN KHOAN_PHAI_THU k ON k.id=a.khoan
             JOIN BANG_PHAI_THU b ON b.id=k.bang JOIN KY_THU y ON y.id=b.ky
-            WHERE a.so_tien>0 AND (? IS NULL OR a.khoan=?) AND (? IS NULL OR a.phieu=?)
+            WHERE (? IS NULL OR a.khoan=?) AND (? IS NULL OR a.phieu=?)
+            GROUP BY a.phieu,a.khoan HAVING sum(a.so_tien)>0
             ORDER BY p.ngay_thu DESC,p.id DESC,y.tu_ngay DESC,a.khoan DESC
         """, (charge, charge, receipt, receipt))
 
@@ -85,7 +96,8 @@ class PaymentScreen:
                    h.da_phan_bo,h.da_hoan_chenh_lech,h.du_con_lai,p.trang_thai,n.ho_ten AS nguoi_thu
                    FROM PHIEU_THU p JOIN PHIEU_HIEU_LUC h ON h.id=p.id JOIN TRE t ON t.id=p.tre
                    JOIN TAI_KHOAN a ON a.id=p.nguoi_thu JOIN NHAN_SU n ON n.id=a.nhanSu ORDER BY p.ngay_thu,p.id""")
-        view.panel("allocations", "Phân bổ hiệu lực", "SELECT phieu,khoan,so_tien FROM PHAN_BO_HIEU_LUC ORDER BY phieu,khoan")
+        view.panel("allocations", "Phân bổ hiệu lực", """SELECT phieu,khoan,so_tien FROM PHAN_BO_HIEU_LUC
+                   WHERE so_tien>=0 ORDER BY phieu,khoan""")
         credit_sources_panel(view)
         view.panel("credit_uses", "Lịch sử cấn trừ & hoàn dư", """SELECT id,soDu,khoanDich,chungTu,loai,so_tien,
                    luc_hach_toan FROM SU_DUNG_SO_DU_CO ORDER BY id""")
@@ -95,3 +107,4 @@ class PaymentScreen:
         view.panel("postings", "Bút toán phân bổ", "SELECT id,chungTu,phieu,khoan,so_tien FROM BUT_TOAN_PHAN_BO ORDER BY id")
         render_finance_follow_up(view)
         view.panel("children", "Danh sách trẻ", "SELECT id,ma,ho_ten FROM TRE")
+        main_guardians_panel(view)

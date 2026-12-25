@@ -15,7 +15,7 @@ class AccountDirectory(ABC):
 
     @abstractmethod
     def account(self, account_id):
-        """Trả về dict có id, nhanSu, trang_thai hoặc None."""
+        """Trả về dict có id, nhanSu, trang_thai, vai_tro_co_ban, he_thong_con (cấp thêm) hoặc None."""
 
 
 class GrantQuery(ABC):
@@ -62,6 +62,10 @@ class EnrollmentQuery(ABC):
         """Các ngày đi học (thứ hai đến thứ sáu, trừ lịch nghỉ) -> ID lớp."""
 
     @abstractmethod
+    def period_days(self, start, end_exclusive):
+        """Số ngày có lịch học của trường trong khoảng, không phụ thuộc trẻ."""
+
+    @abstractmethod
     def roster_size(self, group, day):
         """Sĩ số đi học của lớp tại ngày."""
 
@@ -70,12 +74,20 @@ class EnrollmentQuery(ABC):
         """True nếu có quyết định thôi học hiệu lực tại ngày."""
 
     @abstractmethod
+    def class_active(self, group, day):
+        """True nếu lớp có quyết định hoạt động phủ ngày (QT-PC-01)."""
+
+    @abstractmethod
     def child_exists(self, child):
         """True nếu có hồ sơ trẻ."""
 
     @abstractmethod
     def class_by_code(self, code):
-        """ID lớp mới nhất theo mã lớp hoặc None."""
+        """ID lớp theo mã lớp, không phân biệt hoa thường nhưng ưu tiên mã viết đúng; hoặc None."""
+
+    @abstractmethod
+    def class_code(self, group):
+        """Mã lớp viết đúng như trong danh mục, theo ID lớp."""
 
 
 class CustodyQuery(ABC):
@@ -115,6 +127,39 @@ class AttendanceRecorder(ABC):
 
 
 # ---- TV2 cài, TV1 dùng -------------------------------------------------------
+
+@dataclass(frozen=True)
+class WorkStatus:
+    """Trạng thái làm việc của một nhân sự tại một ngày, chỉ tính biến động đã xác nhận (QT-NS-03).
+
+    status là Đang làm, Tạm nghỉ, Nghỉ hoặc None (chưa được xác nhận làm việc). returned: vừa trở lại
+    làm việc sau một lần nghỉ.
+    """
+
+    status: str | None = None
+    since: str | None = None
+    returned: bool = False
+
+    @property
+    def working(self):
+        return self.status == "Đang làm"
+
+    @property
+    def away(self):
+        return self.status in ("Tạm nghỉ", "Nghỉ")
+
+
+class StaffDirectory(ABC):
+    """NV04 (TV2): trạng thái làm việc và danh sách đủ điều kiện đứng lớp (QT-NS-02, QT-NS-03, YC-NS-05)."""
+
+    @abstractmethod
+    def work_status(self, staff, day):
+        """WorkStatus của nhân sự tại ngày."""
+
+    @abstractmethod
+    def eligible_teachers(self, day):
+        """Dòng (id, ma, ho_ten) của nhân sự đủ điều kiện đứng lớp tại ngày hoặc sẽ đi làm từ ngày sau đó."""
+
 
 class TeachingScope(ABC):
     """NV04 + NV05 (TV2): giáo viên có được giao lớp tại ngày, giờ hay không."""
@@ -175,6 +220,10 @@ class ClassOpeningRecorder(ABC):
     def homeroom_decided(self, actor, groups):
         """Phương án có dòng Chủ nhiệm của các lớp này vừa được duyệt."""
 
+    @abstractmethod
+    def awaiting_opening(self, group):
+        """True nếu lớp có hồ sơ mở lớp năm học chưa vào vận hành: GVCN được trình trước khi lớp hoạt động."""
+
 
 # ---- Báo cáo (TV2 định nghĩa khung, hai bên cùng cài chỉ tiêu) ----------------
 
@@ -187,6 +236,15 @@ class MetricResult:
     sources: dict = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class MetricLine:
+    """Một dòng số liệu của báo cáo để người lập ghi chú: một lớp, một trẻ hoặc một khoản."""
+
+    code: str
+    title: str
+    value: int
+
+
 class ReportMetric(ABC):
     """Mẫu Strategy: mỗi chỉ tiêu báo cáo là một lớp con.
 
@@ -197,7 +255,12 @@ class ReportMetric(ABC):
     code = ""
     store = ""
     source_table = ""
+    line_unit = ""
 
     @abstractmethod
     def calculate(self, start, end, class_code):
         """Tính chỉ tiêu trong [start, end] (tính cả hai đầu), class_code None là toàn trường."""
+
+    def lines(self, start, end, class_code):
+        """Các MetricLine cùng phạm vi với calculate; giá trị tính theo line_unit. Không ghi dữ liệu."""
+        return []

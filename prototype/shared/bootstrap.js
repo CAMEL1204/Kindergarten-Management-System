@@ -2,6 +2,15 @@
 "use strict";
 
 (() => {
+  const showLoadError = window.showLoadError = text => {
+    document.getElementById("main").innerHTML =
+      '<div class="notice error" role="alert"><p></p><button type="button" class="primary">Thử lại</button></div>';
+    document.querySelector("#main p").textContent = typeof text === "string" ? text :
+      "Trang chưa tải xong. Kiểm tra kết nối rồi thử lại.";
+    document.querySelector("#main button").onclick = () => location.reload();
+  };
+  // navigation.js tải hỏng thì chưa có DemoNav, các bước sau không chạy được.
+  if (typeof DemoNav === "undefined") return showLoadError();
   const offline = location.protocol === "file:";
   const screen = location.pathname.match(/\/mh-(\d{2})\/index\.html$/)?.[1];
   const role = DemoNav.params.get("role");
@@ -19,7 +28,9 @@
   excel.onload = () => {
     const script = document.createElement("script");
     script.src = offline ? "app.js" : "../shared/api-ui.js";
+    script.onerror = showLoadError;
     document.head.append(script);
   };
+  excel.onerror = showLoadError;
   document.head.append(excel);
 })();

@@ -81,7 +81,7 @@ window.ExcelDownload = (() => {
   }
 
   async function fetchFile(address, headers, fallback) {
-    const response = await fetch(address, {headers});
+    const response = await DemoNav.request(address, {headers});
     if (!response.ok) {
       const result = await response.json().catch(() => ({}));
       throw new Error(result.error || "Không xuất được bảng.");

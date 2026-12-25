@@ -57,12 +57,12 @@ class AppScope:
         self.catalog_repo = catalog_repo
         # ---- hợp đồng TV1 <-> TV2 ----
         enrollment = placement.EnrollmentDirectory(placement_repo, catalog_repo)
-        self.actors = ActorFactory(account_repo, account_repo, schedule_repo)
+        self.actors = ActorFactory(account_repo, account_repo, schedule_repo, staff_repo)
         # ---- dịch vụ TV1 ----
-        self.accounts = accounts.AccountService(account_repo, app.hasher)
-        self.auth = accounts.AuthService(account_repo, app.hasher, app.sessions, app.codes,
-                                         app.settings.demo.show_demo_otp)
-        self.catalog = catalog.CatalogService(catalog_repo, rules.class_size_cap)
+        self.accounts = accounts.AccountService(account_repo, app.hasher, staff_repo)
+        self.auth = accounts.AuthService(account_repo, app.hasher, app.sessions, staff_repo,
+                                         app.settings.demo.business_day, app.codes, app.settings.demo.show_demo_otp)
+        self.catalog = catalog.CatalogService(catalog_repo, rules.class_size_cap, enrollment)
         self.operating = catalog.OperatingService(catalog_repo)
         self.children = children.ChildService(child_repo, enrollment)
         self.attendance = attendance.AttendanceService(attendance_repo, placement_repo, handoff_repo, self.events)
@@ -72,10 +72,11 @@ class AppScope:
         self.meals = meals.MealService(meal_repo, menu_repo, self.attendance, enrollment, handoff_repo, self.events)
         # ---- dịch vụ TV2 ----
         self.staff = staff.StaffService(staff_repo, rules.short_leave_max_working_days)
-        self.schedule = scheduling.ScheduleService(schedule_repo, rules.short_leave_max_working_days)
+        self.schedule = scheduling.ScheduleService(schedule_repo, rules.short_leave_max_working_days, staff_repo,
+                                                   enrollment)
         self.handoff = handoff.HandoffService(handoff_repo, enrollment, child_repo, self.attendance,
                                               rules.group_arrival_max)
-        self.billing = billing.BillingService(billing_repo, enrollment, self.attendance, catalog_repo)
+        self.billing = billing.BillingService(billing_repo, enrollment, self.attendance, catalog_repo, payment_repo)
         self.payments = payments.PaymentService(payment_repo, enrollment, self.events)
         # ---- mở lớp năm học: TV1 dùng HomeroomQuery/HomeroomPlanner của TV2, TV2 báo lại qua ClassOpeningRecorder ----
         self.openings = opening.OpeningService(OpeningRepository(sql), placement_repo, catalog_repo, self.catalog,
@@ -89,10 +90,10 @@ class AppScope:
         self.reports = reports.ReportService(report_repo, metrics, enrollment, catalog_repo, freshness, schedule_repo)
         # ---- mô hình đọc từng màn hình ----
         self.screens = {
-            "01": AccountScreen(), "02": CatalogScreen(), "03": OperatingScreen(), "04": ChildScreen(),
-            "05": PlacementScreen(), "06": StaffScreen(), "07": ScheduleScreen(), "08": HandoffScreen(),
+            "01": AccountScreen(staff_repo), "02": CatalogScreen(), "03": OperatingScreen(), "04": ChildScreen(),
+            "05": PlacementScreen(staff_repo), "06": StaffScreen(), "07": ScheduleScreen(), "08": HandoffScreen(),
             "09": AttendanceScreen(), "10": MenuScreen(), "11": MealScreen(), "12": BillingScreen(),
-            "13": PaymentScreen(), "14": ReportScreen(report_repo, freshness.diff),
+            "13": PaymentScreen(), "14": ReportScreen(report_repo, freshness.diff, self.reports.lines.current),
         }
 
 
@@ -157,7 +158,7 @@ class Application:
             actor = self._actor(scope, role, context, token)
             actor.allow_screen(screen)
             group = context.get("group", "")
-            valid(not group or (isinstance(group, str) and group.isdecimal()), "ID lớp không hợp lệ.")
+            valid(not group or (isinstance(group, str) and group.isascii() and group.isdecimal()), "ID lớp không hợp lệ.")
             group = int(group) if group else None
             if group and (actor.is_teacher or actor.role in GRANTED_ROLES) and screen in CLASS_SCOPED_SCREENS:
                 actor.require_group(group, actor.day, actor.hour)
@@ -168,7 +169,7 @@ class Application:
                                  "Chưa xếp lớp", "Nháp", "Chờ duyệt", "Từ chối"), "Trạng thái hồ sơ không hợp lệ.")
                 view.params.update(child_status=status, child_group=group)
             scope.screens[screen].render(view)
-            classes = scope.catalog_repo.classes()
+            classes = scope.catalog_repo.class_choices(actor.day)
             if screen in CLASS_SCOPED_SCREENS:
                 classes = [c for c in classes if actor.group_allowed(c["id"], hour=actor.hour)]
             actions = self.actions.visible(screen, actor.role)
@@ -224,6 +225,13 @@ class Application:
             actor = self._actor(scope, role, context, token)
             actor.allow_screen("08")
             return scope.handoff.reveal_identity(actor, request_id)
+
+    def report_file(self, role, context, file_id, token=None):
+        with self.database.transaction(write=False) as sql:
+            scope = AppScope(self, sql)
+            actor = self._actor(scope, role, context, token)
+            actor.allow_screen("14")
+            return scope.reports.file(actor, file_id)
 
     def export(self, screen, role, context, panel_key, extension, token=None):
         """Xuất một bảng của màn hình theo đúng phạm vi người xem đang thấy."""

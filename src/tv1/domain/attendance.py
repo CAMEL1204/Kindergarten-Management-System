@@ -7,17 +7,21 @@ from datetime import datetime, timedelta
 
 from ...shared.errors import rule
 
-PRESENT, EXCUSED, UNVERIFIED = "Có mặt", "Vắng có phép", "Chờ xác minh"
+PRESENT, EXCUSED, UNEXCUSED, UNVERIFIED = "Có mặt", "Vắng có phép", "Vắng không phép", "Chờ xác minh"
 OPEN, LOCKED = "Mở", "Khóa ngày"
 RELOCATE = "Ghi đúng lớp"
-TRACKED_FIELDS = ("ket_qua", "luotDon", "baoNghi", "den_muon")
+# Báo nghỉ chỉ là căn cứ (QT-DD-02): riêng việc có thêm hay bớt báo nghỉ không phải là đổi kết quả.
+TRACKED_FIELDS = ("ket_qua", "luotDon", "den_muon")
 # Nhãn của bản bàn giao sáng: Có mặt (có lượt đón), Báo nghỉ, Chưa ghi nhận.
 HANDOVER_PRESENT, HANDOVER_ABSENT, HANDOVER_UNKNOWN = "Có mặt", "Báo nghỉ", "Chưa ghi nhận"
 HANDOVER_LABELS = {PRESENT: HANDOVER_PRESENT, EXCUSED: HANDOVER_ABSENT}
 END_OF_DAY = "24:00"
 
 
-def handover_label(result):
+def handover_label(result, notice_id=None):
+    """Báo nghỉ chưa được kết luận thì kết quả là Chờ xác minh nhưng bản bàn giao vẫn ghi Báo nghỉ."""
+    if result == UNVERIFIED and notice_id:
+        return HANDOVER_ABSENT
     return HANDOVER_LABELS.get(result, HANDOVER_UNKNOWN)
 
 
@@ -42,6 +46,12 @@ class HandoverSnapshot:
         cutoff = datetime.strptime(self.cutoff, "%Y-%m-%d %H:%M")
         return datetime.strptime(now[:16], "%Y-%m-%d %H:%M") > cutoff + self.GRACE
 
+    def absence_basis(self, notice, record):
+        """Báo nghỉ tại mốc; kết luận của giáo viên có trước mốc thì thay cho báo nghỉ."""
+        if record and record["ket_luan_vang"] and record["luc_ket_luan"] <= self.cutoff:
+            return record["ket_luan_vang"] == EXCUSED
+        return notice
+
     @staticmethod
     def label(trip, notice):
         if trip:
@@ -55,16 +65,22 @@ class HandoverSnapshot:
 
 
 class AttendanceEvaluator:
-    """Tính kết quả một ngày từ lượt đón, báo nghỉ và mốc cấu hình."""
+    """Tính kết quả một ngày từ lượt đón, kết luận của giáo viên, báo nghỉ và mốc cấu hình."""
 
     @staticmethod
-    def evaluate(day, trip, notice_id, config):
+    def evaluate(day, trip, notice_id, config, long_leave=False, conclusion=None):
+        """long_leave: ngày thuộc khoảng nghỉ dài ngày đã xác nhận, vắng là có phép dù không báo nghỉ (QT-DD-06).
+
+        conclusion: kết luận vắng giáo viên đã ghi (QT-DD-02). Lượt đón luôn thắng kết luận (QT-DD-05).
+        notice_id: báo nghỉ chỉ được gắn làm căn cứ, chưa có kết luận thì kết quả vẫn là Chờ xác minh.
+        """
         arrived = trip["luc_thuc_te"][11:16] if trip else None
+        absent = EXCUSED if long_leave else conclusion or UNVERIFIED
         return {
-            "ket_qua": PRESENT if trip else EXCUSED if notice_id else UNVERIFIED,
+            "ket_qua": PRESENT if trip else absent,
             "luotDon": trip["id"] if trip else None,
             "baoNghi": notice_id if notice_id and not trip else None,
-            "den_muon": int(bool(trip and arrived > config["don_den"])),
+            "den_muon": int(bool(trip and arrived >= config["ban_giao"])),
             "co_mat_moc_sang": int(bool(trip and arrived <= config["chot_sang"]
                                         and trip["luc_ghi"] <= day + " " + config["chot_sang"])),
         }
@@ -81,16 +97,16 @@ class DailyAttendance:
         """Còn sửa trực tiếp được: ngày chưa khóa và chưa tới mốc khóa."""
         return self.day_row["trang_thai"] == OPEN and self.hour < self.config["khoa_ngay"]
 
-    def initial(self, evaluated):
+    def initial(self, evaluated, long_leave=False):
         if self.editable:
             return dict(evaluated)
-        return {"ket_qua": UNVERIFIED, "den_muon": 0, "co_mat_moc_sang": 0}
+        return {"ket_qua": EXCUSED if long_leave else UNVERIFIED, "den_muon": 0, "co_mat_moc_sang": 0}
 
     def direct_update(self, evaluated):
         """Giá trị ghi thẳng; trước mốc bàn giao thì bản bàn giao tạm cũng theo kết quả mới."""
         values = dict(evaluated)
         if self.hour < self.config["ban_giao"]:
-            values["ban_giao"] = handover_label(evaluated["ket_qua"])
+            values["ban_giao"] = handover_label(evaluated["ket_qua"], evaluated["baoNghi"])
         return values
 
     @property
@@ -105,6 +121,18 @@ class DailyAttendance:
     def ensure_lockable(self):
         rule(self.hour >= self.config["khoa_ngay"] and self.day_row["trang_thai"] == OPEN,
              "Ngày đã khóa hoặc chưa tới mốc khóa.")
+
+
+class AbsenceConclusion:
+    """Kết luận vắng do giáo viên xác minh theo nội quy (QT-DD-02, UC-13 bước 3)."""
+
+    CHOICES = (EXCUSED, UNEXCUSED)
+
+    @staticmethod
+    def ensure_allowed(result, trip_id, long_leave):
+        rule(not trip_id, "Trẻ đang có lượt đón hợp lệ. Lượt đón ghi nhầm thì hủy ở màn hình Đón trẻ.")
+        rule(not long_leave or result == EXCUSED,
+             "Trẻ đang nghỉ dài ngày đã được xác nhận nên ngày này là vắng có phép.", "ket_qua")
 
 
 class AdjustmentReview:

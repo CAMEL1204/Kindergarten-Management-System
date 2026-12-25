@@ -199,7 +199,7 @@ dialog[open] { display: flex; flex-direction: column; animation: enter var(--ove
 .day-rail-labels span:last-child { transform: translateX(-100%); text-align: right; }
 .day-rail-hint { margin-top: var(--space-1); font-size: 14px; color: var(--ink); }
 
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
   .sidebar, .breadcrumb { display: none; }
   .workspace { margin-left: 0; }
   .mobile-menu { display: inline-flex; align-items: center; }

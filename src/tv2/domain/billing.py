@@ -13,13 +13,16 @@ DRAFT, APPROVED = "Nháp", "Đã duyệt"
 
 @dataclass(frozen=True)
 class ChargeLine:
+    """Một dòng phải thu. amount bỏ trống thì bằng số lượng nhân đơn giá."""
+
     kind: str
     quantity: int
     unit_price: int
+    amount: int | None = None
 
-    @property
-    def amount(self):
-        return self.quantity * self.unit_price
+    def __post_init__(self):
+        if self.amount is None:
+            object.__setattr__(self, "amount", self.quantity * self.unit_price)
 
 
 class WaiverCalculator:
@@ -43,27 +46,48 @@ class WaiverCalculator:
 
 
 class BillPlan:
-    """Các dòng của bảng phải thu: học phí 1 kỳ và tạm thu tiền ăn theo số ngày đi học."""
+    """Các dòng của bảng phải thu: học phí theo ngày thuộc diện và tạm thu tiền ăn theo số ngày đi học."""
+
+    ROUNDING = 1000
 
     @staticmethod
     def ensure_school_days(school_days):
         rule(school_days, "Trẻ không có ngày đi học theo xếp lớp trong kỳ.")
 
     @classmethod
-    def lines(cls, school_days, tuition_price, meal_price):
+    def tuition(cls, days, period_days, price):
+        """Thuộc diện cả kỳ thu đủ; vào hoặc rời giữa kỳ tính đơn giá × ngày ÷ ngày học của kỳ, tròn nghìn (QT-HP-06).
+
+        Dòng tính tỷ lệ ghi số ngày thuộc diện vào số lượng và giữ đơn giá tháng để đối chiếu.
+        """
+        if days >= period_days:
+            return ChargeLine(TUITION, 1, price)
+        unit = period_days * cls.ROUNDING
+        amount = (price * days * 2 + unit) // (unit * 2) * cls.ROUNDING
+        return ChargeLine(TUITION, days, price, amount)
+
+    @classmethod
+    def lines(cls, school_days, period_days, tuition_price, meal_price):
         cls.ensure_school_days(school_days)
-        return [ChargeLine(TUITION, 1, tuition_price), ChargeLine(MEAL_ESTIMATE, len(school_days), meal_price)]
+        days = len(school_days)
+        return [cls.tuition(days, period_days, tuition_price), ChargeLine(MEAL_ESTIMATE, days, meal_price)]
 
 
 class MealReconciliation:
-    """Kết quả đối soát tiền ăn của một kỳ gốc."""
+    """Kết quả đối soát tiền ăn của một kỳ gốc.
 
-    def __init__(self, planned_days, settled_records, unit_price, estimate):
+    estimate là tiền tạm thu sau miễn giảm. Tiền theo ngày có mặt áp cùng các miễn giảm đã tính
+    trên khoản tạm thu, nếu không trẻ được miễn sẽ bị trả lại số tiền chưa từng nộp (QT-HP-03, QT-HP-05).
+    settled là tổng các dòng quyết toán đã ghi cho kỳ gốc ở những lần đối soát trước (UC-06 bước 6).
+    """
+
+    def __init__(self, planned_days, settled_records, unit_price, estimate, waivers=(), settled=0):
         self.planned_days = planned_days
         self.present_days = sum(record["ket_qua"] == "Có mặt" for record in settled_records)
         self.pending = len(settled_records) < planned_days
-        self.total = self.present_days * unit_price
-        self.estimate = estimate
+        actual = self.present_days * unit_price
+        self.total = actual - sum(value for _, value in WaiverCalculator.apply(actual, waivers))
+        self.estimate, self.settled = estimate, settled
 
     @property
     def status(self):
@@ -75,17 +99,18 @@ class MealReconciliation:
 
     @property
     def settlement(self):
-        """Chênh lệch cần thêm vào bảng kỳ xử lý (dương: thu thêm, âm: giảm), None nếu chưa quyết toán."""
-        if self.pending or self.total == self.estimate:
-            return None
-        return self.total - self.estimate
+        """Phần chênh lệch còn lại cần thêm vào bảng kỳ xử lý (dương: thu thêm, âm: giảm).
+
+        None nếu còn treo hoặc các lần trước đã ghi đủ, nên chạy lại cùng dữ liệu không sinh thêm dòng.
+        """
+        remaining = self.total - self.estimate - self.settled
+        return None if self.pending or not remaining else remaining
 
     @staticmethod
-    def ensure_target(bill, prior, period, first_draft_id, already_settled, planned_days):
+    def ensure_target(bill, prior, period, first_draft_id, planned_days):
         rule(bill["trang_thai"] == DRAFT and prior["den_ngay"] <= period["tu_ngay"],
              "Chọn bảng còn nháp của kỳ xử lý sau kỳ gốc.")
         rule(first_draft_id == bill["id"], "Chuyển vào bảng nháp đầu tiên sau kỳ gốc.")
-        rule(not already_settled, "Kỳ gốc đã có dòng quyết toán.")
         rule(planned_days, "Không có lịch đi học kỳ gốc.")
 
 

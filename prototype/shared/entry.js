@@ -24,8 +24,7 @@
   const sessionKey = "kindergarten-session";
   const selectionKey = "kindergarten-api-role";
   const params = new URLSearchParams(location.search);
-  let day = params.get("date");
-  let time = params.get("time");
+  let day, time;  // Đồng hồ nghiệp vụ, luôn lấy từ máy chủ.
   const app = $("entry-app");
   let token = sessionStorage.getItem(sessionKey);
 
@@ -40,21 +39,11 @@
     }
   }
   const next = safeNext(params.get("next"));
-  day = day || next?.searchParams.get("date");
-  time = time || next?.searchParams.get("time");
 
   async function api(url, body, role) {
     const headers = { "Content-Type": "application/json", ...(token ? { "X-Session-Token": token } : {}),
       ...(role ? { "X-Demo-Role": role } : {}) };
-    const response = await fetch(url, { headers, ...(body ? { method: "POST", body: JSON.stringify(body) } : {}) });
-    const result = await response.json();
-    if (!response.ok) {
-      const error = new Error(result.error || "Yêu cầu không thành công.");
-      error.status = response.status;
-      error.field = result.field;
-      throw error;
-    }
-    return result;
+    return DemoNav.requestJSON(url, { headers, ...(body ? { method: "POST", body: JSON.stringify(body) } : {}) });
   }
 
   function show(html) {
@@ -115,7 +104,9 @@
         await route();
       } catch (error) {
         busy(form, false);
-        status(form, error.message + (error.status === 401 ? " Kiểm tra chữ hoa, chữ thường rồi nhập lại, hoặc chọn Quên mật khẩu." : ""), true);
+        const wrongLogin = error.message.startsWith("Sai tên đăng nhập");
+        status(form, error.message + (wrongLogin ? " Kiểm tra chữ hoa, chữ thường rồi nhập lại, hoặc chọn Quên mật khẩu." : ""), true);
+        if (!wrongLogin) return;
         form.elements.mat_khau.setAttribute("aria-invalid", "true");
         form.elements.mat_khau.select();
       }
@@ -123,7 +114,7 @@
     form.elements[username ? "mat_khau" : "ten_dang_nhap"].focus();
   }
 
-  // ---- Quên mật khẩu: Email/SĐT → OTP giả lập → mật khẩu mới ----
+  // ---- Quên mật khẩu: Email/SĐT → mã OTP (máy chủ không trả mã về trình duyệt) → mật khẩu mới ----
   function forgotView(identifier = "") {
     show(`<form id="forgot" class="panel entry-form" method="post" action="#" novalidate>
       <header class="entry-header"><div><h1>Quên mật khẩu</h1>
@@ -152,7 +143,6 @@
     busy(form, true);
     try {
       const result = await api("/api/password/forgot", { dinh_danh: identifier });
-      if (result.otp_demo) console.info("OTP demo cho " + identifier + ": " + result.otp_demo);
       resetView(identifier, result);
     } catch (error) {
       busy(form, false);
@@ -165,8 +155,7 @@
       <header class="entry-header"><div><h1>Đặt mật khẩu mới</h1>
         <p class="muted">${esc(sent.message)} Mã có hiệu lực ${esc(sent.han_phut)} phút và chỉ dùng một lần.</p></div></header>
       <div class="entry-fields">
-        ${sent.otp_demo ? `<p class="notice info entry-otp"><span>OTP demo</span> <strong>${esc(sent.otp_demo)}</strong>
-          <small>Không gửi SMTP/SMS. Mã cũng được ghi vào console trình duyệt.</small></p>` : ""}
+        <p class="notice info">Trường chưa gửi mã qua Email hoặc SMS. Hỏi người quản trị máy chủ để nhận mã.</p>
         <input type="hidden" name="dinh_danh" autocomplete="username" value="${esc(identifier)}">
         <label>Mã OTP <input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" required></label>
         <label>Mật khẩu mới <input name="mat_khau_moi" type="password" autocomplete="new-password" required></label>
@@ -213,15 +202,15 @@
   async function route() {
     let demo;
     try {
-      demo = await api("/api/demo?" + new URLSearchParams({ ...(day ? { date: day } : {}), ...(time ? { time } : {}) }));
+      demo = await api("/api/demo");
     } catch (error) {
       if (error.status !== 401) throw error;
       token = null;
       sessionStorage.removeItem(sessionKey);
       return loginView(error.message);
     }
-    day = day || demo.businessDate || "2026-10-12";
-    time = time || demo.businessTime || "16:15";
+    day = demo.businessDate;
+    time = demo.businessTime;
     const roles = Object.keys(demo.roles);
     if (!roles.length) {
       await api("/api/logout", {});
@@ -239,8 +228,8 @@
         (roles.includes(requested) ? requested : roles[0]);
       if (demo.screens[screen]?.roles.includes(role)) {
         next.searchParams.set("role", role);
-        next.searchParams.set("date", day);
-        next.searchParams.set("time", time);
+        next.searchParams.delete("date");
+        next.searchParams.delete("time");
         sessionStorage.setItem(selectionKey, role);
         return location.replace(next.pathname + next.search);
       }
@@ -249,16 +238,15 @@
     sessionStorage.setItem(selectionKey, role);
     const screen = firstScreen(demo, role);
     if (screen && !params.has("hub")) {
-      const target = new URLSearchParams({ role, date: day, time, ...(notice ? { note: notice } : {}) });
+      const target = new URLSearchParams({ role, ...(notice ? { note: notice } : {}) });
       return location.replace("mh-" + screen + "/index.html?" + target);
     }
     await hubView(demo, role, notice);
   }
 
   async function hubView(demo, role, notice) {
-    const result = await api("/api/inbox?" + new URLSearchParams({ date: day, time }), null, role);
-    const link = (screen, extra = {}) => "mh-" + screen + "/index.html?" + new URLSearchParams({ role, date: day, time,
-      ...extra });
+    const result = await api("/api/inbox", null, role);
+    const link = (screen, extra = {}) => "mh-" + screen + "/index.html?" + new URLSearchParams({ role, ...extra });
     const pending = ["bgh", "deputy"].includes(role) ? {pending:"1"} : {};
     const renderItem = item => `<li><a href="${esc(link(item.screen, { tab: item.tab, ...pending }))}">
       <span>${esc(item.label)}</span>
@@ -270,7 +258,7 @@
         `<h3>${esc(demo.screens[id].menuLabel)}</h3><ul>${items.filter(item => item.screen === id)
           .map(renderItem).join("")}</ul>`).join("")}</section>`;
     }).join("");
-    const hubUrl = selected => "?" + new URLSearchParams({hub:"1", role:selected, date:day, time});
+    const hubUrl = selected => "?" + new URLSearchParams({hub:"1", role:selected});
     document.title = "Hàng đợi · Quản lý mầm non";
     show(`<div class="entry-inbox">
       <header class="app-menu-bar" hidden>
@@ -292,7 +280,7 @@
       button.disabled = true;
       $("hub-export-error").hidden = true;
       try {
-        await ExcelDownload.fetchFile("/api/inbox/export?" + new URLSearchParams({date:day, time}),
+        await ExcelDownload.fetchFile("/api/inbox/export",
           {"X-Demo-Role":role, ...(token ? {"X-Session-Token":token} : {})}, "hang-doi.xlsx");
       } catch (error) {
         $("hub-export-error").textContent = error.message;

@@ -6,6 +6,7 @@ import hmac
 
 from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import APPROVED, BGH, CHILD, DECISION, END_REQUIRED, GV, REASON, START, action, id_field
+from ...shared.dates import next_day
 from ...shared.errors import AppError, StaleState, allowed, rule, valid
 from ...shared.security import require_active_child
 from ..domain.handoff import (ABSENCE_CHANNELS, ARRIVAL, CANCELLED, DEPARTURE, VALID, AbsenceNotice,
@@ -128,6 +129,8 @@ class HandoffService:
             hour = actor.hour
         valid(bool(hour), "Thiếu Giờ thực tế.", "gio")
         placement = require_active_child(actor, self.enrollment, child)
+        rule(actor.day in self.enrollment.school_days(child, actor.day, next_day(actor.day)),
+             "Hôm nay không phải ngày đi học (cuối tuần hoặc lịch nghỉ).")
         self._writer_scope(actor, placement)
         self._writer_scope(actor, placement, hour)
         record = TripRecord(kind, hour, actor.hour, actor.day)
@@ -139,6 +142,7 @@ class HandoffService:
         if guardian:
             row = self.custody.guardian(guardian)
             TripRecord.ensure_guardian(row, child, actor.day)
+            record.ensure_recipient(row)
             person = row["nguoi"]
         if authorization:
             person = self.custody.authorization(authorization)["nguoiNhan"]

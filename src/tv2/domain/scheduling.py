@@ -1,6 +1,6 @@
 """NV05 - Phương án phân công, dạy thay và đơn nghỉ ngắn ngày (UC-05, UC-06)."""
 from ...shared.dates import next_day, to_date, weekdays_between
-from ...shared.errors import allowed, rule, valid
+from ...shared.errors import BusinessRuleViolation, allowed, rule, valid
 
 ROLES = ("Chủ nhiệm", "Phụ lớp", "Dạy thay")
 HOMEROOM = "Chủ nhiệm"
@@ -49,6 +49,15 @@ class AssignmentLine:
                     and (old["den_ngay"] is None or start <= old["den_ngay"]))
 
 
+class TeachingPost:
+    """Điều kiện của một dòng phân công tại ngày bắt đầu: người đủ điều kiện, lớp đang hoạt động (QT-PC-01)."""
+
+    @staticmethod
+    def ensure_open(name, obstacle, class_open, day):
+        rule(obstacle is None, f"{name} {obstacle}, chưa đủ điều kiện đứng lớp từ {day}.", "giaoVien")
+        rule(class_open, f"Lớp không hoạt động vào ngày {day}.", "lop")
+
+
 class HomeroomChange:
     """Đổi GVCN dài hạn (nghỉ việc, nghỉ kéo dài, chưa rõ ngày trở lại): BGH duyệt kèm lý do, người bàn giao, ngày hiệu lực.
 
@@ -75,8 +84,27 @@ class AssignmentPlan:
         rule(has_lines, "Phương án chưa có dòng.")
 
     @staticmethod
-    def ensure_no_conflict(conflict):
-        rule(not conflict, "Trùng giáo viên/ca hoặc trùng chủ nhiệm.")
+    def ensure_no_conflict(line, conflicts):
+        """Chặn dòng trùng lịch, nêu lớp và ca đang trùng (QT-PC-02)."""
+        if conflicts:
+            other = conflicts[0]
+            raise BusinessRuleViolation(AssignmentPlan.conflict_text(line, other),
+                                        field="giaoVien" if other["giaoVien"] == line["giaoVien"] else "lop")
+
+    @staticmethod
+    def conflict_text(line, other):
+        shift = f"lớp {other['ma_lop']}, ca {other['ca']} ({other['bat_dau']}–{other['ket_thuc']})"
+        if other["giaoVien"] == line["giaoVien"]:
+            return f"Trùng ca: {other['ho_ten']} đã được phân công {shift}."
+        return f"Trùng chủ nhiệm: {shift} đã có {other['ho_ten']}."
+
+    @staticmethod
+    def awaits_swap(line, other, plan):
+        """Hai lớp đổi GVCN cho nhau: dòng nhập trước luôn trùng lịch cũ của người đó ở lớp kia, tới khi dòng
+        thay ở lớp kia được thêm vào cùng phương án. Dòng này được lưu kèm cảnh báo, trình duyệt sẽ kiểm lại."""
+        return bool(line["vai_tro"] == HOMEROOM == other["vai_tro"] and line.get("thayThe")
+                    and other["giaoVien"] == line["giaoVien"] and other["phuongAn"] != plan
+                    and other["tu_ngay"] < line["tu_ngay"])
 
 
 class LeaveRequest:
@@ -87,4 +115,25 @@ class LeaveRequest:
         rule(to_date(start) <= to_date(last_day), message)
         self.working_days = weekdays_between(start, next_day(last_day))
         rule(0 < self.working_days <= limit, message)
-        self.start, self.end = start, next_day(last_day)
+        self.start, self.end, self.limit = start, next_day(last_day), limit
+
+    def ensure_short_in_total(self, others, has_working_day):
+        """Các đơn liền nhau tính là một lần nghỉ: từ 6 ngày làm việc liên tục là tạm nghỉ (QT-NS-03).
+
+        others: các đơn khác của cùng người, không chồng nhau. has_working_day(từ, đến không tính) cho biết
+        giữa hai đơn có ngày làm việc nào không; chỉ có cuối tuần hoặc ngày nghỉ của trường thì vẫn là liền nhau.
+        """
+        total, start, end = self.working_days, self.start, self.end
+        ordered = sorted(others, key=lambda row: row["tu_ngay"])
+        for row in reversed(ordered):
+            if row["tu_ngay"] < self.start:
+                if has_working_day(row["den_ngay"], start):
+                    break
+                total, start = total + weekdays_between(row["tu_ngay"], row["den_ngay"]), row["tu_ngay"]
+        for row in ordered:
+            if row["tu_ngay"] >= self.end:
+                if has_working_day(end, row["tu_ngay"]):
+                    break
+                total, end = total + weekdays_between(row["tu_ngay"], row["den_ngay"]), row["den_ngay"]
+        rule(total <= self.limit, f"Cộng các đơn liền nhau là {total} ngày làm việc. Nghỉ liên tục từ {self.limit + 1} "
+             "ngày làm việc phải ghi tạm nghỉ tại MH-06.")

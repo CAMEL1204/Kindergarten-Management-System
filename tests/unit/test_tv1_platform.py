@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import Mock
 
 from tests.unit.fakes import make_actor
+from src.shared.contracts import WorkStatus
 from src.shared.errors import AuthenticationError, BusinessRuleViolation, PermissionDenied, ValidationError
 from src.tv1.domain.accounts import Account, PasswordHasher, PermissionGrant
 from src.tv1.domain.catalog import CatalogPolicy, ClassTerm, OperatingConfig, WaiverRequest
@@ -13,6 +14,12 @@ FAST = PasswordHasher(min_length=8, n=1024)
 TIMES = {"don_tu": "07:00", "don_den": "08:30", "tra_tu": "16:00", "tra_den": "17:30", "ban_giao": "08:45",
          "khoa_ngay": "09:00", "chot_sang": "08:30", "chot_trua": "09:30", "chot_xe": "14:00"}
 APPROVED_KIND = {"loai": "Loại miễn giảm", "trang_thai": "Đã duyệt"}
+
+
+def working(status="Đang làm"):
+    staffing = Mock()
+    staffing.work_status.return_value = WorkStatus(status)
+    return staffing
 
 
 class Passwords(unittest.TestCase):
@@ -56,9 +63,9 @@ class Sessions(unittest.TestCase):
 
     def test_login_same_message_for_user_and_password_errors(self):
         repo = Mock()
-        repo.by_username.return_value = {"id": 7, "ten_dang_nhap": "vp.ngoc", "trang_thai": "Hoạt động",
+        repo.by_username.return_value = {"id": 7, "nhanSu": 7, "ten_dang_nhap": "vp.ngoc", "trang_thai": "Hoạt động",
                                          "mat_khau_bam": FAST.hash("dung-mat-khau")}
-        auth = AuthService(repo, FAST, SessionStore(5))
+        auth = AuthService(repo, FAST, SessionStore(5), working(), "2026-10-12")
         self.assertEqual(auth.login(" vp.ngoc ", "dung-mat-khau")["account"], 7)
         with self.assertRaises(AuthenticationError) as wrong:
             auth.login("vp.ngoc", "sai-mat-khau")
@@ -66,7 +73,7 @@ class Sessions(unittest.TestCase):
         with self.assertRaises(AuthenticationError) as missing:
             auth.login("khong.co", "dung-mat-khau")
         self.assertEqual(str(wrong.exception), str(missing.exception))
-        with self.assertRaises(PermissionDenied):
+        with self.assertRaises(ValidationError):
             auth.login(None, "x")
 
     def test_locked_account_cannot_log_in(self):
@@ -74,7 +81,22 @@ class Sessions(unittest.TestCase):
         repo.by_username.return_value = {"id": 7, "ten_dang_nhap": "vp", "trang_thai": "Khóa",
                                          "mat_khau_bam": FAST.hash("dung-mat-khau")}
         with self.assertRaises(AuthenticationError):
-            AuthService(repo, FAST, SessionStore(5)).login("vp", "dung-mat-khau")
+            AuthService(repo, FAST, SessionStore(5), working(), "2026-10-12").login("vp", "dung-mat-khau")
+
+    def test_staff_on_leave_cannot_log_in(self):
+        repo = Mock()
+        repo.by_username.return_value = {"id": 7, "nhanSu": 9, "ten_dang_nhap": "vp", "trang_thai": "Hoạt động",
+                                         "mat_khau_bam": FAST.hash("dung-mat-khau")}
+        for status, allowed in (("Đang làm", True), (None, True), ("Tạm nghỉ", False), ("Nghỉ", False)):
+            staffing = working(status)
+            auth = AuthService(repo, FAST, SessionStore(5), staffing, "2026-10-12")
+            with self.subTest(status=status):
+                if allowed:
+                    self.assertEqual(auth.login("vp", "dung-mat-khau")["account"], 7)
+                else:
+                    with self.assertRaises(AuthenticationError):
+                        auth.login("vp", "dung-mat-khau")
+                staffing.work_status.assert_called_with(9, "2026-10-12")
 
 
 class AccountsAndGrants(unittest.TestCase):
@@ -158,7 +180,7 @@ class CatalogRules(unittest.TestCase):
         repo = Mock()
         repo.next_revision.return_value = 3
         repo.add_entry.return_value = 40
-        service = CatalogService(repo, 35)
+        service = CatalogService(repo, 35, Mock())
         service.create_entry(make_actor("kt"), {"loai": "Biểu phí", "ma": "HP", "gia_tri": "3800000",
                                                 "tu_ngay": "2026-12-01", "den_ngay": "2026-12-31"})
         self.assertEqual(repo.add_entry.call_args.kwargs["den_ngay"], "2027-01-01")

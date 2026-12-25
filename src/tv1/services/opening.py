@@ -11,6 +11,7 @@ from ...shared.contracts import ClassOpeningRecorder
 from ...shared.dates import previous_day
 from ...shared.errors import rule, valid
 from ...shared.events import SourceDataChanged
+from ..domain.catalog import UNDECIDED, ClassTerm
 from ..domain.opening import (ATTENDING_LINES, CARRY, DRAFT, LINE_KINDS, MOVE, PENDING, PLACEMENT_KIND,
                               ClassOpening)
 
@@ -32,6 +33,7 @@ class OpeningApproval(ApprovalWorkflow):
 
     def before_approve(self, actor, record):
         valid(self.decision_number, "Nhập số quyết định mở lớp.", "so_quyet_dinh")
+        ClassTerm.ensure_decision_number(self.decision_number, "so_quyet_dinh")
         self.service.check_lines(actor, record)
 
     def rejected_status(self):
@@ -47,7 +49,7 @@ class OpeningApproval(ApprovalWorkflow):
     def after_decision(self, actor, record, approved):
         if approved:
             # Kỳ chỉ tiêu của lớp mới nhận cùng số quyết định (bỏ qua nếu BGH đã duyệt riêng ở MH-02).
-            if self.service.catalog_repo.class_term(record["hieuLuc"])["quyet_dinh"] == "Chưa duyệt":
+            if self.service.catalog_repo.class_term(record["hieuLuc"])["quyet_dinh"] == UNDECIDED:
                 self.service.catalog.approve_class(actor, {"id": record["hieuLuc"], "quyet_dinh": self.decision_number},
                                                    from_opening=True)
             self.service.activate_if_ready(actor, self.openings.get(record["id"]))
@@ -96,6 +98,7 @@ class OpeningService(ClassOpeningRecorder):
         if target:
             rule(target != record["lop"] and self.placements.active_class_term(target, record["ngay_hieu_luc"]),
                  "Lớp đích chưa hoạt động vào ngày hiệu lực.", "lopDich")
+            rule(target != record["lopNguon"], "Lớp đích trùng lớp nguồn của trẻ.", "lopDich")
         self.openings.update_line(line["id"], xu_ly=data["xu_ly"], lopDich=target, ghi_chu=note)
         return {"id": line["id"]}
 
@@ -145,6 +148,7 @@ class OpeningService(ClassOpeningRecorder):
             if not active or active["lop"] != record["lopNguon"]:
                 missing.append(line["ma"])
             if line["xu_ly"] == MOVE:
+                rule(line["lopDich"] != record["lopNguon"], f"Lớp đích của trẻ {line['ma']} trùng lớp nguồn.")
                 rule(self.placements.active_class_term(line["lopDich"], record["ngay_hieu_luc"]),
                      f"Lớp đích của trẻ {line['ma']} chưa hoạt động vào ngày hiệu lực.")
         ClassOpening.ensure_still_enrolled(missing, last_day)
@@ -187,6 +191,9 @@ class OpeningService(ClassOpeningRecorder):
     def homeroom_decided(self, actor, groups):
         for record in self.openings.waiting_for_homeroom(groups):
             self.activate_if_ready(actor, record)
+
+    def awaiting_opening(self, group):
+        return self.openings.not_operating(group)
 
 
 ACTIONS = [

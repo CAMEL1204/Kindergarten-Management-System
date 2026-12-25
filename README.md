@@ -28,7 +28,7 @@ Cần Python 3.10 trở lên (đã chạy trên 3.11). Hệ thống chỉ dùng 
 python prototype/server.py
 ```
 
-Mở `http://127.0.0.1:8000/`: trang gốc là form đăng nhập. Lần chạy đầu tự dựng `database/kindergarten_demo.db` từ `schema_sqlite.sql` và `seed_demo.sql`. Mỗi lần chạy, máy chủ bổ sung Email/SĐT giả và mật khẩu ban đầu cho tài khoản còn thiếu (không tạo trùng, không đặt lại mật khẩu đã đổi), sinh tệp đăng nhập cục bộ `database/demo-logins.local.md` (nằm trong `.gitignore`), rồi ghi bù bản bàn giao sáng nếu đã qua mốc. Đổi cổng bằng `--port 8080`, dùng cấu hình khác bằng `--config đường_dẫn.json`.
+Mở `http://127.0.0.1:8000/`: trang gốc là form đăng nhập. Lần chạy đầu tự dựng `database/kindergarten_demo.db` từ `schema_sqlite.sql` và `seed_demo.sql`. Mỗi lần chạy, máy chủ bổ sung Email/SĐT giả và mật khẩu ban đầu cho tài khoản còn thiếu (không tạo trùng, không đặt lại mật khẩu đã đổi), sinh tệp đăng nhập cục bộ `database/demo-logins.local.md` (nằm trong `.gitignore`), rồi ghi bù bản bàn giao sáng nếu đã qua mốc. Đổi cổng bằng `--port 8080`, dùng cấu hình khác bằng `--config đường_dẫn.json`. Đổi ngày giờ nghiệp vụ bằng `--day 2026-10-14 --time 08:30` rồi mở lại máy chủ; màn hình chỉ hiển thị ngày giờ này và máy chủ bỏ qua `?date=`, `?time=` trên địa chỉ.
 
 Dựng lại CSDL demo sau khi sửa schema hoặc seed (tệp `.db` không đưa lên git):
 
@@ -38,7 +38,7 @@ python -I database/build_demo_db.py
 
 ## Cấu hình
 
-Mọi giá trị thay đổi được nằm trong một tệp duy nhất [config/appsettings.json](config/appsettings.json): đường dẫn CSDL, cổng, chu kỳ kiểm tra mốc bàn giao, ngày giờ demo, mật khẩu demo ban đầu, đường dẫn tệp đăng nhập cục bộ, bật/tắt hiện OTP demo, độ dài mật khẩu tối thiểu, hạn OTP (5 phút), số lần thử OTP (5), số chữ số OTP (6), trần sĩ số lớp (35), giới hạn nghỉ ngắn (5 ngày làm việc), số trẻ tối đa khi đón theo nhóm (35), độ dài văn bản tối đa. Biến môi trường `KMS_CONFIG` trỏ sang tệp cấu hình khác.
+Mọi giá trị thay đổi được nằm trong một tệp duy nhất [config/appsettings.json](config/appsettings.json): đường dẫn CSDL, cổng, chu kỳ kiểm tra mốc bàn giao, ngày giờ nghiệp vụ của máy chủ, mật khẩu demo ban đầu, đường dẫn tệp đăng nhập cục bộ, bật/tắt ghi mã OTP ra cửa sổ máy chủ, độ dài mật khẩu tối thiểu, hạn OTP (5 phút), số lần thử OTP (5), số chữ số OTP (6), trần sĩ số lớp (35), giới hạn nghỉ ngắn (5 ngày làm việc), số trẻ tối đa khi đón theo nhóm (35), độ dài văn bản tối đa. Biến môi trường `KMS_CONFIG` trỏ sang tệp cấu hình khác.
 
 ## Vai trò và đăng nhập
 
@@ -56,7 +56,7 @@ Mọi tài khoản demo dùng chung một mật khẩu ban đầu (`demo.initial
 
 - **Đăng nhập:** trang gốc `POST /api/login` (`ten_dang_nhap`, `mat_khau`), mã phiên gửi trong header `X-Session-Token`. Link trực tiếp khi chưa đăng nhập quay về form kèm đích, đăng nhập xong được đưa lại đích nếu vai được mở màn hình đó.
 - **Đổi mật khẩu:** nút trên thanh đầu trang, `POST /api/password` (`mat_khau_hien_tai`, `mat_khau_moi`), đóng các phiên cũ và trả mã phiên mới. Hiệu trưởng vẫn đặt lại mật khẩu ở MH-01.
-- **Quên mật khẩu:** `POST /api/password/forgot` (`dinh_danh` là Email hoặc SĐT) sinh OTP giả lập lưu tạm trong máy chủ; cấu hình demo hiện mã với nhãn "OTP demo" và ghi vào console trình duyệt, không gửi SMTP/SMS. `POST /api/password/reset` (`dinh_danh`, `otp`, `mat_khau_moi`): mã dùng một lần, hết hạn theo cấu hình, sai quá số lần thử thì phải xin mã mới, xin mã mới làm mã cũ hết hiệu lực.
+- **Quên mật khẩu:** `POST /api/password/forgot` (`dinh_danh` là Email hoặc SĐT) sinh OTP giả lập lưu tạm trong máy chủ; phản hồi và giao diện không chứa mã. Cấu hình demo ghi mã ra cửa sổ đang chạy máy chủ, không gửi SMTP/SMS. `POST /api/password/reset` (`dinh_danh`, `otp`, `mat_khau_moi`): mã dùng một lần, hết hạn theo cấu hình, sai quá số lần thử thì phải xin mã mới, xin mã mới làm mã cũ hết hiệu lực.
 - **Việc chờ duyệt:** `GET /api/inbox` gom các hàng đợi duyệt của MH-01–MH-14 theo đúng phạm vi vai đang dùng.
 
 Máy chủ cục bộ mặc định yêu cầu đăng nhập bằng tài khoản và mật khẩu. Dữ liệu trong `database/seed_demo_rosters.sql` được áp dụng khi máy chủ khởi động, kể cả với CSDL demo đã có. Trong năm học 2026–2027, An phụ trách lớp A, Hà phụ trách lớp B và Mai phụ trách lớp C. Ca chủ nhiệm là 07:00–17:30. Ngày 16/10/2026 vẫn hiển thị Hà nghỉ phép theo đơn đã duyệt.
@@ -129,11 +129,11 @@ node tests/ui/business-clock.test.js
 
 | Nhóm | TV1 | TV2 | Nội dung |
 | --- | --- | --- | --- |
-| Unit test (AAA, mock hợp đồng phân hệ kia) | 53 | 59 | Giá trị dưới, tại và trên biên; mock chéo `TripQuery`, `CatalogQuery`, `EnrollmentQuery`, `AttendanceRecorder`, `Ledger`; Email/SĐT, OTP, mốc bàn giao, dòng mở lớp, GVCN theo khóa |
+| Unit test (AAA, mock hợp đồng phân hệ kia) | 56 | 66 | Giá trị dưới, tại và trên biên; mock chéo `TripQuery`, `CatalogQuery`, `EnrollmentQuery`, `AttendanceRecorder`, `Ledger`; Email/SĐT, OTP, mốc bàn giao, dòng mở lớp, GVCN theo khóa |
 | Lõi dùng chung | 21 | | Lệnh, ngày giờ, sự kiện, RBAC |
 | Test tích hợp trên CSDL demo | 76 | 30 | RBAC đối chiếu ma trận chức năng (mọi cặp thao tác × vai không được phép), đăng nhập, đổi và quên mật khẩu, mở lớp năm học, bàn giao sáng tạo bù, nhắc chốt, rollback tiêm lỗi xuyên phân hệ, báo cáo khớp số tính tay, xuất Excel, HTTP biên |
 | Kiến trúc | 6 | | Không import chéo, không SQL ngoài tầng data |
 
-Tổng 245 test Python và 9 test JavaScript. Test khung ứng dụng và FAB ngày giờ chạy trên Microsoft Edge. Đặt `EDGE_PATH` nếu Edge nằm ngoài thư mục cài đặt mặc định. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do.
+Tổng 255 test Python và 9 test JavaScript. Test khung ứng dụng và FAB ngày giờ chạy trên Microsoft Edge. Đặt `EDGE_PATH` nếu Edge nằm ngoài thư mục cài đặt mặc định. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do.
 
 Mỗi thành viên làm trên nhánh riêng và gộp vào `main` qua pull request do thành viên còn lại xem xét. Quy ước mã gồm `QT-<nghiệp vụ>-<số>` cho quy tắc, `YC-<nghiệp vụ>-<số>` cho yêu cầu và `F1.x.y` cho xử lý chi tiết theo khảo sát.

@@ -6,8 +6,8 @@ from tests.unit.fakes import make_actor
 from src.shared.contracts import AttendanceQuery, CatalogQuery, EnrollmentQuery
 from src.shared.errors import BusinessRuleViolation, NotFound
 from src.tv2.domain.billing import BillPlan, MealReconciliation, WaiverCalculator
-from src.tv2.domain.payments import (AdjustmentVoucher, CreditKeeper, Ledger, PaymentAllocator, ReceiptPolicy,
-                                     VoucherFactory)
+from src.tv2.domain.payments import (AdjustmentVoucher, CreditKeeper, CreditOffset, Ledger, PaymentAllocator,
+                                     ReceiptPolicy, VoucherFactory)
 from src.tv2.services.billing import BillingService
 
 FEE = 3_700_000
@@ -35,11 +35,18 @@ class WaiverRounding(unittest.TestCase):
 
 class BillAndReconciliation(unittest.TestCase):
     def test_bill_lines(self):
-        lines = BillPlan.lines({"2026-10-01": 1, "2026-10-02": 1}, FEE, 30_000)
+        lines = BillPlan.lines({"2026-10-01": 1, "2026-10-02": 1}, 2, FEE, 30_000)
         self.assertEqual([(l.kind, l.quantity, l.amount) for l in lines],
                          [("Học phí", 1, FEE), ("Tạm thu tiền ăn", 2, 60_000)])
         with self.assertRaises(BusinessRuleViolation):
-            BillPlan.lines({}, FEE, 30_000)
+            BillPlan.lines({}, 22, FEE, 30_000)
+
+    def test_tuition_is_prorated_when_child_attends_part_of_period(self):
+        """QT-HP-06: ví dụ trong tài liệu và biên làm tròn nghìn đồng."""
+        for days, period, price, expected in ((18, 20, 2_500_000, 2_250_000), (18, 20, 300_000, 270_000), (20, 20, FEE, FEE),
+                                              (19, 20, 10_000, 10_000), (1, 20, 10_000, 1_000), (1, 21, 10_000, 0)):
+            with self.subTest(days=days, period=period, price=price):
+                self.assertEqual(BillPlan.tuition(days, period, price).amount, expected)
 
     def test_reconciliation_pending_and_settlement_sign(self):
         present, absent = {"ket_qua": "Có mặt"}, {"ket_qua": "Vắng có phép"}
@@ -52,17 +59,26 @@ class BillAndReconciliation(unittest.TestCase):
         extra = MealReconciliation(1, [present], 30_000, 0)
         self.assertEqual(extra.settlement, 30_000)
 
+    def test_second_reconciliation_only_adds_the_remainder(self):
+        """QT-HP-05: tạm thu 3 ngày; đã ghi trước đó `settled`, lần này có mặt `days` ngày."""
+        present, absent = {"ket_qua": "Có mặt"}, {"ket_qua": "Vắng có phép"}
+        for days, settled, remaining in ((1, -60_000, None), (2, -60_000, 30_000), (3, -60_000, 60_000),
+                                         (0, -60_000, -30_000), (3, 0, None), (1, 0, -60_000)):
+            records = [present] * days + [absent] * (3 - days)
+            with self.subTest(days=days, settled=settled):
+                self.assertEqual(MealReconciliation(3, records, 30_000, 90_000, settled=settled).settlement, remaining)
+        self.assertIsNone(MealReconciliation(4, [present] * 3, 30_000, 90_000, settled=-60_000).settlement)
+
     def test_reconciliation_target_rules(self):
         bill, prior, period = {"id": 7, "trang_thai": "Nháp"}, {"den_ngay": "2026-11-01"}, {"tu_ngay": "2026-11-01"}
-        MealReconciliation.ensure_target(bill, prior, period, 7, False, {"2026-10-01": 1})
-        cases = [(dict(bill, trang_thai="Đã duyệt"), prior, 7, False, {"d": 1}),
-                 (bill, {"den_ngay": "2026-11-02"}, 7, False, {"d": 1}),
-                 (bill, prior, 8, False, {"d": 1}),
-                 (bill, prior, 7, True, {"d": 1}),
-                 (bill, prior, 7, False, {})]
-        for b, p, first, settled, days in cases:
-            with self.subTest(first=first, settled=settled), self.assertRaises(BusinessRuleViolation):
-                MealReconciliation.ensure_target(b, p, period, first, settled, days)
+        MealReconciliation.ensure_target(bill, prior, period, 7, {"2026-10-01": 1})
+        cases = [(dict(bill, trang_thai="Đã duyệt"), prior, 7, {"d": 1}),
+                 (bill, {"den_ngay": "2026-11-02"}, 7, {"d": 1}),
+                 (bill, prior, 8, {"d": 1}),
+                 (bill, prior, 7, {})]
+        for b, p, first, days in cases:
+            with self.subTest(first=first, days=days), self.assertRaises(BusinessRuleViolation):
+                MealReconciliation.ensure_target(b, p, period, first, days)
 
 
 class BillingServiceMockedContracts(unittest.TestCase):
@@ -76,12 +92,13 @@ class BillingServiceMockedContracts(unittest.TestCase):
         self.enrollment = create_autospec(EnrollmentQuery, instance=True)
         self.enrollment.child_exists.return_value = True
         self.enrollment.school_days.return_value = {"2026-10-01": 1, "2026-10-02": 1, "2026-10-05": 1}
+        self.enrollment.period_days.return_value = 3
         self.catalog = create_autospec(CatalogQuery, instance=True)
         self.catalog.fee.side_effect = lambda code, day: {"HP": (11, FEE), "TA": (12, 30_000)}[code]
         self.catalog.approved_waivers.side_effect = lambda child, kind, period: (
             [waiver(3, percent=50)] if kind == "Học phí" else [])
         self.service = BillingService(self.repo, self.enrollment, create_autospec(AttendanceQuery, instance=True),
-                                      self.catalog)
+                                      self.catalog, create_autospec(Ledger, instance=True))
 
     def test_bill_writes_charges_and_waiver_against_tuition(self):
         self.assertEqual(self.service.create(make_actor("kt"), {"tre": 1, "ky": 1}), {"id": 50})
@@ -124,6 +141,23 @@ class Allocation(unittest.TestCase):
         ReceiptPolicy.ensure_reconciled("Chuyển khoản", "Đã đối chiếu")
         with self.assertRaises(BusinessRuleViolation):
             ReceiptPolicy.ensure_reconciled("Chuyển khoản", None)
+
+
+class CreditOffsetOnPublish(unittest.TestCase):
+    def test_oldest_credit_first_within_the_published_bill(self):
+        debts = {7: 100, 8: 50}
+        ledger = create_autospec(Ledger, instance=True)
+        ledger.open_credits.return_value = [{"id": 1, "du_con_lai": 120}, {"id": 2, "du_con_lai": 40}]
+        ledger.open_charges.side_effect = lambda child, stamp, bill: [
+            {"id": key, "con_no": value} for key, value in debts.items() if value]
+
+        def spend(credit, kind, amount, stamp, target_charge):
+            debts[target_charge] -= amount
+        ledger.use_credit.side_effect = spend
+        CreditOffset.apply(ledger, 3, 50, "2026-11-02 08:00")
+        used = [(c.args[0], c.kwargs["target_charge"], c.args[2]) for c in ledger.use_credit.call_args_list]
+        self.assertEqual(used, [(1, 7, 100), (1, 8, 20), (2, 8, 30)])
+        ledger.open_charges.assert_called_with(3, "2026-11-02 08:00", 50)
 
 
 class CreditBalance(unittest.TestCase):

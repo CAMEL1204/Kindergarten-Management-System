@@ -22,6 +22,8 @@ Thiết kế đích lấy mã quyền từ bộ mã cố định. Lần cấp l�
 ## Luồng thay thế và ngoại lệ
 
 - **Bước 1 (nhân sự chưa xác nhận hoặc đã nghỉ việc):** Hệ thống chặn tạo hoặc kích hoạt tài khoản.
+- **Bước 2 (kiêm nhiệm):** Hệ thống con cấp thêm gắn vào chính tài khoản đang có, có hiệu lực ngay và lưu người cấp, thời điểm, lý do. Mỗi lúc người dùng làm việc bằng một vai, đổi vai ở trang chủ. Ban giám hiệu thu hồi kèm lý do thì vai đó mất ngay, kể cả với phiên đang mở. Hệ thống con chính không thu hồi được. Không ai tự thu hồi hệ thống con Ban giám hiệu mình đang dùng.
+- **Bước 2 (tự duyệt):** Người lập hoặc người trình không được duyệt hồ sơ của mình dù đang giữ cả hai hệ thống con.
 - **Bước 3 (tách hai quyền NV08):** Hệ thống kiểm tra ở tầng nghiệp vụ (NFR-01). Quyền trực giao nhận không bao gồm quyền duyệt ngoại lệ hay quyền duyệt hủy lượt trả (QT-DT-05, QT-DT-07). Hết khoảng thời gian được cấp, quyền trực tự hết hiệu lực.
 - **Bước 4 (đơn nghỉ ngắn ngày ở NV05):** Giáo viên có đơn nghỉ tối đa 5 ngày làm việc liên tục đã duyệt (QT-PC-06) không bị khóa tài khoản. Hệ thống chỉ chặn thao tác trên lớp trong những ngày nghỉ.
 
@@ -29,7 +31,7 @@ Thiết kế đích lấy mã quyền từ bộ mã cố định. Lần cấp l�
 
 | Dữ liệu vào | Dữ liệu ra |
 | --- | --- |
-| Mã hồ sơ nhân sự (NV04), tên đăng nhập, mật khẩu, hệ thống con và vai trò. Phạm vi quyền trực NV08: lớp, từ ngày giờ, đến ngày giờ. Quyền duyệt ngoại lệ NV08. Biến động `Tạm nghỉ`, `Nghỉ việc`, `Hết tạm nghỉ` kèm ngày hiệu lực. | Tài khoản và trạng thái `Hoạt động` hoặc `Khóa`. Quyền hệ thống con. Lịch sử cấp quyền trực và quyền duyệt ngoại lệ NV08. Nhật ký khóa và mở tài khoản theo mã nhân sự. |
+| Mã hồ sơ nhân sự (NV04), tên đăng nhập, mật khẩu, hệ thống con và vai trò. Phạm vi quyền trực NV08: lớp, từ ngày giờ, đến ngày giờ. Quyền duyệt ngoại lệ NV08. Biến động `Tạm nghỉ`, `Nghỉ việc`, `Hết tạm nghỉ` kèm ngày hiệu lực. | Tài khoản và trạng thái `Hoạt động` hoặc `Khóa`. Quyền hệ thống con và lịch sử cấp, thu hồi. Lịch sử cấp quyền trực và quyền duyệt ngoại lệ NV08. Nhật ký khóa và mở tài khoản theo mã nhân sự. |
 
 ## Ca kiểm thử từ kịch bản
 
@@ -39,6 +41,8 @@ Thiết kế đích lấy mã quyền từ bộ mã cố định. Lần cấp l�
 | Đơn nghỉ ngắn ngày | Giáo viên có đơn nghỉ 2 ngày làm việc đã duyệt | Tài khoản vẫn mở. Thao tác trên lớp trong 2 ngày nghỉ bị chặn (QT-PC-06). |
 | Nhân sự chưa xác nhận | Hồ sơ nhân sự đang `Chờ xác nhận` tại NV04 | Chặn tạo tài khoản. |
 | Kiêm nhiệm | Nhân viên văn phòng kiêm kế toán (README khảo sát §1) | Được cấp hai hệ thống con Văn phòng và Kế toán. Mỗi hệ thống con giữ đúng chức năng của mình. |
+| Kiêm nhiệm tự duyệt | Phó hiệu trưởng được cấp thêm Văn phòng, tự ghi một lưu ý chăm sóc rồi xác nhận | Chặn. Người khác xác nhận được. |
+| Thu hồi kiêm nhiệm | Thu hồi hệ thống con Kế toán khi người đó đang mở màn hình học phí | Thao tác tiếp theo bằng vai Kế toán bị chặn. Vai Văn phòng vẫn dùng được. |
 | Quyền trực có thời hạn | Nhân sự trực được cấp quyền giao nhận một lớp trong một khoảng giờ | Thao tác được trong phạm vi lớp và giờ được cấp. Ngoài khoảng đó bị chặn. Không duyệt được ngoại lệ nhận trẻ hộ. |
 | Quyền duyệt ngoại lệ | Hiệu trưởng Lê Minh Tâm duyệt DT05-MP-1014-058 lúc 17:05 ngày 14/10/2026 ([Mẫu 02](../../survey/forms/mau-02-diem-danh-giao-nhan.md)) | Người có quyền duyệt ngoại lệ duyệt được. Giáo viên chỉ có quyền giao nhận thì không duyệt được. |
 

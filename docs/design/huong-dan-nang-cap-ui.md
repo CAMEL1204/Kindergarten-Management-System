@@ -91,7 +91,7 @@ Mỗi màn hình tổ chức theo bố cục **3 tầng nhất quán**:
 ### Nhánh F1.2 · Quản lý thông tin danh mục
 
 #### `MH-02` · Cập nhật danh mục dùng chung
-- **Vai trò sử dụng:** `bgh`, `deputy` (duyệt/quản lý toàn bộ), `vp` (lập lớp, kỳ chỉ tiêu, danh mục chung), `kt` (lập biểu phí, miễn giảm).
+- **Vai trò sử dụng:** `bgh`, `deputy` (duyệt/quản lý toàn bộ), `vp` (lập lớp, kỳ chỉ tiêu), `kt` (lập biểu phí, miễn giảm).
 - **Thông tin hiển thị ngay:** Số mục *Chờ duyệt*, số mục *Đang áp dụng*, tổng chỉ tiêu tuyển sinh hiện hành.
 - **Tối ưu thao tác:**
   - Phân tab theo nhóm nghiệp vụ: **Lớp học & Chỉ tiêu**, **Biểu phí**, **Chế độ miễn giảm**, **Danh mục hệ thống**.

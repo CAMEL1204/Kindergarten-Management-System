@@ -28,7 +28,7 @@ class TripRecord:
 
     def ensure_basis(self, arrival, guardian, authorization, request):
         if self.kind == DEPARTURE:
-            rule(arrival and arrival["luc_thuc_te"] <= self.stamp, "Cần lượt đón trước giờ trả.")
+            rule(arrival and arrival["luc_thuc_te"] < self.stamp, "Cần lượt đón trước giờ trả.")
             rule(sum(bool(k) for k in (guardian, authorization, request)) == 1, "Chọn đúng một căn cứ trả.")
         else:
             rule(not authorization and not request, "Lượt đón chỉ chọn giám hộ nếu có.")
@@ -37,6 +37,11 @@ class TripRecord:
     def ensure_guardian(row, child, day):
         rule(row["tre"] == child and row["tu_ngay"] <= day and (not row["den_ngay"] or day < row["den_ngay"]),
              "Giám hộ không còn hiệu lực cho trẻ.")
+
+    def ensure_recipient(self, guardian):
+        """Lượt trả chỉ giao cho giám hộ chính; giám hộ phụ cần ủy quyền hoặc duyệt nhận hộ (QT-HS-05, QT-DT-04)."""
+        rule(self.kind == ARRIVAL or guardian["chinh"],
+             "Chỉ người giám hộ chính được nhận trẻ. Người khác cần giấy ủy quyền hoặc yêu cầu nhận hộ đã duyệt.")
 
     def ensure_request(self, request, arrival):
         rule(arrival and request["luotDon"] == arrival["id"] and request["trang_thai"] == "Đã duyệt"

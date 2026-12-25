@@ -5,7 +5,9 @@ from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import (APPROVED, BGH, CHILD, DECISION, DRAFT, END, PENDING, REASON, START, FieldSpec, action, id_field)
 from ...shared.dates import next_day
 from ...shared.errors import StaleState, rule
-from ..domain.catalog import CATALOG_KINDS, CatalogPolicy, ClassTerm, OperatingConfig, WaiverRequest
+from ...shared.reporting import METRIC_DEPARTMENTS, scope_code
+from ..domain.catalog import (CATALOG_KINDS, REPORT_KIND, UNDECIDED, CatalogPolicy, ClassTerm, OperatingConfig,
+                              ReportKind, WaiverRequest)
 
 
 class WaiverApproval(ApprovalWorkflow):
@@ -27,8 +29,8 @@ class WaiverApproval(ApprovalWorkflow):
 
 
 class CatalogService:
-    def __init__(self, catalog, class_cap):
-        self.catalog, self.class_cap = catalog, class_cap
+    def __init__(self, catalog, class_cap, enrollment):
+        self.catalog, self.class_cap, self.enrollment = catalog, class_cap, enrollment
         self.waivers = WaiverApproval(catalog)
 
     def create_entry(self, actor, data):
@@ -40,6 +42,9 @@ class CatalogService:
             ClassTerm(FieldSpec("gia_tri", "Trần nhóm tuổi", "number").clean(data["gia_tri"]), self.class_cap)
         rule(not data.get("den_ngay") or data["tu_ngay"] <= data["den_ngay"],
              "Ngày kết thúc phải từ ngày bắt đầu trở đi.")
+        if data["loai"] == REPORT_KIND:
+            ReportKind.ensure_complete(data)
+            data = dict(data, pham_vi=scope_code(self.enrollment, data["pham_vi"]))
         values = dict(data, den_ngay=entry_end(data))
         values["phien"] = self.catalog.next_revision(data["loai"], data["ma"])
         return {"id": self.catalog.add_entry(**values)}
@@ -122,7 +127,8 @@ class CatalogService:
 
     def approve_class(self, actor, data, from_opening=False):
         term = self.catalog.class_term(data["id"])
-        rule(term["quyet_dinh"] == "Chưa duyệt", "Lớp đã có quyết định.")
+        rule(term["quyet_dinh"] == UNDECIDED, "Lớp đã có quyết định.")
+        ClassTerm.ensure_decision_number(data["quyet_dinh"])
         rule(from_opening or not self.catalog.term_in_opening(term["id"]),
              "Lớp này duyệt cùng hồ sơ mở lớp năm học ở MH-05.")
         group = self.catalog.class_record(term["lop"])
@@ -160,7 +166,7 @@ class CatalogService:
     def cancel_class(self, actor, data):
         term = self.catalog.class_term(data["id"])
         rule(not self.catalog.term_in_opening(term["id"]), "Lớp này thuộc hồ sơ mở lớp năm học ở MH-05.")
-        rule(term["quyet_dinh"] == "Chưa duyệt" and (self.catalog.other_class_terms(term)
+        rule(term["quyet_dinh"] == UNDECIDED and (self.catalog.other_class_terms(term)
              or not self.catalog.class_has_activity(term["lop"])), "Chỉ hủy nháp chưa có tham chiếu.")
         self.catalog.delete_class_term(term)
         return {"id": term["id"]}
@@ -232,8 +238,12 @@ CONFIRM_IMPACT = ("xac_nhan?", "Xác nhận đã đối chiếu ảnh hưởng",
 STOP_DATE = ("den_ngay", "Ngừng từ ngày", "date")
 
 ACTIONS = [
-    action("02", "catalog", "Lập mục danh mục", "bgh deputy vp kt", "catalog.create_entry",
-           ("loai", "Loại", CATALOG_KINDS), ("ma", "Mã"), ("gia_tri", "Giá trị"), START, END),
+    action("02", "catalog", "Lập mục danh mục", BGH + " kt", "catalog.create_entry",
+           ("loai", "Loại", CATALOG_KINDS), ("ma", "Mã"), ("gia_tri", "Giá trị"), START, END,
+           ("chi_tieu?", "Chỉ tiêu báo cáo", tuple(METRIC_DEPARTMENTS)),
+           ("bo_phan?", "Bộ phận lập", tuple(METRIC_DEPARTMENTS.values())),
+           ("pham_vi?", "Phạm vi (mã lớp hoặc Toàn trường)"), ("ky?", "Kỳ báo cáo", "month"),
+           ("han_gui?", "Hạn gửi", "date")),
     action("02", "class", "Lập lớp", "vp bgh deputy", "catalog.create_class", ("ma", "Mã lớp"),
            ("nam_hoc", "Năm học"), ("nhom_tuoi", "Nhóm tuổi"), ("chi_tieu", "Chỉ tiêu", "number"), START, END),
     action("02", "class_approve", "Duyệt hiệu lực lớp", BGH, "catalog.approve_class", id_field("ID hiệu lực lớp"),

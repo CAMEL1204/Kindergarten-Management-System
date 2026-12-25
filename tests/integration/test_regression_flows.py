@@ -180,13 +180,16 @@ class RegressionFlows(AppTestCase):
         self.assertEqual(self.scalar("SELECT so_tien FROM PHIEU_THU WHERE id=1"), 4_000_000)
         self.assertEqual(self.scalar("SELECT so_thu FROM PHIEU_HIEU_LUC WHERE id=1"), 4_100_000)
         decrease = self.voucher("Sửa biên lai", 200_000, phieuGoc=1, chieu_dieu_chinh="Giảm")
+        november = self.scalar("SELECT con_no FROM KHOAN_HIEU_LUC WHERE id=3")
         self.decide(decrease, "2026-11-02")
-        self.assertEqual(self.scalar("SELECT con_no FROM KHOAN_HIEU_LUC WHERE id=1"), 200_000)
+        # QT-HP-07: tiền của biên lai trả kỳ cũ trước, nên phần sửa giảm lấy lại từ khoản tháng 11 đã trừ bằng dư có.
+        self.assertEqual(self.scalar("SELECT con_no FROM KHOAN_HIEU_LUC WHERE id=1"), 0)
+        self.assertEqual(self.scalar("SELECT con_no FROM KHOAN_HIEU_LUC WHERE id=3"), november + 200_000)
         reject = self.voucher("Điều chỉnh khoản", 20_000, khoanGoc=1, chieu_dieu_chinh="Tăng")
         with self.assertRaises(BusinessRuleViolation):
             self.decide(reject, decision="Từ chối")
         self.decide(reject, decision="Từ chối", ly_do="Không khớp")
-        self.assertEqual(self.scalar("SELECT con_no FROM KHOAN_HIEU_LUC WHERE id=1"), 200_000)
+        self.assertEqual(self.scalar("SELECT con_no FROM KHOAN_HIEU_LUC WHERE id=1"), 0)
         over = self.voucher("Điều chỉnh khoản", 4_000_000, khoanGoc=1, chieu_dieu_chinh="Giảm")
         with self.assertRaises(BusinessRuleViolation):
             self.decide(over)
@@ -194,7 +197,8 @@ class RegressionFlows(AppTestCase):
         down = self.voucher("Điều chỉnh khoản", 350_000, khoanGoc=1, chieu_dieu_chinh="Giảm")
         self.decide(down)
         self.assertEqual(self.scalar("SELECT con_no FROM KHOAN_HIEU_LUC WHERE id=1"), 0)
-        self.assertEqual(self.scalar("SELECT so_tien FROM BUT_TOAN_PHAN_BO WHERE chungTu=?", down), -150_000)
+        self.assertEqual(self.scalar("SELECT so_tien FROM BUT_TOAN_PHAN_BO WHERE chungTu=?", down), -350_000)
+        self.assertEqual(self.scalar("SELECT du_con_lai FROM PHIEU_HIEU_LUC WHERE id=1"), 350_000)
 
     def test_withdrawal_refund(self):
         key = self.voucher("Hoàn chênh lệch thôi học", 125_000, child=2, khoanGoc=2, phieuGoc=2)

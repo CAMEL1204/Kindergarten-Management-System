@@ -23,6 +23,22 @@
 .week-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
 .placement-pick { min-width: 0; max-height: 250px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-control); }
 .placement-pick legend { font-weight: 600; }
+.report-field { min-width: 0; margin: 0; padding: var(--space-3); display: grid; gap: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-control); }
+.report-field legend { padding-inline: var(--space-1); font-weight: 600; }
+#report-notes { display: grid; gap: var(--space-3); }
+#report-notes:empty { display: none; }
+.report-note { display: grid; gap: var(--space-2); justify-items: start; }
+.report-note label { width: 100%; }
+.report-field select { width: 100%; min-width: 0; }
+.report-field button { justify-self: start; }
+.report-field label.check input { width: 18px; flex: none; }
+.report-field label.check { overflow-wrap: anywhere; }
+#api-form input[type="file"] { padding-block: var(--space-2); }
+.report-extras h3 + .office-related-row { border-top: 0; }
+.report-extras .office-related-row { overflow-wrap: anywhere; }
+.report-extras .office-related-row > div { min-width: 0; }
+.report-extras .office-related-row p { margin: var(--space-1) 0 0; white-space: pre-line; }
 .detail-tabs { padding-inline: 0; }
 [role="tabpanel"] { padding-block: var(--space-2); }
 #api-week-menu { margin-bottom: var(--space-4); }
@@ -61,10 +77,7 @@
   font-size: 13px;
 }
 .api-clock-current strong { color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
-.api-clock-popover input { width: 100%; font-size: 16px; }
-.api-clock-popover button { justify-self: end; }
-#api-context-error { margin: 0; }
-#api-form [aria-invalid="true"], #api-context [aria-invalid="true"] { border-color: var(--danger); }
+#api-form [aria-invalid="true"] { border-color: var(--danger); }
 .field-error { display: block; color: var(--danger-fg); font-size: 13px; font-weight: 400; }
 .dialog-body > .field-error { margin-top: var(--space-1); }
 .handoff-roster .check-cell label { min-height: var(--size-control); }
@@ -226,7 +239,7 @@
 .app-menu-icon::before { content: ""; width: 100%; height: 2px; background: currentColor; }
 .server-prototype #main > .heading h1 { font-weight: 600; }
 .server-prototype #main > .heading .muted { margin-top: var(--space-1); }
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
   .app-menu-bar { align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-4);
     border-bottom: 1px solid var(--border); background: var(--panel); }
   .app-menu-bar > button { display: grid; place-items: center; min-width: 44px; padding: 0; border: 0; }
@@ -298,6 +311,7 @@
 /* MH-04: hồ sơ tiếp nhận ba phần, mỗi giấy tờ một khối hai cột. */
 .intake-section > * + * { margin-top: var(--space-3); }
 .intake-section p { margin-bottom: 0; }
+#api-other-child { margin-top: var(--space-2); }
 .intake-list { margin: 0; padding-left: 20px; }
 .paper-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) var(--space-3);
   padding-top: var(--space-3); border-top: 1px solid var(--border); }
@@ -314,6 +328,8 @@
 .session-fields .session-message { margin: 12px 0 0; min-height: 32px; color: var(--muted); }
 .session-fields .session-error { color: var(--danger); }
 .session-dialog .dialog-actions { gap: 12px; }
+.group-list { margin: 12px 0; padding-inline-start: 28px; line-height: 1.7; }
+#api-message button { margin-inline-start: var(--space-2); }
 
 /* Trang gốc: form đăng nhập 480–520 px trên desktop, co theo màn hình nhỏ, cuộn được khi bàn phím mở. */
 .entry-page { min-height: 100vh; min-height: 100dvh; background: var(--page); }
@@ -343,12 +359,8 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--da
 .entry-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3);
   padding: var(--space-4) var(--space-6); border-top: 1px solid var(--border); background: var(--subtle); }
 .entry-actions .text-button { padding-inline: 0; }
-.entry-otp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; }
-.entry-otp span { font-weight: 700; }
-.entry-otp strong { font-size: 22px; letter-spacing: .2em; font-variant-numeric: tabular-nums; }
-.entry-otp small { flex-basis: 100%; }
 .entry.workspace { padding-top: var(--space-4); }
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
   .entry.workspace { padding-top: 0; }
   .entry-inbox > .app-menu-bar { margin-inline: -16px; }
 }

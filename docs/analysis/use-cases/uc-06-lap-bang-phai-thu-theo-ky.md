@@ -19,7 +19,7 @@ Thiết kế đích đọc tiền nộp thừa ban đầu từ PHIEU_THU và cá
 4. Hệ thống tính khoản tháng. Trẻ thuộc diện đi học cả kỳ thu đủ. Trẻ vào học, thôi học, bắt đầu hoặc kết thúc bảo lưu trong kỳ tính theo tỷ lệ: đơn giá tháng × số ngày có lịch học thuộc diện đi học ÷ số ngày có lịch học của kỳ, làm tròn đến nghìn đồng. Nghỉ dài ngày thu đủ. Số ngày dùng để tính được lưu trên dòng (QT-HP-06, YC-HP-06).
 5. Hệ thống tạm thu tiền ăn theo số ngày có lịch học mà trẻ thuộc diện đi học trong kỳ (QT-HP-02).
 6. Hệ thống đối soát tiền ăn kỳ trước của từng trẻ. Chênh lệch bằng số ngày `Có mặt` đã khóa của NV03 nhân đơn giá kỳ phát sinh, trừ tiền đã tạm tính và các khoản bù trừ đã phát hành. Số âm giảm trừ, số dương thu bổ sung. Dòng bù trừ ghi tham chiếu kỳ phát sinh (QT-HP-05).
-7. Hệ thống áp miễn giảm đã duyệt còn hiệu lực trong kỳ. Tổng phải thu sau miễn giảm không âm (QT-HP-03). Hệ thống trừ số dư có của trẻ vào bảng mới (QT-HP-07). Nợ kỳ trước vẫn thuộc bảng phải thu của kỳ đó, không thành dòng của bảng mới, để một khoản nợ không bị thu hai lần (QT-HP-04).
+7. Hệ thống áp miễn giảm đã duyệt còn hiệu lực trong kỳ. Tổng phải thu sau miễn giảm không âm (QT-HP-03). Hệ thống trừ số dư có của trẻ vào bảng mới (QT-HP-07). Dòng cấn trừ được ghi cùng lúc phát hành ở bước 11, phiếu cũ dùng trước. Nợ kỳ trước vẫn thuộc bảng phải thu của kỳ đó, không thành dòng của bảng mới, để một khoản nợ không bị thu hai lần (QT-HP-04).
 8. Hệ thống lưu toàn bộ bảng phải thu của kỳ ở trạng thái `Nháp` trong một giao dịch (NFR-05). Màn hình hiển thị tổng theo lớp, toàn trường và danh sách trẻ có khoản chờ xử lý.
 9. Kế toán rà soát, sửa ghi chú hoặc chạy lại cho trẻ có căn cứ thay đổi, rồi trình duyệt.
 10. Ban giám hiệu xem tổng phải thu và các trường hợp đặc biệt, rồi duyệt. Hệ thống chuyển bảng sang `Đã duyệt` và khóa nội dung.
@@ -33,7 +33,7 @@ Thiết kế đích đọc tiền nộp thừa ban đầu từ PHIEU_THU và cá
 - **Bước 6 (gỡ treo):** Hệ thống chỉ gỡ treo khi cả hai điều kiện cùng thỏa: mọi ngày liên quan của trẻ trong kỳ phát sinh đã khóa, và không còn đề nghị chờ duyệt nào có thể đổi kết quả `Có mặt`. Sau khi gỡ treo, Kế toán chạy lại đối soát cho trẻ đó. Lượt `Chờ xác minh` không có lượt đón tính 0 ngày và không làm treo.
 - **Bước 6 (chạy lại đối soát):** Hệ thống chỉ ghi phần chênh lệch còn lại sau các khoản bù trừ đã phát hành. Chạy lại trên cùng dữ liệu không sinh thêm dòng.
 - **Bước 6 (trẻ đã thôi học):** Nếu trẻ không còn kỳ thu tiếp theo, chênh lệch chuyển sang luồng điều chỉnh hoặc hoàn tiền tại `UC-07`.
-- **Bước 10 (trả lại):** Ban giám hiệu trả lại kèm ý kiến. Bảng về `Nháp`.
+- **Bước 10 (trả lại):** Ban giám hiệu trả lại kèm ý kiến bắt buộc. Bảng về `Nháp`, kế toán đọc ý kiến ngay trên bảng.
 - **Thay đổi nguồn hồi tố:** Khi NV02 ghi hồi tố hoặc đổi nhóm tuổi ảnh hưởng kỳ đã lập, hệ thống thông báo đối soát lại cho Kế toán. Chênh lệch được bù trừ ở kỳ sau, không sửa bảng đã duyệt.
 
 ## Dữ liệu giao dịch

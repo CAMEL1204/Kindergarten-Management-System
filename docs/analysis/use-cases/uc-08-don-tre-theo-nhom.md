@@ -38,7 +38,7 @@
 - **Bước 1 (không có quyền):** Ngày nghỉ theo lịch trường, giáo viên không thuộc phân công ngày đó, có đơn nghỉ đã duyệt hoặc đang tạm nghỉ, hoặc nhân sự trực ngoài phạm vi được giao: hệ thống chặn thao tác.
 - **Bước 3 (trẻ đã báo nghỉ vẫn đến):** Trẻ vẫn được chọn và đón. Báo nghỉ và căn cứ xác minh đã ghi được giữ (QT-DT-06).
 - **Bước 5 (trẻ không thuộc lớp trong ngày):** Dòng bị loại. Trẻ đã chuyển lớp được đón ở lớp mới theo NV02.
-- **Bước 7 (đến đúng hoặc sau mốc khóa):** Trẻ đến lúc 09:00 vẫn được đón và có trong danh sách trả. NV03 nhận đề nghị điều chỉnh (QT-DD-03).
+- **Bước 7 (đến đúng hoặc sau mốc khóa):** Trẻ đến lúc 09:00 vẫn được đón và có trong danh sách trả. Giáo viên tự ghi lượt đón của mình sau mốc khóa thì NV03 cập nhật kết quả ngay, giữ nguyên bản bàn giao sáng và cờ có mặt tại mốc sáng, không cần đề nghị. Nhân sự trực không phải giáo viên ghi lượt đón sau khóa thì NV03 nhận đề nghị điều chỉnh (QT-DD-03).
 - **Bổ sung lượt đón bị sót:** Nếu khi trả phát hiện trẻ thực tế có mặt nhưng chưa có lượt đón, giáo viên xác minh rồi ghi lượt đón trước khi ghi trả (QT-DT-02). Thời điểm ghi nhận quyết định trẻ đi vào `UC-13` hay `UC-14`.
 - **Lớp đông nhất:** Đón 35 trẻ của Lá 1 trong một lần xác nhận không gây treo giao diện (NFR-07).
 
