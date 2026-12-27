@@ -1117,4 +1117,40 @@ Tám lỗi tiêm vào bản sao, chạy `tests/`: trần sĩ số `<` thành `<=
 - UML: tên lớp, thuộc tính, phương thức lấy từ mã. Từng quan hệ được so với đối tượng do `AppScope` tạo ra hoặc với mã nguồn.
 - Tuần tự: chạy 9 tình huống trên CSDL tạm và ghi lại lời gọi. Mọi mũi tên gọi hàm giữa các lớp đều xuất hiện, đúng thứ tự.
 - Trạng thái: thử các bước chuyển bị cấm, đều bị chặn với mã 403 hoặc 409. Mốc khóa ngày: 08:59 bị từ chối, 09:00 được nhận, khóa lần hai bị từ chối.
-- Chưa kiểm: hiển thị trên GitHub, và độ khớp với mã sau khi gộp `main` với `ui-ux`.
+- Đã đối chiếu lại sau khi gộp `main` vào `ui-ux`: sơ đồ lớp, tuần tự và gói vẫn khớp mã.
+- Chưa kiểm: hiển thị trên GitHub.
+
+## Gộp `main` vào `ui-ux` (27/12/2026)
+
+Gộp `origin/main` (`af3c0de`) vào `ui-ux` (`aae8b1a`). Giữ chức năng của cả hai bên, giao diện theo bộ màu của `ui-ux`, đồng hồ chỉ lấy từ máy chủ.
+
+### Lỗi tìm thấy khi gộp, đã sửa
+
+| Lỗi | Test |
+| --- | --- |
+| Bếp ghi giao suất hai lần cho một bảng chốt vẫn được nhận, vì lược đồ gộp bỏ mất khóa chính cũ | Hai ca `meal_send` trong `tests_backend/` |
+| CSDL phiên bản 2 đã có không được bổ sung bảng, cột, trigger mới | `test_older_merged_demo_is_upgraded_in_place`, `test_older_live_database_is_upgraded_and_keeps_its_rows` |
+| Xem "Tất cả kỳ" thì không lập được bảng phải thu | `test_child_has_one_bill_per_period` |
+| Có nhiều ô sai thì lỗi hiện ở ô cuối thay vì ô đầu | `test_every_field_stops_bad_values` |
+| Màu riêng của `workday.css` đè lên bộ màu chung | Xem trên trình duyệt |
+| Bảng bổ sung trong ERD làm bộ kiểm tra đếm 54 thay vì 48 thực thể (có từ `aae8b1a`) | `database/test_constraints.py` |
+
+Các test trình duyệt đổi theo giao diện mới: đăng nhập vào Việc hôm nay, chốt điểm danh qua hộp xác nhận, nút chốt suất chỉ có từ mốc chốt, đóng biểu mẫu đang nhập thì hỏi lại.
+
+### Kết quả chạy trên bản gộp
+
+- `tests_backend/`: 18.017/18.017. `tests_e2e/`: 1.120/1.120.
+- `tests/`: 265. Test Node: 10. `on-tap/tests`: 462. Test API cũ được giữ: 404. Ràng buộc CSDL: đạt.
+
+### Biên đã kiểm
+
+- Chốt điểm danh: 08:59, 09:00, 09:01, bấm đúp, người khác chốt trước, quay lại không ghi gì.
+- Chốt suất trưa: 09:14, 09:15, máy khác còn mở biểu mẫu cũ.
+- Nâng cấp CSDL: tệp do bản `main` tạo, thiếu bảng, thiếu cột, view và trigger cũ, chạy hai lần liên tiếp.
+- Đóng biểu mẫu đang nhập: từ chối giữ nguyên chữ, đồng ý thì đóng, cả hai không ghi CSDL.
+
+### Chưa kiểm
+
+- Workflow `check.yml` trên GitHub, vì chưa đẩy.
+- Chế độ vận hành với dữ liệu thật và nhiều người dùng cùng lúc.
+- Trọn bộ `tests_api/` cũ.

@@ -1,0 +1,27 @@
+name: Kiểm thử hệ thống
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: python -I database/test_constraints.py
+      - run: python -m unittest discover -s tests -t .
+      - name: Kiểm tra Edge và chạy giao diện
+        run: |
+          $env:EDGE_PATH = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+          if (!(Test-Path -LiteralPath $env:EDGE_PATH)) { throw "Thiếu Edge" }
+          node --test tests/ui/sidebar.test.js tests/ui/business-clock.test.js

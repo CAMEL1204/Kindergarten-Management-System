@@ -286,9 +286,24 @@ class HandoffPage(RoutedScreen):
 class AttendancePage(RoutedScreen):
     number = "09"
     routes = {
-        "lock": ("primary", "days"), "absence_conclude": ("row", "not_arrived", "tre"),
+        "absence_conclude": ("row", "not_arrived", "tre"),
         "attendance_request": ("detail", "attendance", "id"), "attendance_decide": ("detail", "adjustments", "id"),
     }
+
+    @property
+    def lock_buttons(self):
+        """Nút chốt của từng lớp, chỉ có khi đã tới mốc khóa."""
+        return self.page.locator("[data-lock-class]")
+
+    def start(self, key, body):
+        if key != "lock":
+            return super().start(key, body)
+        self.open()
+        self.page.locator(f'[data-lock-class="{body["lop"]}"]').click()
+        return self.drawer.expect_open()
+
+    def perform(self, key, body, skip=()):
+        return super().perform(key, body, ("lop",) if key == "lock" else skip)
 
 
 class MenuPage(RoutedScreen):

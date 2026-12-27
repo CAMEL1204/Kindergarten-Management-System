@@ -14,6 +14,7 @@ P0 = {"01", "08", "12", "13"}
 P2 = {"02", "03", "10"}
 MESSAGES = {
     ("04", "intake"): "Đã lưu nháp hồ sơ TN-TM-01", ("04", "intake_submit"): "Đã trình duyệt hồ sơ TN-TM-01",
+    ("09", "lock"): "Đã chốt điểm danh lớp A.", ("13", "receipt"): "Đã phát hành biên lai BL-T1",
     ("08", "trip"): "Đón lúc 07:40", ("08", "group_arrival"): "Đã ghi đón 3/3 trẻ",
 }
 

@@ -1,6 +1,70 @@
 """Dựng hoặc nâng cấp CSDL demo từ schema_sqlite.sql và seed_demo.sql."""
 import sqlite3
+import os
 from contextlib import closing
+from .merged_schema import merge_schema
+from ..shared.errors import InfrastructureError
+
+APP_ID = 0x4B4D5332
+
+
+def initialize_live(settings, staff, office, username, password_hash, day):
+    """Tạo CSDL riêng, không dùng seed, không thay thế tệp đã tồn tại."""
+    path = settings.path
+    os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+    try:
+        with closing(_connect(path)) as db, db:
+            db.executescript(settings.schema.read_text(encoding="utf-8"))
+            db.executemany("INSERT INTO QUYEN VALUES(?,?,?,?)", [
+                (1, "GN", "Đưa đón", "Ghi lượt"), (2, "DUYET", "Điều hành", "Duyệt ngoại lệ"),
+                (3, "TRUC_NV08", "Đón trả", "Trực NV08"), (4, "DOI_CHIEU_CCCD", "Đón trả", "Đối chiếu CCCD"),
+                (5, "DUYET_HUY_TRA", "Đón trả", "Duyệt hủy lượt trả"),
+                (6, "DUYET_CHUYEN_CAN", "Chuyên cần", "Duyệt điều chỉnh chuyên cần"),
+                (7, "DUYET_THUC_DON", "Thực đơn", "Duyệt thực đơn")])
+            db.executemany("""INSERT INTO NHAN_SU(ma,ho_ten,ngay_sinh,loai_giay,so_giay,chuc_danh,loai_nhan_su,
+                hop_dong,ngay_tiep_nhan) VALUES(:ma,:ho_ten,:ngay_sinh,:loai_giay,:so_giay,:title,
+                :kind,:hop_dong,:ngay_tiep_nhan)""",
+                [dict(staff, title="Hiệu trưởng", kind="Quản lý"),
+                 dict(office, title="Văn phòng", kind="Nhân viên")])
+            db.execute("""INSERT INTO TAI_KHOAN(nhanSu,ten_dang_nhap,mat_khau_bam,trang_thai,vai_tro_co_ban)
+                VALUES(1,?,?,'Hoạt động','bgh')""", (username, password_hash))
+            db.execute("""INSERT INTO CAU_HINH(phien,don_tu,don_den,tra_tu,tra_den,ban_giao,khoa_ngay,
+                chot_sang,chot_trua,chot_xe,nguon_sang,nguon_trua,nguon_xe,dinh_muc_sang,dinh_muc_trua,
+                dinh_muc_xe,tu_ngay,nguoi_duyet) VALUES(1,'07:00','08:30','16:00','17:30','08:30','09:00',
+                '07:30','09:15','14:00','Có mặt tại mốc chốt','Bản bàn giao','Bản bàn giao',
+                '1 suất sáng chuẩn','1 suất trưa chuẩn','1 suất xế chuẩn',?,1)""", (day,))
+            # Chưa có xác nhận Đang làm thì hai người đầu tiên không mở được tài khoản hoặc không được giao việc.
+            db.executemany("""INSERT INTO BIEN_DONG_NHAN_SU(nhanSu,trang_thai,dung_lop,day_thay,tu_ngay,can_cu,
+                nguoi_xac_nhan) VALUES(?,'Đang làm',0,0,?,'Khởi tạo hệ thống',1)""",
+                [(1, staff["ngay_tiep_nhan"]), (2, office["ngay_tiep_nhan"])])
+            db.commit()
+            merge_schema(db)
+            db.execute(f"PRAGMA application_id={APP_ID}")
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+
+
+def check_live(settings):
+    """Kiểm tra CSDL vận hành, rồi bổ sung cột, bảng, trigger mà bản đang chạy cần."""
+    path = settings.path
+    if not path.is_file():
+        raise InfrastructureError("Chưa khởi tạo CSDL vận hành.")
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        if (db.execute("PRAGMA application_id").fetchone()[0] != APP_ID or
+                db.execute("PRAGMA user_version").fetchone()[0] != 2 or
+                db.execute("PRAGMA quick_check").fetchone()[0] != "ok" or
+                db.execute("PRAGMA foreign_key_check").fetchone()):
+            raise InfrastructureError("Sai CSDL vận hành hoặc dữ liệu chưa toàn vẹn.")
+    with closing(_connect(path)) as db, db, closing(sqlite3.connect(":memory:")) as model:
+        db.execute("BEGIN IMMEDIATE")
+        model.executescript(settings.schema.read_text(encoding="utf-8"))
+        model.executemany("INSERT INTO QUYEN VALUES(?,?,?,?)",
+                          [tuple(row) for row in db.execute("SELECT id,ma,he_thong_con,thao_tac FROM QUYEN")])
+        model.commit()
+        merge_schema(model)
+        _sync_structure(db, model)
+    return "ready"
 
 # Người lập, người trình: căn cứ chặn tự duyệt khi một tài khoản giữ nhiều hệ thống con. Dòng cũ để trống.
 CREATOR = {"nguoi_lap": "INTEGER REFERENCES TAI_KHOAN(id)"}
@@ -71,28 +135,23 @@ def prepare_database(settings):
             db.executescript(schema)
             db.executescript(seed)
             seed_demo_rosters(db, settings.demo_rosters)
+            db.commit()
+            merge_schema(db)
         return "created"
     with closing(_connect(path)) as db, db, closing(sqlite3.connect(":memory:")) as model:
+        if db.execute("PRAGMA application_id").fetchone()[0] == APP_ID:
+            raise InfrastructureError("Không mở CSDL vận hành trong chế độ demo.")
+        merged = db.execute("PRAGMA user_version").fetchone()[0] == 2
         db.execute("BEGIN IMMEDIATE")
         model.executescript(schema)
-        for table, fields in ADDED_COLUMNS.items():
-            current = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
-            for name, kind in fields.items():
-                if name not in current:
-                    db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
-                    if (table, name) in AFTER_ADDED_COLUMN:
-                        db.execute(AFTER_ADDED_COLUMN[table, name])
-        existing = dict(db.execute("SELECT name,sql FROM sqlite_schema").fetchall())
-        for name, sql in model.execute("SELECT name,sql FROM sqlite_schema WHERE sql IS NOT NULL"):
-            if name in ADDED_OBJECTS and name not in existing:
-                db.execute(sql)
-            elif name in REFRESHED_TRIGGERS and name in existing and existing[name] != sql:
-                db.execute(f"DROP TRIGGER {name}")
-                db.execute(sql)
-            elif name in REFRESHED_VIEWS and name in existing and existing[name] != sql:
-                db.execute(f"DROP VIEW {name}")
-                db.execute(sql)
-        model.executescript(seed)
+        if merged:
+            # Bản đã gộp so với mẫu cũng đã gộp. Bước gộp cần danh mục quyền trong seed.
+            model.executescript(seed)
+            model.commit()
+            merge_schema(model)
+        _sync_structure(db, model)
+        if not merged:
+            model.executescript(seed)
         if not db.execute("SELECT 1 FROM TAI_KHOAN WHERE ten_dang_nhap='vp.ngoc'").fetchone():
             for table, after in ADDED_ROWS:
                 rows = model.execute(f"SELECT * FROM {table} WHERE id>?", (after,))
@@ -138,6 +197,27 @@ def prepare_database(settings):
                        (end, code, start, legacy_end))
         seed_demo_rosters(db, settings.demo_rosters)
     return "upgraded"
+
+
+def _sync_structure(db, model):
+    """Thêm cột, bảng còn thiếu và thay view, trigger đã đổi theo CSDL mẫu cùng phiên bản lược đồ."""
+    for table, fields in ADDED_COLUMNS.items():
+        current = {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}
+        for name, kind in fields.items():
+            if name not in current:
+                db.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+                if (table, name) in AFTER_ADDED_COLUMN:
+                    db.execute(AFTER_ADDED_COLUMN[table, name])
+    existing = dict(db.execute("SELECT name,sql FROM sqlite_schema").fetchall())
+    for name, sql in model.execute("SELECT name,sql FROM sqlite_schema WHERE sql IS NOT NULL"):
+        if name in ADDED_OBJECTS and name not in existing:
+            db.execute(sql)
+        elif name in REFRESHED_TRIGGERS and name in existing and existing[name] != sql:
+            db.execute(f"DROP TRIGGER {name}")
+            db.execute(sql)
+        elif name in REFRESHED_VIEWS and name in existing and existing[name] != sql:
+            db.execute(f"DROP VIEW {name}")
+            db.execute(sql)
 
 
 def _complete_demo_staff(db, model):

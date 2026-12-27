@@ -201,6 +201,13 @@ class ExportFromScreens(AppTestCase):
             self.assertEqual(sum(int(row["Số hồ sơ"]) for row in rows), expected["total"])
             self.assertEqual([row["Hàng đợi"] for row in rows], [item["label"] for item in expected["items"]])
 
+    def test_export_matches_localized_search(self):
+        for query in ("hoc phi", "3.700.000", "01/10/2026"):
+            with self.subTest(query=query):
+                _, _, payload = self.app.export("13", "kt", {"date": "2026-10-12", "q": query}, "debts", "csv")
+                records = list(csv.DictReader(io.StringIO(payload.decode("utf-8-sig"))))
+                self.assertTrue(records)
+
     def test_xlsx_export_contains_scoped_rows(self):
         name, content_type, data = self.app.export("13", "kt", {"date": "2026-10-12"}, "debts", "xlsx")
         self.assertEqual(name, "MH-13-debts.xlsx")
@@ -243,6 +250,9 @@ class HttpBoundaries(AppTestCase):
 
     def test_host_origin_and_routes(self):
         self.assertEqual(self.request("GET", "/api/health", headers={"Host": "evil.example"})[0], 403)
+        status, body = self.request("GET", "/api/metrics")
+        self.assertEqual(status, 200)
+        self.assertGreaterEqual(json.loads(body)["client_errors"], 1)
         self.assertEqual(self.request("GET", "/api/demo", headers={"Origin": "http://evil.example"})[0], 403)
         self.assertEqual(self.request("GET", "/api/nothing")[0], 404)
         self.assertEqual(self.request("GET", "/api/screens/99", headers={"X-Demo-Role": "bgh"})[0], 404)
@@ -286,17 +296,38 @@ class HttpBoundaries(AppTestCase):
 
 
 class SeedVolume(AppTestCase):
+    def test_verified_backup_and_restore(self):
+        import sqlite3
+        from contextlib import closing
+        from database.copy_verified import copy_verified
+
+        backup = self.db_path.with_name("backup.db")
+        restored = self.db_path.with_name("restored.db")
+        copy_verified(self.db_path, backup)
+        with self.assertRaises(FileExistsError):
+            copy_verified(self.db_path, backup)
+        copy_verified(backup, restored)
+        with closing(sqlite3.connect(restored)) as db:
+            for table in ("TAI_KHOAN", "TRE", "PHIEU_THU", "CHUYEN_CAN_NGAY"):
+                query = f"SELECT count(*) FROM {table}"
+                self.assertEqual(db.execute(query).fetchone()[0], self.scalar(query))
+
     def test_seed_meets_checklist_volume(self):
         from contextlib import closing
         import sqlite3
         with closing(sqlite3.connect(self.db_path)) as db:
             tables = [row[0] for row in db.execute("SELECT name FROM sqlite_schema WHERE type='table'")]
             counts = {table: db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] for table in tables}
-            months = db.execute("SELECT count(DISTINCT substr(ngay_hoc,1,7)) FROM CHUYEN_CAN_NGAY").fetchone()[0]
+            months = db.execute("""SELECT count(DISTINCT substr(y.tu_ngay,1,7))
+                                   FROM KY_THU y JOIN BANG_PHAI_THU b ON b.ky=y.id
+                                   JOIN KHOAN_PHAI_THU k ON k.bang=b.id""").fetchone()[0]
+            roles = db.execute("SELECT count(DISTINCT vai_tro_co_ban) FROM TAI_KHOAN").fetchone()[0]
         self.assertGreaterEqual(sum(counts.values()), 120)
         self.assertGreaterEqual(sum(1 for count in counts.values() if count), 11)
         self.assertGreaterEqual(counts["TAI_KHOAN"], 3)
-        self.assertGreaterEqual(months, 1)
+        self.assertGreaterEqual(counts["CHUYEN_CAN_NGAY"], 1)
+        self.assertGreaterEqual(months, 2)
+        self.assertGreaterEqual(roles, 3)
 
 
 if __name__ == "__main__":

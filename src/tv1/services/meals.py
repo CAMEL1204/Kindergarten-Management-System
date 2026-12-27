@@ -161,6 +161,8 @@ class MealService:
     def deliver(self, actor, data):
         actor.require_role({"bep"})
         batch, day = self._batch_in_scope(actor, data["bangChot"])
+        if self.meals.pending_delivery(batch["id"]):
+            raise StaleState("Bếp đã ghi giao suất của bảng chốt này. Tải lại danh sách.")
         MealHandover.ensure_deliverable(batch, data["thuc_giao"], self.enrollment.roster_size(day["lop"], actor.day),
                                         self.meals.has_pending_adjustment(batch["id"]))
         return {"id": self.meals.add_delivery(**data, ben_giao=actor.id, luc_giao=actor.stamp)}

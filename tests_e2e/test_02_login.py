@@ -22,12 +22,13 @@ def test_login_with_keyboard_opens_the_role_entry_screen(web, role, screen, view
     entry.page.keyboard.press("Tab")
     entry.page.keyboard.type(PASSWORD)
     entry.page.keyboard.press("Enter")
-    entry.expect_screen(screen, role)
+    entry.enter(screen, role)
 
 
 @pytest.mark.parametrize("role", ["bgh", "deputy"])
 def test_management_enters_through_the_decision_queue(web, role):
-    web.guest().open().login(USERS[role][0], PASSWORD).expect_hub()
+    entry = web.guest().open().login(USERS[role][0], PASSWORD).expect_hub()
+    expect(entry.page.locator("#approval-queue")).to_be_visible()
 
 
 @pytest.mark.parametrize("username,password", [
@@ -54,23 +55,23 @@ def test_empty_login_field_is_named_and_focused(web, username, password, label):
 def test_wrong_then_right_login_works(web):
     entry = web.guest().open().login("vp.ngoc", "sai")
     expect(entry.message).to_contain_text(WRONG)
-    entry.login("vp.ngoc", PASSWORD).expect_screen("04", "vp")
+    entry.login("vp.ngoc", PASSWORD).enter("04", "vp")
 
 
 def test_spaces_around_the_username_are_ignored(web):
-    web.guest().open().login("  vp.ngoc  ", PASSWORD).expect_screen("04", "vp")
+    web.guest().open().login("  vp.ngoc  ", PASSWORD).enter("04", "vp")
 
 
 def test_password_is_masked_and_never_in_the_address(web):
     entry = web.guest().open()
     expect(entry.login_form.locator("[name=mat_khau]")).to_have_attribute("type", "password")
-    entry.login("vp.ngoc", PASSWORD).expect_screen("04")
+    entry.login("vp.ngoc", PASSWORD).enter("04")
     assert PASSWORD not in entry.page.url and "vp.ngoc" not in entry.page.url
 
 
 # ---- khóa và mở tài khoản ----
 def test_locked_account_cannot_login_and_loses_open_session(web, api):
-    teacher = web.guest("giáo viên").open().login("gv.an", PASSWORD).expect_screen("08", "gv")
+    teacher = web.guest("giáo viên").open().login("gv.an", PASSWORD).enter("08", "gv")
     admin = web.screen("bgh", "01")
     body = {"id": account(api, "gv.an"), "trang_thai": "Khóa", "ly_do": "Tạm nghỉ"}
     assert admin.perform("account_state", body).status == 200
@@ -132,11 +133,11 @@ def test_direct_link_returns_after_login_when_the_role_may_open_it(web):
     entry.login("vp.ngoc", PASSWORD).expect_screen("05", "vp")
 
 
-def test_direct_link_outside_the_role_explains_and_opens_the_entry_screen(web):
+def test_direct_link_outside_the_role_explains_and_opens_the_hub(web):
     entry = web.guest()
     entry.page.goto("/mh-05/index.html")
-    entry.login("kt.minh", PASSWORD).expect_screen("13", "kt")
-    expect(entry.page.locator("#api-message")).to_contain_text("không có quyền mở MH-05")
+    entry.login("kt.minh", PASSWORD).expect_hub()
+    expect(entry.page.locator(".entry-inbox > .notice")).to_contain_text("không có quyền mở MH-05")
 
 
 @pytest.mark.parametrize("target", ["https://example.com/mh-04/index.html", "//example.com/mh-04/index.html",
@@ -144,7 +145,7 @@ def test_direct_link_outside_the_role_explains_and_opens_the_entry_screen(web):
 def test_direct_link_never_leaves_the_system(web, target):
     entry = web.guest()
     entry.page.goto("/index.html?next=" + target.replace("&", "%26"))
-    entry.login("vp.ngoc", PASSWORD).expect_screen("04", "vp")
+    entry.login("vp.ngoc", PASSWORD).enter("04", "vp")
     assert entry.page.url.startswith(web.origin)
 
 
@@ -165,7 +166,7 @@ def test_password_change_is_refused(web, api, current, new, again, message):
 
 @pytest.mark.parametrize("new", ["a" * 8, "Mật khẩu có dấu và khoảng trắng"], ids=["đúng 8 ký tự", "chữ có dấu"])
 def test_password_change_keeps_this_session_and_closes_the_others(web, api, new):
-    other = web.guest("máy khác").open().login("vp.ngoc", PASSWORD).expect_screen("04")
+    other = web.guest("máy khác").open().login("vp.ngoc", PASSWORD).enter("04")
     screen = web.screen("vp", "04", token=api.login("vp.ngoc"))
     dialog = screen.account.change_password(PASSWORD, new)
     expect(dialog.locator(".session-message")).to_contain_text("Đã đổi mật khẩu")
@@ -187,7 +188,7 @@ def test_forgotten_password_is_reset_with_the_code(web, otp, identifier):
     assert otp.codes[0] not in entry.page.content(), "Mã OTP không được hiện trên trình duyệt"
     entry.reset(otp.codes[0], NEW).expect_login()
     expect(entry.message).to_have_text("Đã đặt lại mật khẩu. Đăng nhập bằng mật khẩu mới.")
-    entry.login("gv.an", NEW).expect_screen("08", "gv")
+    entry.login("gv.an", NEW).enter("08", "gv")
 
 
 @pytest.mark.parametrize("identifier", ["khong.co@demo.mamnon.test", "0999999999"])
@@ -280,7 +281,7 @@ def test_bad_new_password_keeps_the_code_usable(web, otp, password, again, messa
     entry = web.guest().open().forgot(EMAIL).expect_reset().reset(otp.codes[0], password, again)
     expect(entry.message).to_contain_text(message)
     entry.reset(otp.codes[0], "a" * 8).expect_login()
-    entry.login("gv.an", "a" * 8).expect_screen("08")
+    entry.login("gv.an", "a" * 8).enter("08")
 
 
 def test_reset_closes_every_open_session(web, api, otp):

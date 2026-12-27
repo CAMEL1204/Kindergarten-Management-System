@@ -131,9 +131,12 @@ def test_new_lock_time_reaches_the_teacher_on_the_right_day(web, api):
     assert head.perform("config", {**CONFIG, "tu_ngay": "2026-10-15", "khoa_ngay": "09:15"}).status == 200
     head.expect_done()
     teacher = web.screen("gv", "09")
-    for day, hour, status in ((WED, "09:00", 200), ("2026-10-15", "09:14", 409), ("2026-10-15", "09:15", 200)):
+    for day, hour, open_ in ((WED, "09:00", True), ("2026-10-15", "09:14", False), ("2026-10-15", "09:15", True)):
         api.at(day, hour)
-        assert teacher.start("lock", {}).fill({"lop": group(api, "A")}).submit().status == status, (day, hour)
+        teacher.open()
+        expect(teacher.lock_buttons, f"{day} {hour}").to_have_count(int(open_))
+        if open_:
+            assert teacher.perform("lock", {"lop": group(api, "A")}).status == 200, (day, hour)
 
 
 # ---- thực đơn ----

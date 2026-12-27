@@ -325,7 +325,7 @@ def grant(api, username, permission, code="A"):
     """Cấp thêm quyền cho một tài khoản để dựng tình huống một người giữ cả vai lập và vai duyệt."""
     names = {"nh": (2, "Người duyệt ngoại lệ"), "hy": (5, "Người duyệt hủy"), "cc": (6, "Người duyệt chuyên cần")}
     key, title = names[permission]
-    return api.insert("CAP_QUYEN", taiKhoan=account(api, username), quyen=key, lop=group(api, code), vai_tro=title, pham_vi="lớp",
+    return api.insert("CAP_QUYEN", taiKhoan=account(api, username), ma_quyen=api.value("SELECT ma FROM QUYEN WHERE id=?", key), lop=group(api, code), vai_tro=title, pham_vi="lớp",
                       tu_luc="2026-10-01", den_luc="2027-01-01", nguoi_cap=2)
 
 

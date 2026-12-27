@@ -44,13 +44,6 @@ class ChildRepository(CustodyQuery):
         return IntakeChecklist(self.intake_has_prior_approval(record["tre"], intake_id),
                                self.has_current_main_guardian(record["tre"], day), papers, day)
 
-    def outstanding_papers(self):
-        """{ID đợt: giấy tờ chưa đối chiếu} của mọi đợt tiếp nhận."""
-        papers = {}
-        for row in self.sql.rows("SELECT dot,loai,doi_chieu,ngay_nhan FROM GIAY_TO_TIEP_NHAN ORDER BY id"):
-            papers.setdefault(row["dot"], []).append(row)
-        return {intake: IntakeChecklist.outstanding(rows) for intake, rows in papers.items()}
-
     def add_intake(self, **values):
         return self.sql.insert("DOT_TIEP_NHAN", **values)
 
@@ -193,16 +186,26 @@ class ChildScreen:
               CASE WHEN u.ly_do_tu_choi IS NOT NULL THEN 'Từ chối' ELSE u.trang_thai END AS trang_thai"""
 
     @staticmethod
-    def _mark_missing(view, rows, key, status):
+    def _mark_missing(day, children, intakes, papers, guardians):
         """Hồ sơ nháp hoặc chờ duyệt ghi rõ mục còn thiếu theo cùng quy tắc với lúc trình và lúc duyệt.
-        Hồ sơ đã duyệt ghi giấy tờ còn hẹn bổ sung để Văn phòng theo dõi tiếp (QT-HS-01)."""
-        repository = ChildRepository(view.sql)
-        outstanding = repository.outstanding_papers()
-        for row in rows:
-            if row[status] in ("Nháp", "Chờ duyệt") and row[key]:
-                row["con_thieu"] = repository.intake_checklist(row[key], view.actor.day).text() or None
-            elif row[status] == "Đã duyệt":
-                row["con_thieu"] = outstanding.get(row[key]) or None
+        Hồ sơ đã duyệt ghi giấy tờ còn hẹn bổ sung để Văn phòng theo dõi tiếp (QT-HS-01).
+        Dùng các dòng đã tải, không truy vấn từng trẻ."""
+        approved = {row["tre"] for row in intakes if row["trang_thai"] == "Đã duyệt"}
+        main = {row["tre"] for row in guardians if row["chinh"] and
+                (not row["den_ngay"] or row["den_ngay"] > day)}
+        by_intake = {}
+        for paper in papers:
+            by_intake.setdefault(paper["dot"], []).append(paper)
+        missing = {}
+        for row in intakes:
+            own = by_intake.get(row["id"], [])
+            if row["trang_thai"] in ("Nháp", "Chờ duyệt"):
+                missing[row["id"]] = IntakeChecklist(row["tre"] in approved, row["tre"] in main, own, day).text() or None
+            elif row["trang_thai"] == "Đã duyệt":
+                missing[row["id"]] = IntakeChecklist.outstanding(own) or None
+            row["con_thieu"] = missing.get(row["id"])
+        for row in children:
+            row["con_thieu"] = missing.get(row["dot"])
 
     def render(self, view):
         if view.actor.is_teacher:
@@ -240,13 +243,12 @@ class ChildScreen:
         intakes = view.panel("intakes", "Đợt tiếp nhận", """SELECT d.id,d.ma,t.ma AS ma_tre,d.tre,t.ho_ten,t.ngay_sinh,
                    t.dinh_danh,d.kenh,d.ngay_dang_ky,d.ngay_du_kien,d.doi_chieu,d.trang_thai,
                    NULL AS con_thieu,d.ly_do FROM DOT_TIEP_NHAN d JOIN TRE t ON t.id=d.tre ORDER BY d.id""")
-        self._mark_missing(view, children, "dot", "tiep_nhan")
-        self._mark_missing(view, intakes, "id", "trang_thai")
-        view.panel("papers", "Giấy tờ", """SELECT g.id,d.ma,g.dot,g.loai,g.moc_nop,g.doi_chieu,g.hen_bo_sung,g.ngay_nhan
+        papers = view.panel("papers", "Giấy tờ", """SELECT g.id,d.ma,g.dot,g.loai,g.moc_nop,g.doi_chieu,g.hen_bo_sung,g.ngay_nhan
                    FROM GIAY_TO_TIEP_NHAN g JOIN DOT_TIEP_NHAN d ON d.id=g.dot ORDER BY g.id""")
-        view.panel("guardians", "Giám hộ", """SELECT h.id,t.ma,h.tre,h.nguoi,n.ho_ten,h.quan_he,h.chinh,n.dinh_danh,
+        guardians = view.panel("guardians", "Giám hộ", """SELECT h.id,t.ma,h.tre,h.nguoi,n.ho_ten,h.quan_he,h.chinh,n.dinh_danh,
                    n.sdt,h.tu_ngay,h.den_ngay
                    FROM GIAM_HO h JOIN NGUOI_LIEN_HE n ON n.id=h.nguoi JOIN TRE t ON t.id=h.tre""")
+        self._mark_missing(view.actor.day, children, intakes, papers, guardians)
         view.panel("authorizations", "Ủy quyền cố định", """SELECT u.id,t.ma,u.giamHo,n.id AS nguoiNhan,n.ho_ten,
                    u.so_giay,u.tu_ngay,u.den_ngay,u.luc_hieu_luc,u.luc_thu_hoi FROM GIAY_UY_QUYEN u
                    JOIN NGUOI_LIEN_HE n ON n.id=u.nguoiNhan JOIN GIAM_HO h ON h.id=u.giamHo JOIN TRE t ON t.id=h.tre""")

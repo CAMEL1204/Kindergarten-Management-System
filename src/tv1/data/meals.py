@@ -58,12 +58,25 @@ class MealRepository:
         self.sql.update("DIEU_CHINH_SUAT", adjustment_id, **values)
 
     def add_delivery(self, **values):
+        if self.sql.merged:
+            key = values.pop("bangChot")
+            self.sql.update("CHOT_SUAT", key, **values)
+            return key
         return self.sql.insert("GIAO_SUAT_CHO_NHAN", **values)
 
     def clear_delivery(self, batch_id):
+        if self.sql.merged:
+            return  # View chờ nhận tự loại bảng chốt đã ghi thực nhận.
         self.sql.execute("DELETE FROM GIAO_SUAT_CHO_NHAN WHERE bangChot=?", (batch_id,))
 
     def add_receipt(self, **values):
+        if self.sql.merged:
+            batch = values.pop("bangChot")
+            values.pop("trang_thai")
+            key = self.sql.scalar("SELECT coalesce(max(ma_giao_nhan),0)+1 FROM CHOT_SUAT")
+            self.sql.update("CHOT_SUAT", batch, **values, ma_giao_nhan=key, phien_giao=1,
+                            cap_nhat_giao=self.sql.scalar("SELECT datetime('now')"))
+            return key
         return self.sql.insert("PHIEU_GIAO_NHAN_SUAT", **values)
 
 
@@ -83,13 +96,15 @@ class MealScreen:
             SELECT b.id AS bua,b.bua AS ten_bua,l.id AS _lop,l.ma,
                    CASE b.bua WHEN 'Sáng' THEN {CUTOFF_OF_DAY.format("sang")} WHEN 'Trưa' THEN {CUTOFF_OF_DAY.format("trua")}
                         ELSE {CUTOFF_OF_DAY.format("xe")} END AS moc_chot,
-                   (SELECT c.id FROM CHOT_SUAT c JOIN NGAY_LOP n ON n.id=c.ngayLop JOIN BUA_AN k ON k.id=c.bua
-                    WHERE k.bua=b.bua AND n.lop=l.id AND n.ngay_hoc=:day) AS bang_chot,
-                   (SELECT c.so_ban_dau+coalesce((SELECT sum(CASE WHEN d.chieu='Tăng' THEN d.so_xac_nhan
-                           ELSE -d.so_xac_nhan END) FROM DIEU_CHINH_SUAT d WHERE d.bangChot=c.id),0)
-                    FROM CHOT_SUAT c JOIN NGAY_LOP n ON n.id=c.ngayLop JOIN BUA_AN k ON k.id=c.bua
-                    WHERE k.bua=b.bua AND n.lop=l.id AND n.ngay_hoc=:day) AS can_giao
+                   c.id AS bang_chot, g.thuc_giao, p.thuc_nhan,
+                   c.so_ban_dau+coalesce((SELECT sum(CASE WHEN d.chieu='Tăng' THEN d.so_xac_nhan
+                           ELSE -d.so_xac_nhan END) FROM DIEU_CHINH_SUAT d WHERE d.bangChot=c.id),0) AS can_giao
             FROM BUA_AN b JOIN THUC_DON m ON m.id=b.thucDon AND m.trang_thai='Đã duyệt' CROSS JOIN LOP l
+            LEFT JOIN NGAY_LOP n ON n.lop=l.id AND n.ngay_hoc=:day
+            LEFT JOIN CHOT_SUAT c ON c.id=(SELECT s.id FROM CHOT_SUAT s JOIN BUA_AN k ON k.id=s.bua
+                                           WHERE s.ngayLop=n.id AND k.bua=b.bua)
+            LEFT JOIN GIAO_SUAT_CHO_NHAN g ON g.bangChot=c.id
+            LEFT JOIN PHIEU_GIAO_NHAN_SUAT p ON p.bangChot=c.id
             WHERE b.ngay=:day AND EXISTS (SELECT 1 FROM LICH_SU_XEP_LOP x WHERE x.lop=l.id AND {ACTIVE})
               AND NOT EXISTS (SELECT 1 FROM BUA_AN s JOIN THUC_DON p ON p.id=s.thucDon AND p.trang_thai='Đã duyệt'
                               WHERE s.ngay=b.ngay AND s.bua=b.bua AND p.phien>m.phien)
@@ -98,7 +113,9 @@ class MealScreen:
         for row in rows:
             name = f"Lớp {row['ma']} · bữa {row['ten_bua'].lower()}"
             if row["bang_chot"]:
-                if kitchen:
+                if kitchen and row["thuc_nhan"] is None and row["thuc_giao"] is not None:
+                    view.notice(f"{name}: đã giao {row['thuc_giao']} suất, chờ lớp xác nhận.")
+                elif kitchen and row["thuc_nhan"] is None:
                     view.notice(f"{name}: đã chốt, cần giao {row['can_giao']} suất.")
                 continue
             if not row["moc_chot"]:
@@ -113,10 +130,13 @@ class MealScreen:
                             {"key": "meal_count", "label": f"Chốt suất {name}",
                              "data": {"lop": row["_lop"], "bua": row["bua"]}})
 
+        return rows
+
     def render(self, view):
-        self.remind(view)
+        schedule = self.remind(view)
         view.panel("meals", "Bữa được duyệt trong ngày", """SELECT b.id,b.ngay,b.bua,b.mon FROM BUA_AN b JOIN THUC_DON m
                    ON m.id=b.thucDon WHERE b.ngay=:day AND m.trang_thai='Đã duyệt'""")
+        view.find_panel("meals")["schedule"] = schedule
         view.panel("batches", "Bảng chốt", """SELECT c.id,n.lop AS _lop,l.ma AS lop,b.bua,n.ngay_hoc,c.so_ban_dau,
                    coalesce(sum(CASE WHEN d.chieu='Tăng' THEN d.so_xac_nhan ELSE -d.so_xac_nhan END),0) AS dieu_chinh,
                    c.so_ban_dau+coalesce(sum(CASE WHEN d.chieu='Tăng' THEN d.so_xac_nhan ELSE -d.so_xac_nhan END),0)

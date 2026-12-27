@@ -59,7 +59,7 @@ def test_account_follows_the_long_leave(web, api, day, open_):
     username = api.value("SELECT ten_dang_nhap FROM TAI_KHOAN WHERE nhanSu=?", staff(api, "GV03"))
     entry = web.guest().open().login(username, PASSWORD)
     if open_:
-        entry.expect_screen("08")
+        entry.enter("08")
     else:
         expect(entry.message).to_be_visible()
         assert entry.token() is None

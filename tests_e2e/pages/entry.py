@@ -69,8 +69,14 @@ class EntryPage:
         return self
 
     def expect_hub(self):
-        expect(self.page.locator("#queue-title")).to_have_text("Hàng đợi")
+        expect(self.page.locator("#queue-title")).to_have_text("Việc hôm nay")
         return self
+
+    def enter(self, number, role=None):
+        """Từ Việc hôm nay, bấm lối tắt ở khung Mở nhanh để vào màn hình làm việc của vai."""
+        self.expect_hub()
+        self.page.locator(f'#wd-shortcuts a[href*="mh-{number}/"]').click()
+        return self.expect_screen(number, role)
 
     def forgot(self, identifier):
         self.login_form.get_by_role("button", name="Quên mật khẩu?").click()

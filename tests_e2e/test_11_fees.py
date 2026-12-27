@@ -163,7 +163,7 @@ def test_payment_around_the_amount_due(web, api, owing, gap):
     tre, due = owing
     screen = web.screen("kt", "13")
     assert pay(screen, tre, due + gap).submit().status == 200
-    screen.expect_done()
+    screen.expect_done("Đã phát hành biên lai BL-E2E")
     assert debt(api, tre) == max(0, -gap)
     receipt = api.row("SELECT * FROM PHIEU_THU WHERE so_bien_lai='BL-E2E'")
     credit = api.value("SELECT coalesce(sum(so_tien),0) FROM SO_DU_CO WHERE phieuNguon=?", receipt["id"])
@@ -220,7 +220,7 @@ def test_double_click_takes_the_money_once(web, api, owing):
     tre, due = owing
     screen = web.screen("kt", "13")
     pay(screen, tre, 1000).save.dblclick()
-    screen.expect_done()
+    screen.expect_done("Đã phát hành biên lai BL-E2E")
     assert api.count("PHIEU_THU", "tre=?", tre) == 1 and debt(api, tre) == due - 1000
 
 
@@ -233,7 +233,7 @@ def test_transfer_must_be_checked_against_the_statement(web, api, owing):
     drawer.expect_error()
     assert debt(api, tre) == due and not api.count("PHIEU_THU", "tre=?", tre)
     assert drawer.fill({"doi_chieu": "Đã đối chiếu"}).submit().status == 200
-    screen.expect_done()
+    screen.expect_done("Đã phát hành biên lai BL-E2E")
     assert debt(api, tre) == 0
 
 
@@ -243,7 +243,7 @@ def test_money_goes_to_the_oldest_period_first(web, api):
     october, november = bill(api, tre, OCT, step=3), bill(api, tre, NOV, step=3)
     screen = web.screen("kt", "13")
     pay(screen, tre, total(api, october) + 1000).submit()
-    screen.expect_done()
+    screen.expect_done("Đã phát hành biên lai BL-E2E")
     paid = {row["bang"]: row["tien"] for row in api.rows(
         "SELECT k.bang, sum(p.so_tien) AS tien FROM PHAN_BO_THANH_TOAN p JOIN KHOAN_PHAI_THU k ON k.id=p.khoan GROUP BY k.bang")}
     assert (paid[october], paid[november]) == (total(api, october), 1000)
@@ -256,7 +256,7 @@ def test_metrics_add_up_after_a_payment(web, api, owing):
     before = {label: number(label) for label in ("Tổng phải thu", "Đã thu theo kỳ", "Dư nợ chưa thu")}
     assert before["Tổng phải thu"] == before["Đã thu theo kỳ"] + before["Dư nợ chưa thu"]
     pay(screen, tre, 700000).submit()
-    screen.expect_done()
+    screen.expect_done("Đã phát hành biên lai BL-E2E")
     screen.open(period="2026-10")
     assert number("Đã thu theo kỳ") == before["Đã thu theo kỳ"] + 700000
     assert number("Dư nợ chưa thu") == before["Dư nợ chưa thu"] - 700000

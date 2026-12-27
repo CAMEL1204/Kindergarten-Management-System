@@ -7,6 +7,27 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const read = file => fs.readFileSync(path.join(__dirname, "../..", file), "utf8");
+test("Độ tương phản của chữ, trạng thái và dấu focus", () => {
+  const colors = new Map([...read("prototype/shared/base.css").matchAll(/--([\w-]+):\s*#([a-f0-9]+);/gi)]
+    .map(([,name,hex]) => [name, hex]));
+  function luminance(name) {
+    const hex = colors.get(name);
+    const [r,g,b] = (hex.length===3 ? hex.replace(/./g,"$&$&") : hex).match(/../g).map(pair => {
+      const channel = parseInt(pair,16)/255;
+      return channel<=0.04045 ? channel/12.92 : ((channel+0.055)/1.055)**2.4;
+    });
+    return .2126*r+.7152*g+.0722*b;
+  }
+  const pairs = ["ink","muted","primary","danger","focus","control"].map(name=>[name,"panel"]);
+  for (const state of ["neutral","info","pending","success","warning","danger","locked"]) {
+    pairs.push([state+"-fg",state+"-bg"]);
+  }
+  for (const [fg,bg] of pairs) {
+    const [dark,light] = [luminance(fg),luminance(bg)].sort((a,b)=>a-b);
+    const ratio = (light+.05)/(dark+.05);
+    assert.ok(ratio >= (["control","focus"].includes(fg) ? 3 : 4.5), fg+" / "+bg+" = "+ratio);
+  }
+});
 const bfd = read("docs/analysis/diagrams/bfd-toan-he-thong.md");
 const matrix = read("docs/design/ma-tran-chuc-nang.md").split("## Phụ lục B")[1];
 const codes = {

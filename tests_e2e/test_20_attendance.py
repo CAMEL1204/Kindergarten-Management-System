@@ -11,57 +11,64 @@ def day_row(api, code="A", day=WED):
 
 
 # ---- khóa ngày ----
-@pytest.mark.parametrize("hour,status", [("08:59", 409), ("09:00", 200), ("09:01", 200)])
-def test_lock_around_the_milestone(web, api, hour, status):
+@pytest.mark.parametrize("hour,open_", [("08:59", False), ("09:00", True), ("09:01", True)])
+def test_lock_around_the_milestone(web, api, hour, open_):
+    """Trước mốc chưa có nút chốt; máy chủ từ chối yêu cầu gửi thẳng ở test_26_handoff.py của tests_backend."""
     arrive(api, child(api))
     api.at(WED, hour)
     screen = web.screen("gv", "09")
-    drawer = screen.start("lock", {})
-    reply = drawer.fill({"lop": group(api, "A")}).submit()
-    assert reply.status == status, reply.text()
-    if status == 200:
-        screen.expect_done()
+    expect(screen.lock_buttons).to_have_count(int(open_))
+    if open_:
+        reply = screen.perform("lock", {"lop": group(api, "A")})
+        assert reply.status == 200, reply.text()
+        screen.expect_done("Đã chốt điểm danh lớp A.")
         assert day_row(api)["luc_khoa_ngay"]
     else:
-        drawer.expect_error()
         assert not (day_row(api) or {}).get("luc_khoa_ngay")
 
 
-@pytest.mark.parametrize("hour,buttons", [("08:59", 0), ("09:00", 1)])
-def test_lock_button_on_the_reminder_appears_at_the_milestone(web, api, hour, buttons):
-    """CC04 bước 4: nút chốt trên lời nhắc chỉ hiện từ mốc khóa, bấm một lần là xong."""
-    api.at(WED, hour)
+def test_lock_lists_the_unverified_children_and_can_be_left(web, api):
+    """CC04 bước 4: hộp xác nhận nêu trẻ cần kiểm tra. Quay lại thì chưa ghi gì, chốt xong thì hết nút."""
+    api.at(WED, "09:00")
     screen = web.screen("gv", "09")
-    button = screen.page.locator("#api-notices [data-notice]")
-    expect(button).to_have_count(buttons)
-    if buttons:
-        button.click()
-        screen.expect_message("đã ghi")
-        expect(button).to_have_count(0)
-        assert day_row(api)["luc_khoa_ngay"]
+    before = api.snapshot()
+    drawer = screen.start("lock", {"lop": group(api, "A")})
+    for tre in children_of(api, "A", WED):
+        expect(drawer.body).to_contain_text(api.get("TRE", tre)["ho_ten"])
+    drawer.body.get_by_role("button", name="Quay lại kiểm tra").click()
+    drawer.expect_closed()
+    assert api.snapshot() == before
+    assert screen.perform("lock", {"lop": group(api, "A")}).status == 200
+    screen.expect_done("Đã chốt điểm danh lớp A.")
+    expect(screen.lock_buttons).to_have_count(0)
+    assert day_row(api)["luc_khoa_ngay"]
 
 
-def test_reminder_button_is_only_for_the_teacher(web, api):
+def test_lock_button_is_only_for_the_teacher(web, api):
     api.at(WED, "09:00")
     screen = web.screen("cc", "09")
-    expect(screen.page.locator("#api-notices [data-notice]")).to_have_count(0)
+    expect(screen.lock_buttons).to_have_count(0)
+    expect(screen.page.locator("[data-notice]")).to_have_count(0)
 
 
 def test_day_is_locked_only_once(web, api):
     api.at(WED, "09:00")
-    screen = web.screen("gv", "09")
+    drawer = web.screen("gv", "09").start("lock", {"lop": group(api, "A")})
     lock(api)  # Người khác vừa khóa trên máy khác.
     before = api.snapshot()
-    screen.page.locator("#api-notices [data-notice]").click()
-    expect(screen.message).to_have_class("notice error")
+    assert drawer.submit().status == 409
+    drawer.expect_error()
     assert api.snapshot() == before
 
 
-def test_double_click_on_the_reminder_locks_once(web, api):
+def test_double_click_on_the_confirmation_locks_once(web, api):
     api.at(WED, "09:00")
     screen = web.screen("gv", "09")
-    screen.page.locator("#api-notices [data-notice]").dblclick()
-    screen.expect_message("đã ghi")
+    sent = []
+    screen.page.on("request", lambda request: request.method == "POST" and sent.append(request.url))
+    screen.start("lock", {"lop": group(api, "A")}).save.dblclick()
+    screen.expect_done("Đã chốt điểm danh lớp A.")
+    assert len(sent) == 1
     assert api.count("NGAY_LOP", "lop=? AND ngay_hoc=? AND luc_khoa_ngay IS NOT NULL", group(api, "A"), WED) == 1
 
 
@@ -142,22 +149,30 @@ def test_request_based_on_a_cancelled_arrival_cannot_be_approved(web, api, waiti
 
 
 # ---- chốt suất ----
-@pytest.mark.parametrize("hour,status", [("09:14", 409), ("09:15", 200)])
-def test_lunch_count_around_the_milestone(web, api, hour, status):
+@pytest.mark.parametrize("hour,open_", [("09:14", False), ("09:15", True)])
+def test_lunch_count_around_the_milestone(web, api, hour, open_):
+    """Nút chốt chỉ có từ mốc chốt và mất khi đã chốt. Máy khác còn mở biểu mẫu cũ thì bị từ chối."""
     for tre in children_of(api, "A", WED)[:3]:
         arrive(api, tre)
     api.at(WED, hour)
-    screen = web.screen("gv", "11")
-    drawer = screen.start("meal_count", {}).fill({"lop": group(api, "A"), "bua": meal_on(api)})
-    reply = drawer.submit()
-    assert reply.status == status, reply.text()
-    if status == 200:
-        screen.expect_done()
-        expect(screen.table_rows).to_have_count(1)
-        assert api.value("SELECT so_ban_dau FROM CHOT_SUAT ORDER BY id DESC") == 3
-        drawer = screen.start("meal_count", {}).fill({"lop": group(api, "A"), "bua": meal_on(api)})
-        assert drawer.submit().status == 409  # Mỗi lớp chốt một bữa đúng một lần.
-    drawer.expect_error()
+    screen = web.screen("gv", "11", tab="batches")
+    button = screen.page.locator("#api-meal-count")
+    expect(button).to_be_visible(visible=open_)
+    if not open_:
+        assert not api.count("CHOT_SUAT", "bua=?", meal_on(api))
+        return
+    body = {"lop": group(api, "A"), "bua": meal_on(api)}
+    late = web.screen("gv", "11").start("meal_count", {}).fill(body)
+    reply = screen.start("meal_count", {}).fill(body).submit()
+    assert reply.status == 200, reply.text()
+    screen.expect_done()
+    expect(screen.table_rows).to_have_count(1)
+    expect(button).to_be_hidden()
+    assert api.value("SELECT so_ban_dau FROM CHOT_SUAT ORDER BY id DESC") == 3
+    before = api.snapshot()
+    assert late.submit().status == 409  # Mỗi lớp chốt một bữa đúng một lần.
+    late.expect_error()
+    assert api.snapshot() == before
 
 
 def due(api, key):

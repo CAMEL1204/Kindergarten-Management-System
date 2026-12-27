@@ -51,7 +51,7 @@ async function waitFor(check, label) {
 
 test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile", {
   skip: !edge && "Không tìm thấy Edge. Đặt EDGE_PATH nếu cài ở vị trí khác.",
-  timeout: 45000,
+  timeout: 90000,
 }, async t => {
   const temp = await fs.realpath(os.tmpdir());
   const directory = await fs.mkdtemp(path.join(temp, "kms-clock-"));
@@ -137,6 +137,7 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
     "01":"bgh", "02":"kt", "03":"deputy", "04":"vp", "05":"vp", "06":"bgh", "07":"vp",
     "08":"vp", "09":"cc", "10":"bep", "11":"bep", "12":"kt", "13":"kt", "14":"bgh",
   };
+  const audit = [];
   for (const [screen, role] of Object.entries(roleByScreen)) {
     const page = "/mh-" + screen + "/index.html";
     await call("Page.navigate",{url:"http://127.0.0.1:" + port + page + "?role=" + role});
@@ -146,7 +147,88 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
     assert.equal(await evaluate("document.querySelector('main .heading .eyebrow')"),null,page);
     assert.equal(await evaluate("document.querySelector('#api-export-actions:not([hidden]) [data-export=xlsx]').textContent"),
       "Xuất Excel",page);
+    const elapsed = await evaluate("Math.round(performance.now())");
+    const issues = [];
+    for (const width of [1280, 320, 390]) {
+      await call("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width<768});
+      const overflow = await evaluate("document.documentElement.scrollWidth - innerWidth");
+      if (overflow > 1) issues.push({width,overflow});
+      const tree = await call("Accessibility.getFullAXTree");
+      const unnamed = tree.nodes.filter(n => !n.ignored &&
+        ["button","link","combobox","searchbox","textbox","checkbox"].includes(n.role.value) && !n.name?.value);
+      if (unnamed.length) issues.push({width, unnamed:unnamed.map(n=>n.role.value)});
+    }
+    audit.push({screen, elapsed, issues});
+    await call("Emulation.setDeviceMetricsOverride",{width:1280,height:844,deviceScaleFactor:1,mobile:false});
   }
+  console.log("Edge 14 màn hình", JSON.stringify(audit));
+  assert.deepEqual(audit.filter(row=>row.issues.length),[]);
+  const testOrigin = "http://127.0.0.1:" + port;
+  for (const [screen,role,tab,expected] of [
+    ["04","vp","children","Giám hộ"], ["06","vp","staff","Bằng cấp"],
+    ["11","bep","batches","Trẻ trong danh sách"], ["12","kt","bill","Tổng theo bảng"],
+  ]) {
+    const path = "/mh-" + screen + "/index.html";
+    await call("Page.navigate",{url:testOrigin+path+"?role="+role+"&tab="+tab+"&date=2026-10-12"});
+    await waitFor(() => evaluate("location.pathname==="+JSON.stringify(path)+" && !!document.querySelector('#api-rows [data-row]')"),tab);
+    await evaluate("document.querySelector('#api-rows [data-row]').click()");
+    const totals = await evaluate(`[...document.querySelectorAll('#api-drawer .detail-totals div')].map(node=>
+      [node.querySelector('dt').textContent,node.querySelector('dd').textContent])`);
+    assert.ok(totals.some(([label])=>label===expected),screen+JSON.stringify(totals));
+    if (screen==="11") assert.equal(totals[0][1],"2");
+    if (screen==="12") assert.match(totals.find(([label])=>label===expected)[1],/3.700.000/);
+    if (screen==="04" || screen==="06") {
+      assert.equal(totals[0][1],"1");
+      await evaluate("document.querySelector('#api-close').click(); document.querySelector('#api-rows [data-row=\"1\"]').click()");
+      await waitFor(() => evaluate("document.querySelector('#api-drawer .detail-totals dd')?.textContent==='0'"),"Đổi hồ sơ "+screen);
+    }
+    await call("Emulation.setDeviceMetricsOverride",{width:320,height:740,deviceScaleFactor:1,mobile:true});
+    assert.equal(await evaluate("document.querySelector('#api-fields').scrollWidth <= document.querySelector('#api-fields').clientWidth + 1"),true,screen);
+    await call("Emulation.setDeviceMetricsOverride",{width:1280,height:844,deviceScaleFactor:1,mobile:false});
+    await call("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
+    await call("Input.dispatchKeyEvent",{type:"keyUp",key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
+    await waitFor(() => evaluate("!document.querySelector('#api-drawer').open"),"Escape "+screen);
+  }
+  await call("Page.navigate",{url:testOrigin+"/mh-03/index.html?role=deputy"});
+  await waitFor(() => evaluate("location.pathname.includes('mh-03') && !!document.querySelector('#api-office-primary:not([hidden])')"),"Cấu hình");
+  await evaluate(`{
+    document.querySelector('#api-office-primary').click();
+    const field=document.querySelector('#api-fields [name=chot_sang]');
+    field.value='07:33';
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  }`);
+  assert.match(await evaluate("document.querySelector('#api-config-diff').textContent"),/07:45.*07:33/);
+  await evaluate("document.querySelector('#api-drawer').close()");
+  await setClock("2026-10-13","09:15");
+  await call("Page.navigate",{url:testOrigin+"/mh-09/index.html?role=cc&tab=adjustments&date=2026-10-13&time=09:15"});
+  await waitFor(() => evaluate("location.pathname.includes('mh-09') && !!document.querySelector('#api-rows [data-row]')"),"Điều chỉnh sau khóa");
+  await evaluate("document.querySelector('#api-rows [data-row]').click()");
+  assert.match(await evaluate("document.querySelector('#api-drawer .value-comparison')?.textContent"),/đến muộn.*đúng giờ/);
+  await evaluate("document.querySelector('#api-drawer').close()");
+  for (const [date,time,due] of [["2026-10-12","16:15",false],["2026-10-14","08:00",false],["2026-10-14","09:00",true]]) {
+    const address = testOrigin + "/mh-09/index.html?role=gv&date=" + date + "&time=" + time;
+    await setClock(date,time);
+    await call("Page.navigate",{url:address});
+    await waitFor(() => evaluate("location.href===" + JSON.stringify(address) +
+      " && !!document.querySelector('.daily-summary')"),"Điểm danh theo lớp " + time);
+    assert.equal(await evaluate("document.querySelector('main h1').textContent"),"Điểm danh");
+    assert.equal(await evaluate("document.querySelector('#api-single-action').hidden"),true);
+    assert.equal(await evaluate("!!document.querySelector('[data-lock-class]')"),due);
+    assert.equal(await evaluate("document.querySelector('#api-notices').hidden"),true);
+    assert.equal(await evaluate("Number(document.querySelector('.daily-stat strong').textContent)"),
+      await evaluate("document.querySelectorAll('#api-rows tr').length"));
+    if (due) {
+      await evaluate("document.querySelector('[data-lock-class]').click()");
+      assert.match(await evaluate("document.querySelector('#api-save').textContent"),/Xác nhận chốt lớp A/);
+      await evaluate("document.querySelector('#review-day').click()");
+      assert.equal(await evaluate("document.querySelector('#api-drawer').open"),false);
+    }
+    await evaluate("document.querySelector('[data-panel=period]').click()");
+    assert.match(await evaluate("document.querySelector('#api-head').textContent"),/Tỷ lệ đi học/);
+    await evaluate("document.querySelector('[data-daily-filter=\"\"]').click()");
+    assert.equal(await evaluate("document.querySelector('#api-records').classList.contains('daily-list')"),true);
+  }
+  await setClock("2026-10-12","16:15");
   for (const width of [1280,390]) {
     await call("Emulation.setDeviceMetricsOverride",{width,height:844,deviceScaleFactor:1,mobile:width===390});
     await call("Page.navigate",{url:"http://127.0.0.1:" + port +
@@ -162,12 +244,12 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
       const button = document.querySelector("#api-clock-toggle");
       const style = getComputedStyle(button);
       const rect = button.getBoundingClientRect();
-      return {width:rect.width,height:rect.height,position:style.position,right:style.right,bottom:style.bottom,
+      return {width:rect.width,height:rect.height,position:style.position,right:style.right,top:style.top,bottom:style.bottom,
         radius:style.borderRadius,padding:style.padding,z:style.zIndex,text:button.textContent.trim(),
         title:button.title,label:button.getAttribute("aria-label"),x:rect.x+rect.width/2,y:rect.y+rect.height/2};
     }).toString() + ")()");
     assert.deepEqual([fab.width,fab.height,fab.radius,fab.padding],[44,44,"9999px","0px"]);
-    assert.deepEqual([fab.position,fab.right,fab.bottom,fab.z],["fixed","20px","20px","999"]);
+    assert.deepEqual([fab.position,fab.right,width === 390 ? fab.top : fab.bottom,fab.z],["fixed","20px",width === 390 ? "4px" : "20px","999"]);
     assert.equal(fab.text,"");
     assert.match(fab.title,/12\/10\/2026.+16:15/);
     assert.match(fab.label,/12\/10\/2026.+16:15/);
@@ -178,24 +260,29 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
     assert.deepEqual(await evaluate("(" + (() => {
       const card = document.querySelector("#api-context");
       const style = getComputedStyle(card);
-      return [style.right,style.bottom,card.querySelector(".api-clock-current strong").textContent,
+      return [style.right,innerWidth === 390 ? style.top : style.bottom,card.querySelector(".api-clock-current strong").textContent,
         card.querySelectorAll("input, button").length];
-    }).toString() + ")()"),["20px","72px","12/10/2026 · 16:15",0]);
+    }).toString() + ")()"),["20px",width === 390 ? "60px" : "72px","12/10/2026 · 16:15",0]);
     await click(fab);
     assert.equal(await isOpen(),false);
     await click(fab);
-    await click({x:width/2,y:100});
+    await click({x:width/2,y:520});
     assert.equal(await isOpen(),false);
     await click(fab);
     for (const type of ["keyDown","keyUp"]) await call("Input.dispatchKeyEvent",{type,key:"Escape",code:"Escape",windowsVirtualKeyCode:27});
     assert.equal(await isOpen(),false);
     assert.equal(await evaluate("document.activeElement.id"),"api-clock-toggle");
 
+    assert.equal(await evaluate("[...document.querySelectorAll('.roster-actions button')].every(b=>b.scrollWidth<=b.clientWidth && b.offsetHeight<=48)"),true);
     await evaluate("window.scrollTo(0, document.documentElement.scrollHeight)");
     const clearance = await evaluate("(" + (() => {
       const button = document.querySelector("#api-clock-toggle").getBoundingClientRect();
       const rows = [...document.querySelectorAll("#api-records button")].filter(item => item.getClientRects().length);
       const last = rows.at(-1).getBoundingClientRect();
+      if (innerWidth === 390) {
+        const header = document.querySelector(".app-menu-bar").getBoundingClientRect();
+        return Math.round(Math.min(header.bottom - button.bottom, button.top - header.top, last.top - button.bottom));
+      }
       return Math.round(button.top - last.bottom);
     }).toString() + ")()");
     assert.ok(clearance >= 0, "Nút nổi che thao tác cuối trang ở độ rộng " + width);
@@ -215,6 +302,71 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
   assert.equal(await evaluate("document.querySelector('.api-clock-current strong').textContent"),"12/10/2026 · 16:20");
 
   const origin = "http://127.0.0.1:" + port;
+  await setClock("2026-10-14","08:00");
+  await call("Page.navigate",{url:origin + "/mh-08/index.html?role=gv&date=2026-10-14&time=08:00"});
+  await waitFor(() => evaluate("location.search.includes('2026-10-14') && !!document.querySelector('[data-pick]')"),"Trẻ chờ đón");
+  await evaluate(`{
+    document.querySelector('[data-pick]').click();
+    const field = document.querySelector('#api-search');
+    field.value = 'không có kết quả';
+    field.dispatchEvent(new Event('input'));
+    document.querySelector('#api-group-save').click();
+  }`);
+  assert.match(await evaluate("document.querySelector('.session-dialog[open] ol').textContent"),/ngoài bộ lọc/);
+  await evaluate("document.querySelector('.session-dialog [data-cancel]').click()");
+  await waitFor(() => evaluate("!document.querySelector('.session-dialog')"),"hộp xác nhận đóng");
+  await evaluate(`{
+    const send = window.fetch.bind(window);
+    window.fetch = async (url, options) => {
+      if (String(url).includes('/actions/group_arrival')) return send(url, options);
+      throw new Error('Mất kết nối sau khi ghi');
+    };
+    document.querySelector('#api-group-save').click();
+    document.querySelector('.session-dialog [type=submit]').click();
+  }`);
+  await waitFor(() => evaluate("!!document.querySelector('#api-message button')"),"Tải lại sau khi ghi đón");
+  assert.equal(await evaluate("document.querySelector('#api-records').inert"),true);
+  assert.match(await evaluate("document.querySelector('#api-message').textContent"),/Đã ghi đón 1\/1/);
+  await setClock("2026-11-06","16:15");
+  await call("Page.navigate",{url:origin + "/mh-12/index.html?role=kt&date=2026-11-06"});
+  await waitFor(() => evaluate("!!document.querySelector('[data-payment-link]')"),"Liên kết thu tiền");
+  await evaluate(`{
+    const period = document.querySelector('#api-period');
+    period.value = '2026-10';
+    period.dispatchEvent(new Event('change'));
+    document.querySelector('[data-payment-link]').click();
+  }`);
+  await waitFor(() => evaluate("location.pathname.includes('mh-13') && document.querySelector('#api-period')?.value === '2026-10'"),"Giữ kỳ tháng 10");
+  await evaluate(`{
+    document.querySelector('#api-office-primary').click();
+    const child = document.querySelector('#api-form [name=tre]');
+    child.value = '1';
+    child.dispatchEvent(new Event('change',{bubbles:true}));
+    window.confirm = () => false;
+    document.querySelector('#api-close').click();
+  }`);
+  assert.equal(await evaluate("document.querySelector('#api-drawer').open"),true);
+  assert.equal(await evaluate("document.querySelector('#api-form [name=so_tien]').value"),"");
+  await evaluate("document.querySelector('#api-pay-all').click()");
+  assert.match(await evaluate("document.querySelector('#api-receipt-preview').textContent"),/ngoài kỳ đang xem/);
+  await evaluate("window.confirm = () => true; document.querySelector('#api-close').click()");
+  assert.equal(await evaluate("document.querySelector('#api-drawer').open"),false);
+  await call("Page.navigate",{url:origin + "/mh-13/index.html?role=kt&tab=debts&period=2026-10&date=2026-11-06"});
+  await waitFor(() => evaluate("location.search.includes('tab=debts') && !!document.querySelector('#api-rows tr')"),"Bảng nợ");
+  for (const query of ["hoc phi", "3.700.000", "01/10/2026"]) {
+    assert.equal(await evaluate(`{
+      const field = document.querySelector('#api-search');
+      field.value = ${JSON.stringify(query)};
+      field.dispatchEvent(new Event('input'));
+      document.querySelectorAll('#api-rows tr').length;
+    }`), 2, query);
+  }
+  await evaluate("document.querySelector('#api-clear-filters').click()");
+  assert.equal(await evaluate("document.querySelector('#api-search').value"),"");
+  assert.equal(await evaluate("document.querySelector('#api-period').value"),"2026-10");
+  await evaluate("document.querySelector('button.metric[title*=số]').click()");
+  assert.equal(await evaluate("document.querySelector('#api-tabs [aria-pressed=true]').dataset.panel"),"credit");
+  assert.equal(await evaluate("document.querySelector('#api-period').value"),"2026-10");
   await loginAs("bgh.lan");
   await call("Emulation.setDeviceMetricsOverride",{width:1280,height:844,deviceScaleFactor:1,mobile:false});
   await setClock("2026-11-06","16:15");
@@ -250,6 +402,7 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
   await evaluate(`window.reportExport=null; document.querySelector('#api-rows [data-row]').click();
     document.querySelector('[data-report-export=xlsx]').click();`);
   await waitFor(() => evaluate("window.reportExport?.ok"),"Xuất Excel phiên báo cáo");
+  assert.match(await evaluate("document.querySelector('#api-drawer .value-comparison')?.textContent"),/Chênh lệch/);
   const detailQuery = new URL(await evaluate("window.reportExport.url"), origin).searchParams;
   assert.equal(detailQuery.get("report_version"),"1");
   assert.equal(detailQuery.get("format"),"xlsx");
@@ -339,8 +492,9 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
   await call("Emulation.setDeviceMetricsOverride",{width:1280,height:844,deviceScaleFactor:1,mobile:false});
   await waitFor(() => evaluate("document.querySelector('.app-menu-bar').hidden"),"header Hub ẩn sau khi đổi kích thước");
   assert.deepEqual(await evaluate("[innerWidth, innerHeight, document.documentElement.scrollWidth]"),[1280,844,1280]);
-  assert.equal(await evaluate("document.title"),"Hàng đợi · Quản lý mầm non");
-  assert.equal(await evaluate("document.querySelector('main h1').textContent"),"Hàng đợi");
+  assert.equal(await evaluate("document.title"),"Việc hôm nay · Quản lý mầm non");
+  assert.equal(await evaluate("document.querySelector('main h1').textContent"),"Việc hôm nay");
+  await waitFor(() => evaluate("!!document.querySelector('#queue-items a')"),"Việc cần duyệt trên trang đầu");
   await evaluate(`{
   const originalClick = HTMLAnchorElement.prototype.click;
   HTMLAnchorElement.prototype.click = async function () {
@@ -387,11 +541,22 @@ test("App Shell, Sidebar và FAB ngày giờ trên Edge ở desktop và mobile",
   })) {
     await loginAs(username);
     await call("Page.navigate",{url:origin + "/index.html"});
-    if (screen) {
-      await waitFor(() => evaluate(`location.pathname === '/mh-${screen}/index.html' &&
-        Boolean(document.querySelector('#api-records:not([hidden])'))`),"Màn hình mặc định của " + username);
-    } else {
-      await waitFor(hubReady,"Hàng đợi mặc định của " + username);
+    await waitFor(() => evaluate("!!document.querySelector('#wd-shortcuts a') && document.querySelector('#sidebar .sidebar-identity strong')?.textContent===" +
+      JSON.stringify(username)), "Việc hôm nay của " + username);
+    const allowed = await evaluate("Array.from(document.querySelectorAll('#sidebar nav a'),a=>a.pathname)");
+    const destinations = await evaluate("Array.from(document.querySelectorAll('.wd-board a'),a=>a.pathname)");
+    assert.ok(destinations.every(path=>allowed.includes(path)),username);
+    if (screen) assert.ok(destinations.includes("/mh-"+screen+"/index.html"),username);
+    if (username === "gv.an") {
+      await call("Input.dispatchKeyEvent",{type:"keyDown",modifiers:2,key:"k",code:"KeyK",windowsVirtualKeyCode:75});
+      await waitFor(() => evaluate("!!document.querySelector('.wd-dialog[open] input:focus')"),"Mở tìm nhanh");
+      await evaluate("const quick=document.querySelector('.wd-dialog input');quick.value='bao an';quick.dispatchEvent(new Event('input'))");
+      await waitFor(() => evaluate("!!document.querySelector('.wd-results a[href*=\"mh-04\"]')"),"Tìm tên không dấu");
+      assert.equal(await evaluate("!!document.querySelector('.wd-results a[href*=\"mh-13\"]')"),false);
+      await evaluate("document.querySelector('.wd-results a[href*=\"mh-04\"]').click()");
+      await waitFor(() => evaluate("!!document.querySelector('#api-drawer[open]')"),"Hồ sơ từ tìm nhanh");
+      await evaluate("document.querySelector('#api-close').click();document.querySelector('[data-wd=recent]').click()");
+      await waitFor(() => evaluate("document.querySelector('.wd-results')?.textContent.includes('Bảo An')"),"Mở lại hồ sơ đã xem");
     }
   }
 

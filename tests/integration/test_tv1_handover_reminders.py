@@ -62,6 +62,18 @@ class Reminders(AppTestCase):
     def notices(self, screen, role, day, hour):
         return self.app.screen_data(screen, role, {"date": day, "time": hour})["notices"]
 
+    def test_attendance_roster_is_scoped_and_does_not_mark_absences(self):
+        def daily(role, day):
+            result = self.app.screen_data("09", role, {"date": day, "time": "08:00"})
+            return next(panel for panel in result["panels"] if panel["key"] == "attendance")
+
+        before = self.scalar("SELECT count(*) FROM CHUYEN_CAN_NGAY")
+        teacher = daily("gv", "2026-10-14")
+        self.assertEqual({r["lop"] for r in teacher["roster"]}, {"A"})
+        self.assertEqual(teacher["schedule"][0]["khoa_ngay"], "09:00")
+        self.assertNotIn("roster", daily("cc", "2026-10-14"))
+        self.assertEqual(self.scalar("SELECT count(*) FROM CHUYEN_CAN_NGAY"), before)
+
     def test_lock_reminder_has_one_tap_action_for_teacher_only(self):
         day = "2026-10-14"
         before = self.notices("09", "gv", day, "08:50")
@@ -78,7 +90,7 @@ class Reminders(AppTestCase):
     def test_meal_reminders_and_single_close(self):
         day = "2026-10-12"
         kitchen = [n["text"] for n in self.notices("11", "bep", day, "16:15")]
-        self.assertTrue(any("cần giao 1 suất" in text for text in kitchen))
+        self.assertFalse(any("cần giao" in text for text in kitchen))  # Đã có phiếu nhận.
         self.assertFalse(any(n.get("action") for n in self.notices("11", "gv", day, "16:15")))
         with self.assertRaises(BusinessRuleViolation) as error:
             self.act("11", "meal_count", "gv", day, lop=1, bua=1)
@@ -101,3 +113,11 @@ class Reminders(AppTestCase):
         # Bản bàn giao sáng được ghi bù trước khi đếm theo nguồn "Bản bàn giao".
         self.assertEqual(self.scalar("SELECT tao_bu FROM NGAY_LOP WHERE lop=1 AND ngay_hoc=?", day), 1)
         self.assertEqual(self.scalar("SELECT so_ban_dau FROM CHOT_SUAT WHERE id=?", result["id"]), 0)
+        def reminders():
+            return [n["text"] for n in self.notices("11", "bep", day, "10:00") if "Lớp A ·" in n["text"]]
+
+        self.assertIn("cần giao 0 suất", reminders()[0])
+        self.act("11", "meal_send", "bep", day, hour="09:30", bangChot=result["id"], thuc_giao=0)
+        self.assertIn("đã giao 0 suất, chờ lớp xác nhận", reminders()[0])
+        self.act("11", "meal_receive", "gv2", day, hour="09:45", bangChot=result["id"], thuc_nhan=0)
+        self.assertEqual(reminders(), [])

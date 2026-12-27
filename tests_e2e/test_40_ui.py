@@ -138,12 +138,20 @@ def test_first_wrong_field_gets_the_focus(web):
     assert drawer.form.locator(":focus").get_attribute("name") == drawer.form.locator("[aria-invalid=true]").first.get_attribute("name")
 
 
-def test_escape_keeps_nothing_and_saves_nothing(web, api):
+def test_escape_asks_before_dropping_the_input_and_saves_nothing(web, api):
+    """Đóng khi đã nhập thì hỏi lại: Hủy giữ nguyên chữ đã gõ, đồng ý thì đóng. Cả hai không ghi gì."""
     screen = web.screen("vp", "04")
     before = api.snapshot()
-    screen.start_primary("contacts").fill({"ho_ten": "Bỏ dở"})
+    drawer = screen.start_primary("contacts").fill({"ho_ten": "Bỏ dở"})
+    asked = []
+    screen.page.once("dialog", lambda dialog: (asked.append(dialog.message), dialog.dismiss()))
     screen.page.keyboard.press("Escape")
-    screen.drawer.expect_closed()
+    drawer.expect_open()
+    expect(drawer.field("ho_ten")).to_have_value("Bỏ dở")
+    screen.page.once("dialog", lambda dialog: (asked.append(dialog.message), dialog.accept()))
+    screen.page.keyboard.press("Escape")
+    drawer.expect_closed()
+    assert len(asked) == 2 and all("chưa lưu" in text for text in asked)
     assert api.snapshot() == before
 
 

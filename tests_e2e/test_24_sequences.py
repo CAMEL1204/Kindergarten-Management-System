@@ -43,11 +43,10 @@ def test_substitute_has_the_class_only_on_the_leave_days(web, api, day, sees):
     head.expect_done()
     api.at(day, "08:00")
     entry = web.guest().open().login("gv.thay", PASSWORD)
+    entry.enter("08", "gv")
     if sees:
-        entry.expect_screen("08", "gv")
         expect(entry.page.locator("[data-arrive]")).not_to_have_count(0)
     else:
-        expect(entry.page.locator("#api-records")).to_be_visible()
         expect(entry.page.locator("[data-arrive]")).to_have_count(0)
     assert account(api, "gv.thay")
 

@@ -202,7 +202,7 @@ def test_colleague_can_confirm_that_record(web, api):
 # ---- đổi vai ----
 def test_person_with_two_roles_switches_and_sees_only_the_chosen_one(web, api):
     new_subsystem(api)
-    entry = web.guest().open().login("vp.ngoc", PASSWORD).expect_screen("04", "vp")
+    entry = web.guest().open().login("vp.ngoc", PASSWORD).enter("04", "vp")
     entry.page.goto("/index.html?hub=1&role=kt")
     entry.expect_hub()
     listed = entry.page.locator("#sidebar a[href*='mh-']").evaluate_all("list => list.map(a => a.getAttribute('href'))")

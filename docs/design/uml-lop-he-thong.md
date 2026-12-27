@@ -49,7 +49,7 @@ Mở [ảnh gốc](uml-lop-he-thong.png) để phóng to. Nguồn Mermaid để 
 
 ## 4. Khóa ngoại nối hai phân hệ
 
-CSDL có 64 bảng và 169 khóa ngoại, trong đó 44 khóa ngoại nối bảng của hai phân hệ. TV2 trỏ sang TV1 bằng 37 khóa, gồm 24 khóa ghi người thao tác về `TAI_KHOAN` và 13 khóa nghiệp vụ. TV1 trỏ sang TV2 bằng 7 khóa.
+CSDL phiên bản 2 có 59 bảng và 163 khóa ngoại (lược đồ nền trước bước gộp: 64 bảng, 169 khóa ngoại). Có 44 khóa ngoại nối bảng của hai phân hệ, bước gộp không làm đổi số này. TV2 trỏ sang TV1 bằng 37 khóa, gồm 24 khóa ghi người thao tác về `TAI_KHOAN` và 13 khóa nghiệp vụ. TV1 trỏ sang TV2 bằng 7 khóa.
 
 | Bảng con | Khóa ngoại | Bảng cha |
 | --- | --- | --- |

@@ -18,8 +18,8 @@ def test_one_school_day_from_arrival_to_the_food_refund(web, api):
     assert api.app.capture_handover(WED, "08:30") is not False
     api.at(WED, "09:00")
     attendance = web.screen("gv", "09")
-    attendance.page.locator("#api-notices [data-notice]").click()
-    attendance.expect_message("đã ghi")
+    assert attendance.perform("lock", {"lop": group(api, "A")}).status == 200
+    attendance.expect_done("Đã chốt điểm danh lớp A.")
     assert attendance_of(api, present)["ket_qua"] == "Có mặt"
     assert attendance_of(api, absent)["ket_qua"] == "Chờ xác minh"
 
@@ -56,7 +56,7 @@ def test_one_school_day_from_arrival_to_the_food_refund(web, api):
     payment = web.screen("kt", "13")
     body = {"tre": present, "so_bien_lai": "BL-E2E", "so_tien": due, "phuong_thuc": "Tiền mặt"}
     assert payment.perform("receipt", body).status == 200
-    payment.expect_done()
+    payment.expect_done("Đã phát hành biên lai BL-E2E")
     code = api.get("TRE", present)["ma"]
     assert sum(row["con_no"] for row in api.panel("kt", "13", "debts") if row["ma"] == code) == 0
 
