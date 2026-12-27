@@ -1,4 +1,4 @@
-"""Đường đúng của từng thao tác: đủ 107 thao tác trong Phụ lục A đều làm được bằng tay trên giao diện.
+"""Đường đúng của từng thao tác: đủ các thao tác trong Phụ lục A đều làm được bằng tay trên giao diện.
 
 Bối cảnh và dữ liệu nhập lấy từ `tests_backend/cases.py`. Mỗi ca đi từ màn hình, mở biểu mẫu, điền, lưu,
 đọc thông báo rồi đối chiếu CSDL đã đổi.
@@ -16,6 +16,7 @@ MESSAGES = {
     ("04", "intake"): "Đã lưu nháp hồ sơ TN-TM-01", ("04", "intake_submit"): "Đã trình duyệt hồ sơ TN-TM-01",
     ("09", "lock"): "Đã chốt điểm danh lớp A.", ("13", "receipt"): "Đã phát hành biên lai BL-T1",
     ("08", "trip"): "Đón lúc 07:40", ("08", "group_arrival"): "Đã ghi đón 3/3 trẻ",
+    ("08", "group_departure"): "Đã ghi trả 3/3 trẻ",
 }
 
 
@@ -54,8 +55,8 @@ def test_every_allowed_role_finds_the_action(web, api, action, role):
     """Vai được phép thì phải có nút để làm, không chỉ có quyền ở máy chủ."""
     usual, body = CASES[action.screen, action.key](api)
     screen = web.screen(role, action.screen)
-    if (action.screen, action.key) == ("08", "group_arrival"):
-        screen.open(tab="checkin")
+    if action.key in ("group_arrival", "group_departure"):
+        screen.open(tab="checkin" if action.key == "group_arrival" else "checkout")
         expect(screen.group_save).to_be_visible()
         return
     drawer = screen.start(action.key, own_body(api, action, role, body))

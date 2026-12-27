@@ -117,6 +117,145 @@ def test_danh_sach_don_nhom(api, text, status):
     assert api.do("gv", "08", "group_arrival", {"ds_tre": text}).status == status
 
 
+# ---------------------------------------------------------------- trả theo nhóm (UC-09)
+def pay_back(api, role="gv", **rows):
+    return api.ok(role, "08", "group_departure", rows)["rows"]
+
+
+def test_tra_ca_lop_mot_lan(api):
+    """UC-09 bước 4–6: mỗi trẻ có người nhận và giờ giao riêng, ghi trong một lần xác nhận."""
+    pupils = children_of(api, "A", WED)
+    for tre in pupils:
+        arrive(api, tre)
+    api.at(WED, "16:40")
+    rows = pay_back(api, ds_tra=[{"tre": tre, "gio": f"16:{10 + i}", "giamHo": guardian(api, tre), "ghi_chu": f"Trẻ {i}"}
+                                 for i, tre in enumerate(pupils)])
+    assert [r["tre"] for r in rows] == pupils and all("id" in r for r in rows)
+    for i, tre in enumerate(pupils):
+        (trip,) = trips(api, tre, "Trả")
+        assert (trip["luc_thuc_te"], trip["luc_ghi"], trip["giamHo"], trip["nguoiGhi"], trip["ghi_chu"]) == (
+            f"{WED} 16:{10 + i}", f"{WED} 16:40", guardian(api, tre), 1, f"Trẻ {i}")
+        assert attendance_of(api, tre)["ket_qua"] == "Có mặt", "Giờ về không làm mất Có mặt (bước 7)"
+
+
+def test_tra_nhom_co_dong_bi_chan(api):
+    """UC-09 'Nhóm có dòng bị chặn': ủy quyền hết hạn từ đúng ngày trả; trẻ hợp lệ vẫn trả, trẻ kia vẫn Đã đón."""
+    good, blocked = child(api), child(api, index=-2)
+    expired = new_authorization(api, blocked, end="2026-10-13")
+    trip = arrive(api, blocked)
+    arrive(api, good)
+    api.at(WED, "16:35")
+    before = api.count("LUOT_GIAO_NHAN")
+    rows = pay_back(api, ds_tra=[{"tre": blocked, "gio": "16:35", "uyQuyen": expired},
+                                 {"tre": good, "gio": "16:35", "giamHo": guardian(api, good)}])
+    assert "hết hạn" in rows[0]["error"] and "id" in rows[1]
+    assert api.count("LUOT_GIAO_NHAN") == before + 1
+    states = {r["id"]: r["trang_thai"] for r in api.panel("gv", "08", "roster")}
+    assert (states[good], states[blocked]) == ("Đã trả", "Đã đón")
+    # Trẻ bị chặn đi tiếp luồng nhận trẻ hộ, rồi giám hộ chính đến nhận lúc 17:05.
+    pickup(api, blocked, trip=trip, hour="16:40")
+    assert depart(api, blocked, "17:05")
+
+
+@pytest.mark.parametrize("last_day, ok", [("2026-10-13", False), (WED, True), ("2026-10-15", True)])
+def test_tra_nhom_uy_quyen_quanh_ngay_het_han(api, last_day, ok):
+    """QT-HS-05: 'Đến ngày' tính cả ngày đó."""
+    tre = child(api)
+    paper = new_authorization(api, tre, end=last_day)
+    arrive(api, tre)
+    api.at(WED, "16:30")
+    (row,) = pay_back(api, ds_tra=[{"tre": tre, "gio": "16:30", "uyQuyen": paper}])
+    assert ("id" in row) is ok
+
+
+@pytest.mark.parametrize("hour, ok", [("15:59", True), ("16:00", False), ("16:01", False)])
+def test_tra_nhom_uy_quyen_vua_bi_thu_hoi(api, hour, ok):
+    tre = child(api)
+    paper = new_authorization(api, tre)
+    arrive(api, tre)
+    api.at(WED, "16:00")
+    api.ok("vp", "04", "authorization_revoke", {"id": paper, "can_cu": "Mẹ báo ngừng"})
+    api.at(WED, "16:30")
+    (row,) = pay_back(api, ds_tra=[{"tre": tre, "gio": hour, "uyQuyen": paper}])
+    assert ("id" in row) is ok
+
+
+def test_tra_nhom_moi_dong_bao_dung_ly_do(api):
+    """Mỗi loại lỗi chỉ chặn dòng của trẻ đó."""
+    pupils = children_of(api, "A", WED)[-6:]
+    never, gone, early, nobody, no_hour, good = pupils
+    for tre in (gone, early, nobody, no_hour, good):
+        arrive(api, tre, "07:40")
+    depart(api, gone, "16:00")
+    other = child(api, "B")
+    api.at(WED, "16:30")
+    basis = {tre: {"tre": tre, "gio": "16:20", "giamHo": guardian(api, tre)} for tre in (*pupils, other)}
+    basis[early]["gio"] = "07:40"
+    del basis[nobody]["giamHo"], basis[no_hour]["gio"]
+    rows = {r["tre"]: r for r in pay_back(api, ds_tra=[*basis.values(), {"tre": 777_777, "gio": "16:20", "giamHo": 1}])}
+    for tre, text in ((never, "Cần lượt đón"), (gone, "đã có lượt này"), (early, "Cần lượt đón trước giờ trả"),
+                      (nobody, "đúng một căn cứ"), (no_hour, "Thiếu Giờ thực tế"), (other, "Ngoài phạm vi"),
+                      (777_777, "chưa có lớp")):
+        assert text in rows[tre]["error"], rows[tre]
+    assert "id" in rows[good]
+    assert [len(trips(api, tre, "Trả")) for tre in pupils] == [0, 1, 0, 0, 0, 1]
+
+
+@pytest.mark.parametrize("hour, ok", [("07:29", False), ("07:30", False), ("07:31", True), ("16:30", True), ("16:31", False)])
+def test_tra_nhom_gio_giao_quanh_gio_don_va_gio_ghi(api, hour, ok):
+    tre = child(api)
+    arrive(api, tre, "07:30")
+    api.at(WED, "16:30")
+    (row,) = pay_back(api, ds_tra=[{"tre": tre, "gio": hour, "giamHo": guardian(api, tre)}])
+    assert ("id" in row) is ok
+
+
+def test_tra_nhom_nguoi_nhan_ho_da_duyet(api):
+    waiting, approved = child(api), child(api, index=-2)
+    pending, ready = pickup(api, waiting, step=1), pickup(api, approved, step=2)
+    api.at(WED, "16:30")
+    rows = pay_back(api, ds_tra=[{"tre": waiting, "gio": "16:30", "yeuCau": pending},
+                                 {"tre": approved, "gio": "16:30", "yeuCau": ready}])
+    assert "chưa duyệt" in rows[0]["error"] and "id" in rows[1]
+
+
+@pytest.mark.parametrize("size, status", [(1, 200), (35, 200), (36, 409), (100, 409), (101, 400)])
+def test_so_tre_moi_lan_tra_nhom(api, size, status):
+    api.at(WED, "16:30")
+    reply = api.do("gv", "08", "group_departure", {"ds_tra": [{"tre": i, "gio": "16:30", "giamHo": 1}
+                                                             for i in range(1, size + 1)]})
+    assert reply.status == status, reply
+
+
+def test_tra_nhom_khong_nhan_tre_trung(api):
+    tre = child(api)
+    arrive(api, tre)
+    api.at(WED, "16:30")
+    row = {"tre": tre, "gio": "16:30", "giamHo": guardian(api, tre)}
+    api.refused(409, "gv", "08", "group_departure", {"ds_tra": [row, row]}, text="trùng")
+    api.refused(400, "gv", "08", "group_departure", {"ds_tra": []}, field="ds_tra", text="Thiếu")
+
+
+@pytest.mark.parametrize("bad", [{"tre": 0}, {"tre": "x"}, {"tre": None}, {"gio": "24:00"}, {"gio": "8:00"}, {"giamHo": -1},
+                                 {"uyQuyen": 1.5}, {"yeuCau": True}, {"ghi_chu": "a" * 2001}])
+@pytest.mark.parametrize("position", [1, 2])
+def test_dong_tra_nhom_sai_kieu(api, bad, position):
+    """Dữ liệu sai kiểu là lỗi của cả yêu cầu, nêu đúng số dòng và không ghi gì."""
+    good = {"tre": child(api), "gio": "16:30", "giamHo": guardian(api, child(api))}
+    api.refused(400, "gv", "08", "group_departure", {"ds_tra": [good] * (position - 1) + [{**good, **bad}]},
+                field="ds_tra", text=f"dòng {position}:")
+
+
+@pytest.mark.parametrize("role", ["vp", "bgh", "gv2"])
+def test_tra_nhom_ngoai_pham_vi(api, role):
+    tre = child(api)
+    arrive(api, tre)
+    api.at(WED, "16:30")
+    reply = api.do(role, "08", "group_departure", {"ds_tra": [{"tre": tre, "gio": "16:30", "giamHo": guardian(api, tre)}]})
+    assert reply.status == 403 if role != "gv2" else "Ngoài phạm vi" in reply.json["rows"][0]["error"]
+    assert not trips(api, tre, "Trả")
+
+
 # ---------------------------------------------------------------- báo nghỉ
 @pytest.mark.parametrize("opened", [False, True], ids=["báo từ hôm trước", "báo trong buổi sáng"])
 def test_bao_nghi_khong_tu_tao_ket_qua_vang(api, opened):

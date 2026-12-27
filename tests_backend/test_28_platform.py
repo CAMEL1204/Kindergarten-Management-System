@@ -1,8 +1,8 @@
 """F1.0 – Tài khoản, phân quyền, danh mục, lớp, cấu hình mốc giờ (UC-01, UC-02, UC-03)."""
 import pytest
 
-from cases import (CLASS_BODY, CONFIG, OCT, WED, account, arrive, attendance_of, bill, child, group, lock, move, new_class,
-                   new_entry, new_leave, new_opening, new_staff, staff, staff_change)
+from cases import (CLASS_BODY, CONFIG, OCT, WED, account, arrive, assign, attendance_of, bill, child, group, lock, move,
+                   new_class, new_entry, new_leave, new_line, new_opening, new_plan, new_staff, staff, staff_change)
 from harness import DAY, PASSWORD
 
 
@@ -295,6 +295,24 @@ def test_khong_ngung_lop_con_tre(api):
 @pytest.mark.parametrize("end, status", [("2026-10-11", 409), (DAY, 409), ("2026-10-13", 200)])
 def test_ngay_ngung_lop(api, end, status):
     assert api.do("bgh", "02", "class_end", {"id": new_class(api, approve=True)["term"], "den_ngay": end}).status == status
+
+
+@pytest.mark.parametrize("end, status", [("2026-11-12", 409), ("2026-11-13", 409), ("2026-11-14", 200)])
+def test_khong_ngung_lop_con_phan_cong(api, end, status):
+    """QT-PC-01: giáo viên chỉ dạy lớp đang hoạt động. Phân công đến hết 13/11 thì lớp ngừng sớm nhất từ 14/11."""
+    term = new_class(api, approve=True)["term"]
+    assign(api, new_staff(api, teaching=True, degree=True), "D", den_ngay="2026-11-13")
+    assert api.do("bgh", "02", "class_end", {"id": term, "den_ngay": end}).status == status
+
+
+@pytest.mark.parametrize("submitted, status", [(False, 200), (True, 409)])
+def test_phuong_an_cho_duyet_giu_lop_ban_nhap_thi_khong(api, submitted, status):
+    term, person = new_class(api, approve=True)["term"], new_staff(api, teaching=True, degree=True)
+    plan = new_plan(api, "PA-GIU", "2026-10-12")
+    new_line(api, plan, person, "D", "Phụ lớp", "2026-10-12")
+    if submitted:
+        api.ok("vp", "07", "plan_submit", {"id": plan})
+    assert api.do("bgh", "02", "class_end", {"id": term, "den_ngay": "2026-11-14"}).status == status
 
 
 def test_khong_xoa_lop_da_duyet(api):

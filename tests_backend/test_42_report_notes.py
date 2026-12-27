@@ -157,11 +157,12 @@ def test_dong_thu_la_khoan_con_no(api):
     assert owed and api.count("BANG_PHAI_THU", "id=? AND luc_phat_hanh IS NOT NULL", published)
     key = report(api, "kt")
     assert {code: row["gia_tri"] for code, row in lines(api, "kt", key).items()} == owed
-    code = next(iter(owed))
+    own = {f"KHOAN-{row['id']}" for row in api.rows("SELECT id FROM KHOAN_PHAI_THU WHERE bang=?", published)} & owed.keys()
+    code = min(own)
     edit(api, key, "kt", ghi_chu_dong=[note(code, "Hẹn nộp ngày 20")])
     assert notes(api, key)[code]["gia_tri"] == owed[code]
-    receive(api, tre, sum(owed.values()))
-    assert lines(api, "kt", key) == {}
+    receive(api, tre, sum(owed[line] for line in own))
+    assert lines(api, "kt", key).keys() == owed.keys() - own
     api.ok("kt", "14", "report_send", {"id": key})
     assert (notes(api, key)[code]["gia_tri"], notes(api, key)[code]["ghi_chu"]) == (None, "Hẹn nộp ngày 20")
 

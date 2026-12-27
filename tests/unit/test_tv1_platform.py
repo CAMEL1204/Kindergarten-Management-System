@@ -6,7 +6,7 @@ from tests.unit.fakes import make_actor
 from src.shared.contracts import WorkStatus
 from src.shared.errors import AuthenticationError, BusinessRuleViolation, PermissionDenied, ValidationError
 from src.tv1.domain.accounts import Account, PasswordHasher, PermissionGrant
-from src.tv1.domain.catalog import CatalogPolicy, ClassTerm, OperatingConfig, WaiverRequest
+from src.tv1.domain.catalog import CatalogPolicy, ClassTerm, OperatingConfig, ReportKind, WaiverRequest
 from src.tv1.services.accounts import AuthService, SessionStore
 from src.tv1.services.catalog import CatalogService
 
@@ -45,6 +45,8 @@ class Passwords(unittest.TestCase):
         for kwargs in ({"min_length": 0}, {"n": 1000}, {"n": 1}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 PasswordHasher(**kwargs)
+        smallest = PasswordHasher(min_length=1, n=2)
+        self.assertTrue(smallest.verify("a", smallest.hash("a")))
 
 
 class Sessions(unittest.TestCase):
@@ -168,6 +170,26 @@ class CatalogRules(unittest.TestCase):
             with self.subTest(change=change), self.assertRaises(BusinessRuleViolation):
                 OperatingConfig(dict(TIMES, **change))
 
+    def test_operating_config_equal_marks(self):
+        """Hai mốc trùng nhau: hợp lệ, trừ đón, trả và chốt trưa - chốt xế phải cách nhau."""
+        for change in ({"chot_sang": "07:00"}, {"chot_sang": "08:45"}, {"chot_trua": "09:00"}, {"chot_xe": "17:30"},
+                       {"don_den": "08:45"}):
+            with self.subTest(change=change):
+                OperatingConfig(dict(TIMES, **change))
+        for change in ({"chot_sang": "06:59"}, {"chot_sang": "08:46"}, {"chot_trua": "08:59"}, {"chot_xe": "17:31"},
+                       {"don_den": "08:46"}, {"chot_trua": "14:00"}):
+            with self.subTest(change=change), self.assertRaises(BusinessRuleViolation):
+                OperatingConfig(dict(TIMES, **change))
+
+    def test_report_kind_must_cover_the_first_day_of_its_period(self):
+        kind = {"chi_tieu": "SS", "bo_phan": "Giáo vụ", "pham_vi": "Toàn trường", "ky": "2026-11", "han_gui": "2026-12-05"}
+        for start, end in (("2026-11-01", None), ("2026-11-01", "2026-11-01"), ("2026-10-31", "2026-11-30")):
+            with self.subTest(start=start, end=end):
+                ReportKind.ensure_complete(dict(kind, tu_ngay=start, den_ngay=end))
+        for start, end in (("2026-11-02", None), ("2026-10-01", "2026-10-31")):
+            with self.subTest(start=start, end=end), self.assertRaises(ValidationError):
+                ReportKind.ensure_complete(dict(kind, tu_ngay=start, den_ngay=end))
+
     def test_config_revision_sequence(self):
         self.assertEqual(OperatingConfig.next_revision("2026-12-01", None), (1, False))
         last = {"tu_ngay": "2026-09-01", "den_ngay": None, "phien": 1}
@@ -180,7 +202,7 @@ class CatalogRules(unittest.TestCase):
         repo = Mock()
         repo.next_revision.return_value = 3
         repo.add_entry.return_value = 40
-        service = CatalogService(repo, 35, Mock())
+        service = CatalogService(repo, 35, Mock(), Mock(), Mock())
         service.create_entry(make_actor("kt"), {"loai": "Biểu phí", "ma": "HP", "gia_tri": "3800000",
                                                 "tu_ngay": "2026-12-01", "den_ngay": "2026-12-31"})
         self.assertEqual(repo.add_entry.call_args.kwargs["den_ngay"], "2027-01-01")

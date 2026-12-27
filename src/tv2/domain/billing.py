@@ -6,9 +6,10 @@ Tiền ăn tạm thu theo số ngày đi học dự kiến; kỳ sau quyết to�
 from dataclasses import dataclass
 
 from ...shared.errors import rule
+from ...shared.immutable import immutable
+from ...shared.statuses import ApprovalStatus, AttendanceResult
 
 TUITION, MEAL_ESTIMATE, WAIVER, MEAL_SETTLEMENT = "Học phí", "Tạm thu tiền ăn", "Miễn giảm", "Quyết toán tiền ăn"
-DRAFT, APPROVED = "Nháp", "Đã duyệt"
 
 
 @dataclass(frozen=True)
@@ -73,6 +74,7 @@ class BillPlan:
         return [cls.tuition(days, period_days, tuition_price), ChargeLine(MEAL_ESTIMATE, days, meal_price)]
 
 
+@immutable
 class MealReconciliation:
     """Kết quả đối soát tiền ăn của một kỳ gốc.
 
@@ -83,7 +85,7 @@ class MealReconciliation:
 
     def __init__(self, planned_days, settled_records, unit_price, estimate, waivers=(), settled=0):
         self.planned_days = planned_days
-        self.present_days = sum(record["ket_qua"] == "Có mặt" for record in settled_records)
+        self.present_days = sum(record["ket_qua"] == AttendanceResult.PRESENT for record in settled_records)
         self.pending = len(settled_records) < planned_days
         actual = self.present_days * unit_price
         self.total = actual - sum(value for _, value in WaiverCalculator.apply(actual, waivers))
@@ -108,7 +110,7 @@ class MealReconciliation:
 
     @staticmethod
     def ensure_target(bill, prior, period, first_draft_id, planned_days):
-        rule(bill["trang_thai"] == DRAFT and prior["den_ngay"] <= period["tu_ngay"],
+        rule(bill["trang_thai"] == ApprovalStatus.DRAFT and prior["den_ngay"] <= period["tu_ngay"],
              "Chọn bảng còn nháp của kỳ xử lý sau kỳ gốc.")
         rule(first_draft_id == bill["id"], "Chuyển vào bảng nháp đầu tiên sau kỳ gốc.")
         rule(planned_days, "Không có lịch đi học kỳ gốc.")
@@ -119,4 +121,5 @@ class BillLifecycle:
 
     @staticmethod
     def ensure_publishable(bill):
-        rule(bill["trang_thai"] == APPROVED and bill["luc_phat_hanh"] is None, "Bảng chưa duyệt hoặc đã phát hành.")
+        rule(bill["trang_thai"] == ApprovalStatus.APPROVED and bill["luc_phat_hanh"] is None,
+             "Bảng chưa duyệt hoặc đã phát hành.")

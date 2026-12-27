@@ -5,6 +5,8 @@ kiểm thử được bằng lớp giả mà không cần SQLite.
 """
 from .dates import parse_day, parse_time
 from .errors import STAFF_AWAY, AuthenticationError, NotFound, allowed, found, rule
+from .immutable import immutable
+from .statuses import AccountStatus
 
 # Vai trò demo -> (ID tài khoản, tên hiển thị). Một tài khoản có thể mang nhiều vai trò.
 ROLES = {
@@ -66,6 +68,7 @@ def _role_grant_active(grants, account_id, role, stamp):
     return grants.has_grant(account_id, GRANTED_ROLES[role], None, stamp, any_group=role != "td")
 
 
+@immutable
 class Actor:
     """Người đang thao tác: vai trò, tài khoản, ngày và giờ nghiệp vụ."""
 
@@ -75,7 +78,7 @@ class Actor:
         self.day, self.hour = parse_day(day), parse_time(hour)
         self.stamp = self.day + " " + self.hour
         self.id = account["id"]
-        allowed(account["trang_thai"] == "Hoạt động", "Tài khoản đã khóa.")
+        allowed(account["trang_thai"] == AccountStatus.ACTIVE, "Tài khoản đã khóa.")
         self.staff = account["nhanSu"]
         self._grants, self._teaching = grants, teaching
 
@@ -142,14 +145,14 @@ class ActorFactory:
         accounts = {account_id: self._accounts.account(account_id) for account_id in {pair[0] for pair in ROLES.values()}}
         for role, (account_id, label) in ROLES.items():
             account = accounts[account_id]
-            if account and account["trang_thai"] == "Hoạt động" and not self._away(account, day) and (
+            if account and account["trang_thai"] == AccountStatus.ACTIVE and not self._away(account, day) and (
                     role not in GRANTED_ROLES or _role_grant_active(self._grants, account_id, role, stamp)):
                 roles[role] = label
         return roles
 
     def session_roles(self, account_id, day, hour):
         account = found(self._accounts.account(account_id))
-        allowed(account["trang_thai"] == "Hoạt động", "Tài khoản đang bị khóa.")
+        allowed(account["trang_thai"] == AccountStatus.ACTIVE, "Tài khoản đang bị khóa.")
         stamp = parse_day(day) + " " + parse_time(hour)
         if self._away(account, day):
             raise AuthenticationError(STAFF_AWAY)

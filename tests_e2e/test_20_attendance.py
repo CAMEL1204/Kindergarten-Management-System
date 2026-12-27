@@ -27,6 +27,17 @@ def test_lock_around_the_milestone(web, api, hour, open_):
         assert not (day_row(api) or {}).get("luc_khoa_ngay")
 
 
+@pytest.mark.parametrize("hour,state", [("08:59", "Chưa khóa"), ("09:00", "Đã khóa")])
+def test_period_locks_itself_on_the_last_school_day(web, api, hour, state):
+    """F1.3.4, QT-DD-07: không có nút khóa kỳ; người duyệt thấy kỳ tự khóa lúc 09:00 thứ sáu 30/10."""
+    api.at("2026-10-30", hour)
+    screen = web.screen("cc", "09")
+    screen.lookup("period_status")
+    row = screen.row("A").filter(has_text="Tháng · 10/2026")
+    expect(row).to_have_count(1)
+    expect(row).to_contain_text(state)
+
+
 def test_lock_lists_the_unverified_children_and_can_be_left(web, api):
     """CC04 bước 4: hộp xác nhận nêu trẻ cần kiểm tra. Quay lại thì chưa ghi gì, chốt xong thì hết nút."""
     api.at(WED, "09:00")

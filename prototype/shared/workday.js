@@ -89,6 +89,7 @@ window.Workday = (() => {
       const overdue=debts.filter(r=>r.han_nop && r.han_nop<day).length;
       if (debts.length) add("13","debts",amount(debts.reduce((n,r)=>n+r.con_no,0))+" còn phải thu",
         debts.length+" khoản · "+overdue+" quá hạn","Xem công nợ",overdue ? 0 : 1,{period:"*",outstanding:"1"});
+      count("13","overdue","bảng quá hạn chưa nhắc","Nhắc nợ",r=>r.trang_thai==="Chưa nhắc",{state:"Chưa nhắc"});
       count("12","bill","bảng thu nháp","Đối soát",r=>r.trang_thai==="Nháp",{period:"*",state:"Nháp"});
       count("12","bill","bảng đã duyệt chờ phát hành","Kiểm tra",r=>r.trang_thai==="Đã duyệt",{period:"*",state:"Đã duyệt"});
       count("13","finance_follow_up","khoản cần đối chiếu","Kiểm tra");
@@ -319,7 +320,8 @@ window.Workday = (() => {
           '<div><strong>'+escape(t.title)+'</strong><small>'+escape(t.note)+'</small></div><b>'+escape(t.label)+'</b>',
           "wd-task priority-"+t.priority)).join("");
         const approvals=queue.items.map(r=>anchor(link(r.screen,{tab:r.tab,pending:"1",period:"*"}),
-          '<strong>'+escape(r.label)+'</strong><b>'+r.count+'</b>',"wd-task priority-1")).join("");
+          '<strong>'+escape(r.label)+'</strong>'+(r.due ? '<small>Cần quyết định trước ngày '+DemoNav.fromISO(r.due)+'</small>' : "")+
+          '<b>'+r.count+'</b>',"wd-task priority-1")).join("");
         const warning=failures.length ? '<p class="notice">Chưa tải được '+escape(failures.map(id=>topics[id]).join(", "))+
           '. Hãy làm mới để kiểm tra.</p>' : "";
         const empty='<p class="wd-empty">Chưa có việc cần nhắc trong phạm vi của bạn.</p>';

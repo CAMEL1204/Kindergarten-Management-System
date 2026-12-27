@@ -4,7 +4,9 @@ from ...shared.commands import APPROVED, BGH, CHILD, CLASS, DECISION, DRAFT, GV,
 from ...shared.errors import StaleState, allowed, rule
 from ...shared.events import SourceDataChanged
 from ...shared.security import require_active_child
-from ..domain.meals import (DELIVERED, AdjustmentConfirmation, MealBatchState, MealCount, MealHandover)
+from ..domain.children import CareNote
+from ..domain.meals import (CLOSED, DELIVERED, AdjustmentConfirmation, MealAdjustmentStatus, MealBatchState, MealCount,
+                            MealHandover)
 from ..domain.menus import MEAL_KINDS, WeeklyMenu
 
 MENU_APPROVERS = BGH + " td"
@@ -92,7 +94,7 @@ class MenuService:
         values = dict(data)
         if values.pop("di_ung", None):
             self.children.add_care_note(tre=data["tre"], noi_dung=data["noi_dung"], can_cu=f"Phản hồi bữa {meal['id']}",
-                                        tu_ngay=meal["ngay"], trang_thai="Chờ xác nhận")
+                                        tu_ngay=meal["ngay"], trang_thai=CareNote.PENDING)
         key = self.menus.add_feedback(**values, nguoi_ghi=actor.id, luc_ghi=actor.stamp)
         return {"id": key, "bang_chot": self.menus.batch_for(data["bua"], placement["lop"])}
 
@@ -130,7 +132,7 @@ class MealService:
         total = sum(served for _, served, _ in lines)
         MealCount.ensure_within_roster(total, self.enrollment.roster_size(group, actor.day))
         key = self.meals.add_batch(bua=meal["id"], ngayLop=day["id"], luc_chot=actor.stamp, nguoi_chot=actor.id,
-                                   so_ban_dau=total, trang_thai="Đã chốt")
+                                   so_ban_dau=total, trang_thai=CLOSED)
         for record, served, reason in lines:
             self.meals.add_line(bangChot=key, chuyenCan=record["id"], phanHoi=record["feedback"], co_suat=served,
                                 ly_do_loai=reason)
@@ -152,7 +154,7 @@ class MealService:
         AdjustmentConfirmation.ensure_valid(state.open, confirmed, row["so_de_nghi"])
         AdjustmentConfirmation.needed_after(self.meals.needed(batch), confirmed, row["chieu"],
                                             self.enrollment.roster_size(day["lop"], actor.day))
-        if row["trang_thai"] != "Chờ xác nhận":
+        if row["trang_thai"] != MealAdjustmentStatus.PENDING:
             raise StaleState("Trạng thái đã đổi. Tải lại danh sách.")
         self.meals.confirm_adjustment(row["id"], trang_thai=AdjustmentConfirmation.status(confirmed, row["so_de_nghi"]),
                                       so_xac_nhan=confirmed, xac_nhan_bep=actor.id, luc_xac_nhan=actor.stamp)

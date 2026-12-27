@@ -1,4 +1,4 @@
-"""Phân quyền: 13 vai × 107 thao tác, chưa đăng nhập, mượn vai, sai màn hình."""
+"""Phân quyền: 13 vai × mọi thao tác, chưa đăng nhập, mượn vai, sai màn hình."""
 import pytest
 
 from cases import CASES

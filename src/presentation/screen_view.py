@@ -18,6 +18,9 @@ class ScreenView:
         self.actor, self.sql, self.group = actor, sql, group
         self.panels, self.links, self.notices = [], [], []
         self.params = {"day": actor.day, "staff": actor.staff, "account": actor.id}
+        # Kết quả kiểm quyền của riêng lần dựng này. ScreenView không sống qua yêu cầu sau,
+        # nên quyền vừa bị thu hồi hoặc phân công vừa đổi luôn được đọc lại.
+        self._scope, self._grants = {}, {}
 
     def rows(self, sql, **extra):
         return self.sql.dicts(sql, {**self.params, **extra})
@@ -30,8 +33,22 @@ class ScreenView:
         """Lời nhắc trên đầu màn hình; action là {key, label, data} của một thao tác một chạm."""
         self.notices.append({"text": text, "tone": tone, **({"action": action} if action else {})})
 
+    def allows(self, group, day=None):
+        """Người xem được phép với lớp ở ngày và giờ đang xem; mỗi (lớp, ngày) chỉ hỏi CSDL một lần."""
+        key = (group, day or self.actor.day)
+        if key not in self._scope:
+            self._scope[key] = self.actor.group_allowed(group, day, self.actor.hour)
+        return self._scope[key]
+
+    def granted(self, code, group):
+        """Quyền chuyên trách của người xem trên lớp; mỗi (mã quyền, lớp) chỉ hỏi CSDL một lần."""
+        key = (code, group)
+        if key not in self._grants:
+            self._grants[key] = self.actor.has_grant(code, group)
+        return self._grants[key]
+
     def visible(self, group, day=None):
-        return (not self.group or self.group == group) and self.actor.group_allowed(group, day, self.actor.hour)
+        return (not self.group or self.group == group) and self.allows(group, day)
 
     def panel(self, key, title, sql, scoped=False, row_filter=None, **extra):
         cursor = self.sql.execute(sql, {**self.params, **extra})

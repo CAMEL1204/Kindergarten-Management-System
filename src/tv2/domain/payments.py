@@ -54,6 +54,18 @@ class Ledger(ABC):
         """Ghi một lần cấn trừ hoặc hoàn dư có."""
 
 
+class DebtReminder:
+    """Nhắc nợ (F1.6.5): chỉ cho bảng đã phát hành, đã qua hạn nộp và còn nợ. Ngày hạn nộp vẫn là đúng hạn."""
+
+    CHANNELS = ("Điện thoại", "Tin nhắn", "Trực tiếp", "Giấy báo")
+
+    @staticmethod
+    def ensure(published, due, debt, stamp):
+        rule(published and published <= stamp, "Bảng phải thu chưa phát hành, chưa nhắc nợ.")
+        rule(due < stamp[:10], "Chưa quá hạn nộp, chưa ghi nhắc nợ.")
+        rule(debt > 0, "Bảng phải thu không còn nợ.")
+
+
 class PaymentAllocator:
     """Phân bổ số tiền vào các khoản theo thứ tự cũ trước, không vượt số còn nợ."""
 

@@ -15,7 +15,7 @@ ERD đích gồm **48 thực thể logic** thuộc các kho của [DFD hệ th�
 | D9 | 9.0 · NV08 | UC-08–09 | Báo nghỉ, lượt đón/trả, yêu cầu nhận trẻ hộ và căn cứ nhận trẻ |
 | D10 | 10.0 · NV09 | UC-10 | Phiên bản, số liệu lúc gửi và quyết định duyệt |
 
-Số thực thể D1–D10 lần lượt là **7, 8, 1, 3, 3, 3, 10, 6, 3, 4**. [Lược đồ nền](../../../database/schema_sqlite.sql) có 64 bảng. Sau khi tạo CSDL mới, [bước gộp](../../../src/infrastructure/merged_schema.py) đưa dữ liệu về 59 bảng vật lý (48 thực thể nghiệp vụ và 11 bảng triển khai). Bốn phép gộp loại 5 bảng vì D8 tiếp nhận cả dòng giao chờ nhận. Các tên cũ trở thành view chỉ đọc. Riêng `QUYEN` biểu diễn bộ mã cố định, còn `CAP_QUYEN.ma_quyen` lưu mã trên mỗi lần cấp. Cột sinh `quyen` và `soDu` duy trì các phép nối cũ. D7 dùng mã phiếu nguồn làm định danh dư có mới, giữ mã dư cũ trên phiếu để đối chiếu. D8 giữ mã và phiên giao nhận để truy vết ảnh chụp báo cáo.
+Số thực thể D1–D10 lần lượt là **7, 8, 1, 3, 3, 3, 10, 6, 3, 4**. [Lược đồ nền](../../../database/schema_sqlite.sql) có 65 bảng. Sau khi tạo CSDL mới, [bước gộp](../../../src/infrastructure/merged_schema.py) đưa dữ liệu về 60 bảng vật lý (48 thực thể nghiệp vụ và 12 bảng triển khai). Bốn phép gộp loại 5 bảng vì D8 tiếp nhận cả dòng giao chờ nhận. Các tên cũ trở thành view chỉ đọc. Lược đồ còn 14 view `XEM_...` để hai phân hệ dựng màn hình từ dữ liệu của nhau ([sơ đồ gói, mục 3.2](../../design/so-do-goi.md)). View không lưu dữ liệu nên không tính vào số bảng và số thực thể. Riêng `QUYEN` biểu diễn bộ mã cố định, còn `CAP_QUYEN.ma_quyen` lưu mã trên mỗi lần cấp. Cột sinh `quyen` và `soDu` duy trì các phép nối cũ. D7 dùng mã phiếu nguồn làm định danh dư có mới, giữ mã dư cũ trên phiếu để đối chiếu. D8 giữ mã và phiên giao nhận để truy vết ảnh chụp báo cáo.
 
 Trong các bảng triển khai, MO_LOP và DONG_MO_LOP phục vụ hồ sơ mở lớp trên MH-05. CAP_HE_THONG_CON giữ các hệ thống con kiêm nhiệm của một tài khoản. GHI_CHU_DONG_BAO_CAO và TEP_BAO_CAO (`phien` → PHIEN_BAN_BAO_CAO) giữ ghi chú dòng và tệp của từng phiên báo cáo, vì bản nháp chưa có ANH_CHUP và một phiên có nhiều tệp.
 
@@ -208,7 +208,7 @@ erDiagram
 
 ## Bảng lịch sử và chi tiết trong SQLite
 
-Sáu bảng dưới đây thuộc nhóm 12 bảng phục vụ triển khai. Chúng giữ lịch sử thay đổi hoặc dòng chi tiết của thực thể đích, nên không tính vào 48 thực thể. Tên cột lấy theo [schema SQLite](../../../database/schema_sqlite.sql).
+Bảy bảng dưới đây thuộc nhóm 13 bảng của lược đồ nền phục vụ triển khai. Chúng giữ lịch sử thay đổi hoặc dòng chi tiết của thực thể đích, nên không tính vào 48 thực thể. Tên cột lấy theo [schema SQLite](../../../database/schema_sqlite.sql).
 
 ```mermaid
 erDiagram
@@ -223,6 +223,8 @@ erDiagram
     THUC_DON ||--o{ THONG_BAO_THUC_DON : thucDon
     LOP ||--o{ THONG_BAO_THUC_DON : lop
     TAI_KHOAN ||--o{ THONG_BAO_THUC_DON : nguoi_ghi
+    BANG_PHAI_THU ||--o{ LICH_SU_NHAC_NO : bang
+    TAI_KHOAN ||--o{ LICH_SU_NHAC_NO : nguoi_nhac
     CHUNG_TU_DIEU_CHINH ||--o{ BUT_TOAN_PHAN_BO : chungTu
     PHIEU_THU ||--o{ BUT_TOAN_PHAN_BO : phieu
     KHOAN_PHAI_THU ||--o{ BUT_TOAN_PHAN_BO : khoan
@@ -234,6 +236,7 @@ erDiagram
 | GIAY_TO_NHAN_SU | D5 | `nhanSu` → NHAN_SU | Loại giấy tờ, kết quả đối chiếu, ngày nhận. Đã đối chiếu thì phải có ngày nhận. Duy nhất (nhanSu, loai) |
 | LICH_SU_NHAN_SU | D5 | `nhanSu` → NHAN_SU<br>`nguoi_thuc_hien` → TAI_KHOAN | Đối tượng và khóa bản ghi đã sửa, trường, giá trị trước và sau, căn cứ, thời điểm |
 | BUT_TOAN_PHAN_BO | D7 | `chungTu` → CHUNG_TU_DIEU_CHINH<br>`phieu` → PHIEU_THU<br>`khoan` → KHOAN_PHAI_THU | Số tiền khác 0. Duy nhất (chungTu, phieu, khoan) |
+| LICH_SU_NHAC_NO | D7 | `bang` → BANG_PHAI_THU<br>`nguoi_nhac` → TAI_KHOAN | Kênh nhắc, nội dung, số còn nợ lúc nhắc (lớn hơn 0), thời điểm nhắc. Chỉ thêm dòng, không sửa và không xóa |
 | THONG_BAO_THUC_DON | D8 | `thucDon` → THUC_DON<br>`lop` → LOP<br>`nguoi_ghi` → TAI_KHOAN | Thời điểm ghi. Duy nhất (thucDon, lop) |
 | THEO_DOI_TRA_MUON | D9 | `luotDon` → LUOT_GIAO_NHAN<br>`nhanSu` → NHAN_SU<br>`nguoi_ghi` → TAI_KHOAN | Nhân sự phụ trách, phương án xử lý (không để trống), thời điểm ghi |
 

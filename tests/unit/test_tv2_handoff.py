@@ -49,6 +49,16 @@ class TripRules(unittest.TestCase):
             with self.subTest(child=child, day=day), self.assertRaises(BusinessRuleViolation):
                 TripRecord.ensure_guardian(row, child, day)
 
+    def test_pickup_request_must_be_approved_by_departure_time(self):
+        """Duyệt đúng phút trả là kịp, sau một phút là muộn."""
+        record, arrival = TripRecord("Trả", "16:00", "16:05", "2026-10-14"), {"id": 3}
+        request = {"luotDon": 3, "trang_thai": "Đã duyệt", "luc_duyet": "2026-10-14 16:00"}
+        record.ensure_request(request, arrival)
+        for change, trip in (({"luc_duyet": "2026-10-14 16:01"}, arrival), ({"trang_thai": "Chờ duyệt"}, arrival),
+                             ({"luotDon": 4}, arrival), ({}, None)):
+            with self.subTest(change=change), self.assertRaises(BusinessRuleViolation):
+                record.ensure_request(dict(request, **change), trip)
+
     def test_cancellation_flow(self):
         self.assertEqual(TripCancellation.next_status({"trang_thai": "Hợp lệ", "loai": "Đón"}, None), "Đã hủy")
         self.assertEqual(TripCancellation.next_status({"trang_thai": "Hợp lệ", "loai": "Trả"}, None), "Chờ duyệt hủy")
@@ -120,6 +130,31 @@ class HandoffServiceCrossContract(unittest.TestCase):
         self.assertEqual([row["tre"] for row in rows if "id" in row], [1, 2])
         self.assertIn("lớp hiệu lực", rows[1]["error"])
         self.assertEqual(self.attendance.sync_after_trip.call_count, 2)
+
+    def test_group_departure_gives_each_child_its_own_recipient_and_time(self):
+        """UC-09 bước 4–6: trẻ 3 không có người nhận bị chặn riêng; TV1 không bị gọi đổi chuyên cần."""
+        self.repo.latest_trip.side_effect = lambda child, day, kind: (
+            {"id": 30 + child, "luc_thuc_te": "2026-10-14 07:50"} if kind == "Đón" else None)
+        self.enrollment.active_placement.side_effect = lambda child, day: dict(PLACEMENT, tre=child)
+        self.custody.guardian.side_effect = lambda key: {"tre": key - 10, "tu_ngay": "2026-10-01", "den_ngay": None,
+                                                         "nguoi": key + 100, "chinh": 1}
+        rows = self.service.group_departure(make_actor("gv", "2026-10-14", "16:40"), {"ds_tra": [
+            {"tre": 1, "gio": "16:10", "giamHo": 11}, {"tre": 3, "gio": "16:20"},
+            {"tre": 2, "gio": "16:30", "giamHo": 12}]})["rows"]
+        self.assertEqual([row["tre"] for row in rows if "id" in row], [1, 2])
+        self.assertIn("căn cứ", rows[1]["error"])
+        self.assertEqual([(call.kwargs["nguoi"], call.kwargs["luc_thuc_te"][-5:], call.kwargs["loai"])
+                          for call in self.repo.add_trip.call_args_list], [(111, "16:10", "Trả"), (112, "16:30", "Trả")])
+        self.attendance.sync_after_trip.assert_not_called()
+
+    def test_group_departure_size_and_duplicates(self):
+        actor = make_actor("gv", "2026-10-14", "16:40")
+        for children in ([], [1, 1], range(1, 37)):
+            with self.subTest(children=children), self.assertRaises(BusinessRuleViolation):
+                self.service.group_departure(actor, {"ds_tra": [{"tre": child} for child in children]})
+        self.assertEqual(len(self.service.group_departure(
+            actor, {"ds_tra": [{"tre": child} for child in range(1, 36)]})["rows"]), 35)
+        self.repo.add_trip.assert_not_called()
 
     def test_reveal_identity_requires_cccd_grant(self):
         self.repo.request.return_value = {"luotDon": 3, "cccd": "001122"}

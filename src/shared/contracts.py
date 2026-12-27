@@ -3,9 +3,15 @@
 Phân hệ này chỉ biết phân hệ kia qua các lớp trừu tượng dưới đây. Lớp cài đặt
 được tiêm qua hàm khởi tạo tại gốc ghép nối (src/app.py). Cột "Bên cài" ghi ai
 viết lớp cụ thể; bên còn lại chỉ dùng kiểu cha.
+
+Kiểm tra nghiệp vụ cần dữ liệu bên kia thì gọi phương thức ở đây. Câu dựng màn hình
+thì đọc view XEM_... do bên sở hữu công bố (cuối database/schema_sqlite.sql), không
+đọc bảng nội bộ. tests/test_architecture.py quét tên bảng để giữ quy tắc này.
 """
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+
+from .statuses import StaffStatus
 
 
 # ---- TV1 cài, TV2 dùng -------------------------------------------------------
@@ -89,6 +95,10 @@ class EnrollmentQuery(ABC):
     def class_code(self, group):
         """Mã lớp viết đúng như trong danh mục, theo ID lớp."""
 
+    @abstractmethod
+    def class_year(self, group):
+        """Mã năm học của lớp."""
+
 
 class CustodyQuery(ABC):
     """NV01 (TV1): giám hộ và giấy ủy quyền cố định là căn cứ trả trẻ (QT-HS-05)."""
@@ -108,6 +118,14 @@ class AttendanceQuery(ABC):
     @abstractmethod
     def settled_record(self, child, day, group):
         """Dòng chuyên cần hiệu lực nếu ngày đã khóa và không còn đề nghị làm đổi kết quả."""
+
+    @abstractmethod
+    def absence_protected(self, notice, start, day, hour):
+        """True nếu hủy báo nghỉ từ ngày start sẽ đụng chuyên cần đã ghi ở ngày khác hoặc đã tới mốc khóa."""
+
+    @abstractmethod
+    def closing_time(self, group, day):
+        """Giờ cuối khung trả của ngày lớp, hoặc None nếu ngày lớp chưa mở."""
 
 
 class AttendanceRecorder(ABC):
@@ -142,11 +160,11 @@ class WorkStatus:
 
     @property
     def working(self):
-        return self.status == "Đang làm"
+        return self.status == StaffStatus.WORKING
 
     @property
     def away(self):
-        return self.status in ("Tạm nghỉ", "Nghỉ")
+        return self.status in (StaffStatus.TEMPORARY_LEAVE, StaffStatus.RESIGNED)
 
 
 class StaffDirectory(ABC):
@@ -160,6 +178,10 @@ class StaffDirectory(ABC):
     def eligible_teachers(self, day):
         """Dòng (id, ma, ho_ten) của nhân sự đủ điều kiện đứng lớp tại ngày hoặc sẽ đi làm từ ngày sau đó."""
 
+    @abstractmethod
+    def staff_by_contact(self, contact):
+        """ID các nhân sự có Email hoặc SĐT khớp (đã chuẩn hóa); có thể nhiều người dùng chung."""
+
 
 class TeachingScope(ABC):
     """NV04 + NV05 (TV2): giáo viên có được giao lớp tại ngày, giờ hay không."""
@@ -167,6 +189,13 @@ class TeachingScope(ABC):
     @abstractmethod
     def is_teaching(self, staff, group, day, hour=None):
         """True nếu có phân công đã duyệt và không nghỉ, không tạm nghỉ."""
+
+    @abstractmethod
+    def class_assigned(self, group, from_day=None, until=None):
+        """True nếu lớp có phân công đã duyệt hoặc chờ duyệt trong [from_day, until).
+
+        from_day None: tính mọi dòng từng lập, kể cả nháp.
+        """
 
 
 class TripQuery(ABC):
@@ -191,6 +220,22 @@ class TripQuery(ABC):
     @abstractmethod
     def absence_known_at(self, child, day, stamp):
         """ID báo nghỉ phủ ngày, tiếp nhận không sau stamp và chưa hủy tại stamp, hoặc None."""
+
+    @abstractmethod
+    def authorization_used_after(self, authorization_id, stamp):
+        """True nếu có lượt trả chưa hủy dùng giấy ủy quyền này từ stamp trở đi."""
+
+
+class FeeUsageQuery(ABC):
+    """NV06 (TV2): biểu phí và lịch nghỉ đã đi vào bảng phải thu hay chưa, để F1.0 không sửa căn cứ đã dùng."""
+
+    @abstractmethod
+    def fee_in_use(self, fee_id, from_day=None):
+        """True nếu biểu phí đã lập khoản thu cho kỳ bắt đầu từ from_day trở đi (None là mọi kỳ)."""
+
+    @abstractmethod
+    def prepaid_periods(self, start, end):
+        """Số kỳ đã lập tạm thu tiền ăn có ngày nằm trong [start, end); end None là không giới hạn."""
 
 
 class HomeroomQuery(ABC):
@@ -229,11 +274,12 @@ class ClassOpeningRecorder(ABC):
 
 @dataclass(frozen=True)
 class MetricResult:
-    """Kết quả một chỉ tiêu: điều kiện lọc, giá trị và phiên của từng dòng nguồn."""
+    """Kết quả một chỉ tiêu: điều kiện lọc, giá trị, phiên của từng dòng nguồn và các số thành phần đi kèm."""
 
     criterion: str
     value: int
     sources: dict = field(default_factory=dict)
+    parts: dict = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -249,7 +295,7 @@ class ReportMetric(ABC):
     """Mẫu Strategy: mỗi chỉ tiêu báo cáo là một lớp con.
 
     Hợp đồng LSP: calculate không ghi dữ liệu, value không âm, sources là
-    {khóa dòng nguồn: phiên}. Thêm chỉ tiêu mới chỉ cần thêm lớp con và đăng ký.
+    {khóa dòng nguồn: phiên}, parts là {tên: số} chụp cùng giá trị chính. Thêm chỉ tiêu mới chỉ cần thêm lớp con và đăng ký.
     """
 
     code = ""

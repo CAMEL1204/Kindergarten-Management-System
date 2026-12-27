@@ -6,6 +6,8 @@ from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import BGH, CHILD, DECISION, DRAFT, END_REQUIRED, PENDING, START, action, id_field
 from ...shared.dates import next_day
 from ...shared.errors import NotFound, StaleState, rule
+from ...shared.events import SourceDataChanged
+from ...shared.statuses import AttendanceResult
 from ..domain.billing import (MEAL_ESTIMATE, MEAL_SETTLEMENT, WAIVER, BillLifecycle, BillPlan, MealReconciliation,
                               WaiverCalculator)
 from ..domain.payments import CreditOffset
@@ -33,9 +35,9 @@ class BillApproval(ApprovalWorkflow):
 
 
 class BillingService:
-    def __init__(self, billing, enrollment, attendance, catalog, ledger):
+    def __init__(self, billing, enrollment, attendance, catalog, ledger, events):
         self.billing, self.enrollment, self.attendance, self.catalog = billing, enrollment, attendance, catalog
-        self.ledger = ledger
+        self.ledger, self.events = ledger, events
         self.approval = BillApproval(billing)
 
     def save_period(self, actor, data):
@@ -52,7 +54,9 @@ class BillingService:
                      "Kỳ đã có nghiệp vụ, chỉ được sửa hạn nộp.")
         rule(not self.billing.period_overlap(values["tu_ngay"], values["den_ngay"], period_id),
              "Khoảng ngày trùng với kỳ thu khác.")
-        return {"id": self.billing.save_period(period_id, **values)}
+        saved = self.billing.save_period(period_id, **values)
+        self.events.publish(SourceDataChanged("D7", "Lưu kỳ thu"))
+        return {"id": saved}
 
     def close_period(self, actor, data):
         actor.require_role({"kt"})
@@ -110,7 +114,7 @@ class BillingService:
             ly_do=result.note)
         for record in records:
             self.billing.add_basis(doiSoat=key, chuyenCan=record["id"], phien_nguon=record["phien_ghi"],
-                                   gia_tri=int(record["ket_qua"] == "Có mặt"), don_gia=unit)
+                                   gia_tri=int(record["ket_qua"] == AttendanceResult.PRESENT), don_gia=unit)
         if result.settlement is not None:
             self.billing.add_charge(bang=bill["id"], kyGoc=prior["id"], doiSoat=key, loai=MEAL_SETTLEMENT, so_luong=1,
                                     don_gia=abs(result.settlement), so_tien=result.settlement)
@@ -134,6 +138,7 @@ class BillingService:
         BillLifecycle.ensure_publishable(bill)
         self.billing.update_bill(bill["id"], luc_phat_hanh=actor.stamp)
         CreditOffset.apply(self.ledger, bill["tre"], bill["id"], actor.stamp)
+        self.events.publish(SourceDataChanged("D7", "Phát hành bảng phải thu"))
         return {"id": bill["id"]}
 
 

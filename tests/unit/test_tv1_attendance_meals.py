@@ -6,8 +6,10 @@ from tests.unit.fakes import make_actor
 from src.shared.contracts import TripQuery
 from src.shared.errors import BusinessRuleViolation
 from src.shared.events import EventBus, SourceDataChanged
-from src.tv1.domain.attendance import AdjustmentReview, AttendanceEvaluator, DailyAttendance, HandoverSnapshot
+from src.tv1.domain.attendance import (AdjustmentReview, AttendanceEvaluator, AttendancePeriod, DailyAttendance,
+                                       HandoverSnapshot)
 from src.tv1.domain.meals import AdjustmentConfirmation, MealCount, MealHandover
+from src.tv1.domain.placement import SchoolCalendar
 from src.tv1.services.attendance import AttendanceService
 
 CONFIG = {"id": 1, "don_den": "08:30", "chot_sang": "08:30", "ban_giao": "08:45", "khoa_ngay": "09:00",
@@ -18,6 +20,31 @@ DAY = "2026-10-14"
 
 def trip(at, recorded=None, cancelled=None):
     return {"id": 9, "luc_thuc_te": f"{DAY} {at}", "luc_ghi": f"{DAY} {recorded or at}", "luc_huy": cancelled}
+
+
+class PeriodLock(unittest.TestCase):
+    """QT-DD-07: kỳ khóa đúng mốc khóa của ngày học cuối cùng, không cần lệnh."""
+
+    def test_state_flips_at_the_lock_hour_of_the_last_school_day(self):
+        period = AttendancePeriod("2026-10", SchoolCalendar([]))  # Ngày học cuối là thứ sáu 30/10.
+        for now, state in (("2026-10-29 23:59", "Chưa khóa"), ("2026-10-30 08:59", "Chưa khóa"),
+                           ("2026-10-30 09:00", "Đã khóa"), ("2026-10-31 00:00", "Đã khóa")):
+            with self.subTest(now=now):
+                self.assertEqual(period.status("09:00", now), state)
+        self.assertEqual((period.lock_stamp("09:00"), period.decide_before), ("2026-10-30 09:00", "2026-11-02"))
+
+    def test_holidays_move_both_ends(self):
+        calendar = SchoolCalendar([("2026-10-30", None), ("2026-11-02", "2026-11-04")])
+        period = AttendancePeriod("2026-10", calendar)
+        self.assertEqual((period.last_day, period.decide_before), ("2026-10-29", "2026-11-04"))
+
+    def test_month_without_school_days(self):
+        summer = AttendancePeriod("2026-07", SchoolCalendar([("2026-06-01", "2026-09-01")]))
+        self.assertEqual((summer.status("09:00", "2026-08-01 00:00"), summer.lock_stamp("09:00")), ("Không có ngày học", None))
+        before = AttendancePeriod("2026-05", SchoolCalendar([("2026-06-01", "2026-09-01")]))
+        self.assertEqual(before.decide_before, "2026-09-01")
+        closed = AttendancePeriod("2026-05", SchoolCalendar([("2026-06-01", "2028-01-01")]))
+        self.assertIsNone(closed.decide_before)
 
 
 class Evaluation(unittest.TestCase):

@@ -12,3 +12,6 @@
 # Python
 __pycache__/
 *.pyc
+
+# Tep khoa cua Office
+~$*

@@ -20,6 +20,10 @@ class StaffRepository(StaffDirectory):
                 if any(self.teaching_obstacle(row["id"], when) is None
                        for when in (day, self._next_working_day(row["id"], day)) if when)]
 
+    def staff_by_contact(self, contact):
+        return [row["id"] for row in self.sql.rows("""SELECT id FROM NHAN_SU WHERE lower(trim(email))=:c
+            OR replace(replace(replace(replace(sdt,' ',''),'.',''),'-',''),'+84','0')=:c ORDER BY id""", {"c": contact})]
+
     def _next_working_day(self, staff, day):
         return self.sql.scalar("""SELECT min(tu_ngay) FROM BIEN_DONG_NHAN_SU WHERE nhanSu=? AND trang_thai='Đang làm'
                                   AND nguoi_xac_nhan IS NOT NULL AND tu_ngay>?""", (staff, day))

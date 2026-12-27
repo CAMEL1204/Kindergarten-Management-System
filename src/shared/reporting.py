@@ -3,7 +3,8 @@ from .text import plain
 
 SCHOOL_WIDE = "Toàn trường"
 # Mỗi chỉ tiêu chỉ một bộ phận được lập (QT-BC-02).
-METRIC_DEPARTMENTS = {"SS": "Giáo vụ", "CC": "Giáo viên", "THU": "Kế toán", "SUAT": "Bếp"}
+METRIC_DEPARTMENTS = {"SS": "Giáo vụ", "CC": "Giáo viên", "THU": "Kế toán", "SUAT": "Bếp", "CONGNO": "Kế toán"}
+DEPARTMENT_NAMES = tuple(dict.fromkeys(METRIC_DEPARTMENTS.values()))
 
 
 def scope_code(enrollment, text):

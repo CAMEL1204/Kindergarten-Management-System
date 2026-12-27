@@ -25,7 +25,8 @@ def make_settings(db_path, **overrides):
     settings = load_settings(ROOT / "config" / "appsettings.json")
     settings = dataclasses.replace(
         settings,
-        database=dataclasses.replace(settings.database, path=Path(db_path), demo_rosters=None),
+        database=dataclasses.replace(settings.database, path=Path(db_path), demo_rosters=None,
+                                     demo_history=None),
         demo=dataclasses.replace(settings.demo, allow_role_header=True),
     )
     for section, values in overrides.items():

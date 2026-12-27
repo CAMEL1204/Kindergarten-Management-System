@@ -15,7 +15,7 @@ Mục tiêu là tìm lỗi. Test đỏ do hệ thống sai được giữ đỏ 
 | Xác thực | `POST /api/login` trả token. Các lệnh sau gửi token ở header `X-Session-Token`. Phiên giữ trong bộ nhớ, hết hạn sau 480 phút |
 | Phân quyền | 8 vai cơ bản gắn với tài khoản, có thể cấp thêm hệ thống con cho người kiêm nhiệm; 5 vai được cấp thêm theo lớp và thời gian. Header `X-Demo-Role` chọn vai trong số vai của tài khoản. MH-04, 08, 09, 10, 11 giới hạn theo lớp |
 | Ngày nghiệp vụ | Lấy từ tham số `?date=` và `?time=` do phía gọi gửi lên |
-| Quy mô | 17 tuyến HTTP, 107 thao tác, 455 trường đầu vào, 4 loại nhập lô |
+| Quy mô | 17 tuyến HTTP, 109 thao tác, 459 trường đầu vào, 4 loại nhập lô |
 
 Viết tắt vai: `gv*` = ba tài khoản giáo viên `gv`, `gv2`, `gv3`; `truc` nhân sự trực; `nh` duyệt nhận trẻ hộ; `hy` duyệt hủy lượt trả; `cc` duyệt chuyên cần; `td` duyệt thực đơn.
 
@@ -66,7 +66,7 @@ Loại nhập lô: `intakes` (MH-04, `vp`), `placements` (MH-05, `vp`), `catalog
 | MH-13 | bgh, deputy, kt |
 | MH-14 | bgh, deputy, vp, kt, bep, gv* |
 
-### 2.3. 107 thao tác (tuyến 16)
+### 2.3. 109 thao tác (tuyến 16)
 
 Dấu `?` là trường không bắt buộc. Mã chung: 200 thành công, 400 sai dữ liệu, 401 thiếu hoặc sai token, 403 sai vai, sai lớp hoặc tự duyệt, 404 không có bản ghi, 409 vi phạm quy tắc hoặc trạng thái đã đổi.
 
@@ -144,6 +144,7 @@ Cột vai đọc từ mã nguồn, chỉ dùng để khảo sát. Khi viết tes
 | 08 | `cancel` | Hủy lượt đón hoặc xin hủy lượt trả | gv*, truc | `id`:số, `ly_do`:chữ | P0 |
 | 08 | `cancel_decide` | Quyết định hủy lượt trả | bgh, deputy, hy | `id`:số, `quyet_dinh`:chọn | P0 |
 | 08 | `group_arrival` | Ghi đón theo nhóm | gv*, truc | `ds_tre`:chữ, `gio`?:giờ, `ghi_chu`?:chữ | P0 |
+| 08 | `group_departure` | Ghi trả theo nhóm | gv*, truc | `ds_tra`:danh sách trẻ, mỗi dòng gồm `tre`:số, `gio`?:giờ, `giamHo`?:số, `uyQuyen`?:số, `yeuCau`?:số, `ghi_chu`?:chữ | P0 |
 | 08 | `late_pickup_note` | Ghi người tiếp tục trông và phương án | gv*, truc | `id`:số, `nhanSu`:số, `phuong_an`:chữ | P0 |
 | 08 | `pickup_decide` | Quyết định nhận trẻ hộ | bgh, deputy, nh | `id`:số, `quyet_dinh`:chọn, `ly_do`?:chữ | P0 |
 | 08 | `pickup_request` | Lập yêu cầu nhận trẻ hộ | gv*, truc | `luotDon`:số, `ho_ten`:chữ, `quan_he`:chữ, `sdt`:chữ, `cccd`:chữ | P0 |
@@ -174,6 +175,7 @@ Cột vai đọc từ mã nguồn, chỉ dùng để khảo sát. Khi viết tes
 | 12 | `period_edit` | Cập nhật kỳ thu | kt | `id`:số, `ma`:tháng, `tu_ngay`:ngày, `den_ngay`:ngày, `han_nop`:ngày | P0 |
 | 12 | `reconcile` | Đối soát tiền ăn vào bảng nháp | kt | `id`:số, `kyGoc`:số | P0 |
 | 13 | `credit` | Cấn trừ dư kỳ sau | kt | `soDu`:số, `khoanDich`:số, `so_tien`:số | P0 |
+| 13 | `debt_reminder` | Ghi lần nhắc nợ | kt | `bang`:số, `kenh`:chọn, `noi_dung`:chữ | P0 |
 | 13 | `receipt` | Ghi thu và phát hành biên lai | kt | `tre`:số, `so_bien_lai`:chữ, `so_tien`:số, `phuong_thuc`:chọn, `doi_chieu`?:chọn | P0 |
 | 13 | `voucher` | Trình chứng từ điều chỉnh hoặc hoàn | kt | `tre`:số, `loai`:chọn, `khoanGoc`?:số, `phieuGoc`?:số, `chieu_dieu_chinh`?:chọn, `so_tien`:số, `giam_chua_thu`?:số≥0, `ly_do`:chữ | P0 |
 | 13 | `voucher_decide` | Quyết định và hạch toán chứng từ | bgh, deputy | `id`:số, `quyet_dinh`:chọn, `ly_do`?:chữ | P0 |
@@ -265,7 +267,7 @@ Khi nhiều điều kiện tác động nhau, thử từng điều kiện sai ri
 |---|---|---|
 | P0-1 | Tiền: MH-12, MH-13, miễn giảm MH-02 | Lập bảng, tỷ lệ theo ngày, miễn giảm, đối soát, thu và phân bổ kỳ cũ trước, dư có, chứng từ, hoàn tiền, thu đồng thời. Sau mỗi chuỗi: tổng thu = phân bổ + dư + hoàn; phải thu không âm |
 | P0-2 | Dữ liệu cá nhân: MH-04, CCCD, xuất tệp | Che số, phạm vi lớp, đổi ID để xem trẻ lớp khác, mật khẩu băm không lộ, tiếp nhận, giám hộ, ủy quyền, lưu ý dị ứng |
-| P0-3 | Xác thực và phân quyền: MH-01 | 401, 403, phiên, OTP, đổi mật khẩu, giả vai, quyền theo thời gian, tự duyệt, tài khoản bị khóa giữa phiên, 107 thao tác theo vai |
+| P0-3 | Xác thực và phân quyền: MH-01 | 401, 403, phiên, OTP, đổi mật khẩu, giả vai, quyền theo thời gian, tự duyệt, tài khoản bị khóa giữa phiên, 109 thao tác theo vai |
 | P0-4 | An toàn trẻ: MH-08, MH-09 | Đón, trả, báo nghỉ, nhận hộ đủ luồng, hủy lượt, khóa 09:00, điều chỉnh sau khóa, hồi tố khi đổi lớp |
 | P1-1 | Xếp lớp, nhân sự, phân công: MH-05, 06, 07 | Sĩ số, chuyển lớp, mở lớp, biến động, dạy thay, trùng ca, đơn nghỉ |
 | P1-2 | Suất ăn, báo cáo, cấu hình, danh mục: MH-11, 14, 03, 02 | Chốt, điều chỉnh, giao nhận; nháp đến duyệt, phiên bản, "Cần cập nhật"; mốc giờ; hiệu lực danh mục |

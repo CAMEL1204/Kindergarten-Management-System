@@ -684,6 +684,16 @@ def _(api):
     return "gv", {"ds_tre": ",".join(map(str, children_of(api, "A", WED)[-3:])), "gio": "07:35", "ghi_chu": "Đón nhóm"}
 
 
+@case("08", "group_departure")
+def _(api):
+    pupils = children_of(api, "A", WED)[-3:]
+    for tre in pupils:
+        arrive(api, tre)
+    api.at(WED, "16:30")
+    return "gv", {"ds_tra": [{"tre": tre, "gio": f"16:1{i}", "giamHo": guardian(api, tre)}
+                             for i, tre in enumerate(pupils)]}
+
+
 @case("08", "cancel")
 def _(api):
     return "gv", {"id": arrive(api, child(api)), "ly_do": "Ghi nhầm trẻ"}
@@ -961,6 +971,18 @@ def _(api):
     voucher(api, tre, "Điều chỉnh khoản", 500000, khoanGoc=charge, chieu_dieu_chinh="Tăng")
     return "kt", {"soDu": api.value("SELECT id FROM SO_DU_CO WHERE phieuNguon=?", receipt), "khoanDich": charge,
                   "so_tien": 200000}
+
+
+def overdue_bill(api, tre=None, day="2026-10-13"):
+    """Bảng tháng 10 đã phát hành, còn nợ, đồng hồ ở sau hạn nộp 10/10/2026."""
+    key = bill(api, tre or child(api), step=3)
+    api.at(day, "08:00")
+    return key
+
+
+@case("13", "debt_reminder")
+def _(api):
+    return "kt", {"bang": overdue_bill(api), "kenh": "Điện thoại", "noi_dung": "Đã gọi, phụ huynh hẹn nộp ngày 15/10"}
 
 
 def voucher(api, tre, kind, amount, approve=True, **links):

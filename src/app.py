@@ -13,8 +13,8 @@ from .infrastructure.exporters import ExporterFactory
 from .infrastructure.schema import prepare_database, check_live
 from .presentation import export_view, inbox
 from .presentation.screen_view import ScreenView
-from .shared.commands import ActionCatalog
-from .shared.errors import AppError, AuthenticationError, NotFound, PermissionDenied, ValidationError, valid
+from .shared.commands import DRAFT, PENDING, REJECTED, ActionCatalog
+from .shared.errors import AppError, AuthenticationError, NotFound, PermissionDenied, valid
 from .shared.events import EventBus
 from .shared.security import (CLASS_SCOPED_SCREENS, ENTRY_POINTS, GRANTED_ROLES, MENU_GROUPS,
                               SCREENS, ActorFactory, screen_roles)
@@ -32,7 +32,7 @@ from .tv1.services import accounts, attendance, catalog, children, meals, openin
 from .tv2.data.billing import BillingRepository, BillingScreen
 from .tv2.data.handoff import HandoffRepository, HandoffScreen
 from .tv2.data.payments import PaymentRepository, PaymentScreen
-from .tv2.data.reports import REPORT_COLUMNS, ReportRepository, ReportScreen, RevenueMetric
+from .tv2.data.reports import REPORT_COLUMNS, DebtMetric, ReportRepository, ReportScreen, RevenueMetric
 from .tv2.data.scheduling import ScheduleRepository, ScheduleScreen
 from .tv2.data.staff import StaffRepository, StaffScreen
 from .tv2.services import billing, handoff, payments, reports, scheduling, staff
@@ -63,9 +63,10 @@ class AppScope:
         self.accounts = accounts.AccountService(account_repo, app.hasher, staff_repo)
         self.auth = accounts.AuthService(account_repo, app.hasher, app.sessions, staff_repo,
                                          app.business_clock()[0], app.codes, app.settings.demo.show_demo_otp)
-        self.catalog = catalog.CatalogService(catalog_repo, rules.class_size_cap, enrollment)
-        self.operating = catalog.OperatingService(catalog_repo)
-        self.children = children.ChildService(child_repo, enrollment)
+        self.catalog = catalog.CatalogService(catalog_repo, rules.class_size_cap, enrollment, billing_repo,
+                                              schedule_repo)
+        self.operating = catalog.OperatingService(catalog_repo, billing_repo)
+        self.children = children.ChildService(child_repo, enrollment, handoff_repo)
         self.attendance = attendance.AttendanceService(attendance_repo, placement_repo, handoff_repo, self.events)
         self.placement = placement.PlacementService(placement_repo, child_repo, self.attendance, self.events,
                                                     rules.class_size_cap)
@@ -77,7 +78,8 @@ class AppScope:
                                                    enrollment)
         self.handoff = handoff.HandoffService(handoff_repo, enrollment, child_repo, self.attendance,
                                               rules.group_arrival_max)
-        self.billing = billing.BillingService(billing_repo, enrollment, self.attendance, catalog_repo, payment_repo)
+        self.billing = billing.BillingService(billing_repo, enrollment, self.attendance, catalog_repo, payment_repo,
+                                              self.events)
         self.payments = payments.PaymentService(payment_repo, enrollment, self.events)
         # ---- mở lớp năm học: TV1 dùng HomeroomQuery/HomeroomPlanner của TV2, TV2 báo lại qua ClassOpeningRecorder ----
         self.openings = opening.OpeningService(OpeningRepository(sql), placement_repo, catalog_repo, self.catalog,
@@ -85,7 +87,7 @@ class AppScope:
                                                rules.class_size_cap)
         self.schedule.bind_openings(self.openings)
         metrics = {metric.code: metric for metric in (ClassSizeMetric(sql), AttendanceMetric(sql),
-                                                      RevenueMetric(sql), MealMetric(sql))}
+                                                      RevenueMetric(sql), DebtMetric(sql), MealMetric(sql))}
         freshness = reports.ReportFreshness(report_repo, metrics)
         freshness.subscribe(self.events)
         self.reports = reports.ReportService(report_repo, metrics, enrollment, catalog_repo, freshness, schedule_repo)
@@ -93,7 +95,7 @@ class AppScope:
         self.screens = {
             "01": AccountScreen(staff_repo), "02": CatalogScreen(), "03": OperatingScreen(), "04": ChildScreen(),
             "05": PlacementScreen(staff_repo), "06": StaffScreen(), "07": ScheduleScreen(), "08": HandoffScreen(),
-            "09": AttendanceScreen(), "10": MenuScreen(), "11": MealScreen(), "12": BillingScreen(),
+            "09": AttendanceScreen(enrollment.calendar), "10": MenuScreen(), "11": MealScreen(), "12": BillingScreen(),
             "13": PaymentScreen(), "14": ReportScreen(report_repo, freshness.diff, self.reports.lines.current),
         }
 
@@ -168,32 +170,35 @@ class Application:
     def screen_data(self, screen, role, context, token=None):
         with self.database.transaction(write=False) as sql:
             scope = AppScope(self, sql)
-            actor = self._actor(scope, role, context, token)
-            actor.allow_screen(screen)
-            group = context.get("group", "")
-            valid(not group or (isinstance(group, str) and group.isascii() and group.isdecimal()), "ID lớp không hợp lệ.")
-            group = int(group) if group else None
-            if group and (actor.is_teacher or actor.role in GRANTED_ROLES) and screen in CLASS_SCOPED_SCREENS:
-                actor.require_group(group, actor.day, actor.hour)
-            view = ScreenView(actor, sql, group)
-            if screen == "04":
-                status = context.get("status", "")
-                valid(status in ("", "Đang học", "Thôi học", "Nghỉ học", "Nghỉ dài ngày", "Bảo lưu",
-                                 "Chưa xếp lớp", "Nháp", "Chờ duyệt", "Từ chối"), "Trạng thái hồ sơ không hợp lệ.")
-                view.params.update(child_status=status, child_group=group)
-            scope.screens[screen].render(view)
-            classes = scope.catalog_repo.class_choices(actor.day)
-            if screen in CLASS_SCOPED_SCREENS:
-                classes = [c for c in classes if actor.group_allowed(c["id"], hour=actor.hour)]
-            actions = self.actions.visible(screen, actor.role)
-            keys = {spec["key"] for spec in actions}
-            notices = [notice if notice.get("action", {}).get("key", "") in keys | {""} else
-                       {key: value for key, value in notice.items() if key != "action"} for notice in view.notices]
-            return {"screen": screen, "title": SCREENS[screen][0], "actor": actor.role, "panels": view.panels,
-                    "actions": actions, "groups": classes, "links": view.links, "notices": notices,
-                    "imports": batch_types(screen, actor.role),
-                    "export_panels": [panel["key"] for panel in view.panels
-                                      if export_view.can_export(screen, actor.role, panel["key"])]}
+            return self._render(scope, self._actor(scope, role, context, token), screen, context)
+
+    def _render(self, scope, actor, screen, context):
+        """Dựng một màn hình trong giao dịch đọc đang mở."""
+        actor.allow_screen(screen)
+        group = context.get("group", "")
+        valid(not group or (isinstance(group, str) and group.isascii() and group.isdecimal()), "ID lớp không hợp lệ.")
+        group = int(group) if group else None
+        if group and (actor.is_teacher or actor.role in GRANTED_ROLES) and screen in CLASS_SCOPED_SCREENS:
+            actor.require_group(group, actor.day, actor.hour)
+        view = ScreenView(actor, scope.sql, group)
+        if screen == "04":
+            status = context.get("status", "")
+            valid(status in ("", "Đang học", "Thôi học", "Nghỉ học", "Nghỉ dài ngày", "Bảo lưu",
+                             "Chưa xếp lớp", DRAFT, PENDING, REJECTED), "Trạng thái hồ sơ không hợp lệ.")
+            view.params.update(child_status=status, child_group=group)
+        scope.screens[screen].render(view)
+        classes = scope.catalog_repo.class_choices(actor.day)
+        if screen in CLASS_SCOPED_SCREENS:
+            classes = [c for c in classes if view.allows(c["id"])]
+        actions = self.actions.visible(screen, actor.role)
+        keys = {spec["key"] for spec in actions}
+        notices = [notice if notice.get("action", {}).get("key", "") in keys | {""} else
+                   {key: value for key, value in notice.items() if key != "action"} for notice in view.notices]
+        return {"screen": screen, "title": SCREENS[screen][0], "actor": actor.role, "panels": view.panels,
+                "actions": actions, "groups": classes, "links": view.links, "notices": notices,
+                "imports": batch_types(screen, actor.role),
+                "export_panels": [panel["key"] for panel in view.panels
+                                  if export_view.can_export(screen, actor.role, panel["key"])]}
 
     def capture_handover(self, day=None, hour=None):
         """Ghi bản bàn giao sáng cho mọi lớp đã tới mốc (luồng nền của máy chủ gọi định kỳ).
@@ -328,13 +333,15 @@ class Application:
     def inbox(self, role, context, token=None):
         """Việc chờ duyệt theo vai đang dùng: số bản ghi ở từng hàng đợi và màn hình mở ra."""
         valid(isinstance(context, dict), "Dữ liệu yêu cầu không hợp lệ.")
+        # Mọi hàng đợi đọc trong một giao dịch: số đếm cùng một thời điểm và người dùng chỉ được xác định một lần.
         with self.database.transaction(write=False) as sql:
-            actor = self._actor(AppScope(self, sql), role, context, token)
+            scope = AppScope(self, sql)
+            actor = self._actor(scope, role, context, token)
             actor.require_active_role()
-        items = inbox.collect(
-            lambda screen: self.screen_data(screen, actor.role, context, token),
-            lambda screen: actor.role in screen_roles(screen),
-            lambda screen, key: actor.role in self.actions.find(screen, key).roles)
+            items = inbox.collect(
+                lambda screen: self._render(scope, actor, screen, context),
+                lambda screen: actor.role in screen_roles(screen),
+                lambda screen, key: actor.role in self.actions.find(screen, key).roles)
         return {"actor": actor.role, "items": items, "total": sum(item["count"] for item in items)}
 
     def export_inbox(self, role, context, extension, token=None):

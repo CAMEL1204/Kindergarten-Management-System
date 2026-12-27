@@ -5,7 +5,7 @@
 \SectionSlide{6}{ĐÁNH GIÁ}{%
   \secitem{6.1}{Khối lượng so với ngưỡng nhóm hai người}
   \secitem{6.2}{Mức theo hai trục}
-  \secitem{6.3}{Kết quả và kế hoạch lần 2}}
+  \secitem{6.3}{Kết quả lần 1 và việc còn lại}}
 
 % \LevelBars{mã/tiêu chí/mức (A=4 … D=1)}{bước cột}{chiều cao một mức}
 \newcommand{\LevelBars}[3]{%
@@ -27,19 +27,19 @@
 \ContentSlide{6.1 · Khối lượng so với ngưỡng nhóm hai người}{}
 {Checklist\_BTL\_HTTTQL\_v2026 (1).xlsx · Nhóm 02 người, dòng 5 “Tự kê khai khối lượng” · git log --all}
 {\TextFig{%
-\para{Bảy trên tám hạng mục đạt}{BFD, use case, form, báo cáo, bảng 3NF, quy tắc, dữ liệu mẫu và test đều vượt ngưỡng.}
-\para{Chưa đạt: lịch sử Git}{96 commit nhưng chỉ trong 7 ngày, phiếu chấm yêu cầu rải ít nhất 3 tuần. Hai tài khoản góp 52 và 44 commit, mã chia đôi theo số dòng.}}
+\para{Tám hạng mục đạt ngưỡng}{BFD, use case, form, báo cáo, bảng 3NF, quy tắc, dữ liệu mẫu, test và lịch sử Git.}
+\para{Lịch sử Git}{108 commit tính đến 27/12, có 13 ngày commit rải hơn 4 tuần. 93 commit nằm trong 5 ngày đầu. Hai tài khoản góp 59 và 49 commit.}}
 {{\fontsize{6.4}{7.6}\selectfont
 \begin{tabularx}{58mm}{@{}L{16mm}YC{5mm}@{}}
   \rowcolor{hustred}\hd{Hạng mục} & \hd{Kê khai / ngưỡng} & \hd{}\\
-  \rowcolor{white}BFD cấp 2 & 10 / ≥ 6 & \ok\\
+  \rowcolor{white}BFD cấp 2 & 7 / ≥ 6 & \ok\\
   \rowcolor{hustlight}Use case & 18 / ≥ 8 & \ok\\
   \rowcolor{white}Form & 14 / ≥ 9 & \ok\\
-  \rowcolor{hustlight}Báo cáo & 5 / ≥ 5 & \ok\\
-  \rowcolor{white}Bảng 3NF & 61 / ≥ 11 & \ok\\
+  \rowcolor{hustlight}Báo cáo & 6 / ≥ 5 & \ok\\
+  \rowcolor{white}Bảng 3NF & 60 / ≥ 11 & \ok\\
   \rowcolor{hustlight}Quy tắc · GoF & 55 · 5 / ≥ 8 · ≥ 3 & \ok\\
-  \rowcolor{white}Seed · test & 346 · 234 / ≥ 120 · ≥ 26 & \ok\\
-  \rowcolor{hustlight}Git & 96 commit, 7 ngày / rải ≥ 3 tuần & \no\\
+  \rowcolor{white}Seed · test & 1.352 · 303 / ≥ 120 · ≥ 26 & \ok\\
+  \rowcolor{hustlight}Git & 108 commit, 4 tuần / rải ≥ 3 tuần & \ok\\
 \end{tabularx}}}
 {kê khai so với ngưỡng của phiếu chấm}}
 
@@ -48,19 +48,19 @@
 {Checklist\_BTL\_HTTTQL\_v2026 (1).xlsx · Nhóm 02 người, mục 1.1–5.3 · A = 0,500 · B = 0,375 · C = 0,250}
 {\TextFig{%
 \para{Điểm mạnh (mức A)}{Phạm vi đủ, giao diện và kiểm tra dữ liệu đồng nhất, xử lý lỗi và hoàn tác chặt. Quy tắc nằm ở tầng nghiệp vụ, thiết kế giữ SRP, ISP, DIP, test tích hợp đầy đủ.}
-\para{Điểm yếu (mức C)}{Git chỉ 7 ngày, chưa có video. Chưa có UML lớp mã, ít sơ đồ Sequence/State. Chưa tập vấn đáp gỡ lỗi xuyên phân hệ.}}
+\para{Mức C ở lần 1}{Git dồn ngày, thiếu UML lớp mã và sơ đồ động: đã làm. Còn thiếu video và chưa tập vấn đáp gỡ lỗi xuyên phân hệ.}}
 {{\fontsize{6.4}{7.6}\selectfont\bfseries Trục I · 3,25 / 4}\\[0.6mm]
 \LevelBars{1/1.1/4, 2/1.2/3, 3/1.3/3, 4/1.4/2, 5/2.1/4, 6/2.2/4, 7/2.3/3, 8/2.4/3}{6.3}{4.6}\\[3mm]
 {\fontsize{6.4}{7.6}\selectfont\bfseries Trục II · 4,50 / 6}\\[0.6mm]
 \LevelBars{1/3.1/3, 2/3.2/3, 3/3.3/4, 4/4.1/2, 5/4.2/2, 6/4.3/3, 7/4.4/3, 8/4.5/4, 9/4.6/3, 10/5.1/3, 11/5.2/4, 12/5.3/2}{4.2}{4.6}}
-{mức của 20 tiêu chí, đỏ = A, vàng = B, xám = C}}
+{mức lần 1, đỏ = A, vàng = B, xám = C}}
 
 % ================= 6.3 =================
-\ContentSlide{6.3 · Kết quả và kế hoạch lần 2}{}
+\ContentSlide{6.3 · Kết quả lần 1 và việc còn lại}{}
 {Checklist\_BTL\_HTTTQL\_v2026 (1).xlsx · F33 = MIN(tổng, cổng 1, cổng 2), F34 = ROUND(F33 × 2) / 2}
 {\TextFig{%
-\para{Kết quả}{3,25 + 4,50 = 7,75, hai cổng điều kiện đạt. Làm tròn bước 0,5 được 8,0.}
-\para{Trước lần 2}{Chạy đủ 62 ca UAT, vẽ UML lớp mã và Package Diagram, thêm sơ đồ Sequence/State, xuất PDF, commit đều và quay video.}}
+\para{Kết quả lần 1}{3,25 + 4,50 = 7,75, hai cổng điều kiện đạt. Làm tròn bước 0,5 được 8,0.}
+\para{Tình trạng 27/12}{Đã có UML 51 lớp, Package Diagram, 6 sơ đồ Sequence/State, bản in PDF. Còn 22 ca UAT chưa kiểm chứng, 7 ca thiếu, chưa có video.}}
 {\begin{tikzpicture}[x=1mm,y=1mm]
   \foreach \y/\n/\t in {0/{3,25 / 4}/{Trục I · Sản phẩm}, -14/{4,50 / 6}/{Trục II · Hiểu sâu}, -28/{7,75}/{Điểm thô · 2 cổng đạt}}
     \node[anchor=north west,draw=line,fill=white,text width=52.6mm,inner sep=1.4mm,align=left] at (0,\y)

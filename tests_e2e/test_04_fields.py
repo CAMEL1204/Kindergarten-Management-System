@@ -16,7 +16,7 @@ BAD = {
 }
 IDENTITY = {"id", "tre", "dot", "taiKhoan", "nhanSu", "bangChot", "thucDon", "giamHo", "lop", "luotDon"}
 # Biểu mẫu đi đường riêng, được kiểm biên ở tệp của phân hệ. Chốt điểm danh là hộp xác nhận, không có ô nhập.
-SPECIAL = {("08", "trip"), ("08", "group_arrival"), ("09", "lock")}
+SPECIAL = {("08", "trip"), ("08", "group_arrival"), ("08", "group_departure"), ("09", "lock")}
 TARGETS = [a for a in ACTIONS if (a.screen, a.key) not in SPECIAL and any(f.name != "id" for f in a.fields)]
 SETTLED = """() => !document.querySelector('#api-save').disabled &&
     (!document.querySelector('#api-drawer').open || !document.querySelector('#api-error').hidden)"""

@@ -5,8 +5,9 @@ from unittest.mock import Mock, create_autospec
 from tests.unit.fakes import make_actor
 from src.shared.contracts import AttendanceQuery, CatalogQuery, EnrollmentQuery
 from src.shared.errors import BusinessRuleViolation, NotFound
+from src.shared.events import EventBus, SourceDataChanged
 from src.tv2.domain.billing import BillPlan, MealReconciliation, WaiverCalculator
-from src.tv2.domain.payments import (AdjustmentVoucher, CreditKeeper, CreditOffset, Ledger, PaymentAllocator,
+from src.tv2.domain.payments import (AdjustmentVoucher, CreditKeeper, CreditOffset, DebtReminder, Ledger, PaymentAllocator,
                                      ReceiptPolicy, VoucherFactory)
 from src.tv2.services.billing import BillingService
 
@@ -31,6 +32,19 @@ class WaiverRounding(unittest.TestCase):
         self.assertEqual(WaiverCalculator.apply(FEE, [waiver(1, amount=5_000_000)]), [(1, FEE)])
         self.assertEqual(WaiverCalculator.apply(4, [waiver(1, percent=10)]), [])
         self.assertEqual(WaiverCalculator.apply(FEE, []), [])
+
+
+class Reminder(unittest.TestCase):
+    """F1.6.5: ngày hạn nộp vẫn đúng hạn, từ ngày kế tiếp mới nhắc; còn nợ 1 đồng vẫn nhắc."""
+
+    def test_due_day_debt_and_publication_boundaries(self):
+        published, due = "2026-10-01 08:00", "2026-10-10"
+        DebtReminder.ensure(published, due, 1, "2026-10-11 00:00")
+        DebtReminder.ensure("2026-10-11 00:00", due, 1, "2026-10-11 00:00")
+        for values in ((published, due, 1, "2026-10-10 23:59"), (published, due, 0, "2026-10-11 00:00"),
+                       (None, due, 1, "2026-10-11 00:00"), ("2026-10-11 00:01", due, 1, "2026-10-11 00:00")):
+            with self.subTest(values=values), self.assertRaises(BusinessRuleViolation):
+                DebtReminder.ensure(*values)
 
 
 class BillAndReconciliation(unittest.TestCase):
@@ -97,8 +111,11 @@ class BillingServiceMockedContracts(unittest.TestCase):
         self.catalog.fee.side_effect = lambda code, day: {"HP": (11, FEE), "TA": (12, 30_000)}[code]
         self.catalog.approved_waivers.side_effect = lambda child, kind, period: (
             [waiver(3, percent=50)] if kind == "Học phí" else [])
+        self.events, self.changes = EventBus(), []
+        self.events.subscribe(SourceDataChanged, self.changes.append)
         self.service = BillingService(self.repo, self.enrollment, create_autospec(AttendanceQuery, instance=True),
-                                      self.catalog, create_autospec(Ledger, instance=True))
+                                      self.catalog, create_autospec(Ledger, instance=True, open_credits=Mock(return_value=[])),
+                                      self.events)
 
     def test_bill_writes_charges_and_waiver_against_tuition(self):
         self.assertEqual(self.service.create(make_actor("kt"), {"tre": 1, "ky": 1}), {"id": 50})
@@ -115,6 +132,16 @@ class BillingServiceMockedContracts(unittest.TestCase):
         with self.assertRaises(BusinessRuleViolation):
             self.service.create(make_actor("kt"), {"tre": 1, "ky": 1})
         self.repo.add_bill.assert_not_called()
+
+    def test_publishing_tells_the_reports_that_debt_changed(self):
+        """Bảng vừa phát hành là nợ mới của kỳ, báo cáo công nợ đã duyệt phải được xét lại (QT-BC-04)."""
+        self.repo.bill.return_value = {"id": 50, "tre": 1, "trang_thai": "Đã duyệt", "luc_phat_hanh": None}
+        self.service.publish(make_actor("kt"), {"id": 50})
+        self.assertEqual([event.store for event in self.changes], ["D7"])
+        self.repo.bill.return_value = {"id": 51, "tre": 1, "trang_thai": "Chờ duyệt", "luc_phat_hanh": None}
+        with self.assertRaises(BusinessRuleViolation):
+            self.service.publish(make_actor("kt"), {"id": 51})
+        self.assertEqual(len(self.changes), 1)
 
 
 class Allocation(unittest.TestCase):
@@ -201,6 +228,20 @@ class VoucherPolymorphism(unittest.TestCase):
         with self.assertRaises(BusinessRuleViolation):
             VoucherFactory.create("Điều chỉnh khoản").validate(1, None, "Tăng", 0)
         VoucherFactory.create("Hoàn chênh lệch thôi học").validate(1, 1, None, 0)
+
+    def test_corrected_receipt_must_stay_above_zero(self):
+        voucher = {"id": 9, "chenh_lech_thu": -500_000, "phieuGoc": 3, "khoanGoc": None}
+        for left, accepted in ((1, True), (0, False), (-1, False)):
+            ledger = create_autospec(Ledger, instance=True)
+            ledger.effective_receipt.return_value = {"so_thu": left, "du_con_lai": 0}
+            ledger.allocations.return_value = []
+            with self.subTest(so_thu=left):
+                if accepted:
+                    VoucherFactory.create("Sửa biên lai").post(ledger, voucher, 1, "2026-10-20 09:00")
+                else:
+                    with self.assertRaises(BusinessRuleViolation):
+                        VoucherFactory.create("Sửa biên lai").post(ledger, voucher, 1, "2026-10-20 09:00")
+                    ledger.post.assert_not_called()
 
     def test_stored_values_per_kind(self):
         self.assertEqual(VoucherFactory.create("Sửa biên lai").receipt_delta(100, "Giảm"), -100)

@@ -879,6 +879,27 @@ CREATE INDEX idx_phieu_thu_tre ON PHIEU_THU (tre);
 CREATE INDEX idx_phieu_thu_nguoi_thu ON PHIEU_THU (nguoi_thu);
 CREATE INDEX idx_phieu_thu_trang_thai ON PHIEU_THU (trang_thai);
 
+-- Lịch sử nhắc nợ theo bảng phải thu đã quá hạn (F1.6.5, YC-HP-04). so_con_no là số còn nợ lúc nhắc.
+CREATE TABLE LICH_SU_NHAC_NO (
+    id INTEGER PRIMARY KEY,
+    bang INTEGER NOT NULL REFERENCES BANG_PHAI_THU(id),
+    kenh TEXT NOT NULL CHECK (kenh IN ('Điện thoại', 'Tin nhắn', 'Trực tiếp', 'Giấy báo')),
+    noi_dung TEXT NOT NULL CHECK (length(trim(noi_dung)) > 0),
+    so_con_no INTEGER NOT NULL CHECK (so_con_no > 0),
+    nguoi_nhac INTEGER NOT NULL REFERENCES TAI_KHOAN(id),
+    luc_nhac TEXT NOT NULL
+) STRICT;
+CREATE INDEX idx_lich_su_nhac_no_bang ON LICH_SU_NHAC_NO (bang);
+CREATE INDEX idx_lich_su_nhac_no_nguoi_nhac ON LICH_SU_NHAC_NO (nguoi_nhac);
+CREATE TRIGGER giu_lich_su_nhac_no_update BEFORE UPDATE ON LICH_SU_NHAC_NO
+BEGIN
+    SELECT RAISE(ABORT, 'Giữ nguyên lịch sử đã ghi');
+END;
+CREATE TRIGGER giu_lich_su_nhac_no_delete BEFORE DELETE ON LICH_SU_NHAC_NO
+BEGIN
+    SELECT RAISE(ABORT, 'Giữ nguyên lịch sử đã ghi');
+END;
+
 CREATE TABLE PHAN_BO_THANH_TOAN (
     id INTEGER PRIMARY KEY,
     phien_ghi INTEGER NOT NULL DEFAULT 1 CHECK (phien_ghi > 0),
@@ -2260,3 +2281,50 @@ CREATE TABLE GIAO_SUAT_CHO_NHAN (
     ben_giao INTEGER NOT NULL REFERENCES TAI_KHOAN(id),
     luc_giao TEXT NOT NULL
 ) STRICT;
+
+-- ---------------------------------------------------------------------------
+-- View công bố: phân hệ sở hữu bảng định nghĩa, phân hệ kia chỉ đọc view, không đọc bảng nội bộ
+-- (docs/design/so-do-goi.md mục 3). Chỉ đưa ra cột và dòng bên kia cần; mọi view đều chỉ đọc.
+-- ---------------------------------------------------------------------------
+
+-- TV1 công bố cho TV2.
+CREATE VIEW XEM_TRE AS SELECT id,ma,ho_ten FROM TRE;
+
+CREATE VIEW XEM_LOP AS SELECT id,ma,nhom_tuoi FROM LOP;
+
+CREATE VIEW XEM_LOP_HOAT_DONG AS SELECT lop,tu_ngay,den_ngay FROM HIEU_LUC_LOP WHERE trang_thai='Hoạt động';
+
+-- Chỉ xếp lớp đã duyệt: dòng chờ duyệt hoặc bị từ chối không ra khỏi NV02.
+CREATE VIEW XEM_XEP_LOP AS SELECT id,tre,lop,loai,dien_di_hoc,tu_ngay,den_ngay FROM LICH_SU_XEP_LOP
+WHERE quyet_dinh='Đã duyệt';
+
+CREATE VIEW XEM_GIAM_HO AS SELECT h.id,h.tre,n.ho_ten,h.quan_he,n.sdt,h.chinh,h.tu_ngay,h.den_ngay
+FROM GIAM_HO h JOIN NGUOI_LIEN_HE n ON n.id=h.nguoi;
+
+CREATE VIEW XEM_UY_QUYEN AS SELECT u.id,u.giamHo,h.tre,n.ho_ten,n.quan_he,u.tu_ngay,u.den_ngay,u.luc_hieu_luc,u.luc_thu_hoi
+FROM GIAY_UY_QUYEN u JOIN GIAM_HO h ON h.id=u.giamHo JOIN NGUOI_LIEN_HE n ON n.id=u.nguoiNhan;
+
+CREATE VIEW XEM_GIO_TRA AS SELECT n.lop,n.ngay_hoc,h.tra_den FROM NGAY_LOP n JOIN CAU_HINH h ON h.id=n.cauHinh;
+
+CREATE VIEW XEM_CHUYEN_CAN AS SELECT id,tre,ngay_hoc,ket_qua,phien_ghi FROM CHUYEN_CAN_NGAY;
+
+CREATE VIEW XEM_MIEN_GIAM AS SELECT id,tre,muc_tien,ty_le,luc_thu_hoi FROM MIEN_GIAM_TRE;
+
+CREATE VIEW XEM_TAI_KHOAN AS SELECT id,nhanSu FROM TAI_KHOAN;
+
+-- Kế hoạch báo cáo định kỳ đã duyệt: mỗi kỳ, chỉ tiêu, bộ phận, phạm vi lấy phiên danh mục mới nhất phủ đầu kỳ.
+CREATE VIEW XEM_KE_HOACH_BAO_CAO AS SELECT id,ma,chi_tieu,bo_phan,pham_vi,ky,han_gui FROM (
+    SELECT d.id,d.ma,d.chi_tieu,d.bo_phan,d.pham_vi,d.ky,d.han_gui,
+           row_number() OVER (PARTITION BY d.ky,d.chi_tieu,d.bo_phan,d.pham_vi ORDER BY d.phien DESC,d.id DESC) AS thu_tu
+    FROM DANH_MUC d WHERE d.loai IN ('Loại báo cáo','Báo cáo') AND d.trang_thai='Đã duyệt'
+      AND d.ky IS NOT NULL AND d.chi_tieu IS NOT NULL AND d.bo_phan IS NOT NULL
+      AND d.pham_vi IS NOT NULL AND d.han_gui IS NOT NULL AND d.tu_ngay<=d.ky || '-01'
+      AND (d.den_ngay IS NULL OR d.ky || '-01'<d.den_ngay)
+) WHERE thu_tu=1;
+
+-- TV2 công bố cho TV1.
+CREATE VIEW XEM_NHAN_SU AS SELECT id,ma,ho_ten,chuc_danh,sdt,email FROM NHAN_SU;
+
+CREATE VIEW XEM_BAO_NGHI AS SELECT id,tre,tu_ngay,den_ngay,ly_do,luc_huy FROM BAO_NGHI;
+
+CREATE VIEW XEM_PHUONG_AN AS SELECT id,ma,trang_thai FROM PHUONG_AN_PHAN_CONG;

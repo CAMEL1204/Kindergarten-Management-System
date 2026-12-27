@@ -1,5 +1,6 @@
 """F1.0 - Truy cập bảng TAI_KHOAN, CAP_HE_THONG_CON, QUYEN, CAP_QUYEN, NHAT_KY_TAI_KHOAN (kho D1)."""
 from ...shared.contracts import AccountDirectory, GrantQuery
+from ..domain.accounts import ACTIVE, LOCKED
 
 
 class AccountRepository(AccountDirectory, GrantQuery):
@@ -28,20 +29,17 @@ class AccountRepository(AccountDirectory, GrantQuery):
     def by_username(self, username):
         return self.sql.row("SELECT * FROM TAI_KHOAN WHERE ten_dang_nhap=?", (username,))
 
-    def by_contact(self, contact):
-        """Tài khoản có Email hoặc SĐT của nhân sự khớp (đã chuẩn hóa); trùng nhiều dòng thì bên gọi từ chối."""
-        return self.sql.rows("""
-            SELECT t.* FROM TAI_KHOAN t JOIN NHAN_SU n ON n.id=t.nhanSu
-            WHERE lower(trim(n.email))=:c
-               OR replace(replace(replace(replace(n.sdt,' ',''),'.',''),'-',''),'+84','0')=:c
-        """, {"c": contact})
+    def of_staff(self, staff):
+        """Tài khoản của các nhân sự trong danh sách ID."""
+        marks = ",".join("?" for _ in staff)
+        return self.sql.rows(f"SELECT * FROM TAI_KHOAN WHERE nhanSu IN ({marks}) ORDER BY id", tuple(staff))
 
     def get(self, account_id):
         return self.sql.get("TAI_KHOAN", account_id)
 
     def create(self, staff, username, password_hash, role=None):
         return self.sql.insert("TAI_KHOAN", nhanSu=staff, ten_dang_nhap=username, mat_khau_bam=password_hash,
-                               trang_thai="Hoạt động", vai_tro_co_ban=role)
+                               trang_thai=ACTIVE, vai_tro_co_ban=role)
 
     def set_status(self, account_id, status):
         self.sql.update("TAI_KHOAN", account_id, trang_thai=status)
@@ -92,9 +90,9 @@ class AccountScreen:
         """Nhắc khóa tài khoản từ ngày nghỉ có hiệu lực, nhắc mở lại khi đã trở lại làm việc (YC-NS-05)."""
         result = []
         for row in view.rows("""SELECT t.id,n.ma,n.ho_ten,t.trang_thai,t.nhanSu FROM TAI_KHOAN t
-                                JOIN NHAN_SU n ON n.id=t.nhanSu ORDER BY t.id"""):
+                                JOIN XEM_NHAN_SU n ON n.id=t.nhanSu ORDER BY t.id"""):
             status = self.staffing.work_status(row["nhanSu"], view.actor.day)
-            locked = row["trang_thai"] == "Khóa"
+            locked = row["trang_thai"] == LOCKED
             if (status.away and not locked) or (status.returned and locked):
                 result.append({"id": row["id"], "ma": row["ma"], "ho_ten": row["ho_ten"],
                                "bien_dong": "Trở lại làm việc" if locked else status.status, "tu_ngay": status.since,
@@ -106,19 +104,19 @@ class AccountScreen:
                    (SELECT group_concat(h.vai_tro) FROM CAP_HE_THONG_CON h
                     WHERE h.taiKhoan=t.id AND h.luc_thu_hoi IS NULL) AS he_thong_con_kiem_nhiem,
                    n.email,n.sdt FROM TAI_KHOAN t
-                   JOIN NHAN_SU n ON n.id=t.nhanSu ORDER BY t.id""")
+                   JOIN XEM_NHAN_SU n ON n.id=t.nhanSu ORDER BY t.id""")
         view.panel("subsystems", "Hệ thống con kiêm nhiệm", """SELECT h.id,h.taiKhoan,n.ma,n.ho_ten,t.ten_dang_nhap,
                    h.vai_tro AS vai_tro_kiem_nhiem,CASE WHEN h.luc_thu_hoi IS NULL THEN 'Có hiệu lực' ELSE 'Thu hồi' END
                    AS trang_thai,h.ly_do,c.ho_ten AS nguoi_cap,h.luc_cap,r.ho_ten AS nguoi_thu_hoi,h.luc_thu_hoi,
                    h.ly_do_thu_hoi FROM CAP_HE_THONG_CON h
-                   JOIN TAI_KHOAN t ON t.id=h.taiKhoan JOIN NHAN_SU n ON n.id=t.nhanSu
-                   JOIN TAI_KHOAN tc ON tc.id=h.nguoi_cap JOIN NHAN_SU c ON c.id=tc.nhanSu
-                   LEFT JOIN TAI_KHOAN tr ON tr.id=h.nguoi_thu_hoi LEFT JOIN NHAN_SU r ON r.id=tr.nhanSu
+                   JOIN TAI_KHOAN t ON t.id=h.taiKhoan JOIN XEM_NHAN_SU n ON n.id=t.nhanSu
+                   JOIN TAI_KHOAN tc ON tc.id=h.nguoi_cap JOIN XEM_NHAN_SU c ON c.id=tc.nhanSu
+                   LEFT JOIN TAI_KHOAN tr ON tr.id=h.nguoi_thu_hoi LEFT JOIN XEM_NHAN_SU r ON r.id=tr.nhanSu
                    ORDER BY h.luc_thu_hoi IS NOT NULL,h.id""")
         view.panel("grants", "Quyền đã cấp", """SELECT c.id,c.taiKhoan,q.ma,q.thao_tac,c.pham_vi,c.tu_luc,c.den_luc,
                    c.luc_thu_hoi FROM CAP_QUYEN c JOIN QUYEN q ON q.id=c.quyen ORDER BY c.id""")
         view.panel("rights", "Danh sách quyền", "SELECT * FROM QUYEN ORDER BY id")
-        view.panel("staff", "Nhân sự", "SELECT id,ma,ho_ten,chuc_danh FROM NHAN_SU ORDER BY id")
+        view.panel("staff", "Nhân sự", "SELECT id,ma,ho_ten,chuc_danh FROM XEM_NHAN_SU ORDER BY id")
         view.add_panel("account_follow_up", "Tài khoản cần đối chiếu", self._follow_up(view),
                        ["id", "ma", "ho_ten", "bien_dong", "tu_ngay", "trang_thai", "xu_ly"])
         view.panel("log", "Nhật ký", "SELECT * FROM NHAT_KY_TAI_KHOAN ORDER BY id DESC")

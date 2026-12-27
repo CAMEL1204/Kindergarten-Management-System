@@ -30,7 +30,7 @@ Test đỏ là lỗi thật đã ghi trong [báo cáo](../docs/test-report-e2e.m
 | `conftest.py` | Máy chủ, CSDL, trình duyệt cho từng vai; tự báo đỏ khi trang có lỗi JavaScript hoặc máy chủ trả mã 5xx |
 | `pages/entry.py`, `screen.py`, `drawer.py`, `screens.py` | Page Object: đăng nhập, khung màn hình, ngăn kéo, 14 màn hình |
 | `test_00_server.py` | Nhiều máy mở hệ thống cùng lúc |
-| `test_01_actions.py` | 107 thao tác chạy đúng; mọi vai được phép đều có nút |
+| `test_01_actions.py` | Mọi thao tác trong Phụ lục A chạy đúng; mọi vai được phép đều có nút |
 | `test_02_login.py`, `test_03_roles.py` | Đăng nhập, mật khẩu, phiên; ma trận vai × màn hình, thu hồi quyền, tự duyệt |
 | `test_04_fields.py` | Giá trị sai và rỗng trên từng ô của từng biểu mẫu |
 | `test_10_handoff.py`, `test_11_fees.py` | Đón trả; học phí |

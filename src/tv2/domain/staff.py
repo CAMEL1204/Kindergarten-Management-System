@@ -8,9 +8,11 @@ import unicodedata
 from ...shared.contracts import WorkStatus
 from ...shared.dates import next_day, weekdays_between
 from ...shared.errors import rule, valid
+from ...shared.immutable import immutable
+from ...shared.statuses import StaffStatus
 
-STAFF_STATUSES = ("Đang làm", "Tạm nghỉ", "Nghỉ")
-WORKING, TEMPORARY_LEAVE = "Đang làm", "Tạm nghỉ"
+STAFF_STATUSES = tuple(StaffStatus)
+WORKING, TEMPORARY_LEAVE, RESIGNED = StaffStatus
 VERIFIED = "Đã đối chiếu"
 
 
@@ -64,6 +66,7 @@ def teaching_obstacle(status, credentials, day):
     return None
 
 
+@immutable
 class StaffChange:
     """Một biến động nhân sự: ngày cuối nhập tính cả, lưu mốc không tính."""
 

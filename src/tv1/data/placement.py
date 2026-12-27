@@ -161,8 +161,8 @@ class PlacementScreen:
                    m.trang_thai,m.so_quyet_dinh,a.ma AS phuong_an_gvcn,
                    m.ly_do,m.y_kien,m.luc_trinh,m.luc_duyet,m.luc_kich_hoat
                    FROM MO_LOP m JOIN LOP l ON l.id=m.lop JOIN HIEU_LUC_LOP e ON e.id=m.hieuLuc
-                   LEFT JOIN LOP s ON s.id=m.lopNguon LEFT JOIN NHAN_SU n ON n.id=m.gvcn
-                   LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=m.phuongAn ORDER BY m.id""")
+                   LEFT JOIN LOP s ON s.id=m.lopNguon LEFT JOIN XEM_NHAN_SU n ON n.id=m.gvcn
+                   LEFT JOIN XEM_PHUONG_AN a ON a.id=m.phuongAn ORDER BY m.id""")
         view.panel("opening_lines", "Danh sách chuyển tiếp", """SELECT d.id,m.ma AS ho_so,t.ma,t.ho_ten,d.tre,d.xu_ly,
                    g.ma AS lop_dich,d.lopDich,d.ghi_chu,m.trang_thai,d.xepLop FROM DONG_MO_LOP d
                    JOIN MO_LOP m ON m.id=d.moLop JOIN TRE t ON t.id=d.tre LEFT JOIN LOP g ON g.id=d.lopDich

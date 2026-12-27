@@ -9,6 +9,7 @@ import re
 
 from .dates import parse_day, parse_month, parse_time
 from .errors import NotFound, ValidationError, valid
+from .statuses import ApprovalStatus
 
 MAX_NUMBER = 999_999_999_999
 _DIGITS = re.compile(r"[0-9]{1,12}")
@@ -130,7 +131,7 @@ class RowsField(FieldSpec):
         return {**super().describe(), "max_rows": self.max_rows, "fields": [field.describe() for field in self.fields]}
 
     def clean(self, value):
-        if value is None or value == "" or value == []:
+        if value is None or value == [] or isinstance(value, str) and not value.strip():
             valid(not self.required, f"Thiếu {self.label}.", self.name)
             return None
         valid(isinstance(value, list) and len(value) <= self.max_rows,
@@ -226,7 +227,7 @@ def id_field(label):
 
 
 # Trường dùng lại nhiều lần.
-APPROVED, REJECTED, PENDING, DRAFT = "Đã duyệt", "Từ chối", "Chờ duyệt", "Nháp"
+DRAFT, PENDING, APPROVED, REJECTED = ApprovalStatus
 DECISION = ("quyet_dinh", "Quyết định", (APPROVED, REJECTED))
 START = ("tu_ngay", "Từ ngày", "date")
 END = ("den_ngay?", "Đến hết ngày", "date")

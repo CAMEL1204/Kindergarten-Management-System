@@ -93,7 +93,7 @@ Mỗi thành viên trình bày phần mình sở hữu và giải thích một m
 
 > Slide này trả lời câu hỏi bốn output được dùng thế nào ở bước phân tích.
 >
-> Biểu mẫu: mỗi cột thành một thuộc tính, mã trên mẫu thành khóa, phần chính – chi tiết thành hai lớp nối 1–n, số liệu mẫu thành ca kiểm thử. Báo cáo: mỗi chỉ tiêu cho biết cần nguồn nào, ai lập, ai duyệt, từ đó ra nhánh F1.9 và UC-10. Dữ liệu: bên nào tạo thì bên đó là tiến trình duy nhất được ghi vào kho dữ liệu, ra 10 kho D1 đến D10 của DFD. Quy trình: cột "làm gì" của bảng 4W+1H thành động từ của chức năng BFD, cột "ai" thành tác nhân, quy tắc thành ràng buộc.
+> Biểu mẫu: mỗi cột thành một thuộc tính, mã trên mẫu thành khóa, phần chính – chi tiết thành hai lớp nối 1–n, số liệu mẫu thành ca kiểm thử. Báo cáo: mỗi chỉ tiêu cho biết cần nguồn nào, ai lập, ai duyệt, từ đó ra nhóm chức năng F1.9 và UC-10. Dữ liệu: bên nào tạo thì bên đó là tiến trình duy nhất được ghi vào kho dữ liệu, ra 10 kho D1 đến D10 của DFD. Quy trình: cột "làm gì" của bảng 4W+1H thành động từ của chức năng BFD, cột "ai" thành tác nhân, quy tắc thành ràng buộc.
 >
 > Ma trận truy vết nối các thứ này theo hai chiều, không chức năng lá nào thiếu use case.
 
@@ -105,19 +105,19 @@ Mỗi thành viên trình bày phần mình sở hữu và giải thích một m
 >
 > Phần BFD xin mời bạn Hiếu.
 
-### Slide 13 · BFD cấp 1 và 2 · TV1 · 0:45
+### Slide 13 · BFD ba cấp · TV1 · 0:45
 
-> BFD có 3 cấp: hệ thống, 10 nhánh cấp 2 và 43 chức năng lá. Tên mọi chức năng theo dạng động từ cộng đối tượng, vì BFD trả lời câu hỏi hệ thống làm gì.
+> BFD có 3 cấp: hệ thống, 7 nhánh cấp 2 và 14 lá. Mỗi lá là một chức năng chương trình và có đúng một form, từ `MH-01` đến `MH-14`. Tên lá theo dạng động từ cộng đối tượng, vì BFD trả lời câu hỏi hệ thống làm gì.
 >
-> Nhánh F1.0 là nền tảng dùng chung. TV1 có 4 nhánh, 17 lá. TV2 có 5 nhánh, 23 lá.
+> TV1 chủ trì 4 nhánh: hệ thống, danh mục, trẻ và lớp học, bữa ăn. TV2 chủ trì 3 nhánh: nhân sự, báo cáo, học phí. Form giao nhận trẻ nằm trong nhánh trẻ và lớp học nhưng do TV2 làm.
 
-### Slide 14 · BFD cấp 3 · Nền tảng và TV1 · TV1 · 0:35
+### Slide 14 · Chức năng chi tiết · Nền tảng và TV1 · TV1 · 0:35
 
-> Đây là 20 chức năng lá của nền tảng và TV1. Ví dụ nhánh Điểm danh: tạo bảng điểm danh, tiếp nhận lượt đón và chốt theo mốc 07:30, 08:30, 09:00, đề nghị và duyệt điều chỉnh sau khóa, tổng hợp và khóa kỳ. Mỗi lá đều bắt đầu bằng một động từ và thuộc ít nhất một use case.
+> Khảo sát tách 14 lá thành 43 chức năng chi tiết, mã F1.0 đến F1.9 theo số nghiệp vụ. Đây là 20 chức năng của nền tảng và TV1. Ví dụ nhóm Điểm danh: tạo bảng điểm danh, tiếp nhận lượt đón và chốt theo mốc 07:30, 08:30, 09:00, đề nghị và duyệt điều chỉnh sau khóa, tổng hợp và khóa kỳ. Mỗi chức năng đều bắt đầu bằng một động từ và thuộc ít nhất một use case.
 
-### Slide 15 · BFD cấp 3 · TV2 · TV2 · 0:35
+### Slide 15 · Chức năng chi tiết · TV2 · TV2 · 0:35
 
-> Phần TV2 có 23 lá. Nhánh Đón trả trẻ có 6 lá, nhiều nhất hệ thống: ghi nhận báo nghỉ, đón trẻ, xác minh và duyệt nhận trẻ hộ, trả trẻ, tra cứu, hủy lượt ghi nhầm.
+> Phần TV2 có 23 chức năng. Nhóm Đón trả trẻ có 6, nhiều nhất hệ thống: ghi nhận báo nghỉ, đón trẻ, xác minh và duyệt nhận trẻ hộ, trả trẻ, tra cứu, hủy lượt ghi nhầm.
 >
 > Ở dưới là các luồng liên phân hệ. Quan trọng nhất là F1.8 sang F1.3: lượt đón tạo "có mặt", và F1.3 sang F1.6: kế toán dùng ngày có mặt đã khóa.
 
@@ -125,7 +125,7 @@ Mỗi thành viên trình bày phần mình sở hữu và giải thích một m
 
 > Phần ERD chúng em vẽ lại bằng ký hiệu sơ đồ lớp UML. Bảng bên trái là quy tắc chuyển: thực thể thành lớp có ngăn tên và ngăn thuộc tính, thuộc tính có kiểu, khóa ngoại thành liên kết có bội số, liên kết n–n có thuộc tính thành lớp liên kết, thực thể phụ thuộc vòng đời thành quan hệ hợp thành.
 >
-> Mô hình có 52 lớp, 88 liên kết, chia 10 gói theo kho dữ liệu. Ở dưới là ánh xạ sang code: ví dụ `GIAM_HO` ứng với lớp `GuardianLink`, `CHUYEN_CAN_NGAY` ứng với `DailyAttendance`. Các lớp domain này giữ quy tắc nghiệp vụ.
+> Mô hình lúc phân tích có 52 lớp, 88 liên kết, chia 10 gói theo kho dữ liệu. Sau đó chúng em gộp bốn lớp quan hệ 1–1, hiện còn 48 thực thể. Ở dưới là ánh xạ sang code: ví dụ `GIAM_HO` ứng với lớp `GuardianLink`, `CHUYEN_CAN_NGAY` ứng với `DailyAttendance`. Các lớp domain này giữ quy tắc nghiệp vụ.
 
 ### Slide 17 · Sơ đồ lớp 1 · Hồ sơ, lớp, nhân sự · TV1 · 0:45
 
@@ -205,11 +205,11 @@ Mỗi thành viên trình bày phần mình sở hữu và giải thích một m
 
 ### Slide 30 · Template Method · TV1 · 0:50
 
-> Mẫu thứ nhất là Template Method. Hệ thống có 14 luồng duyệt: xếp lớp, điều chỉnh chuyên cần, thực đơn, phương án phân công, bảng phải thu, báo cáo... Nếu mỗi luồng tự viết thì dễ quên một bước, ví dụ quên cấm người lập tự duyệt.
+> Mẫu thứ nhất là Template Method. Hệ thống có 16 luồng duyệt: xếp lớp, điều chỉnh chuyên cần, thực đơn, phương án phân công, bảng phải thu, báo cáo... Nếu mỗi luồng tự viết thì dễ quên một bước, ví dụ quên cấm người lập tự duyệt.
 >
 > Lớp trừu tượng `ApprovalWorkflow` có phương thức khuôn mẫu `decide`. Thứ tự cố định: nạp bản ghi, kiểm phạm vi, cấm tự duyệt, từ chối phải có lý do, bản ghi còn chờ duyệt, kiểm riêng khi duyệt, rồi ghi. Lớp con chỉ cài `load`, `save` và các bước móc.
 >
-> Ví dụ `PlacementApproval` của em chỉ cài `before_approve` để kiểm lớp còn hoạt động và trần sĩ số. TV1 có 6 lớp con, TV2 có 8. Thêm luồng duyệt mới chỉ cần thêm một lớp con.
+> Ví dụ `PlacementApproval` của em chỉ cài `before_approve` để kiểm lớp còn hoạt động và trần sĩ số. Mỗi phân hệ có 8 lớp con. Thêm luồng duyệt mới chỉ cần thêm một lớp con.
 >
 > Mẫu thứ hai xin mời bạn Phú.
 
@@ -217,7 +217,7 @@ Mỗi thành viên trình bày phần mình sở hữu và giải thích một m
 
 > Mẫu thứ hai là Observer, dùng làm cầu nối từ TV1 sang TV2. Vấn đề là báo cáo đã duyệt của em phải biết khi dữ liệu nguồn đổi, ví dụ TV1 duyệt chuyển lớp. Nếu dịch vụ xếp lớp gọi thẳng dịch vụ báo cáo thì TV1 phụ thuộc TV2.
 >
-> Cách làm: `EventBus` là Subject. Dịch vụ của hai phân hệ phát sự kiện `SourceDataChanged` sau khi ghi, có 9 chỗ phát. `ReportFreshness` của em là Observer, đăng ký một lần trong `app.py`. Khi nhận sự kiện, nó chạy lại chỉ tiêu và chuyển phiên đã duyệt bị lệch sang "cần cập nhật".
+> Cách làm: `EventBus` là Subject. Dịch vụ của hai phân hệ phát sự kiện `SourceDataChanged` sau khi ghi, có 14 chỗ phát. `ReportFreshness` của em là Observer, đăng ký một lần trong `app.py`. Khi nhận sự kiện, nó chạy lại chỉ tiêu và chuyển phiên đã duyệt bị lệch sang "cần cập nhật".
 >
 > Sự kiện phát trong cùng giao dịch SQLite. Nếu bên nhận lỗi thì cả yêu cầu hoàn tác, nên dữ liệu nguồn và cờ báo cáo luôn khớp.
 
@@ -237,31 +237,31 @@ Mỗi thành viên trình bày phần mình sở hữu và giải thích một m
 
 ### Slide 34 · Kết quả chạy lại · TV2 · 0:35
 
-> Chúng em dựng lại CSDL demo bằng một lệnh rồi chạy toàn bộ. Kết quả 181 trên 181 test đạt trong khoảng 14 giây: 121 unit, 54 tích hợp, 6 kiến trúc. Script kiểm ràng buộc SQLite cũng đạt hết.
+> Chúng em dựng lại CSDL demo bằng một lệnh rồi chạy toàn bộ. Kết quả 303 trên 303 test đạt trong chưa đến một phút: 165 unit, 126 tích hợp, 12 kiểm kiến trúc và ma trận ca. Script kiểm ràng buộc SQLite cũng đạt hết.
 >
-> Ngoài ra có checklist UAT 57 ca. Đối chiếu code: 13 ca đáp ứng đủ, 14 một phần, 8 thiếu, 22 chưa kiểm chứng. Chúng em chưa chạy tay đủ 57 ca, đây là việc của lần 2.
+> Ngoài ra có checklist UAT 62 ca. Đối chiếu code: 23 ca đáp ứng đủ, 10 một phần, 7 thiếu, 22 chưa kiểm chứng. Chúng em chưa chạy tay đủ 62 ca. Hai bộ kiểm thử lớn qua API và trình duyệt có 18.302 và 1.141 ca, đều chạy tự động.
 >
 > Phần rà soát checklist xin mời bạn Hiếu.
 
 ### Slide 35 · Tự kê khai khối lượng · TV1 · 0:30
 
-> Đây là dòng tự kê khai của phiếu chấm. Các hạng mục đều vượt ngưỡng nhóm hai người: 10 nhánh BFD, 18 use case, 14 màn hình, 5 báo cáo, 52 lớp, 59 bảng, 140 dòng seed, 181 test.
+> Đây là dòng tự kê khai của phiếu chấm. Các hạng mục đều vượt ngưỡng nhóm hai người: 7 nhánh BFD, 18 use case, 14 màn hình, 6 báo cáo, 48 thực thể, 60 bảng, 1.352 dòng dữ liệu demo, 303 test.
 >
-> Hạng mục chưa đạt là Git: có 92 commit, tỷ lệ 55/45 nằm trong khoảng 40–60%, nhưng commit chỉ nằm trong 5 ngày, chưa rải đủ 3 tuần.
+> Git có 108 commit tính đến 27/12, tỷ lệ 55/45 nằm trong khoảng 40–60%, rải từ 26/11 đến 27/12. Chúng em nói rõ là 93 commit nằm trong năm ngày đầu.
 
 ### Slide 36 · Trục I · TV1 · 0:40
 
-> Trục I chấm hoàn thiện sản phẩm. Chúng em tự chấm mức A cho phạm vi chức năng, UI đồng nhất và độ ổn định. Mức B cho báo cáo vì chưa xuất PDF, cho seed vì mỗi bảng còn ít dòng, cho hiệu năng vì chưa đo thời gian, cho quy ước tên vì màn hình đặt MH-NN chưa theo frm_dm_, frm_nv_. Mức C cho đóng gói vì commit dồn và chưa có video. Trục I được 3,25 trên 4.
+> Trục I chấm hoàn thiện sản phẩm. Mức trên slide là tự chấm lần 1, cột giữa là tình trạng hiện nay. Mức A cho phạm vi chức năng, UI đồng nhất và độ ổn định. Các mục B về báo cáo, seed và hiệu năng đã được bổ sung: có bản in PDF, đủ ba kỳ thu, có test chặn truy vấn tăng theo số trẻ. Tên màn hình vẫn là MH-NN, chưa theo frm_dm_, frm_nv_. Mục đóng gói còn thiếu video. Lần 1 trục I được 3,25 trên 4.
 
 ### Slide 37 · Trục II · TV2 · 0:40
 
-> Trục II chấm độ hiểu sâu. Mức A cho quy tắc nghiệp vụ và RBAC, cho hợp đồng giữa hai phân hệ, cho test tích hợp. Mức C ở ba chỗ: chưa có UML lớp của code đủ 6 loại quan hệ, mới có 2 sơ đồ Sequence/State trong khi cần 4, và chưa tập debug xuyên phân hệ cùng hỏi chéo. Trục II được 4,5 trên 6.
+> Trục II chấm độ hiểu sâu. Mức A cho quy tắc nghiệp vụ và RBAC, cho hợp đồng giữa hai phân hệ, cho test tích hợp. Ba mục C của lần 1 là UML lớp code, sơ đồ động và vấn đáp. Hai mục đầu đã làm: UML 51 lớp đủ 6 loại quan hệ, 4 sơ đồ tuần tự và 2 sơ đồ trạng thái. Trạng thái nghiệp vụ nay là Enum, đối tượng miền không sửa được sau khi tạo. Lần 1 trục II được 4,5 trên 6.
 
 ### Slide 38 · Kết quả lần 1 · TV2 · 0:40
 
 > Tổng điểm thô là 7,75. Cả hai cổng chặn đều đạt. Theo công thức làm tròn bước 0,5 của phiếu chấm, kết quả tự đánh giá lần 1 là 8,0.
 >
-> Trước lần 2 chúng em sẽ làm năm việc: đồng bộ tên BFD sang README khảo sát và chạy tay đủ 57 ca UAT; vẽ UML lớp code và Package Diagram; thêm 2 sơ đồ Sequence/State có một sơ đồ xuyên phân hệ; xuất PDF và tăng seed; commit đều, quay video, tập Live OCP và debug.
+> So với kế hoạch nêu ở lần 1, chúng em đã đồng bộ tên BFD, vẽ UML lớp code và Package Diagram, thêm sơ đồ Sequence/State, làm bản in PDF và tăng dữ liệu mẫu. Việc còn lại là chạy tay các ca UAT chưa kiểm chứng, quay video, tập Live OCP và debug.
 
 ### Slide 39 · Cảm ơn · TV2 · 0:15
 
@@ -271,25 +271,25 @@ Mỗi thành viên trình bày phần mình sở hữu và giải thích một m
 
 **Chuẩn bị trước buổi báo cáo** (không làm trước mặt thầy cô):
 
-1. `git pull`, sau đó chạy `python -I database/build_demo_db.py` để có dữ liệu sạch.
+1. `git pull`, sau đó chạy `python -I database/build_demo_db.py` để có dữ liệu sạch. Mỗi vai đăng nhập bằng tài khoản riêng: `gv.an`, `kt.minh`, `vp.ngoc`, `bgh.lan`. Mật khẩu ở tệp cục bộ `database/demo-logins.local.md`.
 2. Mở sẵn một cửa sổ terminal ở thư mục dự án và một trình duyệt.
 3. Mở sẵn trong editor: `src/shared/approval.py`, `src/shared/events.py`, `src/tv2/services/reports.py`, `src/tv1/services/placement.py`.
 
 | Bước | Người làm | Thao tác | Nói gì · thấy gì |
 | --- | --- | --- | --- |
 | 1 | TV1 | Chạy `python prototype/server.py`, mở `http://127.0.0.1:8000/` | "Hệ thống chạy bằng một lệnh, không cần cài thư viện ngoài." |
-| 2 | TV2 | Chọn vai **Giáo viên An**, mở **Đón trả & báo nghỉ** (MH-08) | Menu chỉ có các nhóm được cấp. Dòng phạm vi ghi Giáo viên An phụ trách lớp A. Tab Đón mở danh sách lớp: Bảo An đón 07:40, trả 16:10. |
-| 3 | TV1 | Vẫn vai Giáo viên An, mở **Chuyên cần** (MH-09), tab Theo ngày | Bảo An "Có mặt" do lượt đón tạo ra, Minh Anh "Vắng có phép" do báo nghỉ. Đây là luồng liên phân hệ NV08 → NV03. |
-| 4 | TV2 | Đổi vai **Kế toán**, mở **Bảng phải thu** (MH-12), xem tab Căn cứ chuyên cần | Ngày có mặt đọc từ MH-09, kế toán không nhập tay. Giáo viên không thấy màn hình này. |
-| 5 | TV2 | Đổi vai **Hiệu trưởng**, mở **Báo cáo** (MH-14) | BC01 phiên 1 "Cần cập nhật" chụp số 0, phiên 2 "Đã gửi" chụp số 1. Mở tab ảnh chụp và thay đổi nguồn. |
-| 6 | TV2 | Vai **Hiệu trưởng**, đặt Ngày nghiệp vụ **04/11/2026**. Trên phiên 2 (ID phiên 4) chọn **Duyệt hoặc yêu cầu bổ sung** → Đã duyệt | Phiên 2 thành "Đã duyệt", tab Tổng hợp toàn trường chuyển sang dùng phiên 2. Người lập là văn phòng nên hiệu trưởng duyệt được. |
+| 2 | TV2 | Đăng nhập **Giáo viên An**, mở **Đón trả & báo nghỉ** (MH-08) | Menu chỉ có các nhóm được cấp. Dòng phạm vi ghi Giáo viên An phụ trách lớp A. Bảo An đón 07:40, trả 16:10. |
+| 3 | TV1 | Vẫn vai Giáo viên An, mở **Chuyên cần** (MH-09), tab Trong ngày | Bảo An "Có mặt" do lượt đón tạo ra, Minh Anh "Vắng có phép" do báo nghỉ. Đây là luồng liên phân hệ NV08 → NV03. |
+| 4 | TV2 | Đăng nhập **Kế toán**, mở **Bảng phải thu** (MH-12), xem tab Căn cứ chuyên cần | Ngày có mặt đọc từ MH-09, kế toán không nhập tay. Giáo viên không thấy màn hình này. |
+| 5 | TV2 | Dừng máy chủ, chạy lại `python prototype/server.py --day 2026-11-05 --time 16:15`. Đăng nhập **Hiệu trưởng**, mở **Báo cáo** (MH-14), tab Ảnh chụp & thay đổi nguồn. Trên phiên 2 của BC01 (ID phiên 4) chọn **Duyệt hoặc yêu cầu bổ sung** → Yêu cầu bổ sung, phản hồi "Lập lại sĩ số lớp B" | Ngày giờ nghiệp vụ do máy chủ giữ, màn hình không tự đổi được. Phiên 2 chụp số 1, nguồn hiện tại là 7, nên hiệu trưởng trả lại. |
+| 6 | TV2 | Đăng nhập **Văn phòng**, **Cập nhật nháp hoặc lập phiên mới** từ phiên 4, rồi **Gửi và khóa ảnh chụp**. Đăng nhập lại **Hiệu trưởng**, duyệt phiên vừa gửi | Tab Tổng hợp toàn trường dùng phiên 3, số 7, trạng thái "Đã duyệt". Người lập là văn phòng nên hiệu trưởng duyệt được. |
 | 7 | TV1 | Mở `approval.py`, chỉ vào `decide` | "Bước 6 vừa đi qua khuôn mẫu này: kiểm phạm vi, cấm tự duyệt, từ chối cần lý do, còn chờ duyệt." |
-| 8 | TV1 | Vai **Văn phòng**, Ngày nghiệp vụ **05/11/2026**, mở **Xếp lớp & sĩ số** (MH-05), thao tác **Trình xếp lớp hoặc biến động**: trẻ ID 1 (Bảo An), lớp đích ID 1 (lớp A), loại Chuyển lớp, từ ngày 30/10/2026, lý do "Hiệu lực hồi tố" | Biến động mới ở trạng thái chờ duyệt. Văn phòng không có nút quyết định. |
-| 9 | TV1 | Đổi vai **Hiệu trưởng**, cùng ngày 05/11, **Quyết định xếp lớp** → Đã duyệt trên biến động vừa trình | Dịch vụ xếp lớp của TV1 phát `SourceDataChanged("D3")` sau khi ghi. |
-| 10 | TV2 | Mở lại **Báo cáo** (MH-14), tab Tổng hợp toàn trường | BC01 vừa duyệt ở bước 6 đã chuyển **"Cần cập nhật"**, vì sĩ số lớp B tháng 10 đổi. "TV1 không gọi code của em. `ReportFreshness` nghe sự kiện qua `EventBus`." Mở `reports.py` và dòng `freshness.subscribe` trong `app.py`. |
-| 11 | Cả hai | Chạy `python -m unittest discover -s tests -t .` | 181 test, OK, khoảng 14 giây. Các bước 6–10 chính là test `test_bc01_retains_snapshot_and_catches_source_change`. |
+| 8 | TV1 | Đăng nhập **Văn phòng**, mở **Xếp lớp & sĩ số** (MH-05), thao tác **Trình xếp lớp hoặc biến động**: trẻ ID 1 (Bảo An), lớp đích ID 1 (lớp A), loại Chuyển lớp, từ ngày 30/10/2026, lý do "Hiệu lực hồi tố" | Biến động mới ở trạng thái chờ duyệt. Văn phòng không có nút quyết định. |
+| 9 | TV1 | Đăng nhập **Hiệu trưởng**, **Quyết định xếp lớp** → Đã duyệt trên biến động vừa trình | Dịch vụ xếp lớp của TV1 phát `SourceDataChanged("D3")` sau khi ghi. |
+| 10 | TV2 | Mở lại **Báo cáo** (MH-14), tab Tổng hợp toàn trường | BC01 vừa duyệt ở bước 6 đã chuyển **"Cần cập nhật"**, vì sĩ số lớp B cuối tháng 10 từ 7 còn 6. "TV1 không gọi code của em. `ReportFreshness` nghe sự kiện qua `EventBus`." Mở `reports.py` và dòng `freshness.subscribe` trong `app.py`. |
+| 11 | Cả hai | Chạy `python -m unittest discover -s tests -t .` | 303 test, OK, chưa đến một phút. Luồng báo cáo ở bước 6–10 có test `test_bc01_retains_snapshot_and_catches_source_change`. |
 
-**Nếu demo gặp sự cố:** dừng server, chạy lại `python -I database/build_demo_db.py` rồi khởi động lại. Nếu vẫn lỗi, mở `slide-bao-cao.pdf` và chạy riêng test `python -m unittest tests.integration.test_regression_flows` để chứng minh luồng BC01.
+**Nếu demo gặp sự cố:** dừng server, chạy lại `python -I database/build_demo_db.py` rồi khởi động lại. Nếu vẫn lỗi, chạy riêng test `python -m unittest tests.integration.test_regression_flows` để chứng minh luồng BC01.
 
 ## 4. Câu hỏi dự kiến và cách trả lời
 
@@ -298,7 +298,7 @@ Checklist chấm hỏi chéo: mỗi người phải trả lời được câu v�
 | Câu hỏi | Người trả lời chính | Ý trả lời |
 | --- | --- | --- |
 | Vì sao lượt đón là nguồn duy nhất của "Có mặt"? | TV2, TV1 bổ sung | Tránh ghi hai nơi rồi lệch nhau (hạn chế dòng 1 của slide 5). Quy tắc QT-DT-01. Trong sơ đồ lớp là liên kết `CHUYEN_CAN_NGAY.luotDon`. |
-| Đón trẻ lúc 09:05 thì sao? | TV1 | Sau mốc khóa, NV08 vẫn ghi lượt đón, nhưng NV03 không sửa trực tiếp mà tạo đề nghị "Chờ xác minh → Có mặt" chờ duyệt. Test `test_after_lock_creates_pending_adjustment`. |
+| Đón trẻ lúc 09:05 thì sao? | TV1 | Sau mốc khóa, giáo viên ghi lượt đón thì chuyên cần chuyển sang "Có mặt" ngay. Bản bàn giao sáng giữ nguyên để so lại. Test `test_teacher_arrival_after_lock_updates_result_and_keeps_snapshot`. |
 | Muốn thêm một luồng duyệt mới thì sửa gì? (Live OCP) | Cả hai | Viết một lớp con của `ApprovalWorkflow`, cài `load`, `save`, móc cần dùng. Không sửa `approval.py` và các lớp duyệt khác. |
 | Muốn báo cáo nhận thêm một nguồn mới? | TV2 | Dịch vụ nguồn phát `SourceDataChanged` sau khi ghi. `ReportFreshness` không phải sửa. Muốn thêm bên nhận khác thì thêm một lệnh `subscribe` trong `app.py`. |
 | Muốn thêm chỉ tiêu báo cáo mới? | TV1 hoặc TV2 | Viết lớp con `ReportMetric` (Strategy), đăng ký trong `app.py`. Hợp đồng LSP: `calculate` không ghi dữ liệu, giá trị không âm. |
@@ -309,4 +309,5 @@ Checklist chấm hỏi chéo: mỗi người phải trả lời được câu v�
 | Nghỉ ngắn và tạm nghỉ khác nhau thế nào? | TV2 | Nghỉ tối đa 5 ngày làm việc là đơn nghỉ ở NV05, không khóa tài khoản. Từ 6 ngày là tạm nghỉ ở NV04, khóa tài khoản trong thời gian nghỉ. |
 | Một phiếu thu trả nhiều khoản thì lưu thế nào? | TV2 | Qua lớp liên kết `PHAN_BO_THANH_TOAN`, phân bổ khoản cũ trước, không vượt số còn nợ. Tiền thừa thành số dư có. |
 | Sĩ số tối đa lấy ở đâu, có hard-code không? | TV1 | Trần sĩ số `class_size_cap` và số trẻ tối đa mỗi lần đón `group_arrival_max` nằm trong `config/appsettings.json`, được tiêm vào dịch vụ tại `app.py`. Chỉ tiêu từng lớp không được vượt mức tối đa theo nhóm tuổi của Điều 15 Điều lệ. |
-| Vì sao tự chấm 8,0 mà vẫn có mục C? | TV2 | Ba mục C là Git dồn 5 ngày, thiếu sơ đồ động, chưa có UML lớp code. Nhóm đã có kế hoạch cho từng mục ở slide 38. |
+| Vì sao tự chấm 8,0 mà vẫn có mục C? | TV2 | 8,0 là điểm tự chấm lần 1. Ba mục C lúc đó là Git dồn 5 ngày, thiếu sơ đồ động, chưa có UML lớp code. Sơ đồ và UML đã làm xong, commit đã rải hơn 4 tuần, còn thiếu video. Tình trạng từng mục ở slide 38. |
+| Đối tượng miền có bị sửa sau khi tạo không? | Cả hai | Không. `@immutable` trong `src/shared/immutable.py` chặn gán lại và xóa thuộc tính, `read_only` chặn sửa dòng dữ liệu bên trong. `Account` và `OneTimeCode` có trạng thái đổi được nhưng chỉ đổi qua phương thức của lớp. Test `test_domain_guards.py` quét mọi lớp. |

@@ -1,4 +1,4 @@
-"""Chuyển bản SQLite 64 bảng sang các bản ghi chủ D1, D7, D8, D10."""
+"""Chuyển bản SQLite 65 bảng sang các bản ghi chủ D1, D7, D8, D10."""
 import sqlite3
 
 

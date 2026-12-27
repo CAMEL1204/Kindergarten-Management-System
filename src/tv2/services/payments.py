@@ -1,9 +1,9 @@
 """NV06 - Dịch vụ thu tiền, cấn trừ dư có và chứng từ điều chỉnh (MH-13)."""
 from ...shared.approval import ApprovalWorkflow
-from ...shared.commands import BGH, CHILD, DECISION, PENDING, REASON, REJECTED, action, id_field
+from ...shared.commands import APPROVED, BGH, CHILD, DECISION, PENDING, REASON, REJECTED, action, id_field
 from ...shared.errors import rule
 from ...shared.events import SourceDataChanged
-from ..domain.payments import (DECREASE, INCREASE, CreditKeeper, PaymentAllocator, ReceiptPolicy, VoucherFactory)
+from ..domain.payments import (DECREASE, INCREASE, CreditKeeper, DebtReminder, PaymentAllocator, ReceiptPolicy, VoucherFactory)
 
 
 class VoucherApproval(ApprovalWorkflow):
@@ -24,7 +24,7 @@ class VoucherApproval(ApprovalWorkflow):
         if voucher["khoanGoc"]:
             charge = self.payments.charge(voucher["khoanGoc"])
             bill = self.payments.bill(charge["bang"])
-            rule(bill["trang_thai"] == "Đã duyệt" and bill["luc_phat_hanh"] and bill["luc_phat_hanh"] <= actor.stamp
+            rule(bill["trang_thai"] == APPROVED and bill["luc_phat_hanh"] and bill["luc_phat_hanh"] <= actor.stamp
                  and charge["loai"] != "Miễn giảm", "Chỉ điều chỉnh khoản đã phát hành.")
         if voucher["phieuGoc"]:
             source = self.payments.receipt(voucher["phieuGoc"])
@@ -69,6 +69,14 @@ class PaymentService:
         self.events.publish(SourceDataChanged("D7", "Cấn trừ dư có"))
         return {"id": key}
 
+    def remind(self, actor, data):
+        """Ghi một lần nhắc nợ kèm số còn nợ lúc nhắc. Không đổi công nợ nên không phát sự kiện nguồn (F1.6.5)."""
+        actor.require_role({"kt"})
+        bill = self.payments.bill_debt(data["bang"])
+        DebtReminder.ensure(bill["luc_phat_hanh"], bill["han_nop"], bill["con_no"], actor.stamp)
+        return {"id": self.payments.add_reminder(bang=data["bang"], kenh=data["kenh"], noi_dung=data["noi_dung"],
+                                                 so_con_no=bill["con_no"], nguoi_nhac=actor.id, luc_nhac=actor.stamp)}
+
     def submit_voucher(self, actor, data):
         actor.require_role({"kt"})
         voucher = VoucherFactory.create(data["loai"])
@@ -95,6 +103,8 @@ ACTIONS = [
            ("doi_chieu?", "Đối chiếu chuyển khoản", ("Đã đối chiếu",))),
     action("13", "credit", "Cấn trừ dư kỳ sau", "kt", "payments.use_credit", ("soDu", "ID dư có", "number"),
            ("khoanDich", "ID khoản đích", "number"), ("so_tien", "Số tiền", "number")),
+    action("13", "debt_reminder", "Ghi lần nhắc nợ", "kt", "payments.remind", ("bang", "Bảng phải thu quá hạn", "number"),
+           ("kenh", "Kênh nhắc", DebtReminder.CHANNELS), ("noi_dung", "Nội dung nhắc")),
     action("13", "voucher", "Trình chứng từ điều chỉnh hoặc hoàn", "kt", "payments.submit_voucher", CHILD,
            ("loai", "Loại", VoucherFactory.kinds()), ("khoanGoc?", "ID khoản gốc", "number"),
            ("phieuGoc?", "ID phiếu gốc", "number"), ("chieu_dieu_chinh?", "Chiều tăng hoặc giảm", (INCREASE, DECREASE)),

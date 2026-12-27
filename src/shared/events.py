@@ -44,6 +44,3 @@ class EventBus:
             if isinstance(event, event_type):
                 for handler in list(handlers):
                     handler(event)
-
-    def handler_count(self, event_type):
-        return len(self._handlers.get(event_type, ()))

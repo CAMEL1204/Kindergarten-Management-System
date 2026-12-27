@@ -16,6 +16,7 @@ Biểu đồ chọn các lớp nằm trên luồng chính và luồng nối hai 
 | `..>` | Phụ thuộc | Lớp chỉ dùng trong thân hàm hoặc nhận qua tham số, không lưu lại |
 
 - Nhãn trên đường hợp thành, kết tập và liên kết là tên thuộc tính trong mã. Thuộc tính đã có đường nối không ghi lại trong ô lớp. `AppScope` còn giữ các dịch vụ khác, được lược như nêu trên.
+- Thuộc tính công khai của lớp miền chỉ đọc. `@immutable` ở [src/shared/immutable.py](../../src/shared/immutable.py) chặn gán lại và xóa sau `__init__`. Trạng thái là Enum ở [src/shared/statuses.py](../../src/shared/statuses.py) hoặc ở domain của nghiệp vụ.
 - `+` là công khai. `-` là tên bắt đầu bằng `_`, theo quy ước nội bộ của Python.
 - Phương thức mang tên lớp là hàm khởi tạo `__init__`. Phương thức in nghiêng là trừu tượng, gạch chân là phương thức lớp hoặc phương thức tĩnh. Danh sách tham số dài được rút gọn bằng `...`. Mỗi lớp chỉ vẽ các phương thức chính.
 - Python không khai báo kiểu tham số, nên kiểu của mỗi đường nối được xác định từ đối tượng mà `AppScope` thực sự tiêm vào.
@@ -41,7 +42,7 @@ Mở [ảnh gốc](uml-lop-he-thong.png) để phóng to. Nguồn Mermaid để 
 | Kế thừa | `AdjustmentApproval` → `ApprovalWorkflow` | [src/tv1/services/attendance.py](../../src/tv1/services/attendance.py), khai báo lớp |
 | Hiện thực hóa | `HandoffRepository` → `TripQuery` | [src/tv2/data/handoff.py](../../src/tv2/data/handoff.py), khai báo lớp |
 | Hợp thành | `BillingService` ◆ `BillApproval` | [src/tv2/services/billing.py](../../src/tv2/services/billing.py), `self.approval = BillApproval(billing)` |
-| Kết tập | `ReportService` ◇ `ReportMetric` | [src/app.py](../../src/app.py) tạo bốn chỉ tiêu rồi truyền từ điển `metrics` |
+| Kết tập | `ReportService` ◇ `ReportMetric` | [src/app.py](../../src/app.py) tạo năm chỉ tiêu rồi truyền từ điển `metrics`. Hình không vẽ `DebtMetric` vì lớp này cùng vị trí với `RevenueMetric` |
 | Liên kết | `HandoffService` → `AttendanceRecorder` | [src/tv2/services/handoff.py](../../src/tv2/services/handoff.py), tham số `attendance` |
 | Phụ thuộc | `HandoffService` ⇢ `TripRecord` | Cùng tệp, biến cục bộ `record` trong `record_trip` |
 
@@ -49,7 +50,7 @@ Mở [ảnh gốc](uml-lop-he-thong.png) để phóng to. Nguồn Mermaid để 
 
 ## 4. Khóa ngoại nối hai phân hệ
 
-CSDL phiên bản 2 có 59 bảng và 163 khóa ngoại (lược đồ nền trước bước gộp: 64 bảng, 169 khóa ngoại). Có 44 khóa ngoại nối bảng của hai phân hệ, bước gộp không làm đổi số này. TV2 trỏ sang TV1 bằng 37 khóa, gồm 24 khóa ghi người thao tác về `TAI_KHOAN` và 13 khóa nghiệp vụ. TV1 trỏ sang TV2 bằng 7 khóa.
+CSDL phiên bản 2 có 60 bảng và 165 khóa ngoại (lược đồ nền trước bước gộp: 65 bảng, 171 khóa ngoại). Có 45 khóa ngoại nối bảng của hai phân hệ, bước gộp không làm đổi số này. TV2 trỏ sang TV1 bằng 38 khóa, gồm 25 khóa ghi người thao tác về `TAI_KHOAN` và 13 khóa nghiệp vụ. TV1 trỏ sang TV2 bằng 7 khóa.
 
 | Bảng con | Khóa ngoại | Bảng cha |
 | --- | --- | --- |

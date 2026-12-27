@@ -343,7 +343,7 @@ def test_loai_bao_cao_thieu_truong_nao_bao_truong_do(api, field):
 
 @pytest.mark.parametrize("metric, department, status", [
     (metric, department, 200 if owner == department else 400)
-    for metric, owner in (("SS", "Giáo vụ"), ("CC", "Giáo viên"), ("THU", "Kế toán"), ("SUAT", "Bếp"))
+    for metric, owner in (("SS", "Giáo vụ"), ("CC", "Giáo viên"), ("THU", "Kế toán"), ("SUAT", "Bếp"), ("CONGNO", "Kế toán"))
     for department in ("Giáo vụ", "Giáo viên", "Kế toán", "Bếp")])
 def test_chi_tieu_dung_bo_phan(api, metric, department, status):
     """QT-BC-02: mỗi chỉ tiêu một bộ phận lập."""

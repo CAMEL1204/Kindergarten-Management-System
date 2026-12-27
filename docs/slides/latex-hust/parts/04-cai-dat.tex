@@ -1,7 +1,7 @@
 % Phần 4 · Cài đặt (bản rút gọn). Văn bản là nội dung chính, hình bên phải chỉ minh họa.
 % Bản đầy đủ 6 slide lưu ở luu-tru/2026-12-02-ban-day-du/parts/04-cai-dat.tex.
-% Số liệu đối chiếu với nhánh ui-ux ngày 02/12/2026: 61 bảng, 13 hợp đồng trong contracts.py,
-% 15 lớp duyệt (TV1 7, TV2 8), 11 chỗ phát SourceDataChanged.
+% Số liệu đối chiếu với nhánh ui-ux ngày 27/12/2026: 60 bảng, 15 hợp đồng trong contracts.py,
+% 16 lớp duyệt (TV1 8, TV2 8), 14 chỗ phát SourceDataChanged.
 
 \SectionSlide{4}{CÀI ĐẶT}{%
   \secitem{4.1}{Công nghệ và kiến trúc phân tầng}
@@ -31,10 +31,10 @@
 {src/shared/contracts.py · src/app.py · tests/unit/ (create\_autospec)}
 {\TextFig{%
 \para{Vấn đề}{TV2 cần lớp và chuyên cần của TV1. TV1 cần lượt đón của TV2. Hai người lại làm trên hai nhánh riêng.}
-\para{Giải pháp}{contracts.py khai báo 13 hợp đồng trừu tượng. Mỗi phân hệ chỉ gọi hợp đồng. Chỉ app.py tạo lớp cụ thể và tiêm vào. Unit test thay bên kia bằng create\_autospec.}}
+\para{Giải pháp}{contracts.py khai báo 15 hợp đồng trừu tượng. Mỗi phân hệ chỉ gọi hợp đồng. Chỉ app.py tạo lớp cụ thể và tiêm vào. Unit test thay bên kia bằng create\_autospec.}}
 {\begin{tikzpicture}[x=1mm,y=1mm]
   \node[fbox,text width=52mm,fill=white] (app) at (0,0) {\textbf{src/app.py}\\tạo lớp cụ thể, tiêm phụ thuộc};
-  \node[fpat,text width=52mm] (c) at (0,-13) {\textbf{contracts.py} · 13 hợp đồng};
+  \node[fpat,text width=52mm] (c) at (0,-13) {\textbf{contracts.py} · 15 hợp đồng};
   \node[fbox,text width=24mm,fill=tvonefill,draw=tvonedraw] (t1) at (0,-26) {\textbf{TV1}\\hồ sơ, xếp lớp,\\điểm danh, suất ăn};
   \node[fbox,text width=24mm,fill=tvtwofill,draw=tvtwodraw] (t2) at (28.6,-26) {\textbf{TV2}\\nhân sự, học phí,\\đón trả, báo cáo};
   \draw[farr] (app.south) -- (c.north);
@@ -48,8 +48,8 @@
 \ContentSlide{4.3 · Template Method cho các luồng duyệt}{}
 {src/shared/approval.py · src/tv1/services/placement.py · src/tv2/services/scheduling.py}
 {\TextFig{%
-\para{Vấn đề}{15 luồng duyệt cùng cần các bước: đúng phạm vi, người lập không tự duyệt, từ chối có lý do, bản ghi còn chờ duyệt.}
-\para{Giải pháp}{ApprovalWorkflow giữ decide với thứ tự kiểm tra cố định. Lớp con chỉ cài load, save và các móc cần dùng. TV1 có 7 lớp con, TV2 có 8. Ví dụ PlacementApproval kiểm trần sĩ số trong before\_approve.}}
+\para{Vấn đề}{16 luồng duyệt cùng cần các bước: đúng phạm vi, người lập không tự duyệt, từ chối có lý do, bản ghi còn chờ duyệt.}
+\para{Giải pháp}{ApprovalWorkflow giữ decide với thứ tự kiểm tra cố định. Lớp con chỉ cài load, save và các móc cần dùng. Mỗi phân hệ có 8 lớp con. Ví dụ PlacementApproval kiểm trần sĩ số trong before\_approve.}}
 {\codebox{54.6mm}{%
 \cm{ src/shared/approval.py (rút gọn)}\\
 \kw{def} decide(self, actor, record\_id, ...):\\
@@ -68,7 +68,7 @@
 {src/shared/events.py · src/tv2/services/reports.py (ReportFreshness) · src/infrastructure/database.py}
 {\TextFig{%
 \para{Vấn đề}{Báo cáo đã duyệt phải chuyển “Cần cập nhật” khi nguồn đổi. Nguồn nằm cả ở TV1, mà TV1 không được gọi thẳng TV2.}
-\para{Giải pháp}{11 chỗ ghi dữ liệu phát SourceDataChanged sau khi ghi xong. ReportFreshness nhận sự kiện và tính lại báo cáo. Tất cả chạy trong một giao dịch: bên nhận lỗi thì cả yêu cầu hoàn tác.}}
+\para{Giải pháp}{14 chỗ ghi dữ liệu phát SourceDataChanged sau khi ghi xong. ReportFreshness nhận sự kiện và tính lại báo cáo. Tất cả chạy trong một giao dịch: bên nhận lỗi thì cả yêu cầu hoàn tác.}}
 {\begin{tikzpicture}[x=1mm,y=1mm]
   \foreach \y/\own/\t in {0/tvone/{Xếp lớp, mở lớp · D3}, -6/tvone/{Chuyên cần · D4},
                          -12/tvone/{Suất ăn · D8}, -18/tvtwo/{Thu tiền · D7}}

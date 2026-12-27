@@ -26,8 +26,8 @@ class RevenueMetric(ReportMetric):
         rows = self.sql.rows("""SELECT p.id,p.phien_ghi,h.so_thu-h.da_hoan_chenh_lech FROM PHIEU_THU p
                  JOIN PHIEU_HIEU_LUC h ON h.id=p.id
                  WHERE p.ngay_thu BETWEEN :start AND :end AND p.trang_thai='Đã phát hành'
-                 AND (:group IS NULL OR EXISTS (SELECT 1 FROM LICH_SU_XEP_LOP x JOIN LOP l ON l.id=x.lop
-                    WHERE x.tre=p.tre AND x.quyet_dinh='Đã duyệt' AND x.dien_di_hoc=1 AND l.ma=:group
+                 AND (:group IS NULL OR EXISTS (SELECT 1 FROM XEM_XEP_LOP x JOIN XEM_LOP l ON l.id=x.lop
+                    WHERE x.tre=p.tre AND x.dien_di_hoc=1 AND l.ma=:group
                       AND x.tu_ngay<=p.ngay_thu AND (x.den_ngay IS NULL OR p.ngay_thu<x.den_ngay)))""",
                              {"start": start, "end": end, "group": class_code})
         return MetricResult(f"Biên lai đã phát hành từ {start} đến {end}", sum(r[2] for r in rows),
@@ -38,12 +38,57 @@ class RevenueMetric(ReportMetric):
         return [MetricLine(*row) for row in self.sql.rows(
             """SELECT 'KHOAN-' || k.id,t.ma || ' · ' || t.ho_ten || ' · ' || k.loai || ' kỳ ' || y.ma,h.con_no
                FROM KHOAN_PHAI_THU k JOIN KHOAN_HIEU_LUC h ON h.id=k.id JOIN BANG_PHAI_THU b ON b.id=k.bang
-               JOIN KY_THU y ON y.id=b.ky JOIN TRE t ON t.id=b.tre
+               JOIN KY_THU y ON y.id=b.ky JOIN XEM_TRE t ON t.id=b.tre
                WHERE b.luc_phat_hanh IS NOT NULL AND substr(b.luc_phat_hanh,1,10)<=:end AND k.loai<>'Miễn giảm'
-                 AND h.con_no>0 AND (:group IS NULL OR EXISTS (SELECT 1 FROM LICH_SU_XEP_LOP x JOIN LOP l ON l.id=x.lop
-                    WHERE x.tre=t.id AND x.quyet_dinh='Đã duyệt' AND x.dien_di_hoc=1 AND l.ma=:group
+                 AND h.con_no>0 AND (:group IS NULL OR EXISTS (SELECT 1 FROM XEM_XEP_LOP x JOIN XEM_LOP l ON l.id=x.lop
+                    WHERE x.tre=t.id AND x.dien_di_hoc=1 AND l.ma=:group
                       AND x.tu_ngay<=:end AND (x.den_ngay IS NULL OR :start<x.den_ngay)))
                ORDER BY t.ma,y.ma,k.id""", {"start": start, "end": end, "group": class_code})]
+
+
+class DebtMetric(ReportMetric):
+    """CONGNO - số còn nợ của các bảng đã phát hành trong kỳ thu, kèm phải thu, đã thu và quá hạn (kho D7).
+
+    Trẻ đổi lớp trong kỳ chỉ tính vào lớp sau cùng, nên tổng các lớp không đếm trùng. Phiên của một khoản
+    tăng theo mỗi lần thu, cấn trừ, bút toán hoặc chứng từ, vì các lần đó không ghi vào chính dòng khoản.
+    """
+
+    code, store, source_table = "CONGNO", "D7", "KHOAN_PHAI_THU"
+    line_unit = "Còn nợ (đồng)"
+
+    def __init__(self, sql):
+        self.sql = sql
+
+    def _charges(self, start, end, class_code):
+        return self.sql.rows("""
+            SELECT k.id,t.ma,t.ho_ten,max(h.phai_thu,0) AS phai_thu,max(h.con_no,0) AS con_no,y.han_nop<:end AS qua_han,
+                   k.phien_ghi+(SELECT count(*) FROM PHAN_BO_THANH_TOAN p WHERE p.khoan=k.id)
+                   +(SELECT count(*) FROM BUT_TOAN_PHAN_BO p WHERE p.khoan=k.id)
+                   +(SELECT count(*) FROM SU_DUNG_SO_DU_CO u WHERE u.khoanDich=k.id)
+                   +(SELECT count(*) FROM CHUNG_TU_DIEU_CHINH c WHERE c.khoanGoc=k.id AND c.trang_thai='Đã duyệt') AS phien
+            FROM KY_THU y JOIN BANG_PHAI_THU b ON b.ky=y.id JOIN XEM_TRE t ON t.id=b.tre
+            JOIN KHOAN_PHAI_THU k ON k.bang=b.id AND k.loai<>'Miễn giảm' JOIN KHOAN_HIEU_LUC h ON h.id=k.id
+            WHERE y.ma=:period AND b.luc_phat_hanh IS NOT NULL AND (:group IS NULL OR :group=(
+                SELECT l.ma FROM XEM_XEP_LOP x JOIN XEM_LOP l ON l.id=x.lop WHERE x.tre=b.tre AND x.dien_di_hoc=1
+                  AND x.tu_ngay<=:end AND (x.den_ngay IS NULL OR :start<x.den_ngay)
+                ORDER BY x.tu_ngay DESC,x.id DESC LIMIT 1))
+            ORDER BY t.ma,k.id""", {"start": start, "end": end, "period": start[:7], "group": class_code})
+
+    def calculate(self, start, end, class_code):
+        rows = self._charges(start, end, class_code)
+        due, debt = sum(row["phai_thu"] for row in rows), sum(row["con_no"] for row in rows)
+        return MetricResult(
+            f"Bảng phải thu đã phát hành của kỳ thu {start[:7]}", debt, {row["id"]: row["phien"] for row in rows},
+            {"Phải thu": due, "Đã thu và cấn trừ": due - debt,
+             "Quá hạn cuối kỳ": sum(row["con_no"] for row in rows if row["qua_han"])})
+
+    def lines(self, start, end, class_code):
+        """Mỗi trẻ còn nợ là một dòng, kể cả khi nợ ở nhiều khoản của cùng bảng."""
+        debts = {}
+        for row in self._charges(start, end, class_code):
+            title, total = debts.get(row["ma"], (f"{row['ma']} · {row['ho_ten']}", 0))
+            debts[row["ma"]] = title, total + row["con_no"]
+        return [MetricLine(code, title, total) for code, (title, total) in debts.items() if total]
 
 
 class ReportRepository:
@@ -69,7 +114,7 @@ class ReportRepository:
         return self.sql.insert("BAO_CAO", id=report_id, ma=code, **values)
 
     def last_version(self, report_id):
-        return self.sql.row("""SELECT v.*,t.nhanSu FROM PHIEN_BAN_BAO_CAO v JOIN TAI_KHOAN t ON t.id=v.nguoiLap
+        return self.sql.row("""SELECT v.*,t.nhanSu FROM PHIEN_BAN_BAO_CAO v JOIN XEM_TAI_KHOAN t ON t.id=v.nguoiLap
                                WHERE v.baoCao=? ORDER BY v.so_phien DESC LIMIT 1""", (report_id,))
 
     def version(self, version_id):
@@ -125,7 +170,7 @@ class ReportRepository:
 
     def snapshots(self):
         return self.sql.rows("""
-            SELECT a.*,v.baoCao,v.trang_thai,b.ky,b.pham_vi FROM ANH_CHUP a
+            SELECT a.*,v.baoCao,v.trang_thai,b.loai,b.ky,b.pham_vi FROM ANH_CHUP a
             JOIN PHIEN_BAN_BAO_CAO v ON v.id=a.phien JOIN BAO_CAO b ON b.id=v.baoCao
         """)
 
@@ -144,18 +189,9 @@ class ReportScreen:
                 a.gia_tri,b.hinh_thuc,n.ho_ten AS nguoi_lap,b.ma_su_viec,b.su_viec,b.han_rieng,v.luc_gui,v.luc_duyet,v.tre_han,
                 v.ghi_chu,CASE WHEN v.trang_thai='Nháp' THEN coalesce(v.ghi_chu_nhap,v.ghi_chu) END AS ghi_chu_nhap
                 FROM PHIEN_BAN_BAO_CAO v JOIN BAO_CAO b ON b.id=v.baoCao
-                JOIN TAI_KHOAN t ON t.id=v.nguoiLap JOIN NHAN_SU n ON n.id=t.nhanSu
+                JOIN XEM_TAI_KHOAN t ON t.id=v.nguoiLap JOIN NHAN_SU n ON n.id=t.nhanSu
                 LEFT JOIN ANH_CHUP a ON a.phien=v.id AND a.chi_tieu=b.loai AND a.chieu=b.pham_vi"""
-    PLAN = """WITH plans AS (
-                SELECT d.id,d.ma,d.chi_tieu,d.bo_phan,d.pham_vi,d.ky,d.han_gui,
-                       row_number() OVER (PARTITION BY d.ky,d.chi_tieu,d.bo_phan,d.pham_vi
-                                          ORDER BY d.phien DESC,d.id DESC) AS rank
-                FROM DANH_MUC d WHERE d.loai IN ('Loại báo cáo','Báo cáo') AND d.trang_thai='Đã duyệt'
-                  AND d.ky IS NOT NULL AND d.chi_tieu IS NOT NULL AND d.bo_phan IS NOT NULL
-                  AND d.pham_vi IS NOT NULL AND d.han_gui IS NOT NULL AND d.tu_ngay<=d.ky || '-01'
-                  AND (d.den_ngay IS NULL OR d.ky || '-01'<d.den_ngay)
-              )
-              SELECT id,ma,chi_tieu,bo_phan,pham_vi,ky,han_gui FROM plans WHERE rank=1
+    PLAN = """SELECT id,ma,chi_tieu,bo_phan,pham_vi,ky,han_gui FROM XEM_KE_HOACH_BAO_CAO
               ORDER BY ky,han_gui,bo_phan,ma"""
 
     def __init__(self, reports, diff, lines):
@@ -173,7 +209,7 @@ class ReportScreen:
         else:
             versions = view.panel("mine", "Báo cáo của tôi", self.SOURCE + """ WHERE v.nguoiLap=:account
                                   AND b.bo_phan=:department ORDER BY b.ma,v.so_phien""",
-                                  department=DEPARTMENTS[view.actor.role][0])
+                                  department=DEPARTMENTS[view.actor.role])
         ids = {version["id"] for version in versions}
         values = []
         stale_versions = set()
@@ -200,14 +236,14 @@ class ReportScreen:
                                              FROM NGUON_ANH_CHUP n JOIN ANH_CHUP a ON a.id=n.dong""",
              ["id", "dong", "phien", "kho", "loai_nguon", "dieu_kien", "khoa_nguon", "phien_nguon"]),
             ("reviews", "Quyết định và phản hồi", """SELECT d.id,d.phien,d.quyet_dinh,d.noi_dung,d.luc_ghi,
-                n.ho_ten AS nguoi_duyet FROM PHAN_HOI_DUYET d JOIN TAI_KHOAN t ON t.id=d.nguoiDuyet
+                n.ho_ten AS nguoi_duyet FROM PHAN_HOI_DUYET d JOIN XEM_TAI_KHOAN t ON t.id=d.nguoiDuyet
                 JOIN NHAN_SU n ON n.id=t.nhanSu""",
              ["id", "phien", "quyet_dinh", "noi_dung", "luc_ghi", "nguoi_duyet"]),
             ("report_notes", "Ghi chú theo dòng số liệu", """SELECT id,phien,ma_dong,ten_dong,don_vi,gia_tri,ghi_chu
                                                             FROM GHI_CHU_DONG_BAO_CAO ORDER BY id""",
              ["id", "phien", "ma_dong", "ten_dong", "don_vi", "gia_tri", "ghi_chu"]),
             ("report_files", "Tệp đính kèm", """SELECT f.id,f.phien,f.ten,f.kich_thuoc,f.luc_tai,n.ho_ten AS nguoi_tai
-                FROM TEP_BAO_CAO f JOIN TAI_KHOAN t ON t.id=f.nguoi_tai JOIN NHAN_SU n ON n.id=t.nhanSu ORDER BY f.id""",
+                FROM TEP_BAO_CAO f JOIN XEM_TAI_KHOAN t ON t.id=f.nguoi_tai JOIN NHAN_SU n ON n.id=t.nhanSu ORDER BY f.id""",
              ["id", "phien", "ten", "kich_thuoc", "luc_tai", "nguoi_tai"]),
         ):
             view.add_panel(key, label, [row for row in view.rows(sql) if row["phien"] in ids], columns)

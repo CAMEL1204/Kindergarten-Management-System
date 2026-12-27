@@ -1,6 +1,7 @@
 """NV02 - Xếp lớp, biến động và sĩ số (UC-13, UC-14)."""
 from ...shared.dates import each_day, next_day
 from ...shared.errors import rule, valid
+from ...shared.immutable import immutable
 
 ATTENDING_KINDS = ("Xếp mới", "Tái nhập", "Chuyển lớp", "Quay lại")
 PLACEMENT_KINDS = ("Xếp mới", "Tái nhập", "Chuyển lớp", "Thôi học", "Nghỉ dài ngày", "Bảo lưu", "Quay lại")
@@ -9,6 +10,7 @@ INTAKE_KINDS = ("Xếp mới", "Tái nhập")
 LONG_LEAVE, TRANSFER = "Nghỉ dài ngày", "Chuyển lớp"
 
 
+@immutable
 class PlacementChange:
     """Một dòng biến động: loại có đi học thì phải có lớp đích; chuyển lớp không có ngày cuối."""
 
@@ -33,6 +35,7 @@ class PlacementChange:
         return self.kind in INTAKE_KINDS
 
 
+@immutable
 class ClassCapacity:
     """Trần sĩ số (QT-XL-01): sau khi thêm trẻ, lớp không được vượt cap."""
 
@@ -69,15 +72,20 @@ class PlacementTimeline:
             rule(row["lop"] != target_group, "Đã có chuyên cần cùng lớp trên khoảng cần đổi.")
 
 
+@immutable
 class SchoolCalendar:
     """Ngày đi học: thứ hai đến thứ sáu, trừ lịch nghỉ đã duyệt (lịch nghỉ không có ngày cuối là nghỉ một ngày)."""
 
     def __init__(self, holidays):
-        self.holidays = [(start, end or next_day(start)) for start, end in holidays]
+        self.holidays = tuple((start, end or next_day(start)) for start, end in holidays)
 
     def is_school_day(self, day):
         iso = day.isoformat()
         return day.weekday() < 5 and not any(start <= iso < end for start, end in self.holidays)
+
+    def days(self, start, end_exclusive):
+        """Các ngày có lịch học của trường trong khoảng [start, end_exclusive), tăng dần."""
+        return [day.isoformat() for day in each_day(start, end_exclusive) if self.is_school_day(day)]
 
     def count(self, start, end_exclusive):
         """Số ngày có lịch học của trường trong khoảng [start, end_exclusive)."""

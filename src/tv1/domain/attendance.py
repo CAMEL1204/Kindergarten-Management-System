@@ -5,15 +5,39 @@ quả đi theo lượt đón; sau mốc khóa mọi thay đổi phải qua đề
 """
 from datetime import datetime, timedelta
 
+from ...shared.dates import month_after, month_bounds, next_day
 from ...shared.errors import rule
+from ...shared.immutable import immutable, read_only
+from ...shared.statuses import AttendanceResult, StatusText
 
-PRESENT, EXCUSED, UNEXCUSED, UNVERIFIED = "Có mặt", "Vắng có phép", "Vắng không phép", "Chờ xác minh"
-OPEN, LOCKED = "Mở", "Khóa ngày"
+
+class DayStatus(StatusText):
+    OPEN = "Mở"
+    LOCKED = "Khóa ngày"
+
+
+class HandoverLabel(StatusText):
+    """Nhãn của bản bàn giao sáng: Có mặt (có lượt đón), Báo nghỉ, Chưa ghi nhận."""
+
+    HANDOVER_PRESENT = "Có mặt"
+    HANDOVER_ABSENT = "Báo nghỉ"
+    HANDOVER_UNKNOWN = "Chưa ghi nhận"
+
+
+class PeriodStatus(StatusText):
+    """Suy ra từ lịch học và đồng hồ, không lưu trong CSDL."""
+
+    LOCKED = "Đã khóa"
+    RUNNING = "Chưa khóa"
+    EMPTY = "Không có ngày học"
+
+
+PRESENT, EXCUSED, UNEXCUSED, UNVERIFIED = AttendanceResult
+OPEN, LOCKED = DayStatus
 RELOCATE = "Ghi đúng lớp"
 # Báo nghỉ chỉ là căn cứ (QT-DD-02): riêng việc có thêm hay bớt báo nghỉ không phải là đổi kết quả.
 TRACKED_FIELDS = ("ket_qua", "luotDon", "den_muon")
-# Nhãn của bản bàn giao sáng: Có mặt (có lượt đón), Báo nghỉ, Chưa ghi nhận.
-HANDOVER_PRESENT, HANDOVER_ABSENT, HANDOVER_UNKNOWN = "Có mặt", "Báo nghỉ", "Chưa ghi nhận"
+HANDOVER_PRESENT, HANDOVER_ABSENT, HANDOVER_UNKNOWN = HandoverLabel
 HANDOVER_LABELS = {PRESENT: HANDOVER_PRESENT, EXCUSED: HANDOVER_ABSENT}
 END_OF_DAY = "24:00"
 
@@ -25,6 +49,7 @@ def handover_label(result, notice_id=None):
     return HANDOVER_LABELS.get(result, HANDOVER_UNKNOWN)
 
 
+@immutable
 class HandoverSnapshot:
     """Bản bàn giao sáng của một ngày lớp (QT-DD, mốc ban_giao của cấu hình).
 
@@ -64,6 +89,45 @@ class HandoverSnapshot:
         return now[11:16] if now[:10] == day else END_OF_DAY if now[:10] > day else "00:00"
 
 
+@immutable
+class AttendancePeriod:
+    """Kỳ chuyên cần theo tháng, tự khóa khi qua mốc khóa của ngày học cuối kỳ (QT-DD-07).
+
+    Không có lệnh khóa kỳ: trạng thái suy ra từ lịch học và đồng hồ nghiệp vụ. Đề nghị điều chỉnh của kỳ
+    cần có quyết định trước ngày học đầu tiên của kỳ kế tiếp (YC-DD-05).
+    """
+
+    def __init__(self, month, calendar):
+        self.month = month
+        first, last = month_bounds(month)
+        self.days = tuple(calendar.days(first, next_day(last)))
+        self.decide_before = self._first_day_after(month, calendar)
+
+    @staticmethod
+    def _first_day_after(month, calendar):
+        """Ngày học đầu tiên sau kỳ; bỏ qua tháng nghỉ trọn (nghỉ hè), tìm tối đa một năm."""
+        for _ in range(12):
+            month = month_after(month)
+            first, last = month_bounds(month)
+            days = calendar.days(first, next_day(last))
+            if days:
+                return days[0]
+        return None
+
+    @property
+    def last_day(self):
+        return self.days[-1] if self.days else None
+
+    def lock_stamp(self, lock_hour):
+        return f"{self.last_day} {lock_hour}" if self.days and lock_hour else None
+
+    def status(self, lock_hour, now):
+        if not self.days:
+            return PeriodStatus.EMPTY
+        stamp = self.lock_stamp(lock_hour)
+        return PeriodStatus.LOCKED if stamp and now >= stamp else PeriodStatus.RUNNING
+
+
 class AttendanceEvaluator:
     """Tính kết quả một ngày từ lượt đón, kết luận của giáo viên, báo nghỉ và mốc cấu hình."""
 
@@ -86,11 +150,12 @@ class AttendanceEvaluator:
         }
 
 
+@immutable
 class DailyAttendance:
     """Quy tắc ghi đè theo mốc giờ của một ngày lớp."""
 
     def __init__(self, day_row, config, hour):
-        self.day_row, self.config, self.hour = day_row, config, hour
+        self.day_row, self.config, self.hour = read_only(day_row), read_only(config), hour
 
     @property
     def editable(self):
@@ -108,11 +173,6 @@ class DailyAttendance:
         if self.hour < self.config["ban_giao"]:
             values["ban_giao"] = handover_label(evaluated["ket_qua"], evaluated["baoNghi"])
         return values
-
-    @property
-    def lock_due(self):
-        """Đã tới mốc khóa mà ngày còn mở: nhắc giáo viên rà và bấm chốt một lần."""
-        return self.day_row["trang_thai"] == OPEN and self.hour >= self.config["khoa_ngay"]
 
     @staticmethod
     def changed(existing, evaluated):

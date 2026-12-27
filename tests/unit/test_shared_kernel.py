@@ -227,7 +227,6 @@ class ObserverBus(unittest.TestCase):
         bus.subscribe(DomainEvent, lambda e: seen.append(("b", type(e).__name__)))
         bus.publish(SourceDataChanged("D4"))
         self.assertEqual(seen, [("a", "D4"), ("b", "SourceDataChanged")])
-        self.assertEqual(bus.handler_count(SourceDataChanged), 1)
 
     def test_errors_propagate_and_bad_input_rejected(self):
         bus = EventBus()

@@ -126,6 +126,7 @@ class SubstituteApproval(ApprovalWorkflow):
 class ScheduleService(HomeroomPlanner):
     def __init__(self, schedule, short_leave_limit, staff, enrollment):
         self.schedule, self.short_leave_limit = schedule, short_leave_limit
+        self.enrollment = enrollment
         self.check_post = PostCheck(staff, enrollment)
         self.plans = PlanApproval(schedule, self.check_post)
         self.check_total = LeaveCheck(schedule, enrollment, short_leave_limit)
@@ -160,7 +161,7 @@ class ScheduleService(HomeroomPlanner):
                   "ca": current["ca"], "bat_dau": current["bat_dau"], "ket_thuc": current["ket_thuc"]}
         AssignmentLine(values).ensure_replaces(self.schedule.line(current["id"]))
         self.check_post(values)
-        plan = self.schedule.add_plan(ma=f"DGVCN-{group}-{start}", nam_hoc=self.schedule.class_year(group),
+        plan = self.schedule.add_plan(ma=f"DGVCN-{group}-{start}", nam_hoc=self.enrollment.class_year(group),
                                       ngay_hieu_luc=start, nguoi_lap=actor.id, trang_thai=PENDING,
                                       luc_trinh=actor.stamp, ly_do=data["ly_do"],
                                       nguoi_ban_giao=data.get("nguoiBanGiao") or current["giaoVien"])
@@ -177,7 +178,7 @@ class ScheduleService(HomeroomPlanner):
 
     def add_line(self, actor, data):
         line = AssignmentLine(data)
-        values = line.values
+        values = dict(line.values)
         if line.is_substitute:
             line.ensure_substitute_basis()
             if values.get("bienDong"):

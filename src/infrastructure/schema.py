@@ -102,8 +102,14 @@ AFTER_ADDED_COLUMN = {
 }
 REFRESHED_TRIGGERS = {"kiem_tra_phan_bo", "kiem_tra_so_du", "kiem_tra_su_dung", "kiem_tra_but_toan_phan_bo",
                       "ngu_canh_chuyen_can_ngay_insert", "ngu_canh_chuyen_can_ngay_update", "ngu_canh_luot_tra_insert"}
+# View phân hệ này công bố cho phân hệ kia đọc: thêm vào CSDL cũ và luôn theo định nghĩa hiện hành.
+PUBLISHED_VIEWS = {
+    "tv1": {"XEM_TRE", "XEM_LOP", "XEM_LOP_HOAT_DONG", "XEM_XEP_LOP", "XEM_GIAM_HO", "XEM_UY_QUYEN", "XEM_GIO_TRA",
+            "XEM_CHUYEN_CAN", "XEM_MIEN_GIAM", "XEM_TAI_KHOAN", "XEM_KE_HOACH_BAO_CAO"},
+    "tv2": {"XEM_NHAN_SU", "XEM_BAO_NGHI", "XEM_PHUONG_AN"},
+}
 # View đổi cách tính so với bản đã phát: thay bằng định nghĩa hiện hành.
-REFRESHED_VIEWS = {"KHOAN_HIEU_LUC", "PHIEU_HIEU_LUC"}
+REFRESHED_VIEWS = {"KHOAN_HIEU_LUC", "PHIEU_HIEU_LUC"}.union(*PUBLISHED_VIEWS.values())
 ADDED_OBJECTS = {"KHOAN_GIAM_TRU", "THONG_BAO_THUC_DON", "THEO_DOI_TRA_MUON", "GIAY_TO_NHAN_SU", "LICH_SU_NHAN_SU", "LICH_SU_LIEN_HE", "bieu_phi_insert", "bieu_phi_update", "ky_thu_mo_insert",
                  "BUT_TOAN_PHAN_BO", "GIAO_SUAT_CHO_NHAN", "idx_but_toan_phieu", "idx_but_toan_khoan",
                  "PHAN_BO_HIEU_LUC", "PHIEU_HIEU_LUC", "KHOAN_HIEU_LUC", "giu_but_toan_phan_bo_update",
@@ -114,7 +120,9 @@ ADDED_OBJECTS = {"KHOAN_GIAM_TRU", "THONG_BAO_THUC_DON", "THEO_DOI_TRA_MUON", "G
                  "GHI_CHU_DONG_BAO_CAO", "TEP_BAO_CAO", "idx_tep_bao_cao_nguoi_tai",
                  "giu_ghi_chu_dong_insert", "giu_ghi_chu_dong_update", "giu_ghi_chu_dong_delete",
                  "giu_tep_bao_cao_insert", "giu_tep_bao_cao_update", "giu_tep_bao_cao_delete",
-                 "MO_LOP", "DONG_MO_LOP", "idx_mo_lop_lopNguon", "idx_mo_lop_phuongAn", "idx_dong_mo_lop_tre"}
+                 "MO_LOP", "DONG_MO_LOP", "idx_mo_lop_lopNguon", "idx_mo_lop_phuongAn", "idx_dong_mo_lop_tre",
+                 "LICH_SU_NHAC_NO", "idx_lich_su_nhac_no_bang", "idx_lich_su_nhac_no_nguoi_nhac",
+                 "giu_lich_su_nhac_no_update", "giu_lich_su_nhac_no_delete"}.union(*PUBLISHED_VIEWS.values())
 ADDED_ROWS = (("NHAN_SU", 6), ("TAI_KHOAN", 6), ("QUYEN", 2), ("CAP_QUYEN", 2))
 
 
@@ -134,7 +142,8 @@ def prepare_database(settings):
         with closing(_connect(path)) as db:
             db.executescript(schema)
             db.executescript(seed)
-            seed_demo_rosters(db, settings.demo_rosters)
+            run_seed(db, settings.demo_rosters)
+            run_seed(db, settings.demo_history)
             db.commit()
             merge_schema(db)
         return "created"
@@ -195,7 +204,7 @@ def prepare_database(settings):
                                               ("2026-11", "2026-11-01", "2026-11-30", "2026-12-01")):
             db.execute("UPDATE KY_THU SET den_ngay=? WHERE ma=? AND tu_ngay=? AND den_ngay=?",
                        (end, code, start, legacy_end))
-        seed_demo_rosters(db, settings.demo_rosters)
+        run_seed(db, settings.demo_rosters)
     return "upgraded"
 
 
@@ -241,6 +250,6 @@ def _complete_demo_staff(db, model):
                        (*values, code, paper))
 
 
-def seed_demo_rosters(db, path):
+def run_seed(db, path):
     if path is not None:
         db.executescript(path.read_text(encoding="utf-8"))

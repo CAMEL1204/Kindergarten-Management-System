@@ -284,7 +284,7 @@ def test_loc_bang_chot_theo_giao_nhan(api):
 
 @pytest.mark.parametrize("query, kept", [
     ({}, {"SS", "THU"}), ({"report_department": "Kế toán"}, {"THU"}), ({"report_period": "2026-10"}, {"SS", "THU"}),
-    ({"report_period": "2026-09"}, set()), ({"report_status": "Đã duyệt"}, {"THU"}), ({"report_status": "Đã gửi"}, {"SS"}),
+    ({"report_period": "2026-08"}, set()), ({"report_status": "Đã duyệt"}, {"THU"}), ({"report_status": "Đã gửi"}, {"SS"}),
     ({"report_form": "Đột xuất"}, set()), ({"report_department": "Giáo vụ", "report_status": "Đã duyệt"}, set())])
 def test_loc_hop_bao_cao(api, query, kept):
     """UC-10 bước 5: ban giám hiệu lọc theo bộ phận, loại, kỳ, trạng thái; nhiều điều kiện phải cùng đúng."""
@@ -356,6 +356,7 @@ def test_giam_khoan_da_thu_khong_lam_am_so_no(api):
     receive(api, tre, due)
     charge = api.value("SELECT id FROM KHOAN_PHAI_THU WHERE bang=? AND loai='Học phí'", key)
     voucher(api, tre, "Điều chỉnh khoản", 200000, khoanGoc=charge, chieu_dieu_chinh="Giảm")
-    assert api.count("KHOAN_HIEU_LUC", "con_no<0") == 0 and api.count("PHIEU_HIEU_LUC", "du_con_lai<0") == 0
+    owing = "con_no<0 AND id NOT IN (SELECT id FROM KHOAN_PHAI_THU WHERE loai='Miễn giảm')"  # Dòng miễn giảm vốn âm.
+    assert api.count("KHOAN_HIEU_LUC", owing) == 0 and api.count("PHIEU_HIEU_LUC", "du_con_lai<0") == 0
     receipt = api.value("SELECT id FROM PHIEU_THU WHERE tre=?", tre)
     assert api.value("SELECT du_con_lai FROM PHIEU_HIEU_LUC WHERE id=?", receipt) == 200000

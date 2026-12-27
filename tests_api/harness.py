@@ -56,7 +56,7 @@ def _settings(path, allow_header, **overrides):
     settings = load_settings(ROOT / "config" / "appsettings.json")
     settings = dataclasses.replace(
         settings,
-        database=dataclasses.replace(settings.database, path=Path(path)),
+        database=dataclasses.replace(settings.database, path=Path(path), demo_history=None),
         demo=dataclasses.replace(settings.demo, allow_role_header=allow_header,
                                  login_file=Path(path).with_suffix(".logins.md")))
     for section, values in overrides.items():

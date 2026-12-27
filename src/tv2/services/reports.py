@@ -20,12 +20,15 @@ class ReportFreshness:
         self.reports, self.metrics = reports, metrics
 
     def diff(self, snapshot):
-        metric = self.metrics.get(snapshot["chi_tieu"])
+        metric = self.metrics.get(snapshot["loai"])
         if metric is None:
             return None
         start, end = month_bounds(snapshot["ky"])
         scope = None if snapshot["pham_vi"] == SCHOOL_WIDE else snapshot["pham_vi"]
         result = metric.calculate(start, end, scope)
+        if snapshot["chi_tieu"] != metric.code:  # Số thành phần: chỉ so giá trị, nguồn đã so ở dòng chính.
+            value = result.parts.get(snapshot["chi_tieu"])
+            return None if value is None else SnapshotDiff.compare(result.criterion, snapshot["gia_tri"], value, {}, {})
         return SnapshotDiff.compare(result.criterion, snapshot["gia_tri"], result.value,
                                     self.reports.saved_sources(snapshot["id"]), result.sources)
 
@@ -216,6 +219,9 @@ class ReportService:
             self.reports.update_line_value(note["id"], values.get(note["ma_dong"]))
         snapshot = self.reports.add_snapshot(phien=version["id"], chi_tieu=metric.code, chieu=report["pham_vi"],
                                              gia_tri=result.value, ghi_chu=result.criterion)
+        for name, value in result.parts.items():
+            self.reports.add_snapshot(phien=version["id"], chi_tieu=name, chieu=report["pham_vi"], gia_tri=value,
+                                      ghi_chu=result.criterion)
         baseline = {"dong": snapshot, "kho": metric.store, "loai_nguon": metric.source_table, "ky": report["ky"],
                     "pham_vi": report["pham_vi"], "dieu_kien": result.criterion}
         self.reports.add_source(**baseline)

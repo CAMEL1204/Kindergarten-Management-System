@@ -117,6 +117,7 @@ def test_khong_cap_trung(api):
 
 def test_hai_yeu_cau_cap_cung_luc_chi_mot_duoc_ghi(api):
     api.token("bgh")
+    before = api.count("CAP_HE_THONG_CON")
     results, gate = [], threading.Barrier(4)
 
     def send():
@@ -128,7 +129,7 @@ def test_hai_yeu_cau_cap_cung_luc_chi_mot_duoc_ghi(api):
         thread.start()
     for thread in threads:
         thread.join()
-    assert sorted(results) == [200, 409, 409, 409] and api.count("CAP_HE_THONG_CON") == 1
+    assert sorted(results) == [200, 409, 409, 409] and api.count("CAP_HE_THONG_CON") == before + 1
 
 
 @pytest.mark.parametrize("role", ["gv2", "gv3", "truc", "nh", "td", "VP", "", "vp,kt", None])
@@ -175,7 +176,7 @@ def test_lich_su_cap_va_thu_hoi(api):
     api.at("2026-10-13", "09:30").ok("bgh", "01", "subsystem_revoke", {"id": first, "ly_do": "Kế toán đi làm lại"})
     api.refused(409, "bgh", "01", "subsystem_revoke", {"id": first, "ly_do": "Lần hai"})
     second = new_subsystem(api, "vp.ngoc", "kt", "Kiêm nhiệm lại")
-    assert api.rows("SELECT * FROM CAP_HE_THONG_CON ORDER BY id") == [
+    assert api.rows("SELECT * FROM CAP_HE_THONG_CON WHERE id>=? ORDER BY id", first) == [
         {"id": first, "taiKhoan": 7, "vai_tro": "kt", "ly_do": "Kế toán nghỉ sinh", "nguoi_cap": 2, "luc_cap": STAMP,
          "nguoi_thu_hoi": 2, "luc_thu_hoi": "2026-10-13 09:30", "ly_do_thu_hoi": "Kế toán đi làm lại"},
         {"id": second, "taiKhoan": 7, "vai_tro": "kt", "ly_do": "Kiêm nhiệm lại", "nguoi_cap": 2,

@@ -6,9 +6,11 @@ from hashlib import scrypt, sha256
 
 from ...shared.dates import next_day
 from ...shared.errors import AuthenticationError, ValidationError, rule, valid
+from ...shared.immutable import immutable
 from ...shared.security import TEACHERS
+from ...shared.statuses import AccountStatus
 
-ACTIVE, LOCKED = "Hoạt động", "Khóa"
+ACTIVE, LOCKED = AccountStatus
 SUBSYSTEMS = ("bgh", "deputy", "vp", "gv", "kt", "bep")
 SCHOOL_WIDE_PERMISSION = "DUYET_THUC_DON"
 _EMAIL = re.compile(r"[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,20}")
@@ -34,24 +36,29 @@ class OneTimeCode:
     """Một mã OTP: lưu băm có muối, có hạn dùng và số lần thử còn lại."""
 
     def __init__(self, account_id, code, expires, attempts):
-        self.account_id, self.expires, self.attempts_left = account_id, expires, attempts
+        self._account_id, self._expires, self._attempts_left = account_id, expires, attempts
         self._salt = secrets.token_bytes(16)
         self._digest = self._hash(code)
 
     def _hash(self, code):
-        return sha256(self._salt + f"{self.account_id}:{code}".encode()).digest()
+        return sha256(self._salt + f"{self._account_id}:{code}".encode()).digest()
+
+    @property
+    def attempts_left(self):
+        return self._attempts_left
 
     def expired(self, now):
-        return now >= self.expires
+        return now >= self._expires
 
     def matches(self, code):
         """So khớp thời gian hằng; sai thì trừ một lần thử."""
         if hmac.compare_digest(self._hash(code), self._digest):
             return True
-        self.attempts_left -= 1
+        self._attempts_left -= 1
         return False
 
 
+@immutable
 class PasswordHasher:
     """Băm mật khẩu bằng scrypt có muối ngẫu nhiên. Chuỗi lưu: scrypt$muối$băm."""
 
@@ -91,13 +98,26 @@ class Account:
 
     def __init__(self, account_id, username, status):
         valid(status in (ACTIVE, LOCKED), "Trạng thái tài khoản không hợp lệ.")
-        self.id, self.username, self.status = account_id, username, status
+        self._id, self._username, self._status = account_id, username, AccountStatus(status)
+
+    @property
+    def id(self):
+        return self._id
+
+    @property
+    def username(self):
+        return self._username
+
+    @property
+    def status(self):
+        """Chỉ đổi qua change_status."""
+        return self._status
 
     def change_status(self, actor_id, new_status):
         valid(new_status in (ACTIVE, LOCKED), "Trạng thái tài khoản không hợp lệ.")
         rule(self.id != actor_id, "Không được tự khóa tài khoản đang dùng.")
         rule(self.status != new_status, "Tài khoản đã ở trạng thái này.")
-        self.status = new_status
+        self._status = AccountStatus(new_status)
         return "Khóa" if new_status == LOCKED else "Mở"
 
     def ensure_can_login(self):
@@ -125,6 +145,7 @@ class SubsystemGrant:
              "Không được tự thu hồi hệ thống con Ban giám hiệu đang dùng.")
 
 
+@immutable
 class PermissionGrant:
     """Một lần cấp quyền theo lớp và khoảng thời gian [tu_luc, den_luc)."""
 

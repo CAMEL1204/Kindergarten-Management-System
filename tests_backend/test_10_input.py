@@ -1,4 +1,4 @@
-"""Ma trận đầu vào: mọi trường của 107 thao tác, phân lớp tương đương và giá trị biên.
+"""Ma trận đầu vào: mọi trường của mọi thao tác, phân lớp tương đương và giá trị biên.
 
 Mỗi ca gửi thân yêu cầu đúng kiểu ở mọi trường, chỉ làm sai đúng một trường.
 Từ chối phải là 400, chỉ đúng tên trường, có thông báo, và CSDL không đổi một byte.

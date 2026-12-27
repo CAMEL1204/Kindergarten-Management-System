@@ -2,52 +2,61 @@
 % Nguồn: docs/analysis/diagrams/bfd-toan-he-thong.md, bieu-do-lop-he-thong.md, erd-he-thong.md.
 
 \SectionSlide{2}{PHÂN TÍCH}{%
-  \secitem{2.1}{BFD cấp 1 và cấp 2: hệ thống, nền tảng F1.0 và 9 nhánh}
-  \secitem{2.2}{BFD cấp 3: 43 chức năng lá và use case tương ứng}
+  \secitem{2.1}{BFD ba cấp: hệ thống, 7 nhánh, 14 lá}
+  \secitem{2.2}{43 chức năng chi tiết theo mã khảo sát và use case tương ứng}
   \secitem{2.3}{Sơ đồ lớp: 52 lớp, 10 kho dữ liệu D1–D10}
   \secitem{2.4}{Sơ đồ lớp theo 4 góc nhìn: hồ sơ, vận hành, học phí, báo cáo}}
 
-% ================= 2.1 BFD cấp 1 và 2 =================
-\ContentSlide{2.1 · BFD cấp 1 và cấp 2}{}
-{docs/analysis/diagrams/bfd-toan-he-thong.md §1 · docs/survey/README.md §8.1}
+% ================= 2.1 BFD ba cấp =================
+\ContentSlide{2.1 · BFD ba cấp}{}
+{docs/analysis/diagrams/bfd-toan-he-thong.md §1, §2}
 {%
 \begin{tikzpicture}[x=1mm,y=1mm]
   \useasboundingbox (0,0) rectangle (148,-66);
   \node[bfdbox,anchor=north,fill=hustred,draw=hustred,text=white,font=\bfseries\fontsize{10}{12}\selectfont,align=center,text width=62mm]
     (root) at (74,0) {F1 · Quản lý trường mầm non};
   \draw[bfdlink] (root.south) -- (74,-11);
-  \draw[bfdlink] (6.9,-11) -- (141.1,-11);
-  \foreach \i/\own/\code/\name/\nl/\uc in {%
-      0/sh/F1.0/{Quản trị hệ thống}/3/{UC-01, 02, 03},
-      1/tvone/F1.1/{Quản lý hồ sơ trẻ}/5/{UC-11, 16},
-      2/tvone/F1.2/{Xếp lớp}/4/{UC-12, 17},
-      3/tvone/F1.3/{Điểm danh}/4/{UC-13, 14},
-      4/tvtwo/F1.4/{Quản lý nhân sự}/4/{UC-04},
-      5/tvtwo/F1.5/{Phân công giáo viên}/4/{UC-05},
-      6/tvtwo/F1.6/{Quản lý học phí}/5/{UC-02, 06, 07},
-      7/tvone/F1.7/{Quản lý suất ăn}/4/{UC-15, 18},
-      8/tvtwo/F1.8/{Đón trả trẻ}/6/{UC-08, 09},
-      9/tvtwo/F1.9/{Quản lý báo cáo}/4/{UC-10}}{
-    \pgfmathsetmacro{\cx}{6.9+\i*14.9}
-    \draw[bfdlink] (\cx,-11) -- (\cx,-14);
-    \node[bfdbox,anchor=north,fill=\own fill,draw=\own draw,text width=11.4mm,minimum height=17mm,align=center,
-          font=\fontsize{6.6}{7.8}\selectfont] (b\i) at (\cx,-14)
-      {{\color{\own draw}\bfseries\fontsize{8}{9}\selectfont\code}\\[0.8mm]\name};
-    \node[anchor=north,align=center,font=\fontsize{6}{7}\selectfont,text=ink] at (\cx,-32.5)
-      {{\color{\own draw}\bfseries\fontsize{11}{12}\selectfont\nl}\\lá\\[0.6mm]{\color{muted}\uc}};
+  \draw[bfdlink] (10,-11) -- (138,-11);
+  \foreach \i/\own/\code/\name in {%
+      0/tvone/F1.1/{Quản trị hệ thống},
+      1/tvone/F1.2/{Quản lý thông tin danh mục},
+      2/tvone/F1.3/{Quản lý trẻ và lớp học},
+      3/tvtwo/F1.4/{Quản lý nhân sự},
+      4/tvtwo/F1.5/{Báo cáo thống kê},
+      5/tvtwo/F1.6/{Quản lý học phí},
+      6/tvone/F1.7/{Quản lý bữa ăn}}{
+    \pgfmathsetmacro{\cx}{10+\i*21.333}
+    \draw[bfdlink] (\cx,-11) -- (\cx,-13);
+    \node[bfdbox,anchor=north,fill=\own fill,draw=\own draw,text width=17mm,minimum height=11mm,align=center,
+          font=\fontsize{6.8}{7.8}\selectfont] at (\cx,-13)
+      {{\color{\own draw}\bfseries\fontsize{8}{9}\selectfont\code}\\\name};
+  }
+  \foreach \i/\k/\own/\name/\form in {%
+      0/0/tvone/{Quản trị tài khoản}/01, 0/1/tvone/{Thiết lập cấu hình vận hành}/03,
+      1/0/tvone/{Cập nhật danh mục dùng chung}/02,
+      2/0/tvone/{Quản lý hồ sơ trẻ}/04, 2/1/tvone/{Quản lý xếp lớp}/05,
+      2/2/tvtwo/{Quản lý giao nhận trẻ}/08, 2/3/tvone/{Quản lý chuyên cần}/09,
+      3/0/tvtwo/{Quản lý hồ sơ nhân sự}/06, 3/1/tvtwo/{Quản lý phân công giảng dạy}/07,
+      4/0/tvtwo/{Quản lý báo cáo}/14,
+      5/0/tvtwo/{Lập bảng phải thu}/12, 5/1/tvtwo/{Quản lý thanh toán học phí}/13,
+      6/0/tvone/{Quản lý thực đơn}/10, 6/1/tvone/{Quản lý suất ăn}/11}{
+    \pgfmathsetmacro{\lx}{2.2+\i*21.333}
+    \pgfmathsetmacro{\ly}{-28.8-\k*7.8}
+    \draw[bfdlink] (\lx,-24.1) |- (\lx+1.6,\ly);
+    \node[bfdbox,anchor=west,fill=white,draw=\own draw,text width=14.6mm,minimum height=6mm,inner sep=0.8mm,
+          font=\fontsize{5.6}{6.4}\selectfont] at (\lx+1.6,\ly) {\name\ \mbox{\color{muted}MH-\form}};
   }
   % chú thích và tổng
-  \foreach \own/\txt/\k in {sh/{Nền tảng dùng chung · TV1 đặc tả · 3 lá}/0,
-                           tvone/{TV1 · 4 nhánh F1.1, F1.2, F1.3, F1.7 · 17 lá}/1,
-                           tvtwo/{TV2 · 5 nhánh F1.4, F1.5, F1.6, F1.8, F1.9 · 23 lá}/2}{
-    \node[draw=\own draw,fill=\own fill,minimum width=4mm,minimum height=3mm,inner sep=0] at (2+\k*48,-50) {};
-    \node[anchor=west,font=\fontsize{7}{8}\selectfont] at (5+\k*48,-50) {\txt};
+  \foreach \own/\txt/\k in {tvone/{TV1 chủ trì 4 nhánh F1.1, F1.2, F1.3, F1.7}/0,
+                           tvtwo/{TV2 chủ trì 3 nhánh F1.4, F1.5, F1.6 và form MH-08}/1}{
+    \node[draw=\own draw,fill=\own fill,minimum width=4mm,minimum height=3mm,inner sep=0] at (2+\k*68,-57.5) {};
+    \node[anchor=west,font=\fontsize{7}{8}\selectfont] at (5+\k*68,-57.5) {\txt};
   }
-  \node[anchor=north west,draw=line,fill=hustlight!45,text width=144mm,inner sep=1.6mm,font=\fontsize{7.5}{9}\selectfont] at (0,-54)
-    {\textbf{Tổng: 10 nhánh cấp 2, 43 chức năng lá, 18 use case.} Checklist yêu cầu ≥ 6 nhánh cấp 2, mỗi thành viên ≥ 3. Tên chức năng là cụm động từ.};
+  \node[anchor=north west,draw=line,fill=hustlight!45,text width=144mm,inner sep=1.4mm,font=\fontsize{7.5}{9}\selectfont] at (0,-60.5)
+    {\textbf{7 nhánh cấp 2, 14 lá, mỗi lá một form.} Checklist yêu cầu ≥ 6 nhánh cấp 2, mỗi thành viên ≥ 3.};
 \end{tikzpicture}}
 
-% ================= 2.2 BFD cấp 3 =================
+% ================= 2.2 Chức năng chi tiết =================
 % \bfdcol{x}{rộng mm}{chủ sở hữu}{mã}{tên nhánh}{lá: mã/tên/UC}
 \newcommand{\bfdcol}[6]{%
   \pgfmathsetmacro{\bw}{#2-2.4}\pgfmathsetmacro{\lw}{#2-8.4}%
@@ -61,7 +70,7 @@
     \coordinate (prev) at ($(L.south west)+(0,-1.7mm)$);
   }}
 
-\ContentSlide{2.2 · BFD cấp 3 · Nền tảng và TV1 (1/2)}{}
+\ContentSlide{2.2 · Chức năng chi tiết · Nền tảng và TV1 (1/2)}{}
 {docs/analysis/diagrams/bfd-toan-he-thong.md §2, §3 · docs/analysis/diagrams/bfd-tv1.md}
 {%
 \begin{tikzpicture}[x=1mm,y=1mm]
@@ -83,7 +92,7 @@
     F1.2.4/{Tra cứu danh sách theo ngày, đối chiếu hồi tố và tổng hợp sĩ số}/{UC-12, 17}}
 \end{tikzpicture}}
 
-\ContentSlide{2.2 · BFD cấp 3 · TV1 (2/2)}{}
+\ContentSlide{2.2 · Chức năng chi tiết · TV1 (2/2)}{}
 {docs/analysis/diagrams/bfd-toan-he-thong.md §2, §3 · docs/analysis/diagrams/bfd-tv1.md}
 {%
 \begin{tikzpicture}[x=1mm,y=1mm]
@@ -99,11 +108,11 @@
     F1.7.3/{Chốt danh sách và số suất ăn theo bữa}/UC-15,
     F1.7.4/{Điều chỉnh suất sau chốt và đối chiếu giao nhận}/UC-15}
   \node[anchor=north west,draw=line,fill=hustlight!45,text width=144mm,inner sep=1.6mm,font=\fontsize{7.5}{9}\selectfont] at (0,-55)
-    {\textbf{Luồng sang nhánh khác.} F1.3 nhận lượt đón từ F1.8 (nguồn duy nhất của “Có mặt”, QT-DT-01) và gửi số ngày có mặt đã khóa cho F1.6.
+    {\textbf{Luồng sang nhóm khác (mã khảo sát).} F1.3 nhận lượt đón từ F1.8 (nguồn duy nhất của “Có mặt”, QT-DT-01) và gửi số ngày có mặt đã khóa cho F1.6.
      F1.7 nhận bản bàn giao 08:30 từ F1.3 (QT-SA-01).};
 \end{tikzpicture}}
 
-\ContentSlide{2.2 · BFD cấp 3 · TV2 (1/2)}{}
+\ContentSlide{2.2 · Chức năng chi tiết · TV2 (1/2)}{}
 {docs/analysis/diagrams/bfd-toan-he-thong.md §2, §3 · docs/analysis/diagrams/bfd-tv2.md}
 {%
 \begin{tikzpicture}[x=1mm,y=1mm]
@@ -126,7 +135,7 @@
     F1.6.5/{Theo dõi công nợ}/UC-07}
 \end{tikzpicture}}
 
-\ContentSlide{2.2 · BFD cấp 3 · TV2 (2/2)}{}
+\ContentSlide{2.2 · Chức năng chi tiết · TV2 (2/2)}{}
 {docs/analysis/diagrams/bfd-toan-he-thong.md §2, §3 · docs/analysis/diagrams/bfd-tv2.md}
 {%
 \begin{tikzpicture}[x=1mm,y=1mm]
@@ -144,7 +153,7 @@
     F1.9.3/{Xem, phản hồi, duyệt}/UC-10,
     F1.9.4/{Tổng hợp toàn trường}/UC-10}
   \node[anchor=north west,draw=line,fill=hustlight!45,text width=67.6mm,inner sep=1.6mm,font=\fontsize{7.5}{9}\selectfont] at (77,-42)
-    {\textbf{Kiểm tra đủ.} 43 lá, mỗi lá thuộc ít nhất một trong 18 use case. TV1 có 17 lá, TV2 có 23 lá, nền tảng F1.0 có 3 lá.};
+    {\textbf{Kiểm tra đủ.} 43 chức năng theo mã khảo sát, mỗi chức năng thuộc ít nhất một trong 18 use case. TV1 có 17, TV2 có 23, nền tảng F1.0 có 3.};
 \end{tikzpicture}}
 
 % ================= 2.3 Sơ đồ lớp: tổng quan =================
@@ -177,7 +186,7 @@
   \swatch{tvtwo}{}\enspace Dữ liệu TV2 (D5, D6, D7, D9, D10)\\
   \swatch{sh}{dashed}\enspace Lớp đã vẽ đủ ở hình khác\\[1.2mm]
   Bội số: \textbf{1} đúng một, \textbf{0..1} tối đa một, \textbf{0..*} nhiều.\\
-  Mỗi lớp có \texttt{id} và các thuộc tính tiêu biểu. Thuộc tính đầy đủ, khóa và ràng buộc ở ERD.\\[1.2mm]
+  Mỗi lớp có \texttt{id} và các thuộc tính tiêu biểu. Sau khi gộp bốn lớp quan hệ 1–1, ERD hiện còn 48 thực thể.\\[1.2mm]
   {\color{hustred}\bfseries 4 góc nhìn, 7 hình}\\
   Hồ sơ và lớp (2) · Vận hành trong ngày (2) · Học phí và công nợ (2) · Báo cáo và quản trị (1).}
 \end{minipage}

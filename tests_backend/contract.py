@@ -1,4 +1,4 @@
-"""Hợp đồng của 107 thao tác, viết tách khỏi `src/`.
+"""Hợp đồng của mọi thao tác, viết tách khỏi `src/`.
 
 - Cột vai chép từ Phụ lục A của `docs/design/ma-tran-chuc-nang.md`
   (HT=bgh, PHT=deputy, GV=gv gv2 gv3, Trực=truc, NH=nh, HY=hy, CC=cc, TD=td).
@@ -18,6 +18,8 @@ INTAKE = ("dot?:n tre?:n ma_tre?:t ho_ten?:t ngay_sinh?:d dinh_danh?:t khac_tre?
 # Trường con của một dòng giấy tờ trong hồ sơ tiếp nhận.
 PAPER_ROW = "id?:n loai:t moc_nop:d doi_chieu:s(Thiếu|Đã đối chiếu) hen_bo_sung?:d ngay_nhan?:d"
 SRC = "s(Có mặt tại mốc chốt|Bản bàn giao)"
+# Trường con của một trẻ trong lần trả theo nhóm (UC-09 bước 4): người nhận và giờ giao riêng từng trẻ.
+DEPARTURE_ROW = "tre:n gio?:h giamHo?:n uyQuyen?:n yeuCau?:n ghi_chu?:t"
 # Ghi chú theo dòng số liệu và tệp minh chứng của bản nháp báo cáo (UC-10 bước 3).
 REPORT_EXTRAS = " ghi_chu_dong?:r(100) dinh_kem?:r(5)"
 
@@ -31,7 +33,7 @@ TABLE = [
     ("01", "revoke", "bgh", "id:n"),
     ("02", "catalog", BGH + " kt",
      "loai:s(Biểu phí|Loại miễn giảm|Lịch nghỉ|Loại báo cáo|Danh mục trường|Năm học|Nhóm tuổi) "
-     "ma:t gia_tri:t tu_ngay:d den_ngay?:d chi_tieu?:s(SS|CC|THU|SUAT) "
+     "ma:t gia_tri:t tu_ngay:d den_ngay?:d chi_tieu?:s(SS|CC|THU|SUAT|CONGNO) "
      "bo_phan?:s(Giáo vụ|Giáo viên|Kế toán|Bếp) pham_vi?:t ky?:m han_gui?:d"),
     ("02", "class", BGH + " vp", "ma:t nam_hoc:t nhom_tuoi:t chi_tieu:n tu_ngay:d den_ngay?:d"),
     ("02", "class_approve", BGH, "id:n quyet_dinh:t"),
@@ -104,6 +106,7 @@ TABLE = [
     ("08", "absence", "vp " + GV, "tre:n tu_ngay:d den_ngay:d ly_do:t kenh:s(Điện thoại|Zalo|Đơn phụ huynh) nguoi_bao:t"),
     ("08", "trip", GV + " truc", "tre:n loai:s(Đón|Trả) gio?:h giamHo?:n uyQuyen?:n yeuCau?:n ghi_chu?:t"),
     ("08", "group_arrival", GV + " truc", "ds_tre:t gio?:h ghi_chu?:t"),
+    ("08", "group_departure", GV + " truc", "ds_tra:r(100)"),
     ("08", "cancel", GV + " truc", "id:n ly_do:t"),
     ("08", "cancel_decide", BGH + " hy", "id:n " + QD),
     ("08", "pickup_request", GV + " truc", "luotDon:n ho_ten:t quan_he:t sdt:t cccd:t"),
@@ -135,10 +138,11 @@ TABLE = [
     ("12", "bill_publish", "kt", "id:n"),
     ("13", "receipt", "kt", "tre:n so_bien_lai:t so_tien:n phuong_thuc:s(Tiền mặt|Chuyển khoản) doi_chieu?:s(Đã đối chiếu)"),
     ("13", "credit", "kt", "soDu:n khoanDich:n so_tien:n"),
+    ("13", "debt_reminder", "kt", "bang:n kenh:s(Điện thoại|Tin nhắn|Trực tiếp|Giấy báo) noi_dung:t"),
     ("13", "voucher", "kt", "tre:n loai:s(Điều chỉnh khoản|Sửa biên lai|Hoàn số dư có|Hoàn chênh lệch thôi học) "
                             "khoanGoc?:n phieuGoc?:n chieu_dieu_chinh?:s(Tăng|Giảm) so_tien:n giam_chua_thu?:c ly_do:t"),
     ("13", "voucher_decide", BGH, f"id:n {QD} ly_do?:t"),
-    ("14", "report", "vp kt bep " + GV, "loai:s(SS|CC|THU|SUAT) ten_bao_cao?:t hinh_thuc:s(Định kỳ|Đột xuất) ky:m "
+    ("14", "report", "vp kt bep " + GV, "loai:s(SS|CC|THU|SUAT|CONGNO) ten_bao_cao?:t hinh_thuc:s(Định kỳ|Đột xuất) ky:m "
                                         "pham_vi:t ma_su_viec?:t su_viec?:t han_rieng?:d "
                                         "tiep_nhan?:s(Tiếp nhận bàn giao) ghi_chu?:t" + REPORT_EXTRAS),
     ("14", "report_edit", "vp kt bep " + GV, "id:n ghi_chu?:t" + REPORT_EXTRAS + " bo_dinh_kem?:r(5)"),
@@ -165,6 +169,7 @@ SAMPLE = {"n": 1, "c": 1, "t": "Nội dung thử", "d": "2026-10-20", "h": "08:0
 # Một dòng đúng kiểu cho từng trường danh sách. Nội dung tệp là base64 của "%PDF-1.4".
 ROW_SAMPLE = {"giay_to": {"loai": "Khai sinh", "moc_nop": "2026-10-20", "doi_chieu": "Thiếu"},
               "ghi_chu_dong": {"dong": "A", "ghi_chu": "Nội dung thử"},
+              "ds_tra": {"tre": 1, "gio": "08:00", "giamHo": 1},
               "dinh_kem": {"ten": "minh-chung.pdf", "noi_dung": "JVBERi0xLjQ="}, "bo_dinh_kem": {"id": 1}}
 
 

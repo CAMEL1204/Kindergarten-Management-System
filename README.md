@@ -29,7 +29,7 @@ Cần Python 3.10 trở lên (đã chạy trên 3.11). Hệ thống chỉ dùng 
 python prototype/server.py
 ```
 
-Mở `http://127.0.0.1:8000/`: trang gốc là form đăng nhập. Lần chạy đầu tự dựng `database/kindergarten_demo.db` từ `schema_sqlite.sql` và `seed_demo.sql`. Mỗi lần chạy, máy chủ bổ sung Email/SĐT giả và mật khẩu ban đầu cho tài khoản còn thiếu (không tạo trùng, không đặt lại mật khẩu đã đổi), sinh tệp đăng nhập cục bộ `database/demo-logins.local.md` (nằm trong `.gitignore`), rồi ghi bù bản bàn giao sáng nếu đã qua mốc. Đổi cổng bằng `--port 8080`, dùng cấu hình khác bằng `--config đường_dẫn.json`. Đổi ngày giờ nghiệp vụ bằng `--day 2026-10-14 --time 08:30` rồi mở lại máy chủ; màn hình chỉ hiển thị ngày giờ này và máy chủ bỏ qua `?date=`, `?time=` trên địa chỉ.
+Mở `http://127.0.0.1:8000/`: trang gốc là form đăng nhập. Lần chạy đầu tự dựng `database/kindergarten_demo.db` từ `schema_sqlite.sql`, `seed_demo.sql`, `seed_demo_rosters.sql` và `seed_demo_history.sql` (trọn tháng 9/2026 của lớp C, [bảng đối chứng](docs/doi-chung-bao-cao.md)). Mỗi lần chạy, máy chủ bổ sung Email/SĐT giả và mật khẩu ban đầu cho tài khoản còn thiếu (không tạo trùng, không đặt lại mật khẩu đã đổi), sinh tệp đăng nhập cục bộ `database/demo-logins.local.md` (nằm trong `.gitignore`), rồi ghi bù bản bàn giao sáng nếu đã qua mốc. Đổi cổng bằng `--port 8080`, dùng cấu hình khác bằng `--config đường_dẫn.json`. Đổi ngày giờ nghiệp vụ bằng `--day 2026-10-14 --time 08:30` rồi mở lại máy chủ; màn hình chỉ hiển thị ngày giờ này và máy chủ bỏ qua `?date=`, `?time=` trên địa chỉ.
 
 Lệnh sau **xóa và dựng lại CSDL demo mặc định**. Chỉ dùng để làm mới dữ liệu mẫu sau khi sao lưu. Để giữ dữ liệu hiện có, xem phần chuyển đổi bên dưới.
 
@@ -62,7 +62,7 @@ Mọi tài khoản demo dùng chung một mật khẩu ban đầu (`demo.initial
 - **Quên mật khẩu:** `POST /api/password/forgot` (`dinh_danh` là Email hoặc SĐT) sinh OTP giả lập lưu tạm trong máy chủ; phản hồi và giao diện không chứa mã. Cấu hình demo ghi mã ra cửa sổ đang chạy máy chủ, không gửi SMTP/SMS. `POST /api/password/reset` (`dinh_danh`, `otp`, `mat_khau_moi`): mã dùng một lần, hết hạn theo cấu hình, sai quá số lần thử thì phải xin mã mới, xin mã mới làm mã cũ hết hiệu lực.
 - **Việc chờ duyệt:** `GET /api/inbox` gom các hàng đợi duyệt của MH-01–MH-14 theo đúng phạm vi vai đang dùng.
 
-Máy chủ cục bộ mặc định yêu cầu đăng nhập bằng tài khoản và mật khẩu. Dữ liệu trong `database/seed_demo_rosters.sql` được áp dụng khi máy chủ khởi động, kể cả với CSDL demo đã có. Trong năm học 2026–2027, An phụ trách lớp A, Hà phụ trách lớp B và Mai phụ trách lớp C. Ca chủ nhiệm là 07:00–17:30. Ngày 16/10/2026 vẫn hiển thị Hà nghỉ phép theo đơn đã duyệt.
+Máy chủ cục bộ mặc định yêu cầu đăng nhập bằng tài khoản và mật khẩu. Dữ liệu trong `database/seed_demo_rosters.sql` được áp dụng khi máy chủ khởi động, kể cả với CSDL demo đã có. `database/seed_demo_history.sql` chỉ nạp một lần khi dựng CSDL mới. Trong năm học 2026–2027, An phụ trách lớp A, Hà phụ trách lớp B và Mai phụ trách lớp C. Ca chủ nhiệm là 07:00–17:30. Ngày 16/10/2026 vẫn hiển thị Hà nghỉ phép theo đơn đã duyệt.
 
 ## Kiến trúc
 
@@ -80,6 +80,7 @@ prototype/         Giao diện HTML/JS (MH-01 đến MH-14) gọi API JSON
 ```
 
 - TV1 và TV2 không import lẫn nhau. Hai bên chỉ gặp nhau qua lớp trừu tượng trong `src/shared/contracts.py` và sự kiện trong `src/shared/events.py`; lớp cụ thể được tiêm qua hàm khởi tạo tại `src/app.py`.
+- Không phân hệ nào viết tên bảng nội bộ của phân hệ kia trong câu SQL. Kiểm tra nghiệp vụ gọi hợp đồng, câu dựng màn hình đọc view `XEM_...` do bên sở hữu công bố ([sơ đồ gói, mục 3.2](docs/design/so-do-goi.md)).
 - `domain/` và `services/` không có SQL. `tests/test_architecture.py` đọc import và nội dung tệp để kiểm tra các quy tắc này.
 - Mỗi yêu cầu ghi chạy trong một giao dịch `BEGIN IMMEDIATE`; lỗi ở bất kỳ bước nào (kể cả ở phân hệ kia) hoàn tác toàn bộ.
 
@@ -87,18 +88,20 @@ prototype/         Giao diện HTML/JS (MH-01 đến MH-14) gọi API JSON
 | --- | --- | --- |
 | `AccountDirectory`, `GrantQuery`, `CatalogQuery` | TV1 (F1.0) | Actor (RBAC), NV06, NV09 |
 | `EnrollmentQuery`, `CustodyQuery` | TV1 (NV02, NV01) | NV06, NV08, NV09 |
-| `AttendanceRecorder`, `AttendanceQuery` | TV1 (NV03) | NV08 báo lượt đón, NV06 đối soát tiền ăn |
+| `AttendanceRecorder`, `AttendanceQuery` | TV1 (NV03) | NV08 báo lượt đón và hủy báo nghỉ, NV06 đối soát tiền ăn |
 | `TeachingScope`, `TripQuery` | TV2 (NV05, NV08) | Phạm vi giáo viên, chuyên cần, chốt suất, bản bàn giao sáng (dữ liệu có tại mốc) |
+| `StaffDirectory` | TV2 (NV04) | Đăng nhập, tài khoản, danh sách đủ điều kiện đứng lớp |
+| `FeeUsageQuery` | TV2 (NV06) | F1.0 không sửa biểu phí và lịch nghỉ đã dùng lập phải thu |
 | `HomeroomQuery`, `HomeroomPlanner` | TV2 (NV05) | NV02 mở lớp năm học: GVCN hiện tại, trình phương án GVCN lớp mới |
 | `ClassOpeningRecorder` | TV1 (NV02) | NV05 báo phương án GVCN đã duyệt để lớp mới vào vận hành |
-| `ReportMetric` | TV2 định nghĩa; TV1 cài SS, CC, SUAT; TV2 cài THU | NV09 |
+| `ReportMetric` | TV2 định nghĩa; TV1 cài SS, CC, SUAT; TV2 cài THU, CONGNO | NV09 |
 
 ## Mẫu thiết kế
 
 | Mẫu | Nhóm | Ở đâu | Ghi chú |
 | --- | --- | --- | --- |
 | Command | Hành vi | `src/shared/commands.py`, `ACTIONS` của mỗi dịch vụ | Mỗi thao tác màn hình là một đối tượng lệnh |
-| Template Method | Hành vi | `src/shared/approval.py` | 14 lớp duyệt của TV1 và TV2 dùng chung một thứ tự kiểm tra |
+| Template Method | Hành vi | `src/shared/approval.py` | 16 lớp duyệt của TV1 và TV2 dùng chung một thứ tự kiểm tra |
 | Observer | Hành vi | `src/shared/events.py`, `ReportFreshness` | Cầu nối: TV1 phát `SourceDataChanged`, báo cáo TV2 tự đánh dấu "Cần cập nhật" |
 | Strategy | Hành vi | `ReportMetric`, `TableExporter` | Cầu nối: chỉ tiêu của TV1 chạy trong dịch vụ báo cáo của TV2 |
 | Factory | Khởi tạo | `VoucherFactory`, `ExporterFactory` | Thêm loại chứng từ, định dạng xuất chỉ cần thêm lớp con |
@@ -134,12 +137,13 @@ node tests/ui/business-clock.test.js
 
 | Nhóm | TV1 | TV2 | Nội dung |
 | --- | --- | --- | --- |
-| Unit test (AAA, mock hợp đồng phân hệ kia) | 56 | 66 | Giá trị dưới, tại và trên biên; mock chéo `TripQuery`, `CatalogQuery`, `EnrollmentQuery`, `AttendanceRecorder`, `Ledger`; Email/SĐT, OTP, mốc bàn giao, dòng mở lớp, GVCN theo khóa |
-| Lõi dùng chung | 21 | | Lệnh, ngày giờ, sự kiện, RBAC |
-| Test tích hợp trên CSDL demo | 76 | 32 | RBAC đối chiếu ma trận chức năng (mọi cặp thao tác × vai không được phép), đăng nhập, đổi và quên mật khẩu, mở lớp năm học, bàn giao sáng tạo bù, nhắc chốt, rollback tiêm lỗi xuyên phân hệ, báo cáo khớp số tính tay, xuất Excel, HTTP biên |
-| Kiến trúc | 6 | | Không import chéo, không SQL ngoài tầng data |
+| Unit test (AAA, mock hợp đồng phân hệ kia) | 61 | 74 | Giá trị dưới, tại và trên biên; mock chéo `TripQuery`, `CatalogQuery`, `EnrollmentQuery`, `AttendanceRecorder`, `Ledger`; Email/SĐT, OTP, mốc bàn giao, dòng mở lớp, GVCN theo khóa |
+| Lõi dùng chung | 28 | | Lệnh, ngày giờ, sự kiện, RBAC, Enum trạng thái khớp ràng buộc CSDL, lớp miền không sửa được sau khi tạo |
+| Test tích hợp trên CSDL demo | 60 | 32 | RBAC đối chiếu ma trận chức năng (mọi cặp thao tác × vai không được phép), đăng nhập, đổi và quên mật khẩu, mở lớp năm học, bàn giao sáng tạo bù, nhắc chốt, rollback tiêm lỗi xuyên phân hệ, báo cáo khớp số tính tay, xuất Excel, HTTP biên |
+| Tích hợp chung và liên phân hệ | 34 | | Luồng hồi quy, hợp đồng đọc giữa hai phân hệ, số câu SQL không tăng theo số trẻ, gộp và nâng cấp CSDL, đăng nhập bắt buộc |
+| Kiến trúc và ma trận ca | 12 | | Không import chéo, không SQL ngoài tầng data, không đọc bảng nội bộ của phân hệ kia, [ma trận ca kiểm thử](docs/ma-tran-kiem-thu.md) khớp test đang có |
 
-Tổng 265 test Python (gồm các ca vận hành và chuyển đổi bổ sung) và 10 test JavaScript. Hai bộ kiểm thử lớn chạy riêng: `tests_backend/` (API) và `tests_e2e/` (trình duyệt), cách chạy ghi trong [CLAUDE.md](CLAUDE.md) và [tests_e2e/README.md](tests_e2e/README.md). Test khung ứng dụng và FAB ngày giờ chạy trên Microsoft Edge. Đặt `EDGE_PATH` nếu Edge nằm ngoài thư mục cài đặt mặc định. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do.
+Tổng 303 test Python và 10 test JavaScript. Hai bộ kiểm thử lớn chạy riêng: `tests_backend/` (API) và `tests_e2e/` (trình duyệt), cách chạy ghi trong [CLAUDE.md](CLAUDE.md) và [tests_e2e/README.md](tests_e2e/README.md). Test khung ứng dụng và FAB ngày giờ chạy trên Microsoft Edge. Đặt `EDGE_PATH` nếu Edge nằm ngoài thư mục cài đặt mặc định. Khi máy chỉ có phần của một thành viên, test tích hợp được bỏ qua kèm lý do.
 
 Mỗi thành viên làm trên nhánh riêng và gộp vào `main` qua pull request do thành viên còn lại xem xét. Quy ước mã gồm `QT-<nghiệp vụ>-<số>` cho quy tắc, `YC-<nghiệp vụ>-<số>` cho yêu cầu và `F1.x.y` cho xử lý chi tiết theo khảo sát.
 
@@ -161,7 +165,7 @@ Workflow `.github/workflows/check.yml` chạy kiểm tra ràng buộc SQLite, un
 
 ## Chuyển CSDL demo sang phiên bản 2
 
-CSDL mới chạy lược đồ nền và bước gộp D1, D7, D8, D10. Tổng số bảng vật lý sau gộp là 59. Năm view tương thích giữ các tên cũ. Bộ kiểm tra ràng buộc độc lập dùng lược đồ nền 64 bảng. Bộ unittest kiểm tra cả chuyển đổi, rollback, sao lưu và ghi nghiệp vụ trên lược đồ mới.
+CSDL mới chạy lược đồ nền và bước gộp D1, D7, D8, D10. Tổng số bảng vật lý sau gộp là 60. Năm view tương thích giữ các tên cũ. Bộ kiểm tra ràng buộc độc lập dùng lược đồ nền 65 bảng. Bộ unittest kiểm tra cả chuyển đổi, rollback, sao lưu và ghi nghiệp vụ trên lược đồ mới.
 
 Với CSDL đã tồn tại, dừng máy chủ để tránh phát sinh giao dịch giữa lúc sao chép và chuyển cấu hình. Từ thư mục gốc, chạy:
 

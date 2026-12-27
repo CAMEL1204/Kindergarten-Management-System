@@ -2,7 +2,7 @@
 import re
 
 import pytest
-from cases import CASES, NOV, OCT, bill, charges, child, move, receive, voucher
+from cases import CASES, NOV, OCT, bill, charges, child, move, overdue_bill, receive, voucher
 from playwright.sync_api import expect
 
 pytestmark = pytest.mark.p0
@@ -295,6 +295,7 @@ def test_print_shows_no_raw_column_names(web, api, owing):
 def test_credit_is_used_when_the_next_bill_is_published(web, api, owing):
     """HP05 nhánh A, QT-HP-07: dư có tự trừ vào bảng kỳ sau lúc phát hành."""
     tre, due = owing
+    others = sum(row["du_con_lai"] for row in api.panel("kt", "13", "credit"))  # Dư có sẵn của trẻ khác trong dữ liệu mẫu.
     receive(api, tre, due + 300000, "BL-DU")
     key = bill(api, tre, NOV, step=2)
     screen = web.screen("kt", "12")
@@ -302,7 +303,7 @@ def test_credit_is_used_when_the_next_bill_is_published(web, api, owing):
     screen.expect_done()
     assert debt(api, tre) == total(api, key) - 300000
     payments = web.screen("kt", "13", tab="credit", period="*")
-    expect(payments.metric("Số dư có thể cấn trừ")).to_have_text(vnd(0))
+    expect(payments.metric("Số dư có thể cấn trừ")).to_have_text(vnd(others))
 
 
 @pytest.mark.parametrize("extra,status", [(-1, 200), (0, 200), (1, 409)], ids=["thiếu 1đ", "vừa đủ", "vượt 1đ"])
@@ -350,6 +351,44 @@ def test_rejected_voucher_needs_a_reason(web, api):
     drawer.expect_error()
     assert api.snapshot() == before
     assert drawer.fill({"ly_do": "Thiếu căn cứ"}).submit().status == 200
+
+
+def test_overdue_debt_is_listed_and_reminders_are_kept(web, api):
+    """F1.6.5, YC-HP-04: kế toán lọc nợ quá hạn, ghi lần nhắc và xem lại lịch sử, dù bộ chọn kỳ đang ở kỳ khác."""
+    tre = child(api)
+    key = overdue_bill(api, tre)
+    name = api.get("TRE", tre)["ho_ten"]
+    screen = web.screen("kt", "13", tab="overdue", record=key, period="2026-11")
+    expect(screen.page.locator("#api-period-label")).to_be_hidden()
+    expect(screen.selected).to_contain_text(name)
+    expect(screen.selected).to_contain_text("Chưa nhắc")
+    expect(screen.selected).to_contain_text(vnd(total(api, key)))
+    with screen.page.expect_download() as saved:
+        screen.page.locator('#api-export-actions [data-export="xlsx"]').click()
+    assert saved.value.suggested_filename == "MH-13-overdue.xlsx"
+    screen.selected.locator('[data-office-action="debt_reminder"]').click()
+    drawer = screen.drawer.expect_open()
+    assert drawer.fill({"kenh": "Tin nhắn", "noi_dung": "Nhắc nộp học phí tháng 10"}).submit().status == 200
+    screen.expect_done()
+    screen.open(tab="overdue", record=key)
+    expect(screen.selected).to_contain_text("Đã nhắc")
+    screen.lookup("reminders")
+    expect(screen.row(name)).to_contain_text("Tin nhắn")
+
+
+def test_paid_bill_leaves_the_overdue_list(web, api):
+    tre = child(api)
+    key = overdue_bill(api, tre)
+    receive(api, tre, total(api, key))
+    screen = web.screen("kt", "13", tab="overdue")
+    expect(screen.row(api.get("TRE", tre)["ho_ten"])).to_have_count(0)
+
+
+def test_principal_sees_overdue_debt_without_the_button(web, api):
+    key = overdue_bill(api)
+    screen = web.screen("bgh", "13", tab="overdue", record=key)
+    expect(screen.selected).to_contain_text("Chưa nhắc")
+    expect(screen.page.locator('[data-office-action="debt_reminder"]')).to_have_count(0)
 
 
 def test_receipt_is_kept_when_it_is_corrected(web, api, owing):

@@ -81,8 +81,8 @@ class MainGuardianApproval(BirthdateApproval):
 
 
 class ChildService:
-    def __init__(self, children, enrollment):
-        self.children, self.enrollment = children, enrollment
+    def __init__(self, children, enrollment, trips):
+        self.children, self.enrollment, self.trips = children, enrollment, trips
         self.intakes = IntakeApproval(children)
         self.birthdates = BirthdateApproval(children)
         self.main_guardians = MainGuardianApproval(children)
@@ -166,7 +166,7 @@ class ChildService:
         """Lưu nháp: tạo hồ sơ mới, hoặc gắn phần bổ sung vào đúng hồ sơ nháp đang mở lại (dot)."""
         key, child, warning = self._save_intake(actor, data)
         return self._with_warning({"id": key, "tre": child,
-                                   "con_thieu": self.children.intake_checklist(key, actor.day).items}, warning)
+                                   "con_thieu": list(self.children.intake_checklist(key, actor.day).items)}, warning)
 
     def submit_intake(self, actor, data):
         """Trình duyệt: lưu phần vừa nhập rồi chuyển Nháp sang Chờ duyệt khi đủ mục bắt buộc.
@@ -358,7 +358,7 @@ class ChildService:
         row = self.children.authorization(data["id"])
         StandingAuthorization.ensure_not_revoked(row["luc_thu_hoi"])
         rule(actor.day < row["den_ngay"], "Giấy ủy quyền đã hết hạn.")
-        rule(not self.children.authorization_used_after(row["id"], actor.stamp),
+        rule(not self.trips.authorization_used_after(row["id"], actor.stamp),
              "Có lượt trả đã dùng giấy kể từ thời điểm thu hồi.")
         self.children.revoke_authorization(data["id"], actor.stamp)
         child = self.children.guardian(row["giamHo"])["tre"]

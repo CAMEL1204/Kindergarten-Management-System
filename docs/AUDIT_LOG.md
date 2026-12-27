@@ -1154,3 +1154,121 @@ Các test trình duyệt đổi theo giao diện mới: đăng nhập vào Việ
 - Workflow `check.yml` trên GitHub, vì chưa đẩy.
 - Chế độ vận hành với dữ liệu thật và nhiều người dùng cùng lúc.
 - Trọn bộ `tests_api/` cũ.
+
+## Sửa theo danh sách việc cần sửa (27/12/2026)
+
+Phạm vi: việc 1–8 của [checklist-can-sua.md](checklist-can-sua.md), trên nhánh `ui-ux` (`8a571ed`). Các dòng 1.1, 1.2, 1.3, 2.3, 4.5, 5.1 ở mục "Đối chiếu checklist nhóm 02 người" là tình trạng trước lần sửa này.
+
+### Lỗi tìm thấy khi sửa, đã sửa
+
+| Lỗi | Test |
+| --- | --- |
+| Ngừng lớp (MH-02) vẫn được khi lớp còn phân công đã duyệt hoặc chờ duyệt. Dòng thuộc phương án để trống trạng thái, mã cũ chỉ xem trạng thái của dòng. Trái QT-PC-01 | `test_khong_ngung_lop_con_phan_cong`, `test_phuong_an_cho_duyet_giu_lop_ban_nhap_thi_khong`, `test_class_assigned_counts_drafts_only_without_a_date` |
+
+### Biên đã kiểm
+
+| Phần | Giá trị |
+| --- | --- |
+| Trả nhóm | 1, 35, 36, 100, 101 trẻ, danh sách rỗng, trẻ trùng. Giờ giao ngay trước, đúng, ngay sau giờ đón và giờ ghi. Ủy quyền hết hạn trước, đúng, sau ngày trả; thu hồi trước, đúng, sau giờ giao |
+| Khóa kỳ | 08:59 và 09:00 của ngày học cuối, ngày cuối là ngày nghỉ hoặc cuối tuần, kỳ không có ngày học, kỳ còn đề nghị chờ |
+| Nhắc nợ | Đúng hạn nộp, sau hạn 1 ngày, nợ 0 đồng và 1 đồng, nợ đã cấn trừ hết, trẻ thôi học, bảng chưa phát hành |
+| Dữ liệu mẫu | Bốn chỉ tiêu, nợ, dư, quyết toán tiền ăn khớp bảng tính tay. Mỗi ngày có mặt có đúng một lượt đón, một lượt trả, một suất mỗi bữa |
+| Truy vấn | Thêm 100 trẻ vào một lớp, số câu SQL của mọi màn hình và Việc chờ duyệt không đổi. Quyền vừa thu hồi có tác dụng ở lần mở kế tiếp |
+| Hợp đồng đọc | Khoảng [từ, đến) của kỳ thu và phân công ở ngày trước, đúng, sau hai đầu. CSDL cũ thiếu view hoặc có view sai, nâng cấp hai lần |
+| Ngừng lớp | Phân công đến hết 13/11: ngừng từ 12/11 và 13/11 bị từ chối, từ 14/11 được. Phương án nháp không giữ lớp, chờ duyệt thì giữ |
+| Bản in | Có và không có dòng, theo bộ lọc, báo cáo nháp, ghi chú chứa thẻ HTML, trình duyệt chặn cửa sổ mới, dựng tệp PDF khổ dọc và ngang |
+
+So màn hình trước và sau khi thay bảng bằng view: 488 lượt mở theo màn hình, vai, ngày, giờ. Dữ liệu giống hệt, số câu SQL bằng nhau.
+
+### Kết quả chạy
+
+- `tests_backend/`: 18.266. `tests_e2e/`: 1.140. `tests/`: 288.
+- Test Node: 10. `on-tap/tests`: 462. Test API cũ được giữ: 404. Ràng buộc CSDL: đạt.
+- Test API cũ được giữ từng đỏ 14 ca vì đếm số kỳ thu và số khoản của dữ liệu mẫu nhỏ. `tests_api/harness.py` nay dựng CSDL không có dữ liệu tháng 9, giống `tests/support.py`. Không sửa điều kiện kiểm tra nào.
+- `test_real_lessons_render_on_phone` của trang ôn tập đỏ một lần khi chạy song song. Chạy riêng hai lần và chạy cả bộ thêm ba lần đều đạt. Chưa rõ nguyên nhân lần đỏ đó.
+
+### Chưa kiểm
+
+- In ra máy in thật và lưu PDF trên Edge, Firefox. Mới dựng PDF bằng Chrome.
+- Báo cáo dài hơn một trang giấy.
+- Trọn bộ `tests_api/` cũ.
+- Hai người ghi nhắc nợ cho cùng một bảng cùng lúc.
+- Giảng viên có chấp nhận view dùng chung là hợp đồng (4.5) và tên màn hình `MH-NN` (2.4) hay không.
+
+## Enum trạng thái và đóng gói lớp miền (27/12/2026)
+
+Phạm vi: phần còn thiếu của tiêu chí 2.4, 3.2, 4.4, 5.1 sau khi đối chiếu lại phiếu chấm, trên nhánh `ui-ux`.
+
+### Đã sửa
+
+| Việc | Kết quả |
+| --- | --- |
+| Trạng thái viết bằng chuỗi rải rác | Enum ở `src/shared/statuses.py` và ở domain của từng nghiệp vụ. Giá trị khớp ràng buộc `CHECK` của 11 cột |
+| Thuộc tính công khai của lớp miền gán lại được | 29 lớp dùng `@immutable`. `Account`, `OneTimeCode` giữ trạng thái trong trường riêng tư |
+| Ba hàm không nơi nào gọi | Đã bỏ `ExporterFactory.formats`, `DailyAttendance.lock_due`, `EventBus.handler_count` |
+| Số liệu cũ trong slide và kịch bản thuyết trình | Lấy lại theo mã ngày 27/12. Mức tự chấm lần 1 giữ nguyên |
+| Kịch bản demo dùng ô chọn vai và ngày trên màn hình, nay không còn | Viết lại theo đăng nhập và `--day`. Các thao tác ghi ở bước 5, 6, 8, 9 và kết quả bước 10 đã chạy thử qua API trên CSDL tạm |
+
+### Biên đã kiểm
+
+Trước đó đổi thử 40 phép so sánh trong mã, `tests/` bắt được 31. Trong chín chỗ lọt, ba chỗ không làm đổi kết quả nên không cần test. Sáu chỗ còn lại nay có test, đổi thử lại đều bị bắt:
+
+| Phần | Giá trị |
+| --- | --- |
+| Mật khẩu | Độ dài tối thiểu 0 bị từ chối, 1 được nhận. `n` bằng 1 bị từ chối, 2 được nhận |
+| Loại báo cáo | Hiệu lực bắt đầu đúng ngày đầu kỳ và muộn hơn một ngày. Hiệu lực kết thúc đúng ngày đầu kỳ và trước ngày đó |
+| Mốc giờ vận hành | Hai mốc bằng nhau và lệch một phút ở từng cặp mốc |
+| Nhận trẻ hộ | Duyệt đúng phút trả và sau một phút. Yêu cầu chưa duyệt, sai lượt đón, chưa có lượt đón |
+| Sửa biên lai | Số thu sau sửa là 1, 0, -1 đồng |
+| Tệp đính kèm báo cáo | Tên 120 và 121 ký tự. Gói Office thiếu từng phần bắt buộc |
+| Lớp miền | Gán lại, xóa thuộc tính, sửa dòng dữ liệu bên trong, sửa dòng gốc sau khi tạo đối tượng |
+
+### Kết quả chạy
+
+- `tests/`: 301. `tests_backend/`: 18.266. `tests_e2e/`: 1.140. Test Node: 10.
+- Test API cũ được giữ: 404. `on-tap/tests`: 462. Ràng buộc CSDL: đạt.
+- Khi chạy `tests_e2e/`, máy chủ thử in một lần `database disk image is malformed`, không test nào đỏ. Bộ thử chép đè CSDL tạm giữa hai test, có thể trùng lúc trang cũ còn gửi yêu cầu. Chưa tái hiện riêng để xác nhận.
+
+### Chưa kiểm
+
+- Đổi thử phép so sánh ở tầng services, data và presentation. Mới làm ở các chỗ đã chọn.
+- Các bước demo trên trình duyệt. Mới chạy thử qua API.
+- Ảnh màn hình và hình vẽ sơ đồ lớp trong slide vẫn là bản cũ.
+
+## Báo cáo công nợ và tên màn hình (27/12/2026)
+
+Phạm vi: phần còn thiếu của tiêu chí 1.2 và 2.4, trên nhánh `ui-ux`.
+
+### Đã sửa
+
+| Việc | Kết quả |
+| --- | --- |
+| TV2 mới có một báo cáo riêng (THU) | Thêm chỉ tiêu `CONGNO` do Kế toán lập, đi qua lập, gửi, duyệt như các báo cáo khác. Chụp còn nợ, phải thu, đã thu và cấn trừ, quá hạn cuối kỳ |
+| Phát hành bảng phải thu và sửa kỳ thu không báo cho báo cáo | `BillingService` phát `SourceDataChanged`. Báo cáo công nợ đã duyệt chuyển "Cần cập nhật" |
+| Hộp việc chờ duyệt viết trạng thái bằng chuỗi, hai lệnh import thừa | Dùng `ConfirmationStatus`, `TripStatus`, `ReportStatus`. Đã bỏ import thừa |
+| Tên màn hình khác mẫu `frm…_dm_`, `frm…_nv_` | Thêm bảng đối chiếu trong [screen-map.md](design/screen-map.md#đối-chiếu-tên-form-với-tài-liệu-hướng-dẫn). Mã nguồn vẫn dùng `MH-NN` |
+| Slide ghi 10 nhánh BFD, tài liệu phân tích ghi 7 nhánh | Slide và kịch bản vẽ lại theo 7 nhánh, 14 lá. 43 mã khảo sát được gọi là chức năng chi tiết |
+| Nút "Mở chi tiết" trong ngăn báo cáo bị bóp dọc | Sửa trong `styles.css` |
+
+### Biên đã kiểm
+
+| Phần | Giá trị |
+| --- | --- |
+| Kỳ thu | Kỳ không có bảng, kỳ thu khác, bảng ở từng bước nháp, chờ duyệt, đã duyệt, đã phát hành |
+| Còn nợ | Chưa thu, còn đúng 1 đồng, thu đủ, thu thừa 1 đồng |
+| Quá hạn | Hạn nộp trước ngày cuối kỳ một ngày, đúng ngày cuối kỳ, sau một ngày |
+| Phạm vi | Từng lớp, tổng các lớp bằng toàn trường, trẻ chuyển lớp giữa kỳ, trẻ thôi học giữa kỳ còn nợ |
+| Nguồn đổi sau duyệt | Thu 1 đồng, phát hành thêm bảng, duyệt điều chỉnh, sửa biên lai, cấn trừ dư có, dời hạn nộp. Hai thay đổi bù nhau làm tổng nợ không đổi vẫn bị phát hiện |
+| Quyền | Bốn vai không duyệt được. Mỗi bộ phận chỉ lập được chỉ tiêu của mình |
+
+### Kết quả chạy
+
+- `tests/`: 303. `tests_backend/`: 18.302. `tests_e2e/`: 1.141. Hai tệp test Node: đạt.
+- Test API cũ được giữ: 404. `on-tap/tests`: 462. Ràng buộc CSDL: đạt.
+- Máy chủ thử của `tests_e2e/` in 12 lần `database disk image is malformed`, không test nào đỏ. Các lần đều ở yêu cầu GET. Bộ thử ghi đè tệp CSDL tạm giữa hai test (`harness.py`), ứng dụng không làm việc này. Chưa tái hiện riêng.
+
+### Chưa kiểm
+
+- Hai người cùng gửi báo cáo công nợ, hoặc thu tiền đúng lúc báo cáo đang được duyệt.
+- CSDL demo tạo trước ngày này chưa có báo cáo công nợ tháng 9. Cần dựng lại bằng `python -I database/build_demo_db.py`.
+- Ảnh màn hình trong slide và hình lớp UML vẫn là bản cũ. Hình không có `DebtMetric`.

@@ -24,12 +24,12 @@ def plan(api, kind="CC", department="Giáo viên", scope="A", deadline="2026-11-
 
 
 # ---------------------------------------------------------------- phạm vi
-@pytest.mark.parametrize("role, own", [("vp", "SS"), ("kt", "THU"), ("bep", "SUAT"), ("gv", "CC")])
-@pytest.mark.parametrize("kind", ["SS", "CC", "THU", "SUAT"])
+@pytest.mark.parametrize("role, own", [("vp", ("SS",)), ("kt", ("THU", "CONGNO")), ("bep", ("SUAT",)), ("gv", ("CC",))])
+@pytest.mark.parametrize("kind", ["SS", "CC", "THU", "SUAT", "CONGNO"])
 def test_bo_phan_chi_lap_loai_cua_minh(api, role, own, kind):
     """QT-BC-02: kế toán không có báo cáo suất ăn hay chuyên cần."""
     scope = "A" if role == "gv" else "Toàn trường"
-    assert api.do(role, "14", "report", {**BODY, "loai": kind, "pham_vi": scope}).status == (200 if kind == own else 403)
+    assert api.do(role, "14", "report", {**BODY, "loai": kind, "pham_vi": scope}).status == (200 if kind in own else 403)
 
 
 @pytest.mark.parametrize("scope, status", [("A", 200), ("B", 403), ("C", 403), ("Toàn trường", 403), ("KHONG-CO", 409)])
@@ -106,7 +106,7 @@ def test_mot_bao_cao_dinh_ky(api):
     """QT-BC-06: tối đa một báo cáo cho mỗi loại, phạm vi, kỳ; kỳ hoặc phạm vi khác thì được."""
     report(api)
     api.refused(409, "vp", "14", "report", BODY)
-    api.ok("vp", "14", "report", {**BODY, "ky": "2026-09"})
+    api.ok("vp", "14", "report", {**BODY, "ky": "2026-08"})
     api.ok("vp", "14", "report", {**BODY, "pham_vi": "A"})
 
 

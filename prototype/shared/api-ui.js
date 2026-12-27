@@ -64,6 +64,8 @@
     nguoi_duoc_thay: "Người được thay", vang_mat: "Vắng mặt", ngay_da_khoa: "Số ngày đã khóa",
     tuan: "Tuần từ", mon: "Món", mon_cu: "Món cũ", mon_moi: "Món mới", luc_thong_bao: "Lúc thông báo", luc_thay_the: "Lúc thay thế",
     co_suat: "Có suất", ly_do_loai: "Lý do không tính suất", chieu: "Chiều điều chỉnh", chieu_dieu_chinh: "Chiều điều chỉnh",
+    so_ngay_qua_han: "Số ngày quá hạn", da_thu: "Đã thu", so_lan_nhac: "Số lần đã nhắc", lan_nhac_gan_nhat: "Lần nhắc gần nhất",
+    giam_ho_chinh: "Người giám hộ chính", luc_nhac: "Lúc nhắc", so_con_no: "Còn nợ lúc nhắc", nguoi_nhac: "Người nhắc", bang: "Mã bảng phải thu",
     ngay_thu: "Ngày thu", phuong_thuc: "Phương thức", nguoi_thu: "Người thu", han_nop: "Hạn nộp", luc_phat_hanh: "Lúc phát hành",
     tu_ky: "Từ kỳ", den_ky: "Đến kỳ", muc_tien: "Mức tiền", ty_le: "Tỷ lệ (%)", khoan_ap_dung: "Khoản áp dụng",
     don_gia: "Đơn giá", lan_tinh: "Lần tính", dang_mo: "Đang mở", bang_chua_hoan_tat: "Số bảng chưa hoàn tất",
@@ -75,6 +77,8 @@
     taiKhoan: "ID tài khoản", nhanSu: "ID nhân sự", giaoVien: "ID giáo viên", phuongAn: "ID phương án", thayCho: "ID dòng được thay",
     nguoi: "ID người liên hệ", nguoiNhan: "ID người nhận", giamHo: "ID giám hộ", uyQuyen: "ID giấy ủy quyền",
     yeuCau: "ID yêu cầu nhận hộ", id_lop: "ID lớp",
+    luc_khoa_ky: "Mốc khóa kỳ", ngay_chua_chot: "Số ngày chưa chốt", cho_xac_minh: "Lượt chờ xác minh",
+    de_nghi_cho: "Đề nghị chờ duyệt", han_duyet: "Cần duyệt trước ngày",
   };
   const label = (key) => names[key] || officeLabels[key] || key.replaceAll("_", " ");
   // Giữ đồng bộ với search_text trong export_view.py.
@@ -180,8 +184,8 @@
       primary:{classes:"class", fees:"catalog", waivers:"waiver", catalog:"catalog"}, imports:["fees","catalog"]},
     "03": {tabs:{config:"Phiên cấu hình", holidays:"Lịch nghỉ & Cấu hình ngày"}, lookup:"Cấu hình ngày đã ghi nhận",
       primary:{config:"config"}, imports:["holidays"]},
-    "13": {tabs:{debts:"Công nợ", receipts:"Biên lai", credit:"Số dư cấn trừ", vouchers:"Chứng từ điều chỉnh / Hoàn tiền"},
-      primary:{receipts:"receipt", credit:"credit", vouchers:"voucher"}, lookup:"Tra cứu tài chính"},
+    "13": {tabs:{debts:"Công nợ", overdue:"Nợ quá hạn", receipts:"Biên lai", credit:"Số dư cấn trừ", vouchers:"Chứng từ điều chỉnh / Hoàn tiền"},
+      primary:{overdue:"debt_reminder", receipts:"receipt", credit:"credit", vouchers:"voucher"}, lookup:"Tra cứu tài chính"},
   };
   const billingLayout = {
     tabs:{bill:"Bảng phải thu", reconcile:"Đối soát", periods:"Kỳ thu"},
@@ -376,6 +380,7 @@
           <div class="export-actions" id="api-export-actions" hidden>
             <button type="button" class="text-button" data-export="xlsx">Xuất Excel</button>
             <button type="button" class="text-button" data-export="csv">Xuất CSV</button>
+            <button type="button" class="text-button" id="api-print-list" hidden>In hoặc lưu PDF</button>
           </div>
           <button type="button" class="primary" id="api-single-action" hidden></button>
           <button type="button" class="primary" id="api-meal-count" hidden>Chốt số suất ăn</button>
@@ -504,7 +509,11 @@
     const actions = $("api-export-actions");
     const key = panel.exportAs || (panel.key === "fees" ? "catalog" : panel.key);
     actions.hidden = panel.key !== "decision_queue" && !data.export_panels.includes(key);
-    for (const button of actions.querySelectorAll("button")) {
+    const print = $("api-print-list");
+    print.hidden = screen !== "14" || panel.key !== "school";
+    print.disabled = !rows.length;
+    print.onclick = () => printReportSummary(rows);
+    for (const button of actions.querySelectorAll("[data-export]")) {
       const format = button.dataset.export;
       button.hidden = local && format === "csv";
       button.dataset.empty = rows.length ? "0" : "1";
@@ -763,31 +772,89 @@
     };
   }
 
-  function printReceipt(row) {
-    const page = window.open("", "_blank", "popup,width=800,height=650");
-    if (!page) {
-      const frame = document.createElement("iframe");
-      frame.title = "Bản in biên lai";
-      frame.style.cssText = "position:fixed;width:1px;height:1px;left:-10000px;border:0";
-      document.body.append(frame);
-      writeReceipt(frame.contentWindow, row);
-      frame.contentWindow.addEventListener("afterprint", () => frame.remove(), { once: true });
-      return;
-    }
-    writeReceipt(page, row);
+  // Bản in mở ở cửa sổ riêng; hộp thoại in của trình duyệt có lựa chọn lưu thành PDF. Bị chặn cửa sổ thì in từ khung ẩn.
+  function printPage(title, html, landscape = false) {
+    const page = window.open("", "_blank", "popup,width=" + (landscape ? 1100 : 800) + ",height=650");
+    if (page) return writePage(page, title, html, landscape);
+    const frame = document.createElement("iframe");
+    frame.title = "Bản in";
+    frame.style.cssText = "position:fixed;width:1px;height:1px;left:-10000px;border:0";
+    document.body.append(frame);
+    writePage(frame.contentWindow, title, html, landscape);
+    frame.contentWindow.addEventListener("afterprint", () => frame.remove(), { once: true });
   }
 
-  function writeReceipt(page, row) {
+  function writePage(page, title, html, landscape) {
     if (page.opener) page.opener = null;
-    const fields = ["ma","ho_ten","ngay_thu","phuong_thuc","so_tien","so_thu","da_phan_bo","du_con_lai","nguoi_thu","trang_thai"];
-    page.document.write('<!doctype html><html lang="vi"><meta charset="utf-8"><title>Biên lai ' +
-      esc(row.so_bien_lai) + '</title><style>body{font:16px system-ui;margin:3rem;color:#171717}dl{display:grid;' +
-      'grid-template-columns:12rem auto;gap:.7rem}dt{font-weight:600}dd{margin:0}</style><main><h1>Biên lai thu tiền</h1>' +
-      '<p>Số biên lai ' + esc(row.so_bien_lai) + '</p><dl>' + fields.map(key => "<dt>" + esc(label(key)) +
-        "</dt><dd>" + esc(format(row[key])) + "</dd>").join("") + "</dl></main></html>");
+    page.document.write('<!doctype html><html lang="vi"><meta charset="utf-8"><title>' + esc(title) +
+      '</title><style>@page{size:A4' + (landscape ? " landscape" : "") + ';margin:15mm}body{font:' + (landscape ? 13 : 16) +
+      'px system-ui;margin:3rem;color:#171717}@media print{body{margin:0}}dl{display:grid;' +
+      'grid-template-columns:12rem auto;gap:.7rem}dt{font-weight:600}dd{margin:0;white-space:pre-line}' +
+      'table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{border:1px solid #767676;padding:.4rem;text-align:left;' +
+      'vertical-align:top}thead{display:table-header-group}tr{break-inside:avoid}td.number{text-align:right;white-space:nowrap}' +
+      '.sign{display:flex;justify-content:space-between;margin-top:2rem;break-inside:avoid}.sign p{min-width:14rem;text-align:center}' +
+      '</style><main>' + html + '</main></html>');
     page.document.close();
     page.focus();
     window.requestAnimationFrame(() => page.print());
+  }
+
+  const printFacts = items => "<dl>" + items.map(([name, value]) => "<dt>" + esc(name) + "</dt><dd>" + esc(value) +
+    "</dd>").join("") + "</dl>";
+  const printTable = (headings, rows) => "<table><thead><tr>" + headings.map(text => '<th scope="col">' + esc(text) + "</th>").join("") +
+    "</tr></thead><tbody>" + rows.map(row => "<tr>" + row.map(cell => typeof cell === "object" ?
+      '<td class="number">' + esc(cell.number) + "</td>" : "<td>" + esc(cell) + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+  const printSign = who => '<div class="sign"><p>In lúc ' + esc(format(day + " " + time)) + "</p><p>" + esc(who) +
+    "<br>(Ký, ghi rõ họ tên)</p></div>";
+
+  function printReceipt(row) {
+    const fields = ["ma","ho_ten","ngay_thu","phuong_thuc","so_tien","so_thu","da_phan_bo","du_con_lai","nguoi_thu","trang_thai"];
+    printPage("Biên lai " + row.so_bien_lai, "<h1>Biên lai thu tiền</h1><p>Số biên lai " + esc(row.so_bien_lai) + "</p>" +
+      printFacts(fields.map(key => [label(key), format(row[key])])));
+  }
+
+  // Số liệu báo cáo in ra giống số trên màn hình, thêm đơn vị vì bản in không có chú thích cột.
+  const reportUnits = { SS:"trẻ", CC:"lượt có mặt", THU:"đồng", SUAT:"suất", CONGNO:"đồng" };
+  // Bộ phận chỉ lập chỉ tiêu của mình (QT-BC-02); máy chủ kiểm lại khi lưu.
+  const reportKinds = () => ({vp:["SS"], kt:["THU","CONGNO"], bep:["SUAT"]})[role] || ["CC"];
+  const reportNumber = row => row.gia_tri == null ? "—" : format(row.gia_tri) + (reportUnits[row.loai] ? " " + reportUnits[row.loai] : "");
+  const reportScope = row => row.pham_vi === "Toàn trường" ? row.pham_vi : "Lớp " + row.pham_vi;
+
+  function printReportSummary(rows) {
+    const filters = [reportPeriodFilter && "Kỳ " + format(reportPeriodFilter), reportDeptFilter && "Bộ phận " + reportDeptFilter,
+      reportFormFilter && "Hình thức " + reportFormFilter, statusFilter && "Trạng thái " + statusFilter,
+      $("api-search").value.trim() && "Tìm “" + $("api-search").value.trim() + "”"].filter(Boolean);
+    const progress = panelRows("report_periods").filter(item => rows.some(row => row.ky === item.ky));
+    printPage("Báo cáo tổng hợp toàn trường", "<h1>Báo cáo tổng hợp toàn trường</h1><p>Chỉ gồm phiên báo cáo đã duyệt mới nhất. " +
+      esc(filters.length ? "Đang lọc theo: " + filters.join(", ") + "." : "Gồm mọi kỳ báo cáo.") + "</p>" +
+      printTable(["Báo cáo","Kỳ","Bộ phận","Phạm vi","Giá trị lúc gửi","Phiên","Trạng thái","Người lập","Lúc duyệt"],
+        rows.map(row => [row.ten_bao_cao + " (" + row.ma + ")", format(row.ky), row.bo_phan, reportScope(row),
+          {number:reportNumber(row)}, format(row.so_phien), displayStatus("school", row), row.nguoi_lap, format(row.luc_duyet)])) +
+      (progress.length ? "<h2>Tình trạng kỳ báo cáo</h2>" + printTable(["Kỳ","Đã duyệt trên số bắt buộc","Tình trạng"],
+        progress.map(item => [format(item.ky), format(item.da_duyet) + "/" + format(item.bat_buoc), item.trang_thai])) : "") +
+      printSign("Hiệu trưởng"), true);
+  }
+
+  function printReportVersion(row) {
+    const notes = panelRows("report_notes").filter(item => item.phien === row.id);
+    const reviews = panelRows("reviews").filter(item => item.phien === row.id);
+    const files = panelRows("report_files").filter(item => item.phien === row.id);
+    const parts = panelRows("snapshots").filter(item => item.phien === row.id && item.chi_tieu !== row.loai);
+    const optional = ["ma_su_viec","su_viec","han_rieng","ghi_chu","ghi_chu_nhap"].filter(key => row[key] != null && row[key] !== "");
+    printPage("Báo cáo " + row.ma + " phiên " + row.so_phien, "<h1>" + esc(row.ten_bao_cao) + "</h1><p>Mã hồ sơ " + esc(row.ma) + "</p>" +
+      printFacts([["Kỳ báo cáo", format(row.ky)], ["Bộ phận", row.bo_phan], ["Phạm vi", reportScope(row)],
+        ["Hình thức", row.hinh_thuc], ["Phiên", format(row.so_phien)], ["Trạng thái", displayStatus("school", row)],
+        ["Giá trị lúc gửi", reportNumber(row)], ["Người lập", row.nguoi_lap], ["Lúc gửi", format(row.luc_gui) || "Chưa gửi"],
+        ["Lúc duyệt", format(row.luc_duyet) || "Chưa duyệt"], ["Trễ hạn", officeValue("tre_han", row.tre_han) || "—"],
+        ...optional.map(key => [officeLabel(key), format(row[key])])]) +
+      (parts.length ? "<h2>Số liệu thành phần lúc gửi</h2>" + printTable(["Chỉ tiêu","Số liệu"],
+        parts.map(item => [item.chi_tieu, {number:reportNumber({loai:row.loai, gia_tri:item.gia_tri})}])) : "") +
+      (notes.length ? "<h2>Ghi chú theo dòng số liệu</h2>" + printTable(["Dòng số liệu","Số liệu","Ghi chú"],
+        notes.map(item => [item.ten_dong, lineCaption(item), item.ghi_chu])) : "") +
+      (files.length ? "<h2>Tệp đính kèm</h2>" + printTable(["Tên tệp","Dung lượng"], files.map(item => [item.ten, fileSize(item.kich_thuoc)])) : "") +
+      (reviews.length ? "<h2>Quyết định và phản hồi</h2>" + printTable(["Quyết định","Người quyết định","Thời điểm","Phản hồi"],
+        reviews.map(item => [item.quyet_dinh, item.nguoi_duyet, format(item.luc_ghi), item.noi_dung || "—"])) : "") +
+      printSign("Người lập báo cáo"));
   }
 
   // Sau khi ghi xong: tải lại danh sách rồi báo kết quả. Tải lại lỗi thì vẫn nói việc đã ghi, tránh làm lại lần nữa.
@@ -1054,20 +1121,25 @@
 
   function drawAttendanceHistory(panel, rows) {
     const month = panel.key === "period";
-    $("api-title").textContent = month ? "Tháng " + format(day.slice(0,7)) + " · Chỉ tính ngày đã chốt" : "Mốc giờ theo lớp";
+    const state = month && panelRows("period_status").find(row => row.ky === day.slice(0,7) &&
+      (!group || row.lop === data.groups.find(item => String(item.id) === group)?.ma));
+    $("api-title").textContent = month ? "Tháng " + format(day.slice(0,7)) + " · Chỉ tính ngày đã chốt" +
+      (state ? " · Kỳ " + state.trang_thai.toLowerCase() : "") : "Mốc giờ theo lớp";
     $("api-search").placeholder = month ? "Tên hoặc mã trẻ" : "Tên lớp";
-    const headings = month ? ["Họ tên trẻ","Số ngày đi học","Số ngày đã chốt","Tỷ lệ đi học"] :
+    const headings = month ? ["Họ tên trẻ","Số ngày đi học","Số ngày đã chốt","Tỷ lệ đi học","Còn cần xử lý"] :
       ["Lớp","Bàn giao sáng","Giờ ghi nhận","Chốt điểm danh"];
     $("api-head").innerHTML = "<tr>" + headings.map(h => '<th scope="col">' + h + "</th>").join("") + "</tr>";
     $("api-rows").innerHTML = rows.map(row => {
-      const values = month ? [row.ngay_co_mat, row.ngay_da_khoa, row.ty_le] :
+      const open = [row.cho_xac_minh && row.cho_xac_minh + " ngày cần xác minh",
+        row.de_nghi_cho && row.de_nghi_cho + " đề nghị chờ duyệt"].filter(Boolean).join(", ");
+      const values = month ? [row.ngay_co_mat, row.ngay_da_khoa, row.ty_le, open || "Không"] :
         [shortTime(row.luc_ban_giao), row.luc_tao_ban_giao ? shortTime(row.luc_tao_ban_giao) +
           (row.ban_giao_ghi_nhan === "Tạo bù" ? " (ghi bù)" : "") : "Chưa ghi",
           row.luc_khoa_ngay ? shortTime(row.luc_khoa_ngay) : "Chưa chốt"];
       return "<tr><td><strong>" + esc(month ? row.ho_ten : row.ma) + "</strong>" +
         (month ? '<span class="meta">' + esc(row.ma) + '</span>' : "") + "</td>" +
         values.map(v => "<td>" + esc(v) + "</td>").join("") + "</tr>";
-    }).join("") || '<tr><td colspan="4" class="empty">' + ($("api-search").value || statusFilter ?
+    }).join("") || '<tr><td colspan="' + headings.length + '" class="empty">' + ($("api-search").value || statusFilter ?
       "Không có kết quả phù hợp." : month ? "Chưa có dữ liệu điểm danh trong tháng này." :
         "Chưa ghi nhận bàn giao hoặc chốt điểm danh trong ngày.") + "</td></tr>";
   }
@@ -1607,7 +1679,7 @@
     "10": {menu:["menu"], feedback:["meal_feedback"]},
     "11": {adjust:["meal_adjust"]},
     "12": {periods:["period_add"], bill:["bill"]},
-    "13": {receipts:["receipt"], credit:["credit"], vouchers:["voucher"]},
+    "13": {overdue:["debt_reminder"], receipts:["receipt"], credit:["credit"], vouchers:["voucher"]},
     "14": {mine:["report"]},
   };
   const nestedPanels = {
@@ -1688,6 +1760,7 @@
       reconcile:["Đối soát tiền ăn","So sánh ngày đi học với số tiền đã tạm thu.","bill","Về bảng thu"],
       debts:["Công nợ",outstanding ? "Chỉ hiện khoản còn nợ. Xóa lọc để xem cả khoản đã thanh toán." :
         role==="kt" ? "Chọn khoản còn nợ để ghi thu. Hệ thống phân bổ cho các khoản cũ trước." : "Kiểm tra số còn nợ theo từng kỳ thu.","receipts","Tra biên lai"],
+      overdue:["Nợ quá hạn","Gồm mọi kỳ thu đã qua hạn nộp mà còn nợ. Xuất tệp để nhắc, rồi ghi lại từng lần nhắc.","reminders","Xem lịch sử nhắc"],
       receipts:["Biên lai","Chọn biên lai để in hoặc xem cách phân bổ khoản thu.", "credit","Xem số dư"],
       mine:["Nộp báo cáo","Mở bản nháp, kiểm tra số liệu và chọn gửi. Nếu cần bổ sung, hãy đọc phản hồi trước khi lập phiên mới."],
       school:["Báo cáo toàn trường","Chọn kỳ và bộ phận để đối chiếu số đã duyệt với kế hoạch."],
@@ -1751,14 +1824,14 @@
       staff:["06","staff","Bổ sung giấy tờ"],staff_change:["06","changes","Theo dõi thay đổi"],
       plan:["07","plans","Thêm phân công"], assignment:["07","schedule","Kiểm tra lịch"],
       leave:["07","leave","Theo dõi đơn nghỉ"],trip:["09","attendance","Kiểm tra điểm danh"],
-      group_arrival:["09","attendance","Kiểm tra điểm danh"],absence:["08","absences","Xem ngày nghỉ"],
+      group_arrival:["09","attendance","Kiểm tra điểm danh"],group_departure:["08","departures","Xem lượt trả"],absence:["08","absences","Xem ngày nghỉ"],
       pickup_request:["08","requests","Theo dõi nhận hộ"],lock:["11","batches","Kiểm tra suất ăn"],
       attendance_request:["09","adjustments","Theo dõi đề nghị"], menu:["10","menu","Thêm bữa ăn"],
       meal:["10","menu","Kiểm tra thực đơn"],menu_submit:["10","menu","Theo dõi duyệt"],
       meal_count:["11","batches","Kiểm tra bảng chốt"],meal_send:["11","batches","Theo dõi thực nhận"],
       meal_adjust:["11","adjust","Xem đề nghị"], bill:["12","bill","Kiểm tra bảng thu"],
       reconcile:["12","bill","Kiểm tra trước khi trình"],bill_publish:["13","debts","Xem công nợ"],
-      receipt:["13","receipts","Xem và in biên lai"],credit:["13","debts","Kiểm tra công nợ"],
+      receipt:["13","receipts","Xem và in biên lai"],credit:["13","debts","Kiểm tra công nợ"],debt_reminder:["13","reminders","Xem lịch sử nhắc"],
       voucher:["13","vouchers","Theo dõi chứng từ"],report:["14","mine","Kiểm tra bản nháp"],
       report_edit:["14","mine","Xem phiên vừa lưu"],report_send:["14","mine","Theo dõi duyệt"],
     };
@@ -1808,10 +1881,10 @@
     guardians:["Người giám hộ","Quan hệ và liên hệ"], unassigned:["Trẻ chờ xếp lớp","Ngày dự kiến"],
     roster:["Họ tên trẻ","Thông tin lớp"], staff:["Nhân viên","Thông tin công tác"],
     schedule:["Lớp và giáo viên","Phân công"], absences:["Trẻ nghỉ học","Thông tin nghỉ"],
-    attendance:["Họ tên trẻ","Kết quả điểm danh"], adjustments:["Đề nghị điều chỉnh","Nội dung thay đổi"],
+    attendance:["Họ tên trẻ","Kết quả điểm danh"], period_status:["Lớp","Kỳ và việc còn lại"], adjustments:["Đề nghị điều chỉnh","Nội dung thay đổi"],
     menu:["Tuần thực đơn","Thông báo"], meals:["Ngày và bữa","Món ăn"],
     batches:["Lớp và bữa","Số suất ăn"], bill:["Họ tên trẻ","Kỳ và khoản thu"],
-    debts:["Họ tên trẻ","Kỳ và số tiền"], receipts:["Biên lai","Thông tin thu tiền"],
+    debts:["Họ tên trẻ","Kỳ và số tiền"], overdue:["Họ tên trẻ","Số tiền và hạn nộp"], receipts:["Biên lai","Thông tin thu tiền"],
     mine:["Báo cáo của tôi","Kỳ báo cáo"], inbox:["Báo cáo gửi đến","Đơn vị và kỳ báo cáo"],
     school:["Báo cáo toàn trường","Phạm vi tổng hợp"]
   };
@@ -1832,6 +1905,8 @@
     if (dailyTeacher() && data.groups.length === 1) {
       $("api-group-label").hidden = $("api-group").disabled = true;
     }
+    // Danh sách nợ quá hạn gồm mọi kỳ, lọc kỳ bằng cột Kỳ thu của bảng.
+    if (screen === "13") $("api-period-label").hidden = $("api-period").disabled = panelKey === "overdue" || !$("api-period").options.length;
     $("api-context-filters").hidden = ["api-group","api-period","api-status"].every(id => $(id).disabled);
     const office = workLayout();
     const activeTab = handoffTabs.find(tab => tab.keys.includes(panelKey));
@@ -2036,7 +2111,7 @@
     $("api-count").hidden = hideCount && !narrowed;
     const unit = ({children:"trẻ", unassigned:"trẻ", staff:"nhân viên", accounts:"tài khoản", intakes:"hồ sơ",
       adjustments:"đề nghị", period:"trẻ", days:"lớp", classes:"lớp", batches:"bảng chốt", receipts:"biên lai",
-      debts:"khoản thu", mine:"báo cáo", inbox:"báo cáo", school:"báo cáo"})[panel.key] || "mục";
+      debts:"khoản thu", overdue:"bảng quá hạn", reminders:"lần nhắc", mine:"báo cáo", inbox:"báo cáo", school:"báo cáo"})[panel.key] || "mục";
     $("api-count").textContent = narrowed ? rows.length + " / " + periodRows.length + " " + unit :
       hideCount ? "" : rows.length + " " + unit;
     if (!narrowed && office && screen === "05" && panel.key === "roster") {
@@ -2079,7 +2154,7 @@
         (row.con_thieu ? '<span class="meta missing">Còn thiếu: ' + esc(row.con_thieu) + "</span>" : "") +
         '</td><td class="optional-col">' + summary.map(col =>
           row[col] == null ? "" : '<span class="meta">' + esc((office ? officeLabel(col) : label(col)) + " · " +
-            (["so_tien","phai_thu","con_no","da_phan_bo","muc_tien","tien_quyet_toan"].includes(col) ?
+            (["so_tien","phai_thu","con_no","so_con_no","da_phan_bo","muc_tien","tien_quyet_toan"].includes(col) ?
               money(row[col]) : office ? officeValue(col, row[col]) : format(row[col]))) + '</span>').join("") +
         (panel.key === "bill" ? panelRows("debts").filter(charge => charge.bang === row.id).map(charge =>
           '<span class="meta">' + esc(charge.loai + " · " + money(charge.so_tien)) + '</span>').join("") : "") +
@@ -2171,6 +2246,15 @@
   const justSaved = new Set();  // Dòng vừa ghi vẫn hiện cùng kết quả dù không còn khớp bộ lọc.
   const codesKey = "kindergarten-class-codes";
   const can = (key) => data.actions.some(a => a.key === key);
+  // Ghi theo nhóm: đón chỉ cho trẻ chưa đón và không có báo nghỉ (trẻ có báo nghỉ đón riêng để xác nhận có mặt),
+  // trả cho trẻ đã đón mà chưa trả (UC-08, UC-09).
+  const GROUPS = {
+    checkin:{action:"group_arrival", verb:"Ghi đón", hint:"Tích chọn trẻ đã đến để ghi đón",
+      all:"Chọn tất cả trẻ chưa đón đang hiện", selectable:row => row.trang_thai === "Chưa đón" && !row.bao_nghi},
+    checkout:{action:"group_departure", verb:"Ghi trả", hint:"Tích chọn trẻ có người đến nhận để ghi trả",
+      all:"Chọn tất cả trẻ chưa trả đang hiện", selectable:row => row.trang_thai === "Đã đón"},
+  };
+  const groupLimit = () => demo.groupArrivalMax || 35;
   const tone = { "Chưa ghi":"danger" };
   const badge = (text) => '<span class="badge ' + (tone[text] || toneFor(text)) + '">' + esc(text) + "</span>";
   const facts = (items) => '<dl class="facts">' + items.map(([key, value]) =>
@@ -2214,21 +2298,21 @@
 
   function drawHandoff(panel) {
     const checkin = panel.key === "checkin";
-    const grouped = checkin && can("group_arrival");
+    const kind = GROUPS[panel.key];
+    const grouped = can(kind.action);
     const search = searchText($("api-search").value.trim());
     const rows = panel.rows.filter(row => !statusFilter || row.trang_thai === statusFilter || justSaved.has(panel.key + ":" + row.id))
       .filter(row => !waitingOnly || !checkin || (row.trang_thai === "Chưa đón" && !row.bao_nghi) || justSaved.has(panel.key + ":" + row.id))
       .filter(row => !search || searchText([row.ma, row.ho_ten, row.lop, row.trang_thai].join(" ")).includes(search));
     drawExport(panel, rows, waitingOnly);
-    // Đón nhóm chỉ cho trẻ chưa đón và không có báo nghỉ; trẻ có báo nghỉ đón riêng để xác nhận có mặt.
-    const selectable = (row) => grouped && row.trang_thai === "Chưa đón" && !row.bao_nghi;
+    const selectable = (row) => grouped && kind.selectable(row);
     for (const id of [...picked]) if (!panel.rows.some(row => row.id === id && selectable(row))) picked.delete(id);
     const pickable = rows.filter(selectable);
     $("api-title").textContent = waitingOnly && checkin ? "Trẻ chưa đón, chưa báo nghỉ" : panel.title;
     $("api-count").hidden = false;
     $("api-count").textContent = rows.length + (rows.length < panel.rows.length ? " / " + panel.rows.length : "") + " trẻ";
     $("api-head").innerHTML = "<tr>" + (grouped ? '<th scope="col" class="check-cell"><label><input type="checkbox" ' +
-      'id="api-pick-all" aria-label="Chọn tất cả trẻ chưa đón đang hiện"' + (pickable.length ? "" : " disabled") +
+      'id="api-pick-all" aria-label="' + kind.all + '"' + (pickable.length ? "" : " disabled") +
       "></label></th>" : "") + '<th scope="col">Trẻ</th><th scope="col" class="roster-status">Trạng thái</th>' +
       '<th scope="col" class="time">Giờ đón</th><th scope="col" class="time">Giờ trả</th>' +
       '<th scope="col" class="action">Thao tác</th></tr>';
@@ -2262,7 +2346,7 @@
     }).join("") || '<tr><td class="empty" colspan="' + (grouped ? 6 : 5) + '">' +
       (!panel.rows.length ? "Không có trẻ trong lớp được phép vào ngày này." :
         checkin && statusFilter === NOT_ARRIVED && !search ? "Không còn trẻ nào chưa đón." : emptyText()) + '</td></tr>';
-    drawSelection(grouped, pickable);
+    drawSelection(panel, grouped, pickable);
     $("api-rows").onclick = (event) => {
       const button = event.target.closest("[data-arrive],[data-depart],[data-absence],[data-pickup]");
       if (!button) return;
@@ -2276,19 +2360,19 @@
     $("api-rows").onchange = (event) => {
       const id = Number(event.target.dataset.pick);
       if (!id) return;
-      if (event.target.checked && picked.size >= (demo.groupArrivalMax || 35)) {
+      if (event.target.checked && picked.size >= groupLimit()) {
         event.target.checked = false;
-        return message("Mỗi lượt chỉ ghi đón tối đa " + (demo.groupArrivalMax || 35) + " trẻ.", true);
+        return message("Mỗi lần chỉ " + kind.verb.toLowerCase() + " tối đa " + groupLimit() + " trẻ.", true);
       }
       if (event.target.checked) picked.add(id);
       else picked.delete(id);
       event.target.closest("tr").toggleAttribute("data-selected", event.target.checked);
-      drawSelection(grouped, pickable);
+      drawSelection(panel, grouped, pickable);
     };
     if ($("api-pick-all")) $("api-pick-all").onchange = (event) => {
       for (const row of pickable) {
         if (event.target.checked) {
-          if (picked.size < (demo.groupArrivalMax || 35)) picked.add(row.id);
+          if (picked.size < groupLimit()) picked.add(row.id);
         }
         else picked.delete(row.id);
       }
@@ -2297,7 +2381,8 @@
     };
   }
 
-  function drawSelection(grouped, pickable) {
+  function drawSelection(panel, grouped, pickable) {
+    const kind = GROUPS[panel.key];
     const bar = $("api-selection");
     bar.hidden = !grouped || !pickable.length && !picked.size;
     if (bar.hidden) return;
@@ -2307,35 +2392,35 @@
       all.checked = count > 0 && count === pickable.length;
       all.indeterminate = count > 0 && count < pickable.length;
     }
-    bar.innerHTML = "<strong>" + (picked.size ? "Đã chọn " + picked.size + "/" + (demo.groupArrivalMax || 35) + " trẻ" : "Tích chọn trẻ đã đến để ghi đón") +
+    bar.innerHTML = "<strong>" + (picked.size ? "Đã chọn " + picked.size + "/" + groupLimit() + " trẻ" : kind.hint) +
       '</strong>' + (picked.size > count ? '<span class="badge warning">' +
-        (picked.size - count) + ' trẻ ngoài bộ lọc</span>' : "") + '<span>Giờ đón ' + esc(time) + '</span>' +
-      '<button type="button" class="primary" id="api-group-save"' + (picked.size ? "" : " disabled") + ">Ghi đón" +
+        (picked.size - count) + ' trẻ ngoài bộ lọc</span>' : "") + (panel.key === "checkin" ? '<span>Giờ đón ' + esc(time) + '</span>' : "") +
+      '<button type="button" class="primary" id="api-group-save"' + (picked.size ? "" : " disabled") + ">" + kind.verb +
       (picked.size ? " " + picked.size + " trẻ" : "") + "</button>" +
       (picked.size ? '<button type="button" class="text-button" id="api-unpick">Bỏ chọn</button>' : "");
-    $("api-group-save").onclick = () => confirmGroup(pickable);
+    $("api-group-save").onclick = () => (panel.key === "checkin" ? confirmGroup : confirmGroupDeparture)(pickable);
     if ($("api-unpick")) $("api-unpick").onclick = () => { picked.clear(); drawTable(); $("api-search").focus(); };
   }
 
-  // Hộp xác nhận đón nhóm: liệt kê trẻ đã chọn, ghi chú chung, chỉ ghi khi bấm xác nhận (UC-08 bước 4).
-  function confirmGroup(pickable) {
+  // Trẻ đã chọn ở bảng đón hoặc trả; đánh dấu trẻ đang bị bộ lọc che.
+  function pickedRows(key, pickable) {
     const visible = new Set(pickable.map(row => row.id));
-    const rows = data.panels.find(panel => panel.key === "checkin").rows.filter(row => picked.has(row.id));
+    const rows = data.panels.find(panel => panel.key === key).rows.filter(row => picked.has(row.id));
     const hidden = rows.filter(row => !visible.has(row.id)).length;
+    return {rows, warning:hidden ? '<p class="notice error">' + hidden + " trẻ nằm ngoài bộ lọc hiện tại.</p>" : "",
+      name:row => "<b>" + esc(row.ho_ten) + "</b> " + esc(row.ma + " · Lớp " + row.lop + (visible.has(row.id) ? "" : " (ngoài bộ lọc)"))};
+  }
+
+  // Hộp xác nhận chung của đón nhóm và trả nhóm: chỉ ghi khi bấm xác nhận, mất mạng thì giữ nguyên nội dung đã nhập.
+  function groupDialog({title, body, confirm, wide = false, save}) {
     const dialog = document.createElement("dialog");
-    dialog.className = "modal session-dialog";
+    dialog.className = "modal session-dialog" + (wide ? " wide" : "");
     dialog.setAttribute("aria-labelledby", "group-title");
     dialog.innerHTML = `<form class="session-form" novalidate>
-      <header class="dialog-header"><h2 id="group-title">Ghi đón ${rows.length} trẻ</h2></header>
-      <div class="dialog-body session-fields">
-        <p>Ngày ${esc(dmy(day))}, giờ đón thực tế ${esc(time)}.</p>
-        ${hidden ? '<p class="notice error">' + hidden + " trẻ nằm ngoài bộ lọc hiện tại.</p>" : ""}
-        <ol class="group-list">${rows.map(row => "<li><b>" + esc(row.ho_ten) + "</b> " + esc(row.ma + " · Lớp " + row.lop + (visible.has(row.id) ? "" : " (ngoài bộ lọc)")) + "</li>").join("")}</ol>
-        <label>Người đưa trẻ và ghi chú (không bắt buộc) <input name="ghi_chu" maxlength="300" autocomplete="off"></label>
-        <p class="session-message session-error" role="alert"></p>
-      </div>
+      <header class="dialog-header"><h2 id="group-title">${esc(title)}</h2></header>
+      <div class="dialog-body session-fields">${body}<p class="session-message session-error" role="alert"></p></div>
       <footer class="dialog-actions"><button type="button" data-cancel>Quay lại</button>
-        <button class="primary" type="submit">Xác nhận đón ${rows.length} trẻ</button></footer></form>`;
+        <button class="primary" type="submit">${esc(confirm)}</button></footer></form>`;
     document.body.append(dialog);
     const form = dialog.querySelector("form");
     const submit = form.querySelector("[type=submit]");
@@ -2345,28 +2430,88 @@
       event.preventDefault();
       submit.disabled = true;
       try {
-        const result = await runAction("group_arrival",
-          { ds_tre: rows.map(row => row.id).join(","), gio: time, ghi_chu: form.elements.ghi_chu.value });
+        const show = await save(form);
         dialog.close();
-        await showGroupResult(result.rows);
+        await show();
       } catch (error) {
         form.querySelector(".session-message").textContent = error.message;
         submit.disabled = false;
+        error.input?.focus();
       }
     };
     dialog.showModal();
+    return {form, submit};
   }
 
-  async function showGroupResult(rows) {
+  // Đón nhóm: liệt kê trẻ đã chọn, một giờ và một ghi chú chung (UC-08 bước 4).
+  function confirmGroup(pickable) {
+    const {rows, warning, name} = pickedRows("checkin", pickable);
+    groupDialog({title:"Ghi đón " + rows.length + " trẻ", confirm:"Xác nhận đón " + rows.length + " trẻ",
+      body:`<p>Ngày ${esc(dmy(day))}, giờ đón thực tế ${esc(time)}.</p>${warning}
+        <ol class="group-list">${rows.map(row => "<li>" + name(row) + "</li>").join("")}</ol>
+        <label>Người đưa trẻ và ghi chú (không bắt buộc) <input name="ghi_chu" maxlength="300" autocomplete="off"></label>`,
+      save:async form => {
+        const result = await runAction("group_arrival",
+          { ds_tre: rows.map(row => row.id).join(","), gio: time, ghi_chu: form.elements.ghi_chu.value });
+        return () => showGroupResult("checkin", result.rows, () => "Đón lúc " + time);
+      }});
+  }
+
+  // Trả nhóm: từng trẻ có người nhận và giờ giao riêng, ô người nhận ban đầu để trống (UC-09 bước 3–5).
+  function confirmGroupDeparture(pickable) {
+    const {rows, warning, name} = pickedRows("checkout", pickable);
+    const people = new Map(rows.map(row => [row.id, pickupPeople(row)]));
+    const {form, submit} = groupDialog({title:"Ghi trả " + rows.length + " trẻ", wide:true,
+      confirm:"Xác nhận trả " + rows.length + " trẻ",
+      body:`<p>Ngày ${esc(dmy(day))}. Đối chiếu từng người đến nhận, rồi chọn đúng người và giờ giao của từng trẻ.</p>${warning}
+        <ol class="group-list departure-list">${rows.map(row => `<li data-child="${row.id}">${name(row)}
+          <span class="meta">Đón lúc ${esc(row.gio_don)}${row.nhan_ho_cho ? " · Nhận hộ: " + esc(row.nhan_ho_cho) : ""}</span>
+          <div class="departure-fields"><label>Người nhận ${pickupSelect(people.get(row.id), "Người nhận " + row.ho_ten)}</label>
+          <label>Giờ giao ${localInput("time", time, ' name="gio" aria-label="Giờ giao ' + esc(row.ho_ten) + '"', {min:row.gio_don})}</label></div>
+          <p class="meta" data-hint></p></li>`).join("")}</ol>
+        <p class="notice" data-missing role="status"></p>`,
+      save:async form => {
+        const values = [...form.querySelectorAll("[data-child]")].map(item => {
+          const [field, id] = item.querySelector("select").value.split(":");
+          return { tre:Number(item.dataset.child), ...(item.querySelector("[name=gio]").value.trim() ?
+            { gio:localValue(item.querySelector("[name=gio]")) } : {}), ...(field ? { [field]:Number(id) } : {}) };
+        });
+        const result = await runAction("group_departure", { ds_tra:values });
+        return () => showGroupResult("checkout", result.rows, tre => {
+          const value = values.find(item => item.tre === tre);
+          const person = people.get(tre).find(item => value[item.truong] === item.can_cu);
+          return "Trả cho " + (person?.ho_ten || "người nhận") + " lúc " + value.gio;
+        });
+      }});
+    const check = () => {
+      let missing = 0;
+      for (const item of form.querySelectorAll("[data-child]")) {
+        const select = item.querySelector("select");
+        item.querySelector("[data-hint]").textContent = select.options.length < 2 ? "Chưa có người nhận hợp lệ trong ngày." :
+          limitPickup(select, item.querySelector("[name=gio]").value);
+        if (!select.value || !item.querySelector("[name=gio]").value.trim()) missing += 1;
+      }
+      const note = form.querySelector("[data-missing]");
+      note.hidden = !missing;
+      note.textContent = missing + " trẻ chưa đủ người nhận và giờ giao. Trẻ đó sẽ không được ghi trả và vẫn ở danh sách chưa trả.";
+      submit.disabled = missing === rows.length;
+      submit.textContent = "Xác nhận trả " + (rows.length - missing) + " trẻ";
+    };
+    form.addEventListener("input", check);
+    form.addEventListener("change", check);
+    check();
+  }
+
+  async function showGroupResult(key, rows, success) {
     picked.clear();
     justSaved.clear();
     for (const row of rows) {
-      justSaved.add("checkin:" + row.tre);
-      results.set("checkin:" + row.tre, row.error ? { ok:false, text:row.error } : { ok:true, text:"Đón lúc " + time });
+      justSaved.add(key + ":" + row.tre);
+      results.set(key + ":" + row.tre, row.error ? { ok:false, text:row.error } : { ok:true, text:success(row.tre) });
       if (row.error) picked.add(row.tre);
     }
     const done = rows.filter(row => !row.error).length;
-    await finish("Đã ghi đón " + done + "/" + rows.length + " trẻ." +
+    await finish("Đã " + GROUPS[key].verb.toLowerCase() + " " + done + "/" + rows.length + " trẻ." +
       (done < rows.length ? " Trẻ chưa ghi vẫn được chọn, xem lý do trên từng dòng." : ""), done < rows.length);
   }
 
@@ -2414,17 +2559,36 @@
       (sameDay(person.thu_hoi) ? " · thu hồi lúc " + sameDay(person.thu_hoi) : "");
   }
 
-  function openDeparture(row) {
-    const people = (data.panels.find(p => p.key === "pickup_people")?.rows || []).filter(person => person.tre === row.id);
+  const pickupPeople = row => (data.panels.find(p => p.key === "pickup_people")?.rows || []).filter(person => person.tre === row.id);
+
+  // Căn cứ được kiểm tra theo giờ trả: giấy ủy quyền hiệu lực hoặc thu hồi trong ngày khóa lựa chọn ngoài khung giờ.
+  function pickupSelect(people, name = "") {
     const sameDay = (stamp) => stamp && stamp.slice(0, 10) === day ? stamp.slice(11, 16) : "";
+    return '<select name="nguoi" required' + (name ? ' aria-label="' + esc(name) + '"' : "") +
+      '><option value="">Chọn người đã đối chiếu</option>' +
+      people.map(person => '<option value="' + esc(person.truong + ":" + person.can_cu) + '" data-from="' +
+        esc(sameDay(person.tu_luc)) + '" data-until="' + esc(sameDay(person.thu_hoi)) + '">' +
+        esc(person.ho_ten + " · " + person.quan_he + " · " + pickupBasis(person)) + "</option>").join("") + "</select>";
+  }
+
+  // Khóa căn cứ không hợp lệ tại giờ đang nhập; trả về lời giải thích để hiện dưới ô.
+  function limitPickup(select, entered) {
+    const hour = hourPattern.test(entered.trim()) ? entered.trim() : "";
+    for (const option of select.options) {
+      if (!option.dataset.from && !option.dataset.until) continue;
+      option.disabled = Boolean(hour && ((option.dataset.from && hour < option.dataset.from) ||
+        (option.dataset.until && hour >= option.dataset.until)));
+    }
+    if (select.selectedOptions[0]?.disabled) select.value = "";
+    return [...select.options].some(option => option.disabled) ?
+      "Một số căn cứ không hợp lệ lúc " + hour + " nên không chọn được." : "";
+  }
+
+  function openDeparture(row) {
+    const people = pickupPeople(row);
     const waiting = row.nhan_ho_cho ? '<p class="notice">Yêu cầu nhận trẻ hộ đang ' + esc(row.nhan_ho_cho.toLowerCase()) +
       ". Trẻ vẫn ở trạng thái Đã đón cho đến khi yêu cầu được duyệt.</p>" : "";
-    // Căn cứ được kiểm tra theo giờ trả: giấy ủy quyền hiệu lực hoặc thu hồi trong ngày khóa lựa chọn ngoài khung giờ.
-    const choice = '<label>Người nhận <select name="nguoi" required><option value="">Chọn người đã đối chiếu</option>' +
-       people.map(person => '<option value="' + esc(person.truong + ":" + person.can_cu) + '" data-from="' +
-        esc(sameDay(person.tu_luc)) + '" data-until="' + esc(sameDay(person.thu_hoi)) + '">' +
-        esc(person.ho_ten + " · " + person.quan_he + " · " + pickupBasis(person)) + "</option>").join("") +
-      "</select></label>" +
+    const choice = "<label>Người nhận " + pickupSelect(people) + "</label>" +
       '<p class="meta" id="api-pickup-hint" role="status"></p>' +
        (people.length ? "" : '<p class="notice">Chưa có người nhận hợp lệ trong ngày.</p>') +
        (can("pickup_request") && row.luot_don && !row.nhan_ho_cho
@@ -2447,16 +2611,7 @@
       openAction(data.actions.find(action => action.key === "pickup_request"), {luotDon: row.luot_don});
     };
     const check = () => {
-      const entered = form.elements.gio.value.trim();
-      const hour = hourPattern.test(entered) ? entered : "";
-      for (const option of select.options) {
-        if (!option.dataset.from && !option.dataset.until) continue;
-        option.disabled = Boolean(hour && ((option.dataset.from && hour < option.dataset.from) ||
-          (option.dataset.until && hour >= option.dataset.until)));
-      }
-      if (select.selectedOptions[0]?.disabled) select.value = "";
-      $("api-pickup-hint").textContent = [...select.options].some(option => option.disabled) ?
-        "Một số căn cứ không hợp lệ lúc " + hour + " nên không chọn được." : "";
+      $("api-pickup-hint").textContent = limitPickup(select, form.elements.gio.value);
     };
     form.elements.gio.addEventListener("input", check);
     check();
@@ -2650,12 +2805,13 @@
     grants:["thao_tac","pham_vi","den_luc"], rights:["thao_tac","he_thong_con"],
     catalog:["loai","gia_tri","tu_ngay"], fees:["gia_tri","tu_ngay","den_ngay"], waivers:["tu_ky","den_ky","muc_tien","ty_le"],
     config:["tu_ngay","ban_giao","khoa_ngay"], holidays:["gia_tri","tu_ngay","den_ngay"],
-    days:["lop","ngay_hoc"], adjustments:["ngay_hoc","truoc","sau","chung_cu"],
+    days:["lop","ngay_hoc"], period_status:["ky","luc_khoa_ky","ngay_chua_chot","cho_xac_minh","de_nghi_cho","han_duyet"], adjustments:["ngay_hoc","truoc","sau","chung_cu"],
     menu:["tuan","phien","luc_thong_bao"], meals:["ngay","bua","mon"],
     changed_meals:["ngay","bua","mon_cu","mon_moi"], menu_notices:["tuan","lop","luc_ghi"],
     bill:["ky","luc_phat_hanh","y_kien"], reconcile:["ky_goc","ngay_co_mat","tien_quyet_toan"],
     basis:["ngay_hoc","ket_qua","phien_nguon"], periods:["tu_ngay","den_ngay","han_nop"],
-    debts:["ky","loai","con_no"], vouchers:["loai","so_tien","ly_do"],
+    debts:["ky","loai","con_no"], overdue:["ky","con_no","han_nop","so_ngay_qua_han","lan_nhac_gan_nhat"],
+    reminders:["ky","luc_nhac","kenh","so_con_no"], vouchers:["loai","so_tien","ly_do"],
     credit:["so_bien_lai","so_tien","da_su_dung_du","du_con_lai"],
     details:["co_suat","ly_do_loai"], pending:["thuc_giao","ben_giao","luc_giao"],
     delivery:["can_giao","thuc_giao","thuc_nhan","trang_thai"],
@@ -2698,7 +2854,7 @@
     ban_giao:"Bàn giao sáng", khoa_ngay:"Chốt điểm danh", chot_trua:"Chốt suất trưa", chot_xe:"Chốt suất xế",
     bo_phan:"Bộ phận", vai_tro_co_ban:"Vai trò", ten_dang_nhap:"Tên đăng nhập", bien_dong:"Biến động nhân sự", han_gui:"Hạn gửi",
   };
-  const officeLabel = field => (["12","13"].includes(screen) && field === "ky" ? "Kỳ thu" : officeLabels[field]) || label(field);
+  const officeLabel = field => (["12","13"].includes(screen) && field === "ky" ? "Kỳ thu" : screen === "09" && field === "ky" ? "Tháng" : officeLabels[field]) || label(field);
   function officeValue(field, value) {
     if (["chinh","tre_han"].includes(field) && value != null) return Number(value) ? "Có" : "Không";
     if (field === "truong") return label(value || "");
@@ -2710,7 +2866,7 @@
       gv2:"Giáo viên", gv3:"Giáo viên", kt:"Kế toán", bep:"Bếp",
     })[value] || format(value);
     if (["loai","chi_tieu"].includes(field) && typeof value === "string") {
-      const name = ({SS:"Sĩ số", CC:"Chuyên cần", THU:"Thu học phí", SUAT:"Suất ăn"})[value];
+      const name = ({SS:"Sĩ số", CC:"Chuyên cần", THU:"Thu học phí", SUAT:"Suất ăn", CONGNO:"Công nợ học phí"})[value];
       return name && screen === "14" ? value + " · " + name : name || value;
     }
     return format(value);
@@ -2724,6 +2880,7 @@
   function officeRowTitle(key, row) {
     if (key === "snapshots") return officeValue("chi_tieu", row.chi_tieu);
     if (key === "credit") return "Biên lai " + row.so_bien_lai;
+    if (key === "period_status") return "Lớp " + row.lop;
     if (key === "schedule") return "Lớp " + row.lop + " · " + row.ho_ten;
     if (["mine","inbox","school"].includes(key)) return row.ten_bao_cao + " · " + row.ma;
     if (key === "menu") return "Tuần từ " + dmy(row.tuan) + " · Phiên " + row.phien;
@@ -2798,6 +2955,7 @@
       debts: billChild ? [["receipt", {tre:billChild.id}, "Ghi thu & phát hành biên lai"],
         ["credit", {soDu:availableCredit?.id,khoanDich:row.id,so_tien:Math.min(availableCredit?.du_con_lai || 0,row.con_no)},
           "Cấn trừ dư", Boolean(availableCredit)]] : [],
+      overdue: [["debt_reminder", {bang:row.id}, "Ghi lần nhắc"]],
       batches: [["meal_send", {bangChot:row.id,thuc_giao:row.can_giao}, "Ghi thực giao",
         row.trang_thai === "Đã chốt" && !delivery && !existingDelivery && !waitingAdjustment],
         ["meal_receive", {bangChot:row.id,thuc_nhan:delivery?.thuc_giao}, "Ghi thực nhận", Boolean(delivery)],
@@ -2839,6 +2997,7 @@
         credit:r => r.ma === row.ma && r.du_con_lai > 0},
       reconcile:{basis:r => r.doiSoat === row.id},
       batches:{details:r => r.bangChot === row.id, adjust:r => r.bangChot === row.id},
+      overdue:{debts:r => r.bang === row.id && r.loai !== "Miễn giảm", reminders:r => r.bang === row.id},
       receipts:{allocations:r => r.phieu === row.id,
         credit_uses:r => panelRows("credit").some(credit => credit.phieuNguon === row.id && credit.id === r.soDu)},
       credit:{credit_uses:r => r.soDu === row.id},
@@ -3105,7 +3264,8 @@
       (panel.key === "finance_follow_up" && screen === "12" ?
          '<p><a href="' + esc(href("13", {tab:"finance_follow_up"})) + '">Mở xử lý tài chính</a></p>' : "") +
       (reportVersion && data.export_panels.includes(panel.key) ? '<p><button data-report-export="xlsx" type="button">Xuất Excel</button> ' +
-        '<button data-report-export="csv" type="button">Xuất phiên CSV</button></p>' : "") +
+        '<button data-report-export="csv" type="button">Xuất phiên CSV</button> ' +
+        '<button id="api-print-report" type="button">In hoặc lưu PDF</button></p>' : "") +
        (panel.key === "receipts" ? '<p><button id="api-print" type="button">In biên lai</button> ' +
         '<button data-receipt="xlsx" type="button">Xuất Excel</button> ' +
         '<button data-receipt="csv" type="button">Xuất biên lai CSV</button></p>' : ""), false);
@@ -3140,6 +3300,7 @@
       }
     };
     if ($("api-print")) $("api-print").onclick = () => printReceipt(row);
+    if ($("api-print-report")) $("api-print-report").onclick = () => printReportVersion(row);
     $("api-fields").querySelectorAll("[data-report-export]").forEach(button => button.onclick = async () => {
       try { await download(button.dataset.reportExport, null, {panel:panel.key,id:row.id}); }
       catch (error) { drawerError(error); }
@@ -3166,12 +3327,14 @@
   }
 
   function sourceEvidence(snapshot) {
-    const rows = panelRows("sources").filter(item => item.dong === snapshot.id);
+    // Số thành phần (phải thu, quá hạn...) dùng chung dẫn chứng với dòng chính của phiên.
+    const rows = panelRows("sources").filter(item => item.phien === snapshot.phien);
     const baseline = rows.find(item => item.khoa_nguon == null);
     const keys = rows.filter(item => item.khoa_nguon != null);
     const sources = {
       LICH_SU_XEP_LOP:"Lịch sử xếp lớp", CHUYEN_CAN_NGAY:"Điểm danh theo ngày",
       PHIEU_THU:"Phiếu thu", PHIEU_GIAO_NHAN_SUAT:"Phiếu giao nhận suất ăn",
+      KHOAN_PHAI_THU:"Khoản phải thu",
     };
     const changes = ["moi_khop","khong_con_khop","doi_phien"]
       .filter(key => snapshot[key]?.length).map(key => [label(key), format(snapshot[key])]);
@@ -3222,7 +3385,7 @@
       quyen:["rights"], taiKhoan:["accounts"], phuongAn:["plans"], thayCho:["schedule"], thayThe:["schedule"],
       donNghi:["leave"], bienDong:["changes"], dot:["intakes"], giamHo:["guardians"],
       nguoiNhan:["contacts"], thucDon:["menu"], bua:["meals"], bangChot:["batches"], chiTiet:["details"],
-      soDu:["credit"], khoanDich:["debts"], khoanGoc:["debts"], phieuGoc:["receipts"],
+      soDu:["credit"], bang:["overdue"], khoanDich:["debts"], khoanGoc:["debts"], phieuGoc:["receipts"],
       ky:["periods"], kyGoc:["periods"], luotDon:["arrivals"], yeuCau:["requests"] };
     return data.panels.find(p => panels[field]?.includes(p.key))?.rows.filter(row =>
       row.id != null && (field !== "ky" || row.dang_mo === 1) &&
@@ -3410,7 +3573,7 @@
         leave:{tu_ngay:day,den_ngay:day},
         period_add:{ma:day.slice(0,7)},
         report:{ky:reportPeriodFilter || day.slice(0,7), hinh_thuc:"Định kỳ",
-          loai:{vp:"SS",kt:"THU",bep:"SUAT"}[role] || "CC"},
+          loai:reportKinds()[0]},
         receipt:{phuong_thuc:"Tiền mặt"},
       };
       let value = row[f.name] ?? defaultValues[action.key]?.[f.name] ?? "";
@@ -3445,7 +3608,7 @@
         .filter(child => child.trang_thai === "Đã đón" && child.luot_don)
         .map(child => ({ ...child, id:child.luot_don })) : f.type === "number" ? choicesFor(f.name, value) : [];
       if (action.key === "meal_feedback" && f.name === "bua") choices = choices.filter(meal => meal.ngay === day);
-      if (pickupChild || choices.length || (f.type === "number" && (["ky","soDu","phieuGoc"].includes(f.name) ||
+      if (pickupChild || choices.length || (f.type === "number" && (["ky","soDu","phieuGoc","bang"].includes(f.name) ||
         (action.key === "bill" && f.name === "tre") || (action.key === "meal_feedback" && ["tre","bua"].includes(f.name))))) return '<label>' +
         esc(pickupChild ? "Trẻ đã đón" : fieldLabel) + ' <select name="' + esc(f.name) + '"' + req +
         '><option value="">' + (pickupChild && !choices.length ? "Chưa có trẻ đang chờ trả" : "Chọn") + '</option>' +
@@ -3453,7 +3616,7 @@
           (String(option.id) === String(value) ? " selected" : "") + '>' + esc(
           (f.name === "soDu" ? option.so_bien_lai + " · " + format(option.du_con_lai) + " ₫" :
             (office || action.key === "absence_conclude" || ["quyen","phieuGoc"].includes(f.name) ? "" : "#" + option.id + " · ") +
-            ([option.ma, option.ho_ten || option.so_bien_lai || option.bua || option.loai || option.thao_tac]
+            ([option.ma, option.ho_ten || option.so_bien_lai || option.bua || option.loai || option.thao_tac, f.name === "bang" ? "Kỳ " + format(option.ky) : ""]
               .filter(Boolean).join(" · ") || (office ? "Mã " + option.id : "")))) +
           '</option>').join("") + '</select></label>';
       const kind = ({nam_hoc:"Năm học", nhom_tuoi:"Nhóm tuổi"})[f.name];
@@ -3499,7 +3662,7 @@
     if (action.key === "report_edit") bindReportFields(row);
     if (action.key === "report") {
       const {loai,hinh_thuc,ma_su_viec,su_viec,han_rieng,tiep_nhan} = $("api-form").elements;
-      for (const option of [...loai.options]) if (option.value !== loai.value) option.remove();
+      for (const option of [...loai.options]) if (!reportKinds().includes(option.value)) option.remove();
       const updateReportFields = () => {
         const adHoc = hinh_thuc.value === "Đột xuất";
         for (const field of [ma_su_viec,su_viec,han_rieng]) {
@@ -3553,7 +3716,7 @@
       };
       const {chi_tieu, bo_phan} = $("api-form").elements;
       chi_tieu.onchange = () => {
-        bo_phan.value = {SS:"Giáo vụ", CC:"Giáo viên", THU:"Kế toán", SUAT:"Bếp"}[chi_tieu.value] || "";
+        bo_phan.value = {SS:"Giáo vụ", CC:"Giáo viên", THU:"Kế toán", SUAT:"Bếp", CONGNO:"Kế toán"}[chi_tieu.value] || "";
       };
       kind.onchange = configureValue;
       configureValue();

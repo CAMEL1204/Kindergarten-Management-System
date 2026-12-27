@@ -18,9 +18,6 @@ class ScheduleRepository(TeachingScope, HomeroomQuery):
               AND {APPROVED_LINE} ORDER BY p.tu_ngay DESC,p.id DESC LIMIT 1
         """, {"g": group, "d": day})
 
-    def class_year(self, group):
-        return self.sql.scalar("SELECT nam_hoc FROM LOP WHERE id=?", (group,))
-
     def on_short_leave(self, staff, day):
         return self.sql.exists("""SELECT 1 FROM DON_NGHI WHERE nhanSu=? AND quyet_dinh='Đã duyệt'
                                   AND tu_ngay<=? AND ?<den_ngay""", (staff, day, day))
@@ -37,6 +34,13 @@ class ScheduleRepository(TeachingScope, HomeroomQuery):
 
     def is_teaching(self, staff, group, day, hour=None):
         return self.last_teaching_day(staff, group, day, day, hour) is not None
+
+    def class_assigned(self, group, from_day=None, until=None):
+        # Dòng thuộc phương án không có trạng thái riêng, lấy theo phương án.
+        return self.sql.exists("""SELECT 1 FROM PHAN_CONG p LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=p.phuongAn
+                 WHERE p.lop=? AND (? IS NULL OR (coalesce(p.trang_thai,a.trang_thai) IN ('Đã duyệt','Chờ duyệt')
+                  AND (p.den_ngay IS NULL OR p.den_ngay>?) AND (? IS NULL OR p.tu_ngay<?)))""",
+                               (group, from_day, from_day, until, until))
 
     def last_teaching_day(self, staff, group, start, end, hour=None):
         return self.sql.scalar(f"""
@@ -85,7 +89,7 @@ class ScheduleRepository(TeachingScope, HomeroomQuery):
         row = dict(row)
         return self.sql.rows("""
             SELECT p.*,l.ma AS ma_lop,n.ho_ten FROM PHAN_CONG p LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=p.phuongAn
-            JOIN LOP l ON l.id=p.lop JOIN NHAN_SU n ON n.id=p.giaoVien
+            JOIN XEM_LOP l ON l.id=p.lop JOIN NHAN_SU n ON n.id=p.giaoVien
             WHERE p.id<>:id AND p.id<>coalesce(:replace,-1)
                 AND (a.trang_thai='Đã duyệt' OR p.trang_thai='Đã duyệt' OR p.phuongAn=:plan)
                 AND (:end IS NULL OR p.tu_ngay<:end) AND (p.den_ngay IS NULL OR :start<p.den_ngay)
@@ -144,7 +148,7 @@ class ScheduleScreen:
                    l.ma AS lop,p.giaoVien,p.phuongAn,p.thayCho,p.donNghi,p.bienDong,p.vai_tro,p.ca,p.bat_dau,p.ket_thuc,
                    p.tu_ngay,p.den_ngay,coalesce(p.trang_thai,a.trang_thai) AS trang_thai""" + teacher_columns + """
                    FROM PHAN_CONG p
-                   JOIN NHAN_SU n ON n.id=p.giaoVien JOIN LOP l ON l.id=p.lop
+                   JOIN NHAN_SU n ON n.id=p.giaoVien JOIN XEM_LOP l ON l.id=p.lop
                    LEFT JOIN PHUONG_AN_PHAN_CONG a ON a.id=p.phuongAn""" + substitute_join + condition + " ORDER BY p.id")
         view.panel("leave", "Đơn nghỉ", """SELECT d.id,n.ma,n.ho_ten,d.nhanSu,d.tu_ngay,d.den_ngay,d.ly_do,d.quyet_dinh
                    FROM DON_NGHI d JOIN NHAN_SU n ON n.id=d.nhanSu""" + (" WHERE d.nhanSu=:staff" if teacher else ""))
@@ -154,7 +158,7 @@ class ScheduleScreen:
                     SELECT l.id,l.ma,l.nhom_tuoi,
                            count(DISTINCT p.giaoVien) AS so_giao_vien,
                            count(DISTINCT CASE WHEN p.vai_tro='Chủ nhiệm' THEN p.giaoVien END) AS so_chu_nhiem
-                    FROM LOP l JOIN HIEU_LUC_LOP e ON e.lop=l.id AND e.trang_thai='Hoạt động'
+                    FROM XEM_LOP l JOIN XEM_LOP_HOAT_DONG e ON e.lop=l.id
                         AND e.tu_ngay<=:day AND (e.den_ngay IS NULL OR :day<e.den_ngay)
                     LEFT JOIN PHAN_CONG p ON p.lop=l.id AND p.tu_ngay<=:day
                         AND (p.den_ngay IS NULL OR :day<p.den_ngay)

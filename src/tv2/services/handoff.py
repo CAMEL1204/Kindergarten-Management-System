@@ -5,12 +5,14 @@ Lượt đón mới hoặc bị hủy được báo sang chuyên cần của TV1
 import hmac
 
 from ...shared.approval import ApprovalWorkflow
-from ...shared.commands import APPROVED, BGH, CHILD, DECISION, END_REQUIRED, GV, REASON, START, action, id_field
+from ...shared.commands import (APPROVED, BGH, CHILD, DECISION, END_REQUIRED, GV, PENDING, REASON, START, RowsField,
+                                action, id_field)
 from ...shared.dates import next_day
 from ...shared.errors import AppError, StaleState, allowed, rule, valid
 from ...shared.security import require_active_child
 from ..domain.handoff import (ABSENCE_CHANNELS, ARRIVAL, CANCELLED, DEPARTURE, VALID, AbsenceNotice,
-                              HandoffPolicy, PickupRequest, TripCancellation, TripRecord, parse_child_list)
+                              HandoffPolicy, PickupRequest, TripCancellation, TripRecord, ensure_group,
+                              parse_child_list)
 
 ABSENCE_ROLES = "vp " + GV
 PICKUP_APPROVERS = BGH + " nh"
@@ -104,7 +106,7 @@ class HandoffService:
         start = max(actor.day, notice["tu_ngay"])
         rule(not notice["luc_huy"] and actor.day < notice["den_ngay"], "Báo nghỉ đã hủy hoặc hết hạn.")
         placement = require_active_child(actor, self.enrollment, notice["tre"], start)
-        rule(not self.handoff.absence_has_protected_attendance(notice, start, actor.day, actor.hour),
+        rule(not self.attendance.absence_protected(notice, start, actor.day, actor.hour),
              "Báo nghỉ ảnh hưởng chuyên cần đã ghi ở ngày khác hoặc đã tới mốc khóa.")
         self.handoff.cancel_absence(notice["id"], actor.id, actor.stamp, data["ly_do"])
         if start == actor.day:
@@ -114,8 +116,8 @@ class HandoffService:
     def record_late_pickup(self, actor, data):
         HandoffPolicy.ensure_writer(actor.role)
         trip, placement = self.trip_in_scope(actor, data["id"])
-        closing = self.handoff.closing_time(placement["lop"], actor.day)
-        rule(closing and trip["loai"] == "Đón" and trip["trang_thai"] == "Hợp lệ" and actor.hour >= closing,
+        closing = self.attendance.closing_time(placement["lop"], actor.day)
+        rule(closing and trip["loai"] == ARRIVAL and trip["trang_thai"] == VALID and actor.hour >= closing,
              "Chỉ theo dõi lượt đón hợp lệ sau khung giờ trả.")
         rule(not self.handoff.latest_trip(placement["tre"], actor.day, "Trả"), "Trẻ đã được trả.")
         return {"id": self.handoff.record_late_pickup(luotDon=trip["id"], nhanSu=data["nhanSu"],
@@ -161,14 +163,25 @@ class HandoffService:
         HandoffPolicy.ensure_writer(actor.role)
         children = parse_child_list(data["ds_tre"], self.group_limit)
         common = {k: v for k, v in data.items() if k != "ds_tre"}
+        return self._record_group(actor, [{**common, "tre": child, "loai": ARRIVAL} for child in children])
+
+    def group_departure(self, actor, data):
+        """Ghi trả cho nhiều trẻ, mỗi trẻ có người nhận và giờ giao riêng (UC-09 bước 4–6)."""
+        HandoffPolicy.ensure_writer(actor.role)
+        trips = [{**row, "loai": DEPARTURE} for row in data["ds_tra"]]
+        ensure_group([trip["tre"] for trip in trips], self.group_limit)
+        return self._record_group(actor, trips)
+
+    def _record_group(self, actor, trips):
+        """Mỗi trẻ một điểm lưu: dòng lỗi báo lý do và không làm mất dòng đã đạt."""
         rows = []
-        for child in children:
+        for trip in trips:
             try:
                 with self.handoff.savepoint():
-                    trip = self.record_trip(actor, {**common, "tre": child, "loai": ARRIVAL})
-                rows.append({"tre": child, "id": trip["id"]})
+                    saved = self.record_trip(actor, trip)
+                rows.append({"tre": trip["tre"], "id": saved["id"]})
             except AppError as error:
-                rows.append({"tre": child, "error": str(error)})
+                rows.append({"tre": trip["tre"], "error": str(error)})
         return {"rows": rows}
 
     def cancel(self, actor, data):
@@ -201,7 +214,7 @@ class HandoffService:
              "Căn cứ lượt đón hoặc CCCD không khớp.")
         if row["trang_thai"] != "Chờ xác minh":
             raise StaleState("Trạng thái đã đổi. Tải lại danh sách.")
-        self.handoff.update_request(row["id"], trang_thai="Chờ duyệt", kenh_xac_nhan=data["kenh_xac_nhan"],
+        self.handoff.update_request(row["id"], trang_thai=PENDING, kenh_xac_nhan=data["kenh_xac_nhan"],
                                     noi_dung_xac_nhan=data["noi_dung_xac_nhan"], ket_qua_doi_chieu="Khớp CCCD",
                                     luc_xac_nhan=actor.stamp, nguoi_xac_minh=actor.id, luc_xac_minh=actor.stamp)
         return {"id": row["id"]}
@@ -222,6 +235,9 @@ class HandoffService:
         return {"cccd": request["cccd"]}
 
 
+# Trần chung của cấu hình group_arrival_max; số trẻ thực tế mỗi lần do dịch vụ kiểm theo cấu hình.
+GROUP_CEILING = 100
+
 ACTIONS = [
     action("08", "late_pickup_note", "Ghi người tiếp tục trông và phương án", GV + " truc",
            "handoff.record_late_pickup", id_field("ID lượt đón"), ("nhanSu", "ID nhân sự tiếp tục trông", "number"),
@@ -236,6 +252,12 @@ ACTIONS = [
     action("08", "group_arrival", "Ghi đón theo nhóm", GV + " truc", "handoff.group_arrival",
            ("ds_tre", "ID trẻ, cách nhau bằng dấu phẩy (tối đa 35)"), ("gio?", "Giờ thực tế", "time"),
            ("ghi_chu?", "Ghi chú chung")),
+    # Người nhận và giờ giao không bắt buộc ở tầng nhập: dòng thiếu bị chặn riêng, dòng khác vẫn ghi (UC-09 bước 5).
+    action("08", "group_departure", "Ghi trả theo nhóm", GV + " truc", "handoff.group_departure",
+           RowsField("ds_tra", "Danh sách trả", [
+               CHILD, ("gio?", "Giờ giao thực tế", "time"), ("giamHo?", "ID giám hộ", "number"),
+               ("uyQuyen?", "ID giấy ủy quyền", "number"), ("yeuCau?", "ID yêu cầu nhận hộ", "number"),
+               ("ghi_chu?", "Ghi chú")], max_rows=GROUP_CEILING)),
     action("08", "cancel", "Hủy lượt đón hoặc xin hủy lượt trả", GV + " truc", "handoff.cancel", id_field("ID lượt"),
            REASON),
     action("08", "cancel_decide", "Quyết định hủy lượt trả", CANCELLATION_APPROVERS, "handoff.decide_cancellation",

@@ -53,7 +53,7 @@ Sidebar và Hàng đợi dùng **Phụ lục B** để đối chiếu quyền m�
 | F1.3.2 Xác minh và kết luận trẻ vắng trước mốc khóa | MH-09 · CC01 | Xem · **Đáp ứng đủ** | Xem · **Đáp ứng đủ** | — | Bảng Trẻ chưa đến kèm báo nghỉ; kết luận Vắng có phép hoặc Vắng không phép, ghi căn cứ, rút lại khi ghi nhầm; sau mốc khóa đưa kết luận vào đề nghị điều chỉnh · **Đáp ứng đủ** | — | — | — |
 | F1.3.3 Đề nghị và duyệt điều chỉnh chuyên cần sau khóa | MH-09 · CC02 | Quyết định · **Chưa kiểm chứng** | như HT · **Chưa kiểm chứng** | — | Đề nghị cho lớp/ca, đúng ngày · **Chưa kiểm chứng** | — | — | Duyệt chuyên cần: quyết định trong lớp được cấp · **Chưa kiểm chứng** |
 | F1.3.4 Tổng hợp và xuất chuyên cần | MH-09 · CC03 | Xem, xuất · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | — | Xem, xuất lớp/ca · **Đáp ứng đủ** | Đọc ngày đã khóa qua MH-12 · **Đáp ứng đủ** | — | — |
-| F1.3.4 Khóa kỳ chuyên cần | MH-09 · CC03 | **Thiếu** (chưa có lệnh khóa cả kỳ) | **Thiếu** | — | **Thiếu** | — | — | — |
+| F1.3.4 Khóa kỳ chuyên cần | MH-09 · CC03 | — | — | — | Bảng Khóa kỳ chuyên cần: kỳ tự khóa khi qua mốc khóa của ngày học cuối kỳ (QT-DD-07), không có lệnh khóa. Nêu số ngày chưa chốt, lượt chờ xác minh và đề nghị chờ duyệt · **Đáp ứng đủ** | — | — | Duyệt chuyên cần: xem như GV trong lớp được cấp, được nhắc duyệt trước ngày học đầu kỳ sau (YC-DD-05) · **Đáp ứng đủ** |
 
 ## F1.4 Quản lý nhân sự
 
@@ -82,9 +82,9 @@ Sidebar và Hàng đợi dùng **Phụ lục B** để đối chiếu quyền m�
 | F1.6.1 Quản lý biểu phí và miễn giảm | MH-02 · QT05, QT07 | Duyệt biểu phí, quyết định và thu hồi miễn giảm · **Chưa kiểm chứng** | như HT · **Chưa kiểm chứng** | — | — | Lập biểu phí, trình miễn giảm · **Chưa kiểm chứng** | — | — |
 | F1.6.2 Lập bảng phải thu | MH-12 · HP01, HP02 | Duyệt hoặc trả lại · **Chưa kiểm chứng** | như HT · **Chưa kiểm chứng** | — | — | Tạo/sửa/đóng kỳ thu. Lập bảng từ biểu phí và miễn giảm đã duyệt, đối soát tiền ăn từ ngày đã khóa, trình và phát hành · **Chưa kiểm chứng** | — | — |
 | F1.6.3 Thu tiền và in biên lai | MH-13 · HP03 | Xem · **Chưa kiểm chứng** | Xem · **Chưa kiểm chứng** | — | — | Ghi thu, phân bổ, in và xuất biên lai · **Chưa kiểm chứng** | — | — |
-| F1.6.3 Đối chiếu chuyển khoản chờ sao kê | MH-13 · HP04 | — | — | — | — | **Thiếu** (server ghi thu và phát hành cùng thao tác) | — | — |
+| F1.6.3 Đối chiếu chuyển khoản chờ sao kê | MH-13 · HP04 | — | — | — | — | Chuyển khoản chỉ ghi thu khi đã chọn Đã đối chiếu sao kê; chưa đối chiếu hoặc chưa xác định được trẻ thì máy chủ từ chối, nợ giữ nguyên và chưa có biên lai (UC-07 bước 1) · **Đáp ứng đủ** | — | — |
 | F1.6.4 Điều chỉnh và hoàn tiền | MH-13 · HP05, HP06 | Quyết định và hạch toán chứng từ · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | — | — | Cấn trừ dư, trình chứng từ điều chỉnh/hoàn · **Đáp ứng đủ** | — | — |
-| F1.6.5 Theo dõi công nợ | MH-13 · HP07 | Xem công nợ · **Một phần** | Xem · **Một phần** | — | — | Tra cứu nợ theo trẻ/kỳ · **Một phần**; nhắc nợ có lịch sử · **Thiếu** | — | — |
+| F1.6.5 Theo dõi công nợ | MH-13 · HP07 | Xem công nợ, nợ quá hạn và lịch sử nhắc · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | — | — | Tra cứu nợ theo trẻ/kỳ. Danh sách Nợ quá hạn lọc theo lớp, kỳ, trạng thái nhắc và xuất được tệp. Ghi từng lần nhắc kèm kênh, nội dung và số còn nợ lúc nhắc · **Đáp ứng đủ** | — | — |
 
 ## F1.7 Thực đơn và suất ăn
 
@@ -103,7 +103,7 @@ Sidebar và Hàng đợi dùng **Phụ lục B** để đối chiếu quyền m�
 | F1.8.2 Đón trẻ và chuyển lượt đón sang NV03 | MH-08 · DT02 | Xem · **Đáp ứng đủ** | Xem · **Đáp ứng đủ** | Xem toàn trường · **Đáp ứng đủ** | Đón từng trẻ, đón nhóm tới 35 trẻ, mở đúng lớp/ca · **Đáp ứng đủ** | — | — | Trực NV08: đón trong lớp, khung giờ được cấp · **Đáp ứng đủ** |
 | F1.8.3 Xác minh và duyệt nhận trẻ hộ | MH-08 · DT03, DT07 | Quyết định nhận trẻ hộ · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | Xem · **Đáp ứng đủ** | Lựa chọn khác mở yêu cầu, xác minh khi có quyền đối chiếu CCCD; trẻ giữ Đã đón khi chờ · **Đáp ứng đủ** | — | — | Trực NV08: lập, xác minh; Duyệt nhận hộ: quyết định trong lớp được cấp · **Đáp ứng đủ** |
 | F1.8.4 Trả từng trẻ | MH-08 · DT04, DT07 | Xem · **Đáp ứng đủ** | Xem · **Đáp ứng đủ** | Xem · **Đáp ứng đủ** | Ô người nhận để trống, chọn theo tên giám hộ/ủy quyền/nhận hộ đã duyệt, kiểm căn cứ tại giờ trả · **Đáp ứng đủ** | — | — | Trực NV08 như GV · **Đáp ứng đủ** |
-| F1.8.4 Trả nhóm theo UC-09 | MH-08 · DT04 | — | — | — | **Thiếu** (xếp vào đợt sau) | — | — | **Thiếu** (đợt sau) |
+| F1.8.4 Trả nhóm theo UC-09 | MH-08 · DT04 | — | — | — | Trả tới 35 trẻ một lần, mỗi trẻ có người nhận và giờ giao riêng, ô người nhận để trống; dòng thiếu căn cứ bị chặn riêng và nêu lý do · **Đáp ứng đủ** | — | — | Trực NV08 như GV · **Đáp ứng đủ** |
 | F1.8.5 Tra cứu đón trả | MH-08 · DT05 | Tra cứu toàn trường · **Một phần** (MH-14 chưa có chỉ tiêu giao nhận) | như HT · **Một phần** | Tra cứu toàn trường · **Một phần** | Tra cứu lớp/ca, ghi người trông và phương án sau khung trả · **Một phần** | — | — | Trực NV08 như GV · **Một phần** |
 | F1.8.6 Hủy lượt giao nhận ghi nhầm | MH-08 · DT06 | Quyết định hủy lượt trả · **Đáp ứng đủ** | như HT · **Đáp ứng đủ** | — | Hủy lượt đón, xin hủy lượt trả · **Đáp ứng đủ** | — | — | Trực NV08 như GV; Duyệt hủy lượt trả: quyết định · **Đáp ứng đủ** |
 
@@ -111,17 +111,16 @@ Sidebar và Hàng đợi dùng **Phụ lục B** để đối chiếu quyền m�
 
 | Mã · chức năng | MH · UAT | Hiệu trưởng | Phó HT chuyên môn | Văn phòng | Giáo viên | Kế toán | Bếp | Quyền cấp riêng |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| F1.9.1 Lập và ghi chú báo cáo | MH-14 · BC01, BC02 | Xem bản đã gửi · **Một phần** | như HT · **Một phần** | Lập nháp báo cáo bộ phận · **Một phần** | Lập báo cáo lớp · **Một phần** | Lập báo cáo thu · **Một phần** | Lập báo cáo suất ăn · **Một phần** | — |
+| F1.9.1 Lập và ghi chú báo cáo | MH-14 · BC01, BC02 | Xem bản đã gửi · **Một phần** | như HT · **Một phần** | Lập nháp báo cáo bộ phận · **Một phần** | Lập báo cáo lớp · **Một phần** | Lập báo cáo thu và báo cáo công nợ · **Một phần** | Lập báo cáo suất ăn · **Một phần** | — |
 | F1.9.2 Gửi báo cáo | MH-14 · BC02 | — | — | Gửi, khóa ảnh chụp · **Một phần** | như VP · **Một phần** | như VP · **Một phần** | như VP · **Một phần** | — |
 | F1.9.3 Xem, phản hồi, duyệt | MH-14 · BC03 | Duyệt hoặc yêu cầu bổ sung, so nguồn khi đổi · **Một phần** | như HT · **Một phần** | — | — | — | — | — |
-| F1.9.4 Tổng hợp toàn trường | MH-14 · BC04 | Tổng hợp phiên duyệt mới nhất, xem tiến độ theo kỳ và xuất Excel/CSV · **Một phần** | như HT · **Một phần** | — | — | — | — | — |
+| F1.9.4 Tổng hợp toàn trường | MH-14 · BC04 | Tổng hợp phiên duyệt mới nhất, xem tiến độ theo kỳ, xuất Excel/CSV, in hoặc lưu PDF · **Một phần** | như HT · **Một phần** | — | — | — | — | — |
 
 ## Ngoài phạm vi đợt này
 
 | Nội dung | Ghi nhận |
 | --- | --- |
 | Tài khoản phụ huynh | Phụ huynh chưa có tài khoản; trao đổi qua nhân sự nhà trường (báo nghỉ qua Điện thoại, Zalo, Đơn phụ huynh). Mở tài khoản phụ huynh thuộc phạm vi mở rộng sau. |
-| Trả nhóm theo UC-09 | Vẫn có dòng trong ma trận (F1.8.4), xếp vào đợt sau. |
 | Minh chứng đính kèm báo nghỉ | Đợt sau. |
 | Gửi OTP qua SMTP/SMS | Không tích hợp; Mã OTP chỉ ghi ra cửa sổ máy chủ, không hiện trên màn hình. |
 
@@ -221,6 +220,7 @@ Viết tắt: HT = Hiệu trưởng, PHT = Phó HT chuyên môn, VP = Văn phòn
 | MH-08 | `absence` | Ghi báo nghỉ | VP, GV |
 | MH-08 | `trip` | Ghi lượt đón hoặc trả | GV, Trực |
 | MH-08 | `group_arrival` | Ghi đón theo nhóm | GV, Trực |
+| MH-08 | `group_departure` | Ghi trả theo nhóm | GV, Trực |
 | MH-08 | `cancel` | Hủy lượt đón hoặc xin hủy lượt trả | GV, Trực |
 | MH-08 | `cancel_decide` | Quyết định hủy lượt trả | HT, PHT, HY |
 | MH-08 | `pickup_request` | Lập yêu cầu nhận trẻ hộ | GV, Trực |
@@ -252,6 +252,7 @@ Viết tắt: HT = Hiệu trưởng, PHT = Phó HT chuyên môn, VP = Văn phòn
 | MH-12 | `bill_publish` | Phát hành bảng phải thu | KT |
 | MH-13 | `receipt` | Ghi thu và phát hành biên lai | KT |
 | MH-13 | `credit` | Cấn trừ dư kỳ sau | KT |
+| MH-13 | `debt_reminder` | Ghi lần nhắc nợ cho bảng quá hạn còn nợ | KT |
 | MH-13 | `voucher` | Trình chứng từ điều chỉnh hoặc hoàn | KT |
 | MH-13 | `voucher_decide` | Quyết định và hạch toán chứng từ | HT, PHT |
 | MH-14 | `report` | Lập hồ sơ báo cáo. Chỉ GV có phân công phù hợp được tiếp nhận bàn giao định kỳ | VP, GV, KT, Bếp |

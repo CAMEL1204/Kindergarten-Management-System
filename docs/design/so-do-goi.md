@@ -32,6 +32,7 @@ flowchart TB
     end
     HTTP --> APP
     HTTP --> INF
+    VIEW --> D2
     APP --> VIEW
     APP --> BULK
     APP --> INF
@@ -56,7 +57,7 @@ flowchart TB
     INF --> SH
 ```
 
-`http_server`, các mô hình đọc, `app` và `bulk` cũng import `shared`. Bốn mũi tên này được lược để hình dễ đọc.
+`http_server`, các mô hình đọc, `app` và `bulk` cũng import `shared`. Bốn mũi tên này được lược để hình dễ đọc. Mô hình đọc của hộp việc chờ duyệt chỉ dùng Enum trạng thái trong `tv2.domain`.
 
 ## 2. Trách nhiệm và điều cấm
 
@@ -66,7 +67,7 @@ flowchart TB
 | `app`, `bulk` | Mở giao dịch, tạo đối tượng và tiêm qua hàm khởi tạo | Quy tắc nghiệp vụ |
 | `tv1.services`, `tv2.services` | Điều phối một ca sử dụng, gọi domain, kho và hợp đồng | SQL, `sqlite3`, giao diện |
 | `tv1.domain`, `tv2.domain` | Quy tắc thuần, kiểm tra trong hàm khởi tạo và phương thức | SQL, giao diện, tầng data hoặc services |
-| `tv1.data`, `tv2.data` | Câu lệnh SQL và truy vấn dựng màn hình | Gọi ngược lên services |
+| `tv1.data`, `tv2.data` | Câu lệnh SQL và truy vấn dựng màn hình | Gọi ngược lên services, đọc hoặc ghi bảng nội bộ của phân hệ kia |
 | `shared` | Hợp đồng, sự kiện, khung duyệt, lỗi và ngữ cảnh người dùng | Import bất kỳ gói nào khác |
 | `infrastructure` | Kết nối SQLite, dựng lược đồ, đọc và ghi tệp | Quy tắc nghiệp vụ |
 
@@ -76,20 +77,48 @@ flowchart TB
 
 `tv1` và `tv2` không import nhau. Chúng giao tiếp qua `src/shared/contracts.py` và `src/shared/events.py`, còn `src/app.py` nối lớp cài đặt với nơi dùng.
 
+- **Kiểm tra nghiệp vụ** cần dữ liệu của phân hệ kia thì gọi phương thức trong hợp đồng.
+- **Câu dựng màn hình** đọc view `XEM_...` do phân hệ sở hữu công bố (mục 3.2). Nhờ đó một màn hình vẫn dùng một câu nối bảng, không phải hỏi từng trẻ.
+
+### 3.1. Hợp đồng
+
 | Hợp đồng | Bên cài | Lớp cài đặt | Bên dùng |
 | --- | --- | --- | --- |
+| `AccountDirectory`, `GrantQuery` | TV1 | `AccountRepository` | Ngữ cảnh người dùng (`app`) |
 | `EnrollmentQuery` | TV1 | `EnrollmentDirectory` | Đón trả, phân công, học phí, thu tiền, báo cáo |
 | `AttendanceRecorder` | TV1 | `AttendanceService` | Đón trả |
-| `AttendanceQuery` | TV1 | `AttendanceService` | Học phí |
+| `AttendanceQuery` | TV1 | `AttendanceService` | Học phí, đón trả |
 | `CustodyQuery` | TV1 | `ChildRepository` | Đón trả |
 | `CatalogQuery` | TV1 | `CatalogRepository` | Học phí, báo cáo |
 | `ClassOpeningRecorder` | TV1 | `OpeningService` | Phân công |
-| `TripQuery` | TV2 | `HandoffRepository` | Chuyên cần, suất ăn |
+| `TripQuery` | TV2 | `HandoffRepository` | Chuyên cần, suất ăn, hồ sơ trẻ |
 | `StaffDirectory` | TV2 | `StaffRepository` | Tài khoản, đăng nhập |
+| `TeachingScope` | TV2 | `ScheduleRepository` | Ngữ cảnh người dùng (`app`), danh mục |
+| `FeeUsageQuery` | TV2 | `BillingRepository` | Danh mục, cấu hình mốc giờ |
 | `HomeroomQuery` | TV2 | `ScheduleRepository` | Mở lớp năm học |
 | `HomeroomPlanner` | TV2 | `ScheduleService` | Mở lớp năm học |
-| `ReportMetric` | Cả hai | `ClassSizeMetric`, `AttendanceMetric`, `MealMetric` (TV1), `RevenueMetric` (TV2) | Báo cáo |
+| `ReportMetric` | Cả hai | `ClassSizeMetric`, `AttendanceMetric`, `MealMetric` (TV1), `RevenueMetric`, `DebtMetric` (TV2) | Báo cáo |
 | `SourceDataChanged` | Cả hai cùng phát | `EventBus` | `ReportFreshness` (TV2) |
+
+### 3.2. View công bố
+
+View nằm ở cuối [schema_sqlite.sql](../../database/schema_sqlite.sql). Mỗi view chỉ đọc bảng của bên công bố và chỉ đưa ra cột mà bên kia cần. Đổi cấu trúc bảng nội bộ thì chỉ sửa view, không sửa mã của phân hệ kia.
+
+| View | Bên công bố | Nội dung |
+| --- | --- | --- |
+| `XEM_TRE` | TV1 | Mã và tên trẻ |
+| `XEM_LOP`, `XEM_LOP_HOAT_DONG` | TV1 | Mã, nhóm tuổi và khoảng hoạt động của lớp |
+| `XEM_XEP_LOP` | TV1 | Xếp lớp đã duyệt |
+| `XEM_GIAM_HO`, `XEM_UY_QUYEN` | TV1 | Người giám hộ và người được ủy quyền nhận trẻ |
+| `XEM_CHUYEN_CAN`, `XEM_GIO_TRA` | TV1 | Kết quả ngày và giờ cuối khung trả |
+| `XEM_MIEN_GIAM` | TV1 | Miễn giảm theo trẻ |
+| `XEM_TAI_KHOAN` | TV1 | Tài khoản thuộc nhân sự nào |
+| `XEM_KE_HOACH_BAO_CAO` | TV1 | Loại báo cáo, kỳ, phạm vi, hạn gửi |
+| `XEM_NHAN_SU` | TV2 | Mã, tên, chức danh, liên hệ của nhân sự |
+| `XEM_BAO_NGHI` | TV2 | Khoảng báo nghỉ của trẻ |
+| `XEM_PHUONG_AN` | TV2 | Mã và trạng thái phương án phân công |
+
+Danh sách này khai báo ở `PUBLISHED_VIEWS` trong [schema.py](../../src/infrastructure/schema.py). Máy chủ tự thêm hoặc cập nhật view khi mở CSDL cũ.
 
 ## 4. Kết quả kiểm tra
 
@@ -99,8 +128,9 @@ flowchart TB
 | Vòng import giữa các module | 0 |
 | SQL trong `domain`, `services`, `presentation` | 0 |
 | `shared` import gói khác | 0 |
+| Câu SQL của phân hệ này nhắc bảng nội bộ của phân hệ kia | 0 |
 
-Bốn dòng trên được dò trên mã nguồn. [tests/test_architecture.py](../../tests/test_architecture.py) kiểm lại các quy tắc phân tầng, trừ vòng import. Domain và services chạy được không cần giao diện: `python -m unittest discover -s tests/unit`.
+Năm dòng trên được dò trên mã nguồn. [tests/test_architecture.py](../../tests/test_architecture.py) kiểm lại, trừ vòng import. Test giữ danh sách bảng của từng phân hệ. Bảng mới chưa có chủ, hoặc view công bố đọc bảng không thuộc bên công bố, cũng làm test đỏ. Domain và services chạy được không cần giao diện: `python -m unittest discover -s tests/unit`.
 
 ## 5. Đánh đổi và điểm chưa trọn
 
@@ -109,4 +139,5 @@ Bốn dòng trên được dò trên mã nguồn. [tests/test_architecture.py](.
 | `app` import các mô hình đọc của `presentation`, còn `http_server` lại import `app` | Không có vòng ở mức module, nhưng xét cả gói `presentation` thì có hai chiều. Có thể tách `screen_view`, `export_view`, `inbox` thành gói riêng. |
 | `bulk` import `tv1.services` và `tv1.domain` | `bulk` nằm ở gốc ghép nối vì nhập lô dùng lại dịch vụ của TV1. |
 | `Application.health` có một câu `SELECT 1 FROM TRE` | Chỉ để kiểm tra CSDL còn đọc được. |
-| Tầng `data` của phân hệ này còn đọc thẳng một số bảng của phân hệ kia | TV2 đọc 13 bảng của TV1, TV1 đọc 8 bảng của TV2, chủ yếu để dựng màn hình. Không bên nào ghi vào bảng của bên kia. Sơ đồ gói không thể hiện phụ thuộc này vì nó nằm trong câu SQL. Mục 4.5 của checklist cấm truy vấn thẳng, nên cần chuyển sang hợp đồng đọc hoặc view dùng chung. |
+| Hai phân hệ đọc màn hình qua view chung trong cùng một CSDL | View giữ được một câu truy vấn cho mỗi bảng, còn phương thức hợp đồng sẽ phải hỏi từng trẻ. Đổi lại, phụ thuộc vào tên và cột của view nằm trong câu SQL nên không hiện ở sơ đồ gói. Nhóm cần hỏi giảng viên xem view có được tính là hợp đồng ở mục 4.5 của checklist không. |
+| `presentation`, `bulk` và `app` không nằm trong phạm vi quét bảng | Ba gói này thuộc gốc ghép nối, không thuộc phân hệ nào. |

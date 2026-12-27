@@ -54,7 +54,7 @@ class ChildRecordRules(unittest.TestCase):
     def test_teacher_care_note_requires_child_in_assigned_class(self):
         enrollment = Mock()
         enrollment.active_placement.return_value = {"lop": 2}
-        service = ChildService(Mock(), enrollment)
+        service = ChildService(Mock(), enrollment, Mock())
         with self.assertRaises(PermissionDenied):
             service.add_care_note(make_actor("gv", teaching=False),
                                   {"tre": 1, "noi_dung": "Ho", "can_cu": "PH", "tu_ngay": "2026-10-12"})
@@ -90,6 +90,7 @@ class PlacementRules(unittest.TestCase):
         self.assertEqual(PlacementTimeline.end_before_next("2026-10-20", "2026-11-01", None), "2026-11-01")
         self.assertEqual(PlacementTimeline.end_before_next("2026-10-20", "2026-11-01", "2026-12-01"), "2026-11-01")
         self.assertIsNone(PlacementTimeline.end_before_next("2026-10-20", "2026-11-01", "2026-10-25"))
+        self.assertIsNone(PlacementTimeline.end_before_next("2026-10-20", "2026-11-01", "2026-11-01"))
         self.assertIsNone(PlacementTimeline.end_before_next("2026-10-20", None, None))
         with self.assertRaises(BusinessRuleViolation):
             PlacementTimeline.end_before_next("2026-10-20", "2026-10-20", None)

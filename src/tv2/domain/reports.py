@@ -12,28 +12,40 @@ import unicodedata
 import zipfile
 
 from ...shared.errors import allowed, rule, valid
+from ...shared.immutable import immutable
 from ...shared.reporting import METRIC_DEPARTMENTS, SCHOOL_WIDE
+from ...shared.statuses import StatusText
 
-DEPARTMENTS = {role: (METRIC_DEPARTMENTS[metric], metric) for role, metric in
-               {"vp": "SS", "kt": "THU", "bep": "SUAT", "gv": "CC", "gv2": "CC", "gv3": "CC"}.items()}
-DRAFT, SENT, APPROVED, NEEDS_UPDATE, REVISE = "Nháp", "Đã gửi", "Đã duyệt", "Cần cập nhật", "Yêu cầu bổ sung"
-METRIC_NAMES = {"SS": "Sĩ số", "CC": "Chuyên cần", "THU": "Thu học phí", "SUAT": "Suất ăn"}
+DEPARTMENTS = {"vp": "Giáo vụ", "kt": "Kế toán", "bep": "Bếp", "gv": "Giáo viên", "gv2": "Giáo viên", "gv3": "Giáo viên"}
+METRIC_NAMES = {"SS": "Sĩ số", "CC": "Chuyên cần", "THU": "Thu học phí", "SUAT": "Suất ăn", "CONGNO": "Công nợ học phí"}
 METRICS = tuple(METRIC_NAMES)
+
+
+class ReportStatus(StatusText):
+    DRAFT = "Nháp"
+    SENT = "Đã gửi"
+    APPROVED = "Đã duyệt"
+    NEEDS_UPDATE = "Cần cập nhật"
+    REVISE = "Yêu cầu bổ sung"
+
+
+DRAFT, SENT, APPROVED, NEEDS_UPDATE, REVISE = ReportStatus
 
 
 def report_title(metric, scope):
     return f"{METRIC_NAMES.get(metric, metric)} · {scope if scope == SCHOOL_WIDE else 'Lớp ' + scope}"
 
 
+@immutable
 class ReportScope:
     """Bộ phận chỉ lập chỉ tiêu của mình; giáo viên chỉ lập theo lớp được giao."""
 
     def __init__(self, role, is_teacher):
-        self.department, self.metric = DEPARTMENTS[role]
+        self.department = DEPARTMENTS[role]
         self.is_teacher = is_teacher
 
     def ensure_matches(self, report):
-        allowed((report["bo_phan"], report["loai"]) == (self.department, self.metric),
+        allowed(report["bo_phan"] == self.department == METRIC_DEPARTMENTS.get(report["loai"]),
                 "Loại báo cáo ngoài phạm vi bộ phận.")
         if report["pham_vi"] == SCHOOL_WIDE:
             allowed(not self.is_teacher, "Giáo viên lập báo cáo theo lớp.")
@@ -61,6 +73,7 @@ class ReportVersioning:
         return int(bool(deadline and day > deadline))
 
 
+@immutable
 class Attachment:
     """Tệp minh chứng: tên an toàn, đúng loại cho phép và nội dung khớp với đuôi tệp."""
 

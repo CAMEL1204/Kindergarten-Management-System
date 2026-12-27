@@ -1,6 +1,7 @@
 """NV01 - Truy cập TRE, DOT_TIEP_NHAN, GIAY_TO_TIEP_NHAN, GIAM_HO, NGUOI_LIEN_HE,
 GIAY_UY_QUYEN, LUU_Y, LICH_SU_HO_SO (kho D2). Cài CustodyQuery cho TV2."""
 from ...shared.contracts import CustodyQuery
+from ...shared.statuses import ApprovalStatus
 from ..domain.children import IntakeChecklist, same_name
 
 
@@ -121,10 +122,6 @@ class ChildRepository(CustodyQuery):
     def revoke_authorization(self, authorization_id, stamp):
         self.sql.update("GIAY_UY_QUYEN", authorization_id, luc_thu_hoi=stamp)
 
-    def authorization_used_after(self, authorization_id, stamp):
-        return self.sql.exists("""SELECT 1 FROM LUOT_GIAO_NHAN WHERE uyQuyen=? AND luc_thuc_te>=?
-                               AND trang_thai<>'Đã hủy'""", (authorization_id, stamp))
-
     def add_care_note(self, **values):
         return self.sql.insert("LUU_Y", **values)
 
@@ -190,7 +187,7 @@ class ChildScreen:
         """Hồ sơ nháp hoặc chờ duyệt ghi rõ mục còn thiếu theo cùng quy tắc với lúc trình và lúc duyệt.
         Hồ sơ đã duyệt ghi giấy tờ còn hẹn bổ sung để Văn phòng theo dõi tiếp (QT-HS-01).
         Dùng các dòng đã tải, không truy vấn từng trẻ."""
-        approved = {row["tre"] for row in intakes if row["trang_thai"] == "Đã duyệt"}
+        approved = {row["tre"] for row in intakes if row["trang_thai"] == ApprovalStatus.APPROVED}
         main = {row["tre"] for row in guardians if row["chinh"] and
                 (not row["den_ngay"] or row["den_ngay"] > day)}
         by_intake = {}
@@ -199,9 +196,9 @@ class ChildScreen:
         missing = {}
         for row in intakes:
             own = by_intake.get(row["id"], [])
-            if row["trang_thai"] in ("Nháp", "Chờ duyệt"):
+            if row["trang_thai"] in (ApprovalStatus.DRAFT, ApprovalStatus.PENDING):
                 missing[row["id"]] = IntakeChecklist(row["tre"] in approved, row["tre"] in main, own, day).text() or None
-            elif row["trang_thai"] == "Đã duyệt":
+            elif row["trang_thai"] == ApprovalStatus.APPROVED:
                 missing[row["id"]] = IntakeChecklist.outstanding(own) or None
             row["con_thieu"] = missing.get(row["id"])
         for row in children:

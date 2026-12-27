@@ -5,9 +5,9 @@ from ...shared.approval import ApprovalWorkflow
 from ...shared.commands import (APPROVED, BGH, CHILD, DECISION, DRAFT, END, PENDING, REASON, START, FieldSpec, action, id_field)
 from ...shared.dates import next_day
 from ...shared.errors import StaleState, rule
-from ...shared.reporting import METRIC_DEPARTMENTS, scope_code
-from ..domain.catalog import (CATALOG_KINDS, REPORT_KIND, UNDECIDED, CatalogPolicy, ClassTerm, OperatingConfig,
-                              ReportKind, WaiverRequest)
+from ...shared.reporting import DEPARTMENT_NAMES, METRIC_DEPARTMENTS, scope_code
+from ..domain.catalog import (CATALOG_KINDS, CLASS_ACTIVE, REPORT_KIND, UNDECIDED, CatalogPolicy, ClassTerm,
+                              OperatingConfig, ReportKind, WaiverRequest)
 
 
 class WaiverApproval(ApprovalWorkflow):
@@ -28,9 +28,28 @@ class WaiverApproval(ApprovalWorkflow):
         self.catalog.decide_waiver(record["id"], status, actor.id, actor.stamp)
 
 
+class CalendarImpact:
+    """Ảnh hưởng của việc đổi lịch nghỉ hoặc cấu hình: ngày lớp đã khóa (TV1) và kỳ đã tạm thu tiền ăn (TV2)."""
+
+    def __init__(self, catalog, fees):
+        self.catalog, self.fees = catalog, fees
+
+    def warning(self, start, end):
+        locked, prepaid = self.catalog.locked_days(start, end), self.fees.prepaid_periods(start, end)
+        return f"Ảnh hưởng {locked} ngày lớp đã khóa và {prepaid} kỳ đã lập tạm thu tiền ăn." if locked or prepaid else ""
+
+    def confirm(self, start, end, confirmation):
+        """Trả về lời cảnh báo; có ảnh hưởng thì bắt buộc người dùng xác nhận đã đối chiếu."""
+        warning = self.warning(start, end)
+        rule(not warning or confirmation == "Đã đối chiếu", warning)
+        return warning
+
+
 class CatalogService:
-    def __init__(self, catalog, class_cap, enrollment):
+    def __init__(self, catalog, class_cap, enrollment, fees, teaching):
         self.catalog, self.class_cap, self.enrollment = catalog, class_cap, enrollment
+        self.fees, self.teaching = fees, teaching
+        self.impact = CalendarImpact(catalog, fees)
         self.waivers = WaiverApproval(catalog)
 
     def create_entry(self, actor, data):
@@ -65,7 +84,7 @@ class CatalogService:
             end = row["den_ngay"] or next_day(row["tu_ngay"])
             rule(not self.catalog.holiday_overlap(row["tu_ngay"], end, row["id"], approved_only=True),
                  "Lịch nghỉ chồng ngày đã duyệt.")
-            self._confirm_calendar(row["tu_ngay"], end, data)
+            self.impact.confirm(row["tu_ngay"], end, data.get("xac_nhan"))
         rule(not self.catalog.overlap(row), "Danh mục trùng hoặc chồng khoảng hiệu lực. Kết thúc phiên trước khi duyệt.")
         self._move(row, PENDING, APPROVED)
         return {"id": row["id"]}
@@ -75,23 +94,26 @@ class CatalogService:
         end = data["den_ngay"]
         rule(row["trang_thai"] == APPROVED and end >= actor.day and end > row["tu_ngay"]
              and (not row["den_ngay"] or end < row["den_ngay"]), "Chọn ngày ngừng áp dụng hợp lệ.")
-        rule(not self.catalog.entry_referenced(row, end), "Danh mục còn tham chiếu hiệu lực sau ngày ngừng.")
+        rule(not self._referenced(row, end), "Danh mục còn tham chiếu hiệu lực sau ngày ngừng.")
         if row["loai"] == "Lịch nghỉ":
-            self._confirm_calendar(end, row["den_ngay"], data)
+            self.impact.confirm(end, row["den_ngay"], data.get("xac_nhan"))
         self.catalog.end_entry(row["id"], end)
         return {"id": row["id"]}
 
     def cancel_entry(self, actor, data):
         row = self.catalog.entry(data["id"])
         CatalogPolicy.ensure_can_create(actor.is_management, actor.role, row["loai"])
-        rule(row["trang_thai"] == DRAFT and not self.catalog.entry_referenced(row),
+        rule(row["trang_thai"] == DRAFT and not self._referenced(row),
              "Chỉ hủy nháp chưa có tham chiếu.")
         self.catalog.delete_entry(row["id"])
         return {"id": row["id"]}
 
-    def _confirm_calendar(self, start, end, data):
-        warning = self.catalog.calendar_impacts(start, end)
-        rule(not warning or data.get("xac_nhan") == "Đã đối chiếu", warning)
+    def _referenced(self, row, end=None):
+        """Danh mục đã được dùng: trong phần TV1, hoặc biểu phí đã lập khoản thu ở NV06."""
+        return self.catalog.entry_referenced(row, end) or self.fees.fee_in_use(row["id"], end)
+
+    def _class_in_use(self, group, start=None, until=None):
+        return self.catalog.class_has_activity(group, start, until) or self.teaching.class_assigned(group, start, until)
 
     def _move(self, row, expected, status):
         if row["trang_thai"] != expected:
@@ -156,9 +178,9 @@ class CatalogService:
     def end_class(self, actor, data):
         term = self.catalog.class_term(data["id"])
         end = data["den_ngay"]
-        rule(term["trang_thai"] == "Hoạt động" and end >= actor.day and end > term["tu_ngay"]
+        rule(term["trang_thai"] == CLASS_ACTIVE and end >= actor.day and end > term["tu_ngay"]
              and (not term["den_ngay"] or end < term["den_ngay"]), "Chọn ngày ngừng lớp hợp lệ.")
-        rule(not self.catalog.class_has_activity(term["lop"], end, term["den_ngay"]),
+        rule(not self._class_in_use(term["lop"], end, term["den_ngay"]),
              "Lớp còn xếp lớp, phân công hoặc ngày lớp sau mốc ngừng.")
         self.catalog.end_class_term(term["id"], end)
         return {"id": term["id"]}
@@ -167,7 +189,7 @@ class CatalogService:
         term = self.catalog.class_term(data["id"])
         rule(not self.catalog.term_in_opening(term["id"]), "Lớp này thuộc hồ sơ mở lớp năm học ở MH-05.")
         rule(term["quyet_dinh"] == UNDECIDED and (self.catalog.other_class_terms(term)
-             or not self.catalog.class_has_activity(term["lop"])), "Chỉ hủy nháp chưa có tham chiếu.")
+             or not self._class_in_use(term["lop"])), "Chỉ hủy nháp chưa có tham chiếu.")
         self.catalog.delete_class_term(term)
         return {"id": term["id"]}
 
@@ -206,8 +228,8 @@ MEALS = (("sang", "sáng"), ("trua", "trưa"), ("xe", "xế"))
 
 
 class OperatingService:
-    def __init__(self, catalog):
-        self.catalog = catalog
+    def __init__(self, catalog, fees):
+        self.catalog, self.impact = catalog, CalendarImpact(catalog, fees)
 
     def configure(self, actor, data):
         data = dict(data)
@@ -225,8 +247,7 @@ class OperatingService:
                 effective = next_day(effective)
             data["tu_ngay"] = effective
         revision, close_previous = OperatingConfig.next_revision(data["tu_ngay"], last)
-        warning = self.catalog.calendar_impacts(data["tu_ngay"], None)
-        rule(not warning or confirmation == "Đã đối chiếu", warning)
+        warning = self.impact.confirm(data["tu_ngay"], None, confirmation)
         if close_previous:
             self.catalog.close_config(last["id"], data["tu_ngay"])
         moved = f"Ngày hiệu lực được dời sang {data['tu_ngay']} để giữ cấu hình ngày đã ghi." if recorded else ""
@@ -241,7 +262,7 @@ ACTIONS = [
     action("02", "catalog", "Lập mục danh mục", BGH + " kt", "catalog.create_entry",
            ("loai", "Loại", CATALOG_KINDS), ("ma", "Mã"), ("gia_tri", "Giá trị"), START, END,
            ("chi_tieu?", "Chỉ tiêu báo cáo", tuple(METRIC_DEPARTMENTS)),
-           ("bo_phan?", "Bộ phận lập", tuple(METRIC_DEPARTMENTS.values())),
+           ("bo_phan?", "Bộ phận lập", DEPARTMENT_NAMES),
            ("pham_vi?", "Phạm vi (mã lớp hoặc Toàn trường)"), ("ky?", "Kỳ báo cáo", "month"),
            ("han_gui?", "Hạn gửi", "date")),
     action("02", "class", "Lập lớp", "vp bgh deputy", "catalog.create_class", ("ma", "Mã lớp"),

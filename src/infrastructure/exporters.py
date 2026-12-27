@@ -145,10 +145,6 @@ class ExporterFactory:
             raise ValidationError("Định dạng xuất không hỗ trợ.")
         return exporter_type()
 
-    @classmethod
-    def formats(cls):
-        return tuple(cls._formats)
-
 
 ExporterFactory.register(XlsxExporter)
 ExporterFactory.register(CsvExporter)

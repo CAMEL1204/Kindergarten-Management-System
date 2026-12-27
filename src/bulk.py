@@ -6,7 +6,7 @@ import secrets
 
 from .infrastructure.exporters import ExporterFactory
 from .infrastructure.importers import CellError, ExcelNumber, decode_file, read_rows
-from .shared.commands import END, START, FieldSpec
+from .shared.commands import APPROVED, DRAFT, END, START, FieldSpec
 from .shared.errors import AppError, NotFound, ValidationError, allowed, valid
 from .shared.text import plain
 from .tv1.domain.catalog import CATALOG_KINDS
@@ -254,7 +254,7 @@ class BulkImport:
         payload["ma"] = data["ma_dot"]
         draft = repo.intake_by_code(data["ma_dot"])
         if draft:
-            _check(draft["trang_thai"] == "Nháp", "ma_dot", "Mã đợt đã trình duyệt hoặc đã có quyết định.")
+            _check(draft["trang_thai"] == DRAFT, "ma_dot", "Mã đợt đã trình duyệt hoặc đã có quyết định.")
             _check(plain(repo.child(draft["tre"])["ma"]) == plain(data["ma_tre"]), "ma_tre",
                    "Mã trẻ khác hồ sơ nháp cùng mã đợt.")
             _check((draft["ly_do"] == "Tái nhập") == reentry, "che_do", "Chế độ khác hồ sơ nháp cùng mã đợt.")
@@ -298,7 +298,7 @@ class BulkImport:
         if change.needs_intake:
             _check(not current, "ma_tre", "Trẻ đang có lớp hiệu lực.")
             intake = children.latest_intake_before(child["id"], change.start)
-            _check(intake and intake["trang_thai"] == "Đã duyệt" and children.papers_complete(intake["id"], change.start),
+            _check(intake and intake["trang_thai"] == APPROVED and children.papers_complete(intake["id"], change.start),
                    "ma_tre", "Trẻ chưa đủ điều kiện tiếp nhận và giấy tờ.")
         following = repo.next_approved_start(child["id"], change.start, PlacementTimeline.independent_kind(change.kind))
         _check(following != change.start, "tu_ngay", "Trẻ đã có biến động được duyệt cùng ngày.")
@@ -323,7 +323,7 @@ class BulkImport:
         repo = scope.catalog.catalog
         if kind == "Lịch nghỉ":
             _check(not repo.holiday_overlap(start, end), "tu_ngay", "Lịch nghỉ chồng với dòng trong lô hoặc SQLite.")
-            warning = repo.calendar_impacts(start, end)
+            warning = scope.catalog.impact.warning(start, end)
             _check(not warning, "tu_ngay", warning)
         _check(not repo.import_overlap(kind, data["ma"], start, end), "ma", "Trùng hoặc chồng hiệu lực với lô hoặc SQLite.")
         try:

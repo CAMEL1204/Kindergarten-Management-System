@@ -14,8 +14,8 @@ def test_moi_test_dung_csdl_tam(api):
     assert api.value("PRAGMA foreign_key_check") is None
 
 
-def test_du_107_thao_tac(api):
-    assert len(ACTIONS) == len(BY_KEY) == 107
+def test_du_thao_tac_trong_phu_luc_a(api):
+    assert len(ACTIONS) == len(BY_KEY) == 109
     assert {(spec.screen, spec.key) for spec in api.app.actions} == set(BY_KEY)
 
 

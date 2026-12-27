@@ -230,10 +230,10 @@ class HandoffPage(RoutedScreen):
 
     @property
     def group_dialog(self):
-        return self.page.get_by_role("dialog", name=re.compile(r"^Ghi đón \d+ trẻ$"))
+        return self.page.get_by_role("dialog", name=re.compile(r"^Ghi (đón|trả) \d+ trẻ$"))
 
     def open_group(self):
-        """Bấm Ghi đón N trẻ để mở hộp xác nhận, chưa ghi gì."""
+        """Bấm Ghi đón (hoặc Ghi trả) N trẻ để mở hộp xác nhận, chưa ghi gì."""
         self.group_save.click()
         expect(self.group_dialog).to_be_visible()
         return self.group_dialog
@@ -242,6 +242,32 @@ class HandoffPage(RoutedScreen):
         with self.page.expect_response(lambda reply: "/actions/group_arrival" in reply.url) as waiting:
             self.group_dialog.get_by_role("button", name="Xác nhận đón").click()
         return waiting.value
+
+    def departure_row(self, key):
+        """Dòng của một trẻ trong hộp xác nhận trả nhóm."""
+        return self.group_dialog.locator(f'[data-child="{key}"]')
+
+    def fill_departure(self, row):
+        """Chọn người nhận và nhập giờ giao của một trẻ, theo thân yêu cầu của group_departure."""
+        basis = next((name for name in ("giamHo", "uyQuyen", "yeuCau") if name in row), None)
+        line = self.departure_row(row["tre"])
+        line.locator('[name="gio"]').fill(row.get("gio", ""))
+        if basis:
+            line.locator('[name="nguoi"]').select_option(f"{basis}:{row[basis]}")
+        return self
+
+    def confirm_departure(self):
+        with self.page.expect_response(lambda reply: "/actions/group_departure" in reply.url) as waiting:
+            self.group_dialog.get_by_role("button", name="Xác nhận trả").click()
+        return waiting.value
+
+    def save_departure(self, rows):
+        self.open(tab="checkout")
+        self.pick(*(row["tre"] for row in rows))
+        self.open_group()
+        for row in rows:
+            self.fill_departure(row)
+        return self.confirm_departure()
 
     def save_group(self, note=""):
         self.open_group().locator('[name="ghi_chu"]').fill(note)
@@ -272,6 +298,8 @@ class HandoffPage(RoutedScreen):
             self.open(tab="checkin")
             self.pick(*body["ds_tre"].split(","))
             return self.save_group(body.get("ghi_chu", ""))
+        if key == "group_departure":
+            return self.save_departure(body["ds_tra"])
         if key == "trip" and body["loai"] == "Đón":
             return self.start(key, body).submit()
         if key == "trip":
@@ -366,6 +394,7 @@ class PaymentPage(RoutedScreen):
     number = "13"
     routes = {
         "receipt": ("primary", "receipts"), "credit": ("primary", "credit"), "voucher": ("primary", "vouchers"),
+        "debt_reminder": ("row", "overdue", "bang"),
         "voucher_decide": ("detail", "vouchers", "id"),
     }
 

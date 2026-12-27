@@ -3,6 +3,8 @@ import unicodedata
 
 from ...shared.dates import next_day
 from ...shared.errors import allowed, rule, valid
+from ...shared.immutable import immutable
+from ...shared.statuses import ConfirmationStatus
 from ...shared.text import plain
 
 
@@ -11,6 +13,7 @@ def same_name(first, second):
     return plain(first) == plain(second)
 
 
+@immutable
 class DuplicateReview:
     """Đối chiếu nghi trùng (QT-HS-02, UC-11 bước 2): các trẻ đã có cùng họ tên và ngày sinh.
 
@@ -36,6 +39,7 @@ class DuplicateReview:
         return bool(first and second) and first != second
 
 
+@immutable
 class IntakeRequest:
     """Đợt tiếp nhận: trẻ đã có hồ sơ (tái nhập) hoặc trẻ mới cần đủ mã, họ tên, ngày sinh."""
 
@@ -72,6 +76,7 @@ def guardian_entry(data):
     return values
 
 
+@immutable
 class IntakeChecklist:
     """Mục còn thiếu của hồ sơ tiếp nhận (QT-HS-01), dùng chung khi lưu nháp, trình duyệt và duyệt.
 
@@ -85,19 +90,19 @@ class IntakeChecklist:
     REQUIRED = ("Phiếu đăng ký", "Khai sinh", "Thỏa thuận nhập học")
 
     def __init__(self, has_prior_approval, has_main_guardian, papers, day):
-        self.items = []
-        if has_prior_approval:
-            return
-        if not has_main_guardian:
-            self.items.append("Giám hộ chính")
-        for kind in self.REQUIRED:
-            declared = [paper for paper in papers if self._is_kind(paper["loai"], kind)]
+        self.items = () if has_prior_approval else tuple(self._missing(has_main_guardian, papers, day))
+
+    @classmethod
+    def _missing(cls, has_main_guardian, papers, day):
+        items = [] if has_main_guardian else ["Giám hộ chính"]
+        for kind in cls.REQUIRED:
+            declared = [paper for paper in papers if cls._is_kind(paper["loai"], kind)]
             if not declared:
-                self.items.append(kind)
-            elif not any(map(self._reconciled, declared)) and not any(paper["moc_nop"] <= day for paper in declared):
-                self.items.append(declared[0]["loai"] + " chưa đối chiếu")
-        self.items += [paper["loai"] + " chưa đối chiếu" for paper in papers
-                       if paper["moc_nop"] <= day and not self._reconciled(paper)]
+                items.append(kind)
+            elif not any(map(cls._reconciled, declared)) and not any(paper["moc_nop"] <= day for paper in declared):
+                items.append(declared[0]["loai"] + " chưa đối chiếu")
+        return items + [paper["loai"] + " chưa đối chiếu" for paper in papers
+                        if paper["moc_nop"] <= day and not cls._reconciled(paper)]
 
     @classmethod
     def outstanding(cls, papers):
@@ -125,6 +130,7 @@ class IntakeChecklist:
         return "; ".join(self.items)
 
 
+@immutable
 class StandingAuthorization:
     """Ủy quyền cố định (QT-HS-05): người dùng nhập "Đến hết ngày", lưu +1 ngày."""
 
@@ -137,10 +143,11 @@ class StandingAuthorization:
         rule(not revoked_at, "Giấy ủy quyền đã thu hồi.")
 
 
+@immutable
 class CareNote:
     """Lưu ý chăm sóc: chờ phó hiệu trưởng xác nhận; mốc kết thúc không tính."""
 
-    PENDING, CONFIRMED = "Chờ xác nhận", "Đã xác nhận"
+    PENDING, CONFIRMED = ConfirmationStatus
 
     def __init__(self, start, last_day=None):
         valid(last_day is None or last_day >= start, "Ngày kết thúc phải từ ngày bắt đầu trở đi.")
@@ -152,6 +159,7 @@ class CareNote:
         allowed(row["nguoi_lap"] != actor_id, "Người ghi lưu ý không được tự xác nhận hoặc từ chối.")
 
 
+@immutable
 class GuardianLink:
     """Giám hộ: cờ chính chỉ 0 hoặc 1, mỗi trẻ chỉ một giám hộ chính còn hiệu lực."""
 
@@ -161,6 +169,7 @@ class GuardianLink:
         self.is_main = is_main
 
 
+@immutable
 class BirthdateChange:
     """Đề nghị sửa ngày sinh: giá trị mới phải khác, khi duyệt giá trị gốc chưa bị đổi."""
 

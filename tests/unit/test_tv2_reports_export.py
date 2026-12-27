@@ -10,7 +10,7 @@ from src.infrastructure.exporters import CsvExporter, ExporterFactory, XlsxExpor
 from src.shared.contracts import MetricResult, ReportMetric
 from src.shared.errors import BusinessRuleViolation, PermissionDenied, ValidationError
 from src.shared.events import EventBus, SourceDataChanged
-from src.tv2.domain.reports import ReportScope, ReportVersioning, SnapshotDiff
+from src.tv2.domain.reports import Attachment, ReportScope, ReportVersioning, SnapshotDiff
 from src.tv2.services.reports import ReportFreshness, ReportService
 
 
@@ -19,15 +19,15 @@ class FixedMetric(ReportMetric):
 
     code, store, source_table = "SS", "D3", "LICH_SU_XEP_LOP"
 
-    def __init__(self, value, sources):
-        self.value, self.sources, self.calls = value, sources, []
+    def __init__(self, value, sources, parts=None):
+        self.value, self.sources, self.parts, self.calls = value, sources, parts or {}, []
 
     def calculate(self, start, end, class_code):
         self.calls.append((start, end, class_code))
-        return MetricResult(f"Đang học tại ngày {end}", self.value, dict(self.sources))
+        return MetricResult(f"Đang học tại ngày {end}", self.value, dict(self.sources), dict(self.parts))
 
 
-SNAPSHOT = {"id": 1, "phien": 4, "chi_tieu": "SS", "ky": "2026-10", "pham_vi": "B", "gia_tri": 1,
+SNAPSHOT = {"id": 1, "phien": 4, "loai": "SS", "chi_tieu": "SS", "ky": "2026-10", "pham_vi": "B", "gia_tri": 1,
             "trang_thai": "Đã duyệt"}
 
 
@@ -63,8 +63,34 @@ class Versioning(unittest.TestCase):
         ReportScope("vp", False).ensure_matches({"bo_phan": "Giáo vụ", "loai": "SS", "pham_vi": "Toàn trường"})
         with self.assertRaises(PermissionDenied):
             ReportScope("vp", False).ensure_matches({"bo_phan": "Giáo vụ", "loai": "THU", "pham_vi": "A"})
+        for metric in ("THU", "CONGNO"):  # Kế toán lập cả hai, bộ phận khác không lập được chỉ tiêu nào của Kế toán.
+            ReportScope("kt", False).ensure_matches({"bo_phan": "Kế toán", "loai": metric, "pham_vi": "Toàn trường"})
+        for department, metric in (("Kế toán", "SUAT"), ("Bếp", "CONGNO"), ("Kế toán", "XYZ")):
+            with self.subTest(department=department, metric=metric), self.assertRaises(PermissionDenied):
+                ReportScope("kt", False).ensure_matches({"bo_phan": department, "loai": metric, "pham_vi": "A"})
         with self.assertRaises(PermissionDenied):
             ReportScope("gv", True).ensure_matches({"bo_phan": "Giáo viên", "loai": "CC", "pham_vi": "Toàn trường"})
+
+
+class AttachmentRules(unittest.TestCase):
+    def test_name_length_boundary(self):
+        self.assertEqual(len(Attachment("a" * 116 + ".pdf", b"%PDF-").name), 120)
+        for name in ("a" * 117 + ".pdf", ".pdf", " .pdf", "a/b.pdf"):
+            with self.subTest(name=name[-10:]), self.assertRaises(ValidationError):
+                Attachment(name, b"%PDF-")
+
+    def test_office_file_needs_its_main_part(self):
+        def package(*parts):
+            content = io.BytesIO()
+            with zipfile.ZipFile(content, "w") as archive:
+                for part in parts:
+                    archive.writestr(part, "")
+            return content.getvalue()
+
+        self.assertIn("spreadsheetml", Attachment("a.xlsx", package("[Content_Types].xml", "xl/workbook.xml")).content_type)
+        for parts in (("[Content_Types].xml",), ("xl/workbook.xml",), ("[Content_Types].xml", "word/document.xml")):
+            with self.subTest(parts=parts), self.assertRaises(ValidationError):
+                Attachment("a.xlsx", package(*parts))
 
 
 class FreshnessObserver(unittest.TestCase):
@@ -86,9 +112,17 @@ class FreshnessObserver(unittest.TestCase):
         ReportFreshness(self.repo, {"SS": FixedMetric(1, {10: 1})}).refresh()
         self.repo.snapshots.return_value = [dict(SNAPSHOT, trang_thai="Đã gửi")]
         ReportFreshness(self.repo, {"SS": FixedMetric(0, {})}).refresh()
-        self.repo.snapshots.return_value = [dict(SNAPSHOT, chi_tieu="XYZ")]
+        self.repo.snapshots.return_value = [dict(SNAPSHOT, loai="XYZ", chi_tieu="XYZ")]
         ReportFreshness(self.repo, {"SS": FixedMetric(0, {})}).refresh()
         self.repo.update_version.assert_not_called()
+
+    def test_part_is_compared_by_value_only(self):
+        """Số thành phần đổi thì báo cáo cũ đi, dù giá trị chính và nguồn chưa đổi (ví dụ dời hạn nộp)."""
+        part = dict(SNAPSHOT, id=2, chi_tieu="Quá hạn", gia_tri=5)
+        for current, stale in (({"Quá hạn": 5}, False), ({"Quá hạn": 4}, True), ({"Quá hạn": 0}, True), ({}, False)):
+            with self.subTest(current=current):
+                freshness = ReportFreshness(self.repo, {"SS": FixedMetric(1, {10: 1}, current)})
+                self.assertEqual(SnapshotDiff.is_stale(freshness.diff(part)), stale)
 
     def test_send_snapshots_metric_and_sources(self):
         reports = Mock()
@@ -99,10 +133,12 @@ class FreshnessObserver(unittest.TestCase):
         reports.line_notes.return_value = [{"id": 3, "ma_dong": "A"}]
         catalog = Mock()
         catalog.report_deadline.return_value = "2026-11-05"
-        metric = FixedMetric(2, {10: 1, 11: 3})
+        metric = FixedMetric(2, {10: 1, 11: 3}, {"Vắng": 0})
         service = ReportService(reports, {"SS": metric}, Mock(), catalog, Mock(), Mock())
         service.send(make_actor("vp", "2026-11-06"), {"id": 4})
         self.assertEqual(metric.calls, [("2026-10-01", "2026-10-31", None)])
+        self.assertEqual([(call.kwargs["chi_tieu"], call.kwargs["gia_tri"]) for call in reports.add_snapshot.call_args_list],
+                         [("SS", 2), ("Vắng", 0)])
         self.assertEqual(reports.add_source.call_count, 3)  # 1 dòng điều kiện + 2 dòng nguồn
         self.assertEqual(reports.update_version.call_args.kwargs["tre_han"], 1)
         reports.update_line_value.assert_called_once_with(3, None)  # dòng không còn khớp thì để trống giá trị

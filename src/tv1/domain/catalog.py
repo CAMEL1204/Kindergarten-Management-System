@@ -3,7 +3,9 @@ import unicodedata
 
 from ...shared.dates import month_after
 from ...shared.errors import allowed, rule, valid
+from ...shared.immutable import immutable
 from ...shared.reporting import METRIC_DEPARTMENTS
+from ...shared.statuses import ApprovalStatus, StatusText
 
 FEE_KINDS = ("Biểu phí", "Loại miễn giảm")
 REPORT_KIND = "Loại báo cáo"
@@ -11,6 +13,14 @@ CATALOG_KINDS = ("Biểu phí", "Loại miễn giảm", "Lịch nghỉ", REPORT_
 WAIVER_KINDS = ("Miễn giảm", "Loại miễn giảm")
 # HIEU_LUC_LOP.quyet_dinh giữ giá trị này khi lớp còn chờ, và giữ số quyết định khi đã duyệt.
 UNDECIDED = "Chưa duyệt"
+
+
+class ClassStatus(StatusText):
+    CLASS_ACTIVE = "Hoạt động"
+    CLASS_STOPPED = "Ngừng"
+
+
+CLASS_ACTIVE, CLASS_STOPPED = ClassStatus
 
 
 class CatalogPolicy:
@@ -42,6 +52,7 @@ class ReportKind:
               "Khoảng hiệu lực phải gồm ngày đầu của kỳ báo cáo.", "tu_ngay")
 
 
+@immutable
 class ClassTerm:
     """Hiệu lực lớp: chỉ tiêu không vượt trần sĩ số theo nhóm tuổi (NV02 §3)."""
 
@@ -56,11 +67,12 @@ class ClassTerm:
         valid(plain != UNDECIDED.casefold(), "Nhập số ghi trên quyết định, không nhập trạng thái.", field)
 
 
+@immutable
 class WaiverRequest:
     """Đơn miễn giảm theo trẻ: đúng một trong mức tiền hoặc tỷ lệ; kỳ cuối tính cả."""
 
     def __init__(self, kind_row, amount, percent, first_month, last_month=None):
-        rule(kind_row["loai"] in WAIVER_KINDS and kind_row["trang_thai"] == "Đã duyệt",
+        rule(kind_row["loai"] in WAIVER_KINDS and kind_row["trang_thai"] == ApprovalStatus.APPROVED,
              "Chọn loại miễn giảm đã duyệt.")
         valid((amount is None) != (percent is None), "Nhập đúng một trong mức tiền hoặc tỷ lệ.")
         valid(percent is None or 1 <= percent <= 100, "Tỷ lệ miễn giảm phải từ 1 đến 100.")

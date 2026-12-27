@@ -4,20 +4,38 @@ Số suất lấy từ chuyên cần đã ghi (QT-SA-01): theo bản bàn giao h
 đón có trước mốc chốt, trừ trẻ về sớm trước giờ phục vụ.
 """
 from ...shared.errors import rule
+from ...shared.immutable import immutable, read_only
+from ...shared.statuses import StatusText
+from .attendance import HANDOVER_PRESENT
 
 MEAL_KEYS = {"Sáng": "sang", "Trưa": "trua", "Xế": "xe"}
 SERVICE_TIME = {"Sáng": "08:00", "Trưa": "11:30", "Xế": "15:00"}
 FROM_HANDOVER = "Bản bàn giao"
-CLOSED, DELIVERED = "Đã chốt", "Đã bàn giao"
 
 
+class MealBatchStatus(StatusText):
+    CLOSED = "Đã chốt"
+    DELIVERED = "Đã bàn giao"
+
+
+class MealAdjustmentStatus(StatusText):
+    PENDING = "Chờ xác nhận"
+    CONFIRMED = "Đã xác nhận"
+    PARTIAL = "Xác nhận một phần"
+    REJECTED = "Từ chối"
+
+
+CLOSED, DELIVERED = MealBatchStatus
+
+
+@immutable
 class MealCount:
     """Tính bảng chốt một bữa cho một lớp."""
 
     def __init__(self, meal_kind, config, day):
         self.kind = meal_kind
         self.key = MEAL_KEYS[meal_kind]
-        self.config, self.day = config, day
+        self.config, self.day = read_only(config), day
         self.cutoff = day + " " + config["chot_" + self.key]
 
     def ensure_time(self, hour):
@@ -25,7 +43,7 @@ class MealCount:
 
     def is_present(self, record, trip):
         if self.config["nguon_" + self.key] == FROM_HANDOVER:
-            return record["ban_giao"] == "Có mặt"
+            return record["ban_giao"] == HANDOVER_PRESENT
         return bool(trip and trip["luc_thuc_te"] <= self.cutoff and trip["luc_ghi"] <= self.cutoff
                     and (not trip["luc_huy"] or self.cutoff < trip["luc_huy"]))
 
@@ -40,11 +58,12 @@ class MealCount:
         rule(count <= roster, "Số suất vượt sĩ số.")
 
 
+@immutable
 class MealBatchState:
     """Bảng chốt: chỉ đề nghị, xác nhận, giao khi còn Đã chốt và chưa có lượt giao chờ nhận."""
 
     def __init__(self, batch, pending_delivery):
-        self.batch, self.pending_delivery = batch, pending_delivery
+        self.batch, self.pending_delivery = read_only(batch), bool(pending_delivery)
 
     @property
     def open(self):
@@ -60,8 +79,8 @@ class AdjustmentConfirmation:
     @staticmethod
     def status(confirmed, requested):
         if confirmed == 0:
-            return "Từ chối"
-        return "Đã xác nhận" if confirmed == requested else "Xác nhận một phần"
+            return MealAdjustmentStatus.REJECTED
+        return MealAdjustmentStatus.CONFIRMED if confirmed == requested else MealAdjustmentStatus.PARTIAL
 
     @staticmethod
     def ensure_valid(batch_open, confirmed, requested):

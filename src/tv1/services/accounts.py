@@ -5,9 +5,9 @@ import threading
 import time
 
 from ...shared.commands import END, START, action, id_field
-from ...shared.errors import STAFF_AWAY, AuthenticationError, ValidationError, allowed, rule, valid
-from ..domain.accounts import (ACTIVE, SUBSYSTEMS, Account, OneTimeCode, PermissionGrant, SubsystemGrant,
-                               normalize_contact)
+from ...shared.errors import STAFF_AWAY, AuthenticationError, ValidationError, rule, valid
+from ..domain.accounts import (ACTIVE, LOCKED, SUBSYSTEMS, Account, OneTimeCode, PermissionGrant,
+                               SubsystemGrant, normalize_contact)
 
 LOG = logging.getLogger("kms.auth")
 
@@ -185,7 +185,7 @@ class AuthService:
         return {"token": self.sessions.open(row["id"]), "account": row["id"]}
 
     def _account_by_contact(self, identifier):
-        rows = self.accounts.by_contact(normalize_contact(identifier))
+        rows = self.accounts.of_staff(self.staffing.staff_by_contact(normalize_contact(identifier)))
         if len(rows) == 1 and rows[0]["trang_thai"] == ACTIVE and not self.staffing.work_status(
                 rows[0]["nhanSu"], self.today).away:
             return rows[0]
@@ -221,7 +221,7 @@ ACTIONS = [
     action("01", "password", "Đặt lại mật khẩu", "bgh", "accounts.set_password", id_field("ID tài khoản"),
            ("password", "Mật khẩu mới", "password")),
     action("01", "account_state", "Khóa hoặc mở tài khoản", "bgh", "accounts.change_status",
-           id_field("ID tài khoản"), ("trang_thai", "Trạng thái", ("Hoạt động", "Khóa")), ("ly_do", "Lý do")),
+           id_field("ID tài khoản"), ("trang_thai", "Trạng thái", (ACTIVE, LOCKED)), ("ly_do", "Lý do")),
     action("01", "subsystem_grant", "Cấp thêm hệ thống con", "bgh", "accounts.grant_subsystem",
            ("taiKhoan", "ID tài khoản", "number"), ("vai_tro", "Hệ thống con", SUBSYSTEMS),
            ("ly_do", "Vị trí công việc kiêm nhiệm")),

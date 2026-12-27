@@ -1,6 +1,6 @@
 """NV02 - Dịch vụ xếp lớp và biến động (MH-05). Cài EnrollmentQuery cho TV2."""
 from ...shared.approval import ApprovalWorkflow
-from ...shared.commands import BGH, CHILD, DECISION, END, PENDING, REASON, START, action, id_field
+from ...shared.commands import APPROVED, BGH, CHILD, DECISION, END, PENDING, REASON, START, action, id_field
 from ...shared.contracts import EnrollmentQuery
 from ...shared.dates import previous_day
 from ...shared.errors import allowed, rule
@@ -25,6 +25,10 @@ class EnrollmentDirectory(EnrollmentQuery):
         calendar = SchoolCalendar(self.catalog.holidays())
         return calendar.school_days(self.placements.attending_ranges(child, start, end_exclusive))
 
+    def calendar(self):
+        """Lịch học của trường, dùng trong TV1 (tổng hợp và khóa kỳ chuyên cần)."""
+        return SchoolCalendar(self.catalog.holidays())
+
     def period_days(self, start, end_exclusive):
         return SchoolCalendar(self.catalog.holidays()).count(start, end_exclusive)
 
@@ -45,6 +49,9 @@ class EnrollmentDirectory(EnrollmentQuery):
 
     def class_code(self, group):
         return self.placements.class_code(group)
+
+    def class_year(self, group):
+        return self.catalog.class_record(group)["nam_hoc"]
 
 
 class PlacementApproval(ApprovalWorkflow):
@@ -73,7 +80,7 @@ class PlacementApproval(ApprovalWorkflow):
         if row["dien_di_hoc"]:
             if row["loai"] in ("Xếp mới", "Tái nhập"):
                 intake = self.children.latest_intake_before(child, start)
-                rule(intake and intake["trang_thai"] == "Đã duyệt" and self.children.papers_complete(intake["id"], start),
+                rule(intake and intake["trang_thai"] == APPROVED and self.children.papers_complete(intake["id"], start),
                      "Chưa đủ điều kiện bắt đầu học.")
             if row["loai"] == TRANSFER:
                 # Mở lớp năm học: xếp lớp năm cũ có thể kết thúc đúng ngày lớp mới bắt đầu.

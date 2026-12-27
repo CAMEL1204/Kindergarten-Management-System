@@ -7,14 +7,25 @@ import re
 
 from ...shared.dates import next_day
 from ...shared.errors import allowed, rule, valid
+from ...shared.immutable import immutable
+from ...shared.statuses import ApprovalStatus, StatusText
 
 ARRIVAL, DEPARTURE = "Đón", "Trả"
-VALID, CANCELLED, CANCEL_PENDING = "Hợp lệ", "Đã hủy", "Chờ duyệt hủy"
 HANDOFF_ROLES = frozenset({"gv", "gv2", "gv3", "truc"})
 # Kênh phụ huynh báo nghỉ; minh chứng đính kèm để đợt sau.
 ABSENCE_CHANNELS = ("Điện thoại", "Zalo", "Đơn phụ huynh")
 
 
+class TripStatus(StatusText):
+    VALID = "Hợp lệ"
+    CANCELLED = "Đã hủy"
+    CANCEL_PENDING = "Chờ duyệt hủy"
+
+
+VALID, CANCELLED, CANCEL_PENDING = TripStatus
+
+
+@immutable
 class TripRecord:
     """Kiểm tra một lượt trước khi ghi."""
 
@@ -44,7 +55,7 @@ class TripRecord:
              "Chỉ người giám hộ chính được nhận trẻ. Người khác cần giấy ủy quyền hoặc yêu cầu nhận hộ đã duyệt.")
 
     def ensure_request(self, request, arrival):
-        rule(arrival and request["luotDon"] == arrival["id"] and request["trang_thai"] == "Đã duyệt"
+        rule(arrival and request["luotDon"] == arrival["id"] and request["trang_thai"] == ApprovalStatus.APPROVED
              and request["luc_duyet"] <= self.stamp, "Yêu cầu chưa duyệt cho lượt đón này tại giờ trả.")
 
 
@@ -72,6 +83,7 @@ class TripCancellation:
         allowed(trip["loai"] == DEPARTURE and trip["nguoi_huy"] != actor_id, "Không được tự duyệt hủy.")
 
 
+@immutable
 class AbsenceNotice:
     """Báo nghỉ của trẻ: không đi qua biến động lớp, không chồng báo nghỉ khác."""
 
@@ -103,5 +115,12 @@ def parse_child_list(text, limit):
     tokens = [token.strip() for token in text.split(",")]
     rule(1 <= len(tokens) <= limit and all(re.fullmatch(r"[1-9][0-9]{0,11}", t) for t in tokens),
          f"Nhập từ 1 đến {limit} ID trẻ hợp lệ.")
-    rule(len(set(tokens)) == len(tokens), "Danh sách trẻ bị trùng.")
-    return [int(token) for token in tokens]
+    children = [int(token) for token in tokens]
+    ensure_group(children, limit)
+    return children
+
+
+def ensure_group(children, limit):
+    """Một lần ghi theo nhóm: 1..limit trẻ, mỗi trẻ đúng một dòng."""
+    rule(1 <= len(children) <= limit, f"Mỗi lần ghi từ 1 đến {limit} trẻ.")
+    rule(len(set(children)) == len(children), "Danh sách trẻ bị trùng.")

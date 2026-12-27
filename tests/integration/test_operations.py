@@ -52,7 +52,7 @@ class Operations(unittest.TestCase):
         copy_verified(self.path, output, merge=True)
         with closing(sqlite3.connect(output)) as target:
             merge_schema(target)
-            self.assertEqual(target.execute("SELECT count(*) FROM sqlite_schema WHERE type='table'").fetchone()[0], 59)
+            self.assertEqual(target.execute("SELECT count(*) FROM sqlite_schema WHERE type='table'").fetchone()[0], 60)
             for query in queries:
                 self.assertEqual(sorted(source.execute(query)), sorted(target.execute(query)), query)
             self.assertEqual(source.execute("PRAGMA user_version").fetchone()[0], 0)
@@ -70,7 +70,7 @@ class Operations(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "nhiều quyết định"):
             merge_schema(db)
         self.assertEqual(db.execute("SELECT count(*) FROM PHAN_HOI_DUYET WHERE phien=1").fetchone()[0], 2)
-        self.assertEqual(db.execute("SELECT count(*) FROM sqlite_schema WHERE type='table'").fetchone()[0], 64)
+        self.assertEqual(db.execute("SELECT count(*) FROM sqlite_schema WHERE type='table'").fetchone()[0], 65)
 
     def test_live_first_run_and_demo_isolation(self):
         base = load_settings(ROOT / "config/production.json")
@@ -112,7 +112,7 @@ class Operations(unittest.TestCase):
     def strip(self):
         """Đưa CSDL phiên bản 2 về cấu trúc phát hành trước: thiếu bảng, thiếu cột, view và trigger cũ."""
         with closing(sqlite3.connect(self.path)) as db, db:
-            for table in ("TEP_BAO_CAO", "GHI_CHU_DONG_BAO_CAO", "CAP_HE_THONG_CON"):
+            for table in ("TEP_BAO_CAO", "GHI_CHU_DONG_BAO_CAO", "CAP_HE_THONG_CON", "LICH_SU_NHAC_NO"):
                 db.execute(f"DROP TABLE {table}")
             db.execute("ALTER TABLE BANG_PHAI_THU DROP COLUMN y_kien")
             db.execute("DROP VIEW PHIEU_HIEU_LUC")

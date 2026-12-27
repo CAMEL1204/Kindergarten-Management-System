@@ -6,14 +6,13 @@ BGH duyệt mở lớp (MH-05) và duyệt GVCN (MH-07) theo thứ tự bất k�
 danh sách trẻ được ghi vào lịch sử xếp lớp từ ngày hiệu lực. Lịch sử năm trước được giữ nguyên.
 """
 from ...shared.approval import ApprovalWorkflow
-from ...shared.commands import APPROVED, BGH, DECISION, action, id_field
+from ...shared.commands import APPROVED, BGH, DECISION, DRAFT, PENDING, action, id_field
 from ...shared.contracts import ClassOpeningRecorder
 from ...shared.dates import previous_day
 from ...shared.errors import rule, valid
 from ...shared.events import SourceDataChanged
 from ..domain.catalog import UNDECIDED, ClassTerm
-from ..domain.opening import (ATTENDING_LINES, CARRY, DRAFT, LINE_KINDS, MOVE, PENDING, PLACEMENT_KIND,
-                              ClassOpening)
+from ..domain.opening import ATTENDING_LINES, CARRY, LINE_KINDS, MOVE, PLACEMENT_KIND, ClassOpening
 
 
 class OpeningApproval(ApprovalWorkflow):

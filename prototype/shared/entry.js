@@ -243,7 +243,7 @@
     const link = (screen, extra = {}) => "mh-" + screen + "/index.html?" + new URLSearchParams({ role, ...extra });
     const pending = {pending:"1"};
     const renderItem = item => `<li><a href="${esc(link(item.screen, { tab: item.tab, ...pending, ...(["12","13"].includes(item.screen) ? {period:"*"} : {}) }))}">
-      <span>${esc(item.label)}</span>
+      <span>${esc(item.label)}${item.due ? " · cần duyệt trước " + esc(DemoNav.fromISO(item.due)) : ""}</span>
       <strong class="badge warning" aria-label="${esc(item.count)} hồ sơ">${esc(item.count)}</strong>
       </a></li>`;
     function renderQueue(result) {

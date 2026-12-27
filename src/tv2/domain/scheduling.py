@@ -1,23 +1,26 @@
 """NV05 - Phương án phân công, dạy thay và đơn nghỉ ngắn ngày (UC-05, UC-06)."""
 from ...shared.dates import next_day, to_date, weekdays_between
 from ...shared.errors import BusinessRuleViolation, allowed, rule, valid
+from ...shared.immutable import immutable, read_only
+from ...shared.statuses import ApprovalStatus
 
 ROLES = ("Chủ nhiệm", "Phụ lớp", "Dạy thay")
 HOMEROOM = "Chủ nhiệm"
 SUBSTITUTE = "Dạy thay"
-DRAFT = "Nháp"
 CONFLICT_WARNING = "Dòng GVCN đang trùng lịch giáo viên hoặc trùng chủ nhiệm; xử lý tại MH-07 trước khi BGH duyệt."
 
 
+@immutable
 class AssignmentLine:
     """Một dòng phân công: giờ kết thúc sau giờ bắt đầu, ngày cuối nhập tính cả."""
 
     def __init__(self, data):
         rule(data["bat_dau"] < data["ket_thuc"], "Giờ kết thúc phải sau giờ bắt đầu.")
         valid(not data.get("den_ngay") or data["den_ngay"] >= data["tu_ngay"], "Ngày kết thúc phải từ ngày bắt đầu trở đi.")
-        self.values = dict(data)
+        values = dict(data)
         if data.get("den_ngay"):
-            self.values["den_ngay"] = next_day(data["den_ngay"])
+            values["den_ngay"] = next_day(data["den_ngay"])
+        self.values = read_only(values)
         self.is_substitute = data["vai_tro"] == SUBSTITUTE
 
     def ensure_substitute_basis(self):
@@ -29,7 +32,7 @@ class AssignmentLine:
 
     def ensure_plan_line(self, plan, actor_id):
         v = self.values
-        rule(plan["trang_thai"] == DRAFT and plan["nguoi_lap"] == actor_id,
+        rule(plan["trang_thai"] == ApprovalStatus.DRAFT and plan["nguoi_lap"] == actor_id,
              "Chỉ người lập được thêm dòng cho phương án nháp.")
         rule(v["tu_ngay"] >= plan["ngay_hieu_luc"] and not any(v.get(k) for k in ("thayCho", "donNghi", "bienDong")),
              "Dòng phương án phải thuộc ngày hiệu lực và không dùng căn cứ dạy thay.")
@@ -107,6 +110,7 @@ class AssignmentPlan:
                     and other["tu_ngay"] < line["tu_ngay"])
 
 
+@immutable
 class LeaveRequest:
     """Đơn nghỉ ngắn: từ 1 đến giới hạn ngày làm việc (mặc định 5), tính cả ngày cuối."""
 

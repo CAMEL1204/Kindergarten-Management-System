@@ -17,7 +17,7 @@ def main():
     if out.exists():
         out.unlink()
     db = sqlite3.connect(out)
-    for name in ("schema_sqlite.sql", "seed_demo.sql", "seed_demo_rosters.sql"):
+    for name in ("schema_sqlite.sql", "seed_demo.sql", "seed_demo_rosters.sql", "seed_demo_history.sql"):
         db.executescript((ROOT / name).read_text(encoding="utf-8"))
     db.commit()
     merge_schema(db)

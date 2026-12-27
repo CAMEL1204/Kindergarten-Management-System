@@ -4,20 +4,22 @@ Hai quyết định liên kết: BGH duyệt mở lớp cùng danh sách trẻ (
 GVCN (MH-07). Lớp chỉ vào vận hành khi có cả hai quyết định và đến ngày hiệu lực.
 """
 from ...shared.errors import rule, valid
+from ...shared.immutable import immutable, read_only
+from ...shared.statuses import ApprovalStatus
 
 CARRY, MOVE, RESERVE, WITHDRAW = "Chuyển tiếp", "Chuyển lớp", "Bảo lưu", "Thôi học"
 LINE_KINDS = (CARRY, MOVE, RESERVE, WITHDRAW)
 ATTENDING_LINES = (CARRY, MOVE)
 # Loại biến động ghi vào LICH_SU_XEP_LOP khi lớp vào vận hành.
 PLACEMENT_KIND = {CARRY: "Chuyển lớp", MOVE: "Chuyển lớp", RESERVE: "Bảo lưu", WITHDRAW: "Thôi học"}
-DRAFT, PENDING, APPROVED = "Nháp", "Chờ duyệt", "Đã duyệt"
 
 
+@immutable
 class ClassOpening:
     """Hồ sơ mở lớp: nối lớp năm trước cùng khóa, danh sách chuyển tiếp và GVCN đề xuất."""
 
     def __init__(self, record):
-        self.record = record
+        self.record = read_only(record)
 
     @staticmethod
     def ensure_new(start, today, source, school_year):
@@ -35,7 +37,7 @@ class ClassOpening:
         rule(self.record["trang_thai"] == status, message)
 
     def ensure_editable(self):
-        self.ensure_status(DRAFT, "Chỉ sửa hồ sơ mở lớp đang Nháp.")
+        self.ensure_status(ApprovalStatus.DRAFT, "Chỉ sửa hồ sơ mở lớp đang Nháp.")
 
     @staticmethod
     def line(kind, target, note):

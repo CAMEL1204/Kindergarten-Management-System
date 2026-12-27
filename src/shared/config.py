@@ -21,6 +21,7 @@ class DatabaseSettings:
     seed: Path | None
     busy_timeout_seconds: float
     demo_rosters: Path | None = None
+    demo_history: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -109,7 +110,7 @@ def parse_settings(data):
     if mode not in ("demo", "production"):
         raise InfrastructureError("Chế độ chạy không hợp lệ.")
     production = mode == "production"
-    if production and ("demo" in data or "demo_rosters" in db or "seed" in db):
+    if production and ("demo" in data or db.keys() & {"demo_rosters", "demo_history", "seed"}):
         raise InfrastructureError("Không dùng cấu hình demo trong vận hành.")
     demo = {} if production else _section(data, "demo")
     security, rules = _section(data, "security"), _section(data, "rules")
@@ -140,7 +141,8 @@ def parse_settings(data):
         production=production,
         database=DatabaseSettings(_path(db.get("path"), "database.path"), _path(db.get("schema"), "database.schema"),
                                   None if production else _path(db.get("seed"), "database.seed"), float(timeout),
-                                  _path(db["demo_rosters"], "database.demo_rosters") if "demo_rosters" in db else None),
+                                  *(_path(db[key], f"database.{key}") if key in db else None
+                                    for key in ("demo_rosters", "demo_history"))),
         server=ServerSettings(host, _positive(server.get("port"), "port", 65535),
                               _positive(server.get("max_body_bytes"), "max_body_bytes", 1_048_576),
                               _path(server.get("static_root"), "server.static_root"),

@@ -127,6 +127,12 @@ class AttendanceService(AttendanceRecorder, AttendanceQuery):
             return None
         return self.attendance.record_for(child, day)
 
+    def absence_protected(self, notice, start, day, hour):
+        return self.attendance.absence_protected(notice, start, day, hour)
+
+    def closing_time(self, group, day):
+        return self.attendance.closing_time(group, day)
+
     # ---- Hồi tố khi xếp lớp lùi ngày (gọi từ NV02, cùng TV1) ----
     def affected_by_move(self, child, start):
         return self.attendance.affected_by_move(child, start)

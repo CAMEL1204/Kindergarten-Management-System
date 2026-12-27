@@ -301,6 +301,83 @@ def test_group_confirm_is_sent_once(web, api):
     assert len(trips(api, key)) == 1
 
 
+# ---- trả nhóm (UC-09) ----
+def ready_to_leave(web, api, count, hour="16:35"):
+    keys = children_of(api, "A", WED)[-count:]
+    for key in keys:
+        arrive(api, key, "07:35")
+    api.at(WED, hour)
+    return keys, web.screen("gv", "08", tab="checkout")
+
+
+def test_group_departure_starts_without_a_recipient(web, api):
+    """UC-09 bước 3: hộp xác nhận liệt kê người đủ điều kiện của từng trẻ, ô người nhận ban đầu để trống."""
+    keys, screen = ready_to_leave(web, api, 2)
+    expect(screen.group_save).to_be_disabled()
+    screen.page.locator("#api-pick-all").check()
+    expect(screen.group_save).to_have_text("Ghi trả 2 trẻ")
+    before = api.snapshot()
+    dialog = screen.open_group()
+    for key in keys:
+        row = screen.departure_row(key)
+        expect(row).to_contain_text(api.get("TRE", key)["ho_ten"])
+        expect(row).to_contain_text("Đón lúc 07:35")
+        expect(row.locator('[name="nguoi"]')).to_have_value("")
+        expect(row.locator('[name="gio"]')).to_have_value("16:35")
+    expect(dialog.get_by_role("button", name="Xác nhận trả")).to_be_disabled()
+    dialog.get_by_role("button", name="Quay lại").click()
+    expect(screen.group_dialog).to_have_count(0)
+    assert api.snapshot() == before
+
+
+def test_group_departure_keeps_the_blocked_child_at_school(web, api):
+    """UC-09 'Nhóm có dòng bị chặn': ghi trả trẻ hợp lệ, trẻ còn lại vẫn Đã đón và vẫn được chọn kèm lý do."""
+    keys, screen = ready_to_leave(web, api, 2)
+    screen.pick(*keys)
+    dialog = screen.open_group()
+    screen.fill_departure({"tre": keys[1], "gio": "16:20", "giamHo": guardian(api, keys[1])})
+    expect(dialog.locator("[data-missing]")).to_contain_text("1 trẻ chưa đủ người nhận")
+    expect(dialog.get_by_role("button", name="Xác nhận trả 1 trẻ")).to_be_enabled()
+    assert screen.confirm_departure().status == 200
+    screen.expect_message("Đã ghi trả 1/2 trẻ")
+    expect(screen.child(keys[1])).to_contain_text("lúc 16:20")
+    expect(screen.child(keys[0])).to_contain_text("Chưa ghi")
+    expect(screen.child(keys[0])).to_contain_text("Đã đón")
+    expect(screen.group_save).to_have_text("Ghi trả 1 trẻ")
+    assert [len(trips(api, key, "Trả")) for key in keys] == [0, 1]
+
+
+def test_group_departure_locks_an_authorization_revoked_before_the_hour(web, api):
+    """Giấy bị thu hồi lúc 16:00: chọn được khi giờ giao trước đó, không chọn được từ 16:00."""
+    key = children_of(api, "A", WED)[-1]
+    paper = new_authorization(api, key)
+    arrive(api, key, "07:35")
+    api.at(WED, "16:00")
+    api.ok("vp", "04", "authorization_revoke", {"id": paper, "can_cu": "Mẹ báo ngừng"})
+    api.at(WED, "16:35")
+    screen = web.screen("gv", "08", tab="checkout")
+    screen.pick(key)
+    screen.open_group()
+    row = screen.departure_row(key)
+    option = row.locator(f'option[value="uyQuyen:{paper}"]')
+    expect(option).to_be_disabled()
+    expect(row.locator("[data-hint]")).to_contain_text("không hợp lệ lúc 16:35")
+    screen.fill_departure({"tre": key, "gio": "15:59", "uyQuyen": paper})
+    assert screen.confirm_departure().status == 200
+    screen.expect_message("Đã ghi trả 1/1 trẻ")
+
+
+def test_group_departure_explains_a_malformed_hour(web, api):
+    (key,), screen = ready_to_leave(web, api, 1)
+    screen.pick(key)
+    dialog = screen.open_group()
+    screen.fill_departure({"tre": key, "gio": "8:00", "giamHo": guardian(api, key)})
+    dialog.get_by_role("button", name="Xác nhận trả").click()
+    expect(dialog.get_by_role("alert")).to_contain_text("HH:mm")
+    expect(screen.departure_row(key).locator('[name="gio"]')).to_be_focused()
+    assert not trips(api, key, "Trả")
+
+
 def test_arrival_list_starts_with_the_children_not_yet_arrived(web, api):
     """UC-08 bước 2: bộ lọc mặc định là Chưa đón."""
     keys = children_of(api, "A", WED)

@@ -3,6 +3,7 @@ import re
 
 from ...shared.contracts import CatalogQuery
 from ...shared.errors import rule
+from ..domain.catalog import CLASS_ACTIVE
 
 
 class CatalogRepository(CatalogQuery):
@@ -61,24 +62,19 @@ class CatalogRepository(CatalogQuery):
         return self.sql.exists("""SELECT 1 FROM DANH_MUC WHERE loai=? AND ma=? COLLATE NOCASE
             AND (den_ngay IS NULL OR den_ngay>?) AND (? IS NULL OR tu_ngay<?)""", (kind, code, start, end, end))
 
-    def calendar_impacts(self, start, end):
-        locked = self.sql.scalar("""SELECT count(*) FROM NGAY_LOP WHERE ngay_hoc>=? AND (? IS NULL OR ngay_hoc<?)
+    def locked_days(self, start, end):
+        """Số ngày lớp đã khóa trong [start, end)."""
+        return self.sql.scalar("""SELECT count(*) FROM NGAY_LOP WHERE ngay_hoc>=? AND (? IS NULL OR ngay_hoc<?)
             AND trang_thai IN ('Khóa ngày','Khóa kỳ')""", (start, end, end))
-        prepaid = self.sql.scalar("""SELECT count(DISTINCT y.id) FROM KY_THU y JOIN BANG_PHAI_THU b ON b.ky=y.id
-            JOIN KHOAN_PHAI_THU k ON k.bang=b.id AND k.loai='Tạm thu tiền ăn'
-            WHERE y.den_ngay>? AND (? IS NULL OR y.tu_ngay<?)""", (start, end, end))
-        return f"Ảnh hưởng {locked} ngày lớp đã khóa và {prepaid} kỳ đã lập tạm thu tiền ăn." if locked or prepaid else ""
 
     def entry_referenced(self, entry, end=None):
+        """Tham chiếu trong phần TV1; biểu phí đã thu do TV2 trả lời qua FeeUsageQuery."""
         if entry["loai"] in ("Năm học", "Nhóm tuổi"):
             return self.sql.exists("""SELECT 1 FROM LOP l LEFT JOIN HIEU_LUC_LOP e ON e.lop=l.id
                 WHERE (l.namHoc=? OR l.nhomTuoi=?) AND (? IS NULL OR
                        (e.trang_thai='Hoạt động' AND (e.den_ngay IS NULL OR e.den_ngay>?)))""",
                 (entry["id"], entry["id"], end, end))
-        return self.sql.exists("""SELECT 1 FROM KHOAN_PHAI_THU k JOIN KY_THU y ON y.id=k.kyGoc
-            WHERE k.bieuPhi=? AND (? IS NULL OR y.tu_ngay>=?)
-            UNION ALL SELECT 1 FROM MIEN_GIAM_TRE WHERE loai=? AND ? IS NULL""",
-            (entry["id"], end, end, entry["id"], end))
+        return end is None and self.sql.exists("SELECT 1 FROM MIEN_GIAM_TRE WHERE loai=?", (entry["id"],))
 
     def end_entry(self, entry_id, end):
         self.sql.update("DANH_MUC", entry_id, den_ngay=end)
@@ -129,17 +125,15 @@ class CatalogRepository(CatalogQuery):
             (term["lop"], term["id"], term["tu_ngay"], term["den_ngay"], term["den_ngay"]))
 
     def class_has_activity(self, group, from_day=None, until=None, include_days=True):
+        """Xếp lớp, ngày lớp, quyền theo lớp; phân công do TV2 trả lời qua TeachingScope."""
         return self.sql.exists("""SELECT 1 FROM LICH_SU_XEP_LOP WHERE lop=? AND (? IS NULL OR
                  (quyet_dinh IN ('Đã duyệt','Chờ duyệt') AND (den_ngay IS NULL OR den_ngay>?)
-                  AND (? IS NULL OR tu_ngay<?)))
-            UNION ALL SELECT 1 FROM PHAN_CONG WHERE lop=? AND (? IS NULL OR
-                 (trang_thai IN ('Đã duyệt','Chờ duyệt') AND (den_ngay IS NULL OR den_ngay>?)
                   AND (? IS NULL OR tu_ngay<?)))
             UNION ALL SELECT 1 FROM NGAY_LOP WHERE lop=? AND ? AND (? IS NULL OR ngay_hoc>=?)
                  AND (? IS NULL OR ngay_hoc<?)
             UNION ALL SELECT 1 FROM CAP_QUYEN WHERE lop=? AND ? IS NULL""",
-            (group, from_day, from_day, until, until) * 2
-            + (group, include_days, from_day, from_day, until, until, group, from_day))
+            (group, from_day, from_day, until, until, group, include_days, from_day, from_day, until, until,
+             group, from_day))
 
     def end_class_term(self, term_id, end):
         self.sql.update("HIEU_LUC_LOP", term_id, den_ngay=end)
@@ -164,7 +158,7 @@ class CatalogRepository(CatalogQuery):
         return self.sql.exists("SELECT 1 FROM MO_LOP WHERE hieuLuc=?", (term_id,))
 
     def approve_class_term(self, term_id, decision_number):
-        self.sql.update("HIEU_LUC_LOP", term_id, trang_thai="Hoạt động", quyet_dinh=decision_number)
+        self.sql.update("HIEU_LUC_LOP", term_id, trang_thai=CLASS_ACTIVE, quyet_dinh=decision_number)
 
     # Miễn giảm
     def add_waiver(self, **values):

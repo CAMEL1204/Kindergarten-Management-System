@@ -5,6 +5,7 @@ import unicodedata
 
 from ..shared.errors import allowed
 from ..shared.security import TEACHERS
+from ..shared.statuses import AccountStatus, ApprovalStatus
 from .inbox import row_status
 
 
@@ -107,7 +108,7 @@ def display_statuses(screen, key, rows, panels, day):
         if key in {"catalog", "fees", "classes"}:
             if status == "Ngừng" or row.get("hieu_luc") == "Hết hiệu lực":
                 status = "Ngừng áp dụng"
-            elif status in {"Đã duyệt", "Hoạt động"}:
+            elif status in {ApprovalStatus.APPROVED, AccountStatus.ACTIVE}:
                 status = "Sắp áp dụng" if (row.get("tu_ngay") or "") > day else "Đang áp dụng"
         if key == "batches":
             if row["id"] in delivered:
