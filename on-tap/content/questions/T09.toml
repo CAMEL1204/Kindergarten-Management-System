@@ -1,0 +1,230 @@
+[[question]]
+code = "T09-01"
+level = 1
+prompt = """
+Giáo viên ghi lượt đón ở màn hình nào?
+"""
+answer = "MH-08 Quản lý giao nhận trẻ"
+explanation = """
+MH-08 có bốn tab: Đón, Trả, Báo nghỉ, Tra cứu.
+"""
+key_points = [
+  "MH-08: đón, trả, báo nghỉ",
+  "MH-09: chuyên cần",
+]
+source = { file = "docs/design/ma-tran-chuc-nang.md", contains = "| MH-08 | Quản lý giao nhận trẻ | VP, GV, Trực, NH, HY |" }
+
+[[question.wrong]]
+text = "MH-09 Quản lý chuyên cần"
+reason = "Màn này nhận kết quả từ lượt đón để chốt ngày."
+
+[[question.wrong]]
+text = "MH-04 Quản lý hồ sơ trẻ"
+reason = "Màn này quản lý thông tin trẻ và giám hộ."
+
+[[question.wrong]]
+text = "MH-05 Quản lý xếp lớp"
+reason = "Màn này quản lý trẻ thuộc lớp nào."
+
+
+[[question]]
+code = "T09-02"
+level = 1
+prompt = """
+Phân quyền theo vai trò (RBAC) là gì?
+"""
+answer = "Quyền gắn vào vai trò, người dùng nhận quyền qua vai trò"
+explanation = """
+Thêm một giáo viên mới chỉ cần gán vai Giáo viên, không phải cấp từng quyền.
+"""
+key_points = [
+  "Người → vai trò → quyền",
+  "Đổi quyền của vai thì mọi người trong vai đổi theo",
+]
+source = { file = "docs/survey/README.md", contains = "Mỗi người dùng chỉ thấy và thao tác chức năng của hệ thống con được cấp" }
+
+[[question.wrong]]
+text = "Mỗi người dùng được cấp một danh sách quyền riêng, không ai giống ai"
+reason = "Cách này khó quản lý khi đông người."
+
+[[question.wrong]]
+text = "Quyền phụ thuộc máy tính đang dùng để đăng nhập"
+reason = "RBAC không xét máy tính."
+
+[[question.wrong]]
+text = "Người tạo bản ghi tự quyết ai được xem"
+reason = "Đó là kiểm soát tùy ý, không phải theo vai trò."
+
+
+[[question]]
+code = "T09-03"
+level = 2
+prompt = """
+Quyền ghi trả trẻ và quyền duyệt nhận trẻ hộ được cấp riêng. Lý do chính là gì?
+"""
+answer = "Để người giao trẻ không tự duyệt ngoại lệ của mình"
+explanation = """
+Người lạ tới nhận trẻ là tình huống rủi ro cao. Cần hai người xem: một người xác minh, một người quyết định.
+"""
+key_points = [
+  "Tách người làm và người duyệt",
+  "Rủi ro cao thì cần hai người",
+]
+source = { file = "docs/survey/08-child-drop-off-and-pick-up.md", contains = "Quyền ghi giao nhận và quyền duyệt ngoại lệ được cấp riêng." }
+
+[[question.wrong]]
+text = "Để mỗi tài khoản chỉ có đúng một quyền"
+reason = "Một tài khoản có thể có nhiều quyền."
+
+[[question.wrong]]
+text = "Để giảm số màn hình phải làm"
+reason = "Cả hai cùng nằm trên MH-08."
+
+[[question.wrong]]
+text = "Để giáo viên không nhìn thấy các yêu cầu nhận hộ đang chờ"
+reason = "Giáo viên chính là người lập và xác minh yêu cầu."
+
+
+[[question]]
+code = "T09-04"
+level = 2
+prompt = """
+Nhãn trạng thái trên màn hình luôn có chữ, không chỉ tô màu. Vì sao?
+"""
+answer = "Người khó phân biệt màu vẫn đọc được trạng thái"
+explanation = """
+Màu giúp nhìn nhanh, chữ mới mang nghĩa. Bản in đen trắng cũng vẫn đọc được.
+"""
+key_points = [
+  "Màu là phụ, chữ là chính",
+  "Dùng được cho mọi người",
+]
+source = { file = "docs/design/design-system.md", contains = "badge luôn có nhãn chữ" }
+
+[[question.wrong]]
+text = "Trang có nhiều màu tải chậm hơn trang chỉ dùng chữ thường"
+reason = "Màu không ảnh hưởng đáng kể tới tốc độ."
+
+[[question.wrong]]
+text = "Trình duyệt không hiển thị được quá ba màu"
+reason = "Trình duyệt không có giới hạn này."
+
+[[question.wrong]]
+text = "Chữ giúp máy chủ kiểm tra quyền"
+reason = "Máy chủ không đọc nhãn trên màn hình."
+
+
+[[question]]
+code = "T09-05"
+level = 3
+prompt = """
+Kế toán không thấy MH-09 trên menu nên gõ thẳng địa chỉ để mở màn hình chuyên cần. Điều gì phải xảy ra?
+"""
+answer = "Máy chủ từ chối, không trả dữ liệu"
+explanation = """
+Phụ lục B chỉ cho Giáo viên và người duyệt chuyên cần mở MH-09. Kế toán nhận số ngày có mặt đã khóa ngay trong màn đối soát.
+"""
+key_points = [
+  "Kiểm quyền mở màn ở máy chủ",
+  "Menu chỉ là lối tắt",
+]
+source = { file = "docs/design/ma-tran-chuc-nang.md", contains = "| MH-09 | Quản lý chuyên cần | GV, CC |" }
+
+[[question.wrong]]
+text = "Mở được nhưng chỉ xem, vì kế toán cần số ngày có mặt"
+reason = "Cần số liệu không đồng nghĩa được mở màn hình của bộ phận khác."
+
+[[question.wrong]]
+text = "Mở được đầy đủ, vì menu ẩn chỉ để màn hình gọn"
+reason = "Máy chủ vẫn kiểm tra quyền."
+
+[[question.wrong]]
+text = "Mở được màn trống để kế toán gửi yêu cầu cấp quyền"
+reason = "Hệ thống không có luồng này."
+
+
+[[question]]
+code = "T09-06"
+level = 3
+prompt = """
+Cô Hà được cấp cả hệ thống con Văn phòng và Ban giám hiệu. Cô lập phương án chuyển lớp ở vai Văn phòng, rồi đổi sang vai Ban giám hiệu để duyệt. Kết quả?
+"""
+answer = "Bị chặn, vì người duyệt trùng tài khoản người lập"
+explanation = """
+Hệ thống so tài khoản, không so vai. Quy tắc "người lập khác người duyệt" sẽ vô nghĩa nếu đổi vai là qua được.
+"""
+key_points = [
+  "So theo tài khoản",
+  "Mỗi lần thao tác đóng một vai",
+]
+source = { file = "docs/analysis/diagrams/erd-he-thong.md", contains = "Người lập và người trình được lưu để chặn tự duyệt khi một người giữ cả hai vai." }
+
+[[question.wrong]]
+text = "Được duyệt, vì vai Ban giám hiệu có quyền duyệt"
+reason = "Đúng vai nhưng trùng người lập."
+
+[[question.wrong]]
+text = "Được duyệt, miễn là cô đăng xuất rồi đăng nhập lại"
+reason = "Vẫn là cùng một tài khoản."
+
+[[question.wrong]]
+text = "Bị chặn, vì một người không được có hai vai"
+reason = "Kiêm nhiệm được phép, chỉ không được tự duyệt."
+
+
+[[question]]
+code = "T09-07"
+level = 4
+prompt = """
+Khi trả trẻ, ô người nhận để trống dù thường ngày vẫn là mẹ bé đón. Thầy hỏi: "Sao không điền sẵn cho nhanh?" Trả lời thế nào?
+"""
+answer = "Buộc giáo viên đối chiếu người thật, chấp nhận thêm thao tác"
+explanation = """
+Điền sẵn thì người dùng quen tay bấm xác nhận, kể cả khi người tới là người khác. Đây là chỗ sai sẽ rất nghiêm trọng nên an toàn đứng trước tốc độ.
+"""
+key_points = [
+  "Giá trị điền sẵn dễ bị bỏ qua",
+  "Chọn an toàn hay nhanh tùy hậu quả",
+]
+source = { file = "docs/analysis/use-cases/uc-09-tra-tre-theo-nhom.md", contains = "Ô người nhận ban đầu để trống." }
+
+[[question.wrong]]
+text = "Hệ thống không biết ai là giám hộ chính nên không có gì để điền sẵn"
+reason = "Danh sách người đủ điều kiện vẫn hiện để chọn."
+
+[[question.wrong]]
+text = "Điền sẵn sẽ làm lộ số CCCD của người nhận"
+reason = "Số CCCD được che dù điền sẵn hay không."
+
+[[question.wrong]]
+text = "Màn hình không điền sẵn được khi trả nhiều trẻ"
+reason = "Làm được về kỹ thuật, nhóm chủ động không làm."
+
+
+[[question]]
+code = "T09-08"
+level = 4
+prompt = """
+Thầy yêu cầu thêm vai "Y tế", chỉ xem lưu ý chăm sóc của trẻ. Cách làm nào đúng?
+"""
+answer = "Thêm vai vào ma trận và bảng quyền ở máy chủ, chỉ trả phần lưu ý"
+explanation = """
+Vai mới cần: được mở màn nào, không chạy thao tác nào, thấy phần dữ liệu nào. Menu lọc theo vai nên hiện đúng mục.
+"""
+key_points = [
+  "Đủ ba lớp: màn hình, thao tác, phạm vi",
+  "Sửa tài liệu cùng với mã",
+]
+source = { file = "docs/design/ma-tran-chuc-nang.md", contains = "Quyền thực hiện lệnh áp dụng theo Phụ lục A." }
+
+[[question.wrong]]
+text = "Cho y tế dùng chung tài khoản của văn phòng cho nhanh"
+reason = "Y tế sẽ sửa được hồ sơ và không biết ai đã làm."
+
+[[question.wrong]]
+text = "Cho mở cả MH-04, trình duyệt nhận đủ hồ sơ rồi ẩn các phần khác bằng CSS"
+reason = "Dữ liệu vẫn được gửi về trình duyệt."
+
+[[question.wrong]]
+text = "Chép MH-04 thành màn hình mới dành riêng cho y tế"
+reason = "Hai bản mã phải sửa song song, trong khi chỉ khác quyền xem."

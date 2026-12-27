@@ -1,0 +1,254 @@
+[[question]]
+code = "C14-01"
+level = 1
+prompt = """
+Trong biểu đồ lớp, dấu `-` trước tên thuộc tính nghĩa là gì?
+"""
+answer = "`private`"
+explanation = """
+Dấu `+` là `public`, dấu `#` là `protected`.
+"""
+key_points = [
+  "`-` là `private`",
+  "`+` là `public`, `#` là `protected`",
+]
+source = { lecture = "BG02", at = "104" }
+
+[[question.wrong]]
+text = "`public`"
+reason = "Ký hiệu là dấu `+`."
+
+[[question.wrong]]
+text = "`protected`"
+reason = "Ký hiệu là dấu `#`."
+
+[[question.wrong]]
+text = "`static`"
+reason = "Thành viên tĩnh được gạch chân."
+
+
+[[question]]
+code = "C14-02"
+level = 1
+prompt = """
+Quan hệ kế thừa được vẽ thế nào?
+"""
+answer = "Mũi tên đầu tam giác rỗng, chỉ từ lớp con lên lớp cha"
+explanation = """
+Đọc theo chiều mũi tên: "SinhVien là một Nguoi".
+"""
+key_points = [
+  "Đầu mũi tên là tam giác rỗng",
+  "Chiều từ con lên cha",
+]
+source = { lecture = "BG05", at = "18" }
+
+[[question.wrong]]
+text = "Mũi tên đầu tam giác rỗng, chỉ từ lớp cha xuống từng lớp con"
+reason = "Đúng hình nhưng sai chiều."
+
+[[question.wrong]]
+text = "Đường thẳng với hình thoi đặc ở phía lớp cha"
+reason = "Hình thoi dùng cho hợp thành và kết tập."
+
+[[question.wrong]]
+text = "Đường nét đứt với đầu mũi tên mở"
+reason = "Đây là quan hệ phụ thuộc."
+
+
+[[question]]
+code = "C14-03"
+level = 2
+prompt = """
+Hợp thành khác kết tập ở điểm nào?
+"""
+answer = "Bộ phận mất theo khi đối tượng chứa nó mất"
+explanation = """
+Cả hai đều là quan hệ "là một phần của". Trong hợp thành, bộ phận thuộc riêng một chủ. Trong kết tập, bộ phận tồn tại độc lập.
+"""
+key_points = [
+  "Hợp thành: bộ phận không tồn tại riêng",
+  "Hình thoi đặc là hợp thành, rỗng là kết tập",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Hợp thành là quan hệ \"là một\", kết tập là quan hệ \"là một phần\""
+reason = "Cả hai đều là \"là một phần\". \"Là một\" là kế thừa."
+
+[[question.wrong]]
+text = "Hợp thành chỉ có một bộ phận, kết tập có nhiều bộ phận"
+reason = "Số lượng do bội số quyết định, không do loại quan hệ."
+
+[[question.wrong]]
+text = "Hợp thành vẽ bằng hình thoi rỗng, kết tập vẽ bằng hình thoi đặc"
+reason = "Đảo ngược ký hiệu."
+
+
+[[question]]
+code = "C14-04"
+level = 2
+prompt = """
+Trong lớp `Student`, dòng `nextAvailID : int` được gạch chân. Nên hiểu thế nào?
+"""
+answer = "Một giá trị dùng chung cho cả lớp `Student`"
+explanation = """
+Gạch chân thể hiện thành viên tĩnh. Số mã kế tiếp phải dùng chung thì mới cấp được mã không trùng.
+"""
+key_points = [
+  "Gạch chân là `static`",
+  "Bộ đếm cấp mã là dữ liệu của lớp",
+]
+source = { lecture = "BG02", at = "105" }
+
+[[question.wrong]]
+text = "Mỗi sinh viên có một `nextAvailID` riêng, và nó là khóa chính"
+reason = "Thuộc tính riêng của đối tượng không gạch chân. Khóa chính là khái niệm của ERD."
+
+[[question.wrong]]
+text = "Thuộc tính này chưa được cài đặt"
+reason = "Không có ký hiệu nào như vậy trong biểu đồ lớp."
+
+[[question.wrong]]
+text = "Thuộc tính này là hằng số, không đổi được"
+reason = "Mã kế tiếp phải thay đổi mỗi lần cấp."
+
+
+[[question]]
+code = "C14-05"
+level = 3
+prompt = """
+Biểu đồ có lớp `TaiKhoan` với các dòng: `- soDu : double`, `# chu : string`, `+ Rut(tien : double) : bool`. Khai báo nào khớp?
+"""
+answer = "`private double soDu; protected string chu; public bool Rut(double tien)`"
+explanation = """
+Đọc theo thứ tự: phạm vi, tên, kiểu. Kiểu trả về của phương thức đứng sau dấu hai chấm cuối.
+"""
+key_points = [
+  "`- # +` là `private protected public`",
+  "UML viết tên trước, kiểu sau",
+]
+source = { lecture = "BG02", at = "103–107" }
+
+[[question.wrong]]
+text = "`private double soDu; private string chu; public bool Rut(double tien)`"
+reason = "Dấu `#` là `protected`."
+
+[[question.wrong]]
+text = "`protected double soDu; private string chu; public bool Rut(double tien)`"
+reason = "Đảo ngược `-` và `#`."
+
+[[question.wrong]]
+text = "`private double soDu; protected string chu; public double Rut(bool tien)`"
+reason = "Đảo kiểu của tham số và kiểu trả về."
+
+
+[[question]]
+code = "C14-06"
+level = 3
+prompt = """
+Đọc mã sau rồi xác định hai quan hệ `Lop`–`HocSinh` và `Lop`–`MayIn`.
+
+```csharp
+class Lop {
+    private List<HocSinh> ds = new List<HocSinh>();
+    public void Them(HocSinh h) { ds.Add(h); }
+    public void InDanhSach(MayIn m) { foreach (HocSinh h in ds) m.In(h); }
+}
+```
+"""
+answer = "Kết tập và phụ thuộc"
+explanation = """
+Học sinh được tạo ở ngoài, `Lop` nhận rồi giữ lại, và vẫn tồn tại khi lớp giải thể. Máy in chỉ là tham số, dùng xong không giữ.
+"""
+key_points = [
+  "Giữ trong trường: quan hệ lâu dài",
+  "Chỉ là tham số: phụ thuộc",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Hợp thành và phụ thuộc"
+reason = "`Lop` không tự tạo học sinh. Học sinh không mất theo lớp."
+
+[[question.wrong]]
+text = "Kết tập và kết tập"
+reason = "`MayIn` không được giữ trong trường nào."
+
+[[question.wrong]]
+text = "Kế thừa và liên kết"
+reason = "Lớp học không phải là một học sinh."
+
+
+[[question]]
+code = "C14-07"
+level = 4
+prompt = """
+Một bảng phải thu gồm nhiều khoản phải thu. Khoản không tồn tại ngoài bảng, và bảng ghi tên kế toán đã lập. Vẽ hai quan hệ này thế nào?
+"""
+answer = "Hình thoi đặc phía bảng, `1` – `1..*`. Kế toán: đường liên kết."
+explanation = """
+Khoản là bộ phận sống theo bảng nên là hợp thành, và bảng có ít nhất một khoản. Kế toán tồn tại độc lập, chỉ được bảng nhắc tới.
+"""
+key_points = [
+  "Bộ phận sống theo chủ là hợp thành",
+  "Người lập chỉ là liên kết",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Hình thoi đặc phía khoản, `1..*` – `1`. Kế toán: mũi tên kế thừa."
+reason = "Hình thoi nằm ở phía chứa. Bảng không phải là một kế toán."
+
+[[question.wrong]]
+text = "Hình thoi rỗng phía bảng, `1` – `1..*`. Kế toán: hình thoi đặc phía bảng vì bảng nào cũng phải có người lập."
+reason = "Khoản không tồn tại riêng nên không phải kết tập. Bắt buộc có người lập không biến người đó thành bộ phận của bảng."
+
+[[question.wrong]]
+text = "Mũi tên kế thừa từ khoản lên bảng. Kế toán: đường phụ thuộc."
+reason = "Khoản không phải là một bảng phải thu."
+
+
+[[question]]
+code = "C14-08"
+level = 4
+prompt = """
+Đoạn C# in ra gì, và nó cho thấy quan hệ gì giữa `Xe` và `DongCo`?
+
+```csharp
+class DongCo { public int Km = 0; }
+class Xe {
+    private DongCo may;
+    public Xe(DongCo m) { may = m; }
+    public void Chay(int km) { may.Km += km; }
+}
+// Main
+DongCo d = new DongCo();
+Xe a = new Xe(d), b = new Xe(d);
+a.Chay(10); b.Chay(5);
+a = null;
+Console.WriteLine(d.Km);
+```
+"""
+expect = "15"
+answer = "`15`. Kết tập: động cơ được chia sẻ và còn lại khi xe mất."
+explanation = """
+Hai xe giữ tham chiếu tới cùng một động cơ. Bỏ `a` không ảnh hưởng `d`. Muốn hợp thành thì `Xe` phải tự tạo động cơ riêng.
+"""
+key_points = [
+  "Nhận từ ngoài thì đối tượng có thể bị chia sẻ",
+  "Tự tạo bên trong mới bảo đảm sở hữu riêng",
+]
+source = { lecture = "BG16", at = "8" }
+
+[[question.wrong]]
+text = "`15`. Hợp thành: động cơ là bộ phận bắt buộc nên mất theo xe."
+reason = "`d` vẫn đọc được sau khi `a` bị bỏ, nên động cơ không mất theo."
+
+[[question.wrong]]
+text = "`5`. Kết tập: `a` bị bỏ nên số km của nó mất theo."
+reason = "Số km nằm trong động cơ, không nằm trong xe."
+
+[[question.wrong]]
+text = "`10`. Mỗi xe có một bản sao động cơ riêng nên không cộng dồn."
+reason = "`DongCo` là lớp nên hàm tạo nhận tham chiếu, không sao chép."

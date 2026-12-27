@@ -1,0 +1,61 @@
+% Phần 5 · Kiểm thử (bản rút gọn). Văn bản là nội dung chính, hình bên phải chỉ minh họa.
+% Bản đầy đủ 4 slide lưu ở luu-tru/2026-12-02-ban-day-du/parts/05-kiem-thu.tex.
+% Chạy lại trên nhánh ui-ux ngày 02/12/2026: 234/234 test đạt (133 đơn vị, 95 tích hợp, 6 kiến trúc),
+% test_constraints ALL PASS, 346 dòng seed, UAT 62 ca (18 đủ, 14 một phần, 8 thiếu, 22 chưa kiểm chứng).
+
+\SectionSlide{5}{KIỂM THỬ}{%
+  \secitem{5.1}{Chiến lược và kết quả chạy lại}
+  \secitem{5.2}{Ca kiểm thử theo giá trị biên}
+  \secitem{5.3}{Kiểm thử xuyên phân hệ}}
+
+% ================= 5.1 =================
+\ContentSlide{5.1 · Chiến lược và kết quả chạy lại}{}
+{python -m unittest discover -s tests -t . · python -I database/test\_constraints.py · docs/UAT-feat-ui-prototype.md}
+{\TextFig{%
+\para{Ba mức}{Đơn vị kiểm quy tắc, thay phân hệ kia bằng mock. Tích hợp chạy trên CSDL demo và máy chủ thật. Kiến trúc giữ ranh giới tầng.}
+\para{Kết quả ngày 02/12}{234/234 test đạt trong khoảng 18 giây. Ràng buộc CSDL đều PASS. UAT 62 ca: 18 đáp ứng đủ, 14 một phần, 8 thiếu, 22 chưa kiểm chứng.}}
+{\begin{tikzpicture}[x=1mm,y=1mm]
+  \fill[hustlight] (2,-46) -- (54,-46) -- (40,-28) -- (16,-28) -- cycle;
+  \fill[hustgold!25] (16,-27) -- (40,-27) -- (33,-14) -- (23,-14) -- cycle;
+  \fill[shfill] (23,-13) -- (33,-13) -- (28,-4) -- cycle;
+  \node[font=\fontsize{7}{8.4}\selectfont,align=center] at (28,-38) {\textbf{Đơn vị · 133}\\domain, dịch vụ, mock chéo};
+  \node[font=\fontsize{6.6}{8}\selectfont,align=center] at (28,-21.5) {\textbf{Tích hợp · 95}\\CSDL, HTTP};
+  \node[font=\fontsize{6}{7}\selectfont,align=center] at (28,-10) {\textbf{6}};
+  \node[anchor=west,font=\fontsize{6.3}{7.4}\selectfont] at (36,-6) {Kiến trúc};
+  \node[anchor=north,font=\fontsize{6.5}{8}\selectfont,align=center] at (28,-48)
+    {TV1 125 · TV2 104 · chung 5 · tổng 234 · \textbf{\color{hustred}234/234 đạt}};
+\end{tikzpicture}}
+{số test theo mức và theo người viết}}
+
+% ================= 5.2 =================
+\ContentSlide{5.2 · Ca kiểm thử theo giá trị biên}{}
+{tests/unit/test\_tv1\_children\_placement.py · test\_tv1\_attendance\_meals.py · test\_tv2\_staff\_scheduling.py · test\_tv2\_finance.py}
+{\TextFig{%
+\para{Cách chọn ca}{Mỗi ngưỡng được thử ngay dưới, đúng bằng và ngay trên, vì lỗi lệch một đơn vị thường nằm ở đó.}
+\para{Ví dụ}{Lớp 35 trẻ không nhận thêm. Giấy ủy quyền “đến hết 12/10” lưu 13/10. Sau 09:00, lượt đón giáo viên ghi vẫn cập nhật “Có mặt”. Miễn giảm không làm số phải nộp âm.}}
+{{\fontsize{6.3}{7.5}\selectfont
+\begin{tabularx}{58mm}{@{}L{15mm}L{14mm}Y@{}}
+  \rowcolor{hustred}\hd{Quy tắc} & \hd{Giá trị thử} & \hd{Mong đợi}\\
+  \rowcolor{white}Trần sĩ số & 34 / 35 / 36 trẻ & thêm được / chặn / chặn\\
+  \rowcolor{hustlight}Ủy quyền & đến hết 12/10 & 12/10 trả được, 13/10 chặn, lưu 13/10\\
+  \rowcolor{white}Khóa ngày & đón 09:05 & “Có mặt”, giữ bàn giao sáng\\
+  \rowcolor{hustlight}Tạm nghỉ & 5 / 6 ngày làm việc & chặn, dùng đơn nghỉ ngắn / hợp lệ\\
+  \rowcolor{white}Miễn giảm & tổng giảm > phí & phải nộp dừng ở 0\\
+\end{tabularx}}}
+{năm ca biên, mỗi ca có test tự động tương ứng}}
+
+% ================= 5.3 =================
+\ContentSlide{5.3 · Kiểm thử xuyên phân hệ}{}
+{tests/integration/test\_regression\_flows.py · test\_tv1\_integration.py · test\_tv1\_permission\_matrix.py}
+{\TextFig{%
+\para{Kịch bản BC01}{BC01 duyệt với sĩ số 0. Sau đó duyệt chuyển lớp XL01. Báo cáo giữ ảnh chụp cũ, chuyển “Cần cập nhật” và tính lại được 1.}
+\para{Hoàn tác và phân quyền}{Tiêm lỗi vào bên nhận thì cả quyết định bị hoàn tác. Mọi cặp vai trò và thao tác ngoài ma trận đều bị chặn.}}
+{\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \y/\n/\own/\t in {0/1/tvtwo/{BGH duyệt BC01, sĩ số = 0}, -9/2/tvone/{Văn phòng duyệt chuyển lớp XL01},
+                            -18/3/sh/{SourceDataChanged(“D3”)}, -27/4/tvtwo/{BC01 “Cần cập nhật”, giá trị mới 1}}{
+    \node[circle,fill=hustred,text=white,font=\bfseries\fontsize{6.5}{7}\selectfont,inner sep=0.7mm] at (2.5,\y-3) {\n};
+    \node[fbox,fill=\own fill,draw=\own draw,text width=44mm,align=left] at (7,\y) {\t};
+  }
+  \foreach \y in {-6.4,-15.4,-24.4} \draw[farr] (2.5,\y) -- ++(0,-2.4);
+\end{tikzpicture}}
+{kịch bản BC01 qua hai phân hệ}}

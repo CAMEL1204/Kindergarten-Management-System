@@ -202,6 +202,37 @@ erDiagram
 | D10 | ANH_CHUP | `phien` → PHIEN_BAN_BAO_CAO | Mã chỉ tiêu, chiều tổng hợp, giá trị tại lúc gửi, ghi chú dòng, loại nguồn và điều kiện lọc tại lúc gửi. Duy nhất (phien, chi_tieu, chieu) |
 | D10 | NGUON_ANH_CHUP | `dong` → ANH_CHUP | Khóa và phiên bản ghi nguồn tại lúc gửi. Duy nhất (dong, khoa_nguon). Kiểm tra khóa theo loại nguồn của dòng ảnh chụp |
 
+## Bảng lịch sử và chi tiết trong SQLite
+
+Sáu bảng dưới đây thuộc nhóm 12 bảng phục vụ triển khai. Chúng giữ lịch sử thay đổi hoặc dòng chi tiết của thực thể đích, nên không tính vào 48 thực thể. Tên cột lấy theo [schema SQLite](../../../database/schema_sqlite.sql).
+
+```mermaid
+erDiagram
+    NGUOI_LIEN_HE ||--o{ LICH_SU_LIEN_HE : nguoi
+    TAI_KHOAN ||--o{ LICH_SU_LIEN_HE : nguoi_thuc_hien
+    LUOT_GIAO_NHAN ||--o{ THEO_DOI_TRA_MUON : luotDon
+    NHAN_SU ||--o{ THEO_DOI_TRA_MUON : nhanSu
+    TAI_KHOAN ||--o{ THEO_DOI_TRA_MUON : nguoi_ghi
+    NHAN_SU ||--o{ GIAY_TO_NHAN_SU : nhanSu
+    NHAN_SU ||--o{ LICH_SU_NHAN_SU : nhanSu
+    TAI_KHOAN ||--o{ LICH_SU_NHAN_SU : nguoi_thuc_hien
+    THUC_DON ||--o{ THONG_BAO_THUC_DON : thucDon
+    LOP ||--o{ THONG_BAO_THUC_DON : lop
+    TAI_KHOAN ||--o{ THONG_BAO_THUC_DON : nguoi_ghi
+    CHUNG_TU_DIEU_CHINH ||--o{ BUT_TOAN_PHAN_BO : chungTu
+    PHIEU_THU ||--o{ BUT_TOAN_PHAN_BO : phieu
+    KHOAN_PHAI_THU ||--o{ BUT_TOAN_PHAN_BO : khoan
+```
+
+| Kho | Bảng | Khóa ngoại | Thuộc tính và ràng buộc |
+| --- | --- | --- | --- |
+| D2 | LICH_SU_LIEN_HE | `nguoi` → NGUOI_LIEN_HE<br>`nguoi_thuc_hien` → TAI_KHOAN | Trường đã sửa, giá trị trước và sau, căn cứ, thời điểm |
+| D5 | GIAY_TO_NHAN_SU | `nhanSu` → NHAN_SU | Loại giấy tờ, kết quả đối chiếu, ngày nhận. Đã đối chiếu thì phải có ngày nhận. Duy nhất (nhanSu, loai) |
+| D5 | LICH_SU_NHAN_SU | `nhanSu` → NHAN_SU<br>`nguoi_thuc_hien` → TAI_KHOAN | Đối tượng và khóa bản ghi đã sửa, trường, giá trị trước và sau, căn cứ, thời điểm |
+| D7 | BUT_TOAN_PHAN_BO | `chungTu` → CHUNG_TU_DIEU_CHINH<br>`phieu` → PHIEU_THU<br>`khoan` → KHOAN_PHAI_THU | Số tiền khác 0. Duy nhất (chungTu, phieu, khoan) |
+| D8 | THONG_BAO_THUC_DON | `thucDon` → THUC_DON<br>`lop` → LOP<br>`nguoi_ghi` → TAI_KHOAN | Thời điểm ghi. Duy nhất (thucDon, lop) |
+| D9 | THEO_DOI_TRA_MUON | `luotDon` → LUOT_GIAO_NHAN<br>`nhanSu` → NHAN_SU<br>`nguoi_ghi` → TAI_KHOAN | Nhân sự phụ trách, phương án xử lý (không để trống), thời điểm ghi |
+
 ## Chuẩn hóa 3NF, khóa nối và bản số
 
 - Mỗi dòng có một PK và các thuộc tính nguyên tử mô tả đúng đối tượng hoặc giao dịch. Các bảng chi tiết nhiều dòng như GIAY_TO_TIEP_NHAN, CHI_TIET_SUAT và KHOAN_PHAI_THU giữ FK tới bản ghi chủ.

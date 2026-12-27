@@ -1,0 +1,107 @@
+% Phần 3 · Thiết kế: nguyên tắc giao diện và 14 màn hình MH-01–MH-14.
+% Ảnh chụp: nhánh ui-ux, python prototype/server.py, Edge headless 1440×900, tiếng Việt,
+% ngày nghiệp vụ 12/10/2026 16:15, đăng nhập bằng tài khoản demo của từng vai trò.
+
+\SectionSlide{3}{THIẾT KẾ}{%
+  \secitem{3.1}{Nguyên tắc thiết kế giao diện}
+  \secitem{3.2}{14 màn hình MH-01–MH-14 theo nhóm menu}}
+
+% ================= 3.1 Nguyên tắc =================
+\newcommand{\pcard}[2]{%
+  \begin{minipage}[t]{46.5mm}
+  \begin{tikzpicture}
+    \node[anchor=north west,draw=line,fill=hustlight!45,text width=43.3mm,minimum height=19mm,inner sep=1.6mm,
+          font=\fontsize{7.2}{8.8}\selectfont,align=left]
+      {{\color{hustred}\bfseries #1}\\[0.6mm]#2};
+  \end{tikzpicture}
+  \end{minipage}}
+
+\ContentSlide{3.1 · Khung dùng chung và 14 màn hình}{}
+{docs/design/screen-map.md §1–2 · docs/design/design-system.md · prototype/shared/api-ui.js · src/shared/security.py}
+{%
+{\fontsize{7.5}{9}\selectfont
+\begin{tabularx}{\linewidth}{@{}L{25mm}L{52mm}L{19mm}Y@{}}
+  \rowcolor{hustred}\hd{Nhóm menu} & \hd{Màn hình} & \hd{Use case} & \hd{Vai trò chính}\\
+  \rowcolor{white}Quản trị & MH-01 Tài khoản · MH-02 Danh mục · MH-03 Cấu hình & UC-01–03 & Ban giám hiệu, văn phòng lập lớp, kế toán lập biểu phí\\
+  \rowcolor{hustlight}Hồ sơ và lớp & MH-04 Hồ sơ trẻ · MH-05 Xếp lớp và sĩ số & UC-11, 12, 16, 17 & Văn phòng lập, Ban giám hiệu duyệt\\
+  \rowcolor{white}Vận hành trong ngày & MH-08 Đón trả · MH-09 Điểm danh · MH-10 Thực đơn · MH-11 Suất ăn & UC-08, 09, 13–15, 18 & Giáo viên theo lớp được phân công, bếp\\
+  \rowcolor{hustlight}Nhân sự và lịch & MH-06 Hồ sơ nhân sự · MH-07 Phân công và lịch & UC-04, 05 & Văn phòng, giáo viên xem lịch và gửi đơn nghỉ\\
+  \rowcolor{white}Học phí · Báo cáo & MH-12 Phải thu · MH-13 Thu tiền · MH-14 Báo cáo & UC-06, 07, 10 & Kế toán, người lập báo cáo, Ban giám hiệu\\
+\end{tabularx}}
+
+\vspace{2.2mm}
+\pcard{Menu và điểm vào theo vai trò}{Menu chỉ hiện màn hình vai trò được dùng. Sau đăng nhập: BGH vào Việc chờ duyệt, văn phòng vào MH-04, giáo viên vào MH-08, kế toán vào MH-13, bếp vào MH-11.}\hfill
+\pcard{Bố cục mỗi màn hình}{Bộ lọc ngày, giờ, lớp → tab danh sách → chi tiết. Nhắc mốc giờ hiện ngay dưới bộ lọc. Hàng đợi duyệt nằm trong màn hình nghiệp vụ.}\hfill
+\pcard{Chuẩn hiển thị và kiểm tra}{Ngày dd/mm/yyyy, tiền 4.000.000 đ. “Đến ngày” hiện đúng như trên giấy. Form báo lỗi tiếng Việt kèm tên trường. Tầng nghiệp vụ và CSDL kiểm lại khi gửi.}
+}
+
+% ================= 3.2 14 màn hình =================
+% \ScreenPair{ảnh trái}{chú thích trái}{ảnh phải}{chú thích phải}
+% Ảnh 1440×900: bỏ thanh menu trái (248 px) để phóng to vùng nội dung, giữ khung 72×45 mm.
+\newcommand{\shotmain}[1]{%
+  \begin{tikzpicture}
+    \begin{scope}
+      \clip (0,0) rectangle (72mm,45mm);
+      \node[anchor=north west,inner sep=0] at (-14.98mm,45mm) {\includegraphics[width=86.98mm]{img/#1}};
+    \end{scope}
+    \draw[line,line width=0.4pt] (0,0) rectangle (72mm,45mm);
+  \end{tikzpicture}}
+\newcommand{\ScreenPair}[4]{%
+  \begin{minipage}[t]{72mm}
+    \shotmain{#1}\\[1.4mm]
+    {\fontsize{7.2}{8.8}\selectfont #2}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{72mm}
+    \shotmain{#3}\\[1.4mm]
+    {\fontsize{7.2}{8.8}\selectfont #4}
+  \end{minipage}}
+\newcommand{\scr}[2]{{\color{hustred}\bfseries #1}\enspace{\bfseries #2}\\}
+
+\ContentSlide{3.2 · Màn hình (1/7) · Tài khoản và danh mục}{}
+{prototype/mh-01/ · prototype/mh-02/ · docs/design/screen-map.md §2 · UC-01, UC-02}
+{%
+\ScreenPair{mh-01.png}{\scr{MH-01}{Tài khoản và phân quyền}UC-01 · Hiệu trưởng. Tạo, khóa, mở tài khoản. Cấp và thu hồi quyền theo lớp và thời hạn, có nhật ký. Tab đối chiếu tài khoản cần xử lý.}
+{mh-02.png}{\scr{MH-02}{Danh mục dùng chung}UC-02 · BGH, văn phòng lập lớp, kế toán lập biểu phí. Nháp → Chờ duyệt → Đã duyệt, người lập không tự duyệt. Ảnh: đơn miễn giảm T01 chờ duyệt.}
+}
+
+\ContentSlide{3.2 · Màn hình (2/7) · Cấu hình và hồ sơ trẻ}{}
+{prototype/mh-03/ · prototype/mh-04/ · docs/design/screen-map.md §2 · UC-03, UC-11, UC-16}
+{%
+\ScreenPair{mh-03.png}{\scr{MH-03}{Cấu hình vận hành}UC-03 · Hiệu trưởng. Bàn giao sáng 08:30, chốt điểm danh 09:00, chốt suất trưa 09:15, chốt suất xế 14:00 theo phiên hiệu lực. Thứ tự mốc sai bị chặn.}
+{mh-04.png}{\scr{MH-04}{Hồ sơ trẻ và tiếp nhận}UC-11, UC-16 · Văn phòng. Một form tiếp nhận: trẻ, giám hộ, giấy tờ. Lưu nháp hoặc trình duyệt, nhập hồ sơ hàng loạt từ tệp.}
+}
+
+\ContentSlide{3.2 · Màn hình (3/7) · Xếp lớp và nhân sự}{}
+{prototype/mh-05/ · prototype/mh-06/ · docs/design/screen-map.md §2 · UC-04, UC-12, UC-17}
+{%
+\ScreenPair{mh-05.png}{\scr{MH-05}{Xếp lớp và sĩ số}UC-12, UC-17 · Văn phòng lập, BGH duyệt. Chờ xếp lớp, danh sách và sĩ số theo ngày, mở lớp năm học. Vượt trần sĩ số bị chặn.}
+{mh-06.png}{\scr{MH-06}{Hồ sơ nhân sự}UC-04 · Văn phòng lập, BGH xác nhận. Hồ sơ, biến động, giấy tờ cần xử lý. Tạm nghỉ khóa tài khoản.}
+}
+
+\ContentSlide{3.2 · Màn hình (4/7) · Phân công và đón trả}{}
+{prototype/mh-07/ · prototype/mh-08/ · docs/design/screen-map.md §2 · UC-05, UC-08, UC-09}
+{%
+\ScreenPair{mh-07.png}{\scr{MH-07}{Phân công và lịch}UC-05 · Văn phòng lập, BGH duyệt, giáo viên xem lịch. Phương án PA01, PA02 đã duyệt, lịch và dạy thay. Trùng ca bị chặn.}
+{mh-08.png}{\scr{MH-08}{Đón trả và báo nghỉ}UC-08, UC-09 · Giáo viên An, lớp A. Đón, báo nghỉ, trả ngay trên dòng của trẻ. Tích chọn nhiều trẻ để ghi đón một lần.}
+}
+
+\ContentSlide{3.2 · Màn hình (5/7) · Điểm danh và thực đơn}{}
+{prototype/mh-09/ · prototype/mh-10/ · docs/design/screen-map.md §2 · UC-13, UC-14, UC-18}
+{%
+\ScreenPair{mh-09.png}{\scr{MH-09}{Tình hình đi học trong ngày}UC-13, UC-14 · Giáo viên An. Nhắc bàn giao 08:30 và chốt 09:00. “Có mặt” lấy từ lượt đón của MH-08, sau khóa sửa qua điều chỉnh.}
+{mh-10.png}{\scr{MH-10}{Thực đơn tuần}UC-18 · Bếp lập, BGH duyệt, giáo viên thông báo. Phiên thực đơn, phản hồi và về sớm, cảnh báo ăn uống. Menu bếp không có điểm danh.}
+}
+
+\ContentSlide{3.2 · Màn hình (6/7) · Suất ăn và phải thu}{}
+{prototype/mh-11/ · prototype/mh-12/ · docs/design/screen-map.md §2 · UC-06, UC-15}
+{%
+\ScreenPair{mh-11.png}{\scr{MH-11}{Suất ăn theo bữa}UC-15 · Bộ phận bếp. Nhắc từng lớp theo mốc bữa, bảng chốt và số cần giao. Phát sinh sau chốt đi qua điều chỉnh có bếp xác nhận.}
+{mh-12.png}{\scr{MH-12}{Bảng phải thu và đối soát tiền ăn}UC-06 · Kế toán. Bảng theo kỳ → khoản phải thu. Đối soát tiền ăn đọc ngày có mặt đã khóa từ MH-09.}
+}
+
+\ContentSlide{3.2 · Màn hình (7/7) · Thu tiền và báo cáo}{}
+{prototype/mh-13/ · prototype/mh-14/ · docs/design/screen-map.md §2 · UC-07, UC-10}
+{%
+\ScreenPair{mh-13.png}{\scr{MH-13}{Thu tiền, biên lai và công nợ}UC-07 · Kế toán. Khoản phải thu, biên lai, phân bổ, dư có, chứng từ điều chỉnh và hoàn tiền.}
+{mh-14.png}{\scr{MH-14}{Báo cáo}UC-10 · Hiệu trưởng. Báo cáo chờ duyệt, tổng hợp toàn trường, báo cáo chưa gửi. Ảnh: BC01 sĩ số phiên 2 đã gửi, chờ duyệt.}
+}

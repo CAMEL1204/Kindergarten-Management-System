@@ -1,0 +1,245 @@
+[[question]]
+code = "C01-01"
+level = 1
+prompt = """
+Theo bài giảng, một đối tượng gồm hai phần nào?
+"""
+answer = "Dữ liệu (thuộc tính) và phương thức"
+explanation = """
+Đối tượng = dữ liệu + phương thức, nói cách khác là trạng thái + hành vi.
+"""
+key_points = [
+  "Thuộc tính thể hiện trạng thái",
+  "Phương thức thể hiện hành vi",
+]
+source = { lecture = "BG01", at = "25–26" }
+
+[[question.wrong]]
+text = "Khuôn mẫu lớp và các thể hiện được tạo ra từ khuôn mẫu đó"
+reason = "Đây là quan hệ giữa lớp và đối tượng, không phải hai phần của một đối tượng."
+
+[[question.wrong]]
+text = "Chương trình chính và các thủ tục"
+reason = "Đây là hai phần của một chương trình thủ tục."
+
+[[question.wrong]]
+text = "Giao diện và lớp cha"
+reason = "Hai khái niệm này nói về quan hệ giữa các lớp."
+
+
+[[question]]
+code = "C01-02"
+level = 1
+prompt = """
+Quan hệ giữa lớp và đối tượng giống quan hệ nào sau đây?
+"""
+answer = "Kiểu dữ liệu và biến thuộc kiểu đó"
+explanation = """
+Lớp là khuôn mẫu, giống một kiểu. Đối tượng là một thể hiện cụ thể, giống một biến có kiểu đó.
+"""
+key_points = [
+  "Lớp là khuôn mẫu, không phải đối tượng",
+  "Mỗi đối tượng là một thể hiện của lớp",
+]
+source = { lecture = "BG01", at = "29" }
+
+[[question.wrong]]
+text = "Hàm và tham số được truyền vào hàm đó khi gọi"
+reason = "Tham số là dữ liệu đưa vào, không phải thể hiện của hàm."
+
+[[question.wrong]]
+text = "Mảng và các phần tử của mảng"
+reason = "Mảng chứa phần tử. Lớp không chứa các đối tượng của nó."
+
+[[question.wrong]]
+text = "Chương trình chính và mô-đun"
+reason = "Đây là cách chia chương trình theo chức năng."
+
+
+[[question]]
+code = "C01-03"
+level = 2
+prompt = """
+Cùng một chiếc xe, người bán quan tâm giá và màu, người bảo hành quan tâm động cơ. Ví dụ này minh họa đặc trưng nào?
+"""
+answer = "Trừu tượng hóa: giữ đặc điểm cần thiết theo từng góc nhìn"
+explanation = """
+Trừu tượng hóa trích ra tính chất cần thiết và bỏ qua phần còn lại. Cần giữ gì phụ thuộc vào góc nhìn, nên hai bài toán có thể cho hai lớp `Xe` khác nhau.
+"""
+key_points = [
+  "Trừu tượng hóa là chọn đặc điểm cần giữ",
+  "Kết quả phụ thuộc vào góc nhìn của bài toán",
+]
+source = { lecture = "BG01", at = "35–36" }
+
+[[question.wrong]]
+text = "Đóng gói: che chi tiết bên trong của xe để người dùng chỉ thấy giao diện"
+reason = "Đóng gói nói về việc giấu cách cài đặt. Ở đây hai người chọn những đặc điểm khác nhau."
+
+[[question.wrong]]
+text = "Đa hình: cùng một xe có nhiều hình thức"
+reason = "Đa hình cần một lời gọi chung với nhiều cách thực hiện. Ví dụ không có lời gọi nào."
+
+[[question.wrong]]
+text = "Kế thừa: xe là lớp cha của hai loại người dùng"
+reason = "Người bán và người bảo hành không phải là một loại xe."
+
+
+[[question]]
+code = "C01-04"
+level = 2
+prompt = """
+Lập trình mô-đun cũng cho mỗi mô-đun dữ liệu riêng. Vậy lập trình hướng đối tượng khác ở điểm nào?
+"""
+answer = "Chương trình được chia theo đối tượng, không chia theo chức năng"
+explanation = """
+Dữ liệu và chức năng thao tác trên dữ liệu đó gom thành một đối tượng. Từ một lớp tạo được nhiều đối tượng, mỗi đối tượng có dữ liệu riêng.
+"""
+key_points = [
+  "Đơn vị tổ chức là đối tượng",
+  "Dữ liệu đi cùng phương thức xử lý nó",
+]
+source = { lecture = "BG01", at = "18–20" }
+
+[[question.wrong]]
+text = "Chương trình không còn cần chương trình chính để chạy"
+reason = "Chương trình hướng đối tượng vẫn có điểm bắt đầu là `Main`."
+
+[[question.wrong]]
+text = "Mọi dữ liệu trở thành toàn cục để các đối tượng trao đổi với nhau dễ hơn"
+reason = "Dữ liệu toàn cục là đặc điểm của lập trình không cấu trúc."
+
+[[question.wrong]]
+text = "Mỗi hàm chỉ được gọi đúng một lần"
+reason = "Không có quy định này."
+
+
+[[question]]
+code = "C01-05"
+level = 3
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+class TaiKhoan {
+    public long SoDu;
+    public void Gui(long tien) { SoDu += tien; }
+}
+// Main
+TaiKhoan a = new TaiKhoan();
+TaiKhoan b = new TaiKhoan();
+a.Gui(300);
+b.Gui(100);
+a.Gui(50);
+Console.WriteLine(a.SoDu + " " + b.SoDu);
+```
+"""
+expect = "350 100"
+answer = "`350 100`"
+explanation = """
+Mỗi đối tượng có bản sao riêng của `SoDu`. `a` nhận 300 rồi 50, `b` chỉ nhận 100.
+"""
+key_points = [
+  "Hai lần `new` tạo hai đối tượng",
+  "Mỗi đối tượng giữ giá trị thuộc tính riêng",
+]
+source = { lecture = "BG01", at = "30–31" }
+
+[[question.wrong]]
+text = "`450 450`"
+reason = "Chỉ đúng khi `SoDu` là thành viên `static`, dùng chung cho cả lớp."
+
+[[question.wrong]]
+text = "`50 100`"
+reason = "`Gui` cộng dồn bằng `+=`, không gán đè giá trị cũ."
+
+[[question.wrong]]
+text = "`350 450`"
+reason = "`b` không nhận số tiền gửi vào `a`."
+
+
+[[question]]
+code = "C01-06"
+level = 3
+prompt = """
+Một danh mục đầu tư gồm cổ phiếu, trái phiếu và quỹ chung. Chương trình duyệt danh mục và gọi `getCurrentValue()` cho từng khoản, mỗi loại tính theo công thức riêng. Đặc trưng nào làm được điều này?
+"""
+answer = "Đa hình"
+explanation = """
+Một lời gọi chung `getCurrentValue()` che đi nhiều cách tính khác nhau. Chương trình duyệt danh mục không cần biết đang xử lý loại nào.
+"""
+key_points = [
+  "Một thông điệp, nhiều cách đáp ứng",
+  "Bên gọi không phụ thuộc loại cụ thể",
+]
+source = { lecture = "BG01", at = "51–53" }
+
+[[question.wrong]]
+text = "Mô-đun hóa"
+reason = "Chia hệ thống thành phần nhỏ không làm cho cùng một lời gọi chạy khác nhau."
+
+[[question.wrong]]
+text = "Phân cấp"
+reason = "Phân cấp chỉ sắp xếp các mức trừu tượng. Riêng nó chưa quyết định phiên bản nào chạy."
+
+[[question.wrong]]
+text = "Trừu tượng hóa"
+reason = "Trừu tượng hóa chọn đặc điểm chung. Phần \"mỗi loại tính một kiểu\" là đa hình."
+
+
+[[question]]
+code = "C01-07"
+level = 4
+prompt = """
+Chương trình thủ tục có biến toàn cục `soDu` và 12 hàm cùng sửa nó. Quy tắc "số dư không âm" bị sai vì một hàm quên kiểm tra. Cách sửa nào chặn được lỗi này cả về sau?
+"""
+answer = "Đưa `soDu` thành trường `private`, chỉ sửa qua phương thức có kiểm tra"
+explanation = """
+Khi trường là `private`, mã bên ngoài buộc phải đi qua phương thức của lớp. Quy tắc nằm ở một chỗ, hàm viết sau này cũng không bỏ qua được.
+"""
+key_points = [
+  "Dữ liệu và quy tắc của nó nằm cùng một lớp",
+  "Đóng gói biến quy tắc thành điều bắt buộc, không phải lời nhắc",
+]
+source = { lecture = "BG01", at = "39–43" }
+
+[[question.wrong]]
+text = "Viết hàm `KiemTraSoDu` và yêu cầu cả 12 hàm nhớ gọi nó sau mỗi lần sửa"
+reason = "Vẫn dựa vào trí nhớ người viết. Hàm thứ 13 có thể lại quên."
+
+[[question.wrong]]
+text = "Chuyển 12 hàm vào một mô-đun, giữ nguyên biến toàn cục"
+reason = "Hàm ở mô-đun khác vẫn sửa được biến toàn cục."
+
+[[question.wrong]]
+text = "Tạo lớp `TaiKhoan` có trường `public soDu` và 12 phương thức"
+reason = "Gom vào lớp nhưng để `public` thì bên ngoài vẫn gán số âm được."
+
+
+[[question]]
+code = "C01-08"
+level = 4
+prompt = """
+Bạn viết lớp `XeGui` cho phần mềm bãi gửi xe tính tiền theo giờ. Bộ thành viên nào là kết quả trừu tượng hóa hợp lý nhất?
+"""
+answer = "Biển số, giờ vào, phương thức tính phí khi biết giờ ra"
+explanation = """
+Bài toán chỉ cần nhận ra xe và tính tiền theo thời gian gửi. Những thông tin khác của xe có thật nhưng không phục vụ bài toán này.
+"""
+key_points = [
+  "Chỉ trích thông tin liên quan đến bài toán",
+  "Hành vi đặt cùng dữ liệu mà nó dùng",
+]
+source = { lecture = "BG02", at = "5" }
+
+[[question.wrong]]
+text = "Biển số, dung tích xi lanh, số khung, số máy, hãng, năm sản xuất, màu sơn"
+reason = "Đây là góc nhìn của cơ quan đăng ký xe. Thiếu giờ vào nên không tính được tiền."
+
+[[question.wrong]]
+text = "Biển số, phương thức tăng tốc và giảm tốc"
+reason = "Hành vi đúng với xe ngoài đời nhưng bãi gửi không dùng."
+
+[[question.wrong]]
+text = "Tổng tiền thu trong ngày và danh sách nhân viên trực"
+reason = "Đây là đặc điểm của bãi xe, không phải của một xe gửi."

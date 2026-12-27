@@ -1,0 +1,82 @@
+% Phần 6 · Đánh giá theo checklist. Văn bản là nội dung chính, hình bên phải chỉ minh họa.
+% Mức giữ theo tự đánh giá lần 1, minh chứng cập nhật ngày 02/12/2026 trên nhánh ui-ux.
+% Thang mỗi tiêu chí: A = 0,500 · B = 0,375 · C = 0,250 · D = 0,125. Điểm cuối = ROUND(tổng × 2) / 2.
+
+\SectionSlide{6}{ĐÁNH GIÁ}{%
+  \secitem{6.1}{Khối lượng so với ngưỡng nhóm hai người}
+  \secitem{6.2}{Trục I · Hoàn thiện sản phẩm}
+  \secitem{6.3}{Trục II · Độ hiểu sâu và mã nguồn}
+  \secitem{6.4}{Kết quả và kế hoạch lần 2}}
+
+% \LevelBars{danh sách mã/mức (A=4, B=3, C=2, D=1)}: biểu đồ cột mức theo tiêu chí
+\newcommand{\LevelBars}[2]{%
+\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \k/\l in {1/D,2/C,3/B,4/A}{
+    \draw[line] (6,\k*9) -- (57,\k*9);
+    \node[anchor=east,font=\bfseries\fontsize{6.4}{7}\selectfont,text=muted] at (5.5,\k*9) {\l};
+  }
+  \foreach \i/\crit/\lev in {#1}{
+    \pgfmathsetmacro{\xx}{7+(\i-1)*#2}
+    \ifnum\lev=4 \def\bc{hustred}\else\ifnum\lev=3 \def\bc{hustgold}\else\def\bc{shdraw!70}\fi\fi
+    \fill[\bc] (\xx,0) rectangle ++(#2*0.7,\lev*9);
+    \node[anchor=north,font=\fontsize{5.6}{6.4}\selectfont] at (\xx+#2*0.35,-0.6) {\crit};
+  }
+  \draw[ink!70] (6,0) -- (57,0);
+\end{tikzpicture}}
+
+% ================= 6.1 =================
+\ContentSlide{6.1 · Khối lượng so với ngưỡng nhóm hai người}{}
+{Checklist\_BTL\_HTTTQL\_v2026 (1).xlsx · Nhóm 02 người, dòng 5 “Tự kê khai khối lượng” · git log --all}
+{\TextFig{%
+\para{Bảy trên tám hạng mục đạt}{Nhóm có 10 nhánh BFD cấp 2, 18 use case, 14 màn hình, 5 báo cáo, 52 thực thể và 61 bảng 3NF, 55 quy tắc nghiệp vụ, 5 mẫu GoF, 346 dòng dữ liệu mẫu và 234 test. Tất cả đều vượt ngưỡng của nhóm hai người.}
+\para{Chưa đạt: lịch sử Git}{Kho có 96 commit, vượt mức tối thiểu 24. Nhưng các commit chỉ trải trong 7 ngày, từ 26/11 đến 02/12, trong khi phiếu chấm yêu cầu rải đều ít nhất 3 tuần.}
+\para{Đóng góp hai thành viên}{Hai tài khoản có 52 và 44 commit, khoảng 54/46. Mã nguồn chia đôi theo số dòng không trống: TV1 giữ hồ sơ, xếp lớp, điểm danh, suất ăn và nền tảng. TV2 giữ nhân sự, phân công, học phí, đón trả, báo cáo.}}
+{{\fontsize{6.4}{7.6}\selectfont
+\begin{tabularx}{58mm}{@{}L{16mm}YC{5mm}@{}}
+  \rowcolor{hustred}\hd{Hạng mục} & \hd{Kê khai / ngưỡng} & \hd{}\\
+  \rowcolor{white}BFD cấp 2 & 10 / ≥ 6 & \ok\\
+  \rowcolor{hustlight}Use case & 18 / ≥ 8 & \ok\\
+  \rowcolor{white}Form & 14 / ≥ 9 & \ok\\
+  \rowcolor{hustlight}Báo cáo & 5 / ≥ 5 & \ok\\
+  \rowcolor{white}Bảng 3NF & 61 / ≥ 11 & \ok\\
+  \rowcolor{hustlight}Quy tắc · GoF & 55 · 5 / ≥ 8 · ≥ 3 & \ok\\
+  \rowcolor{white}Seed · test & 346 · 234 / ≥ 120 · ≥ 26 & \ok\\
+  \rowcolor{hustlight}Git & 96 commit, 7 ngày / rải ≥ 3 tuần & \no\\
+\end{tabularx}}}
+{kê khai so với ngưỡng của phiếu chấm}}
+
+% ================= 6.2 =================
+\ContentSlide{6.2 · Trục I · Hoàn thiện sản phẩm}{}
+{Checklist\_BTL\_HTTTQL\_v2026 (1).xlsx · Nhóm 02 người, mục 1.1–2.4 · A = 0,500 · B = 0,375 · C = 0,250}
+{\TextFig{%
+\para{Mức A: phạm vi và chất lượng nền}{Phạm vi đủ BFD, use case, form và vai trò (1.1). Giao diện đồng nhất, kiểm tra hai lớp ở form và ở dịch vụ, CSDL (2.1). Cây lỗi, mật khẩu scrypt, SQL tham số và hoàn tác cả bên nhận sự kiện (2.2).}
+\para{Mức B: còn thiếu từng phần}{Chưa xuất PDF, mới có Excel và CSV (1.2). Dữ liệu mẫu mới có 2 kỳ thu (1.3). Chưa đo thời gian phản hồi và chưa soát truy vấn lặp N+1 (2.3). Tên màn hình MH-NN chưa theo quy ước frm\_dm\_, frm\_nv\_ (2.4).}
+\para{Mức C: đóng gói}{Lịch sử Git chỉ trong 7 ngày và chưa có video giới thiệu (1.4). Tổng trục I đạt 3,25 trên 4 điểm.}}
+{\LevelBars{1/1.1/4, 2/1.2/3, 3/1.3/3, 4/1.4/2, 5/2.1/4, 6/2.2/4, 7/2.3/3, 8/2.4/3}{6.3}}
+{mức của 8 tiêu chí trục I}}
+
+% ================= 6.3 =================
+\ContentSlide{6.3 · Trục II · Độ hiểu sâu và mã nguồn}{}
+{Checklist\_BTL\_HTTTQL\_v2026 (1).xlsx · Nhóm 02 người, mục 3.1–5.3 · Rubric A–F và vấn đáp}
+{\TextFig{%
+\para{Mức A: thiết kế và kiểm thử tích hợp}{Quy tắc nghiệp vụ và phân quyền nằm ở tầng nghiệp vụ (3.3). Hợp đồng và tiêm phụ thuộc giữ đúng SRP, ISP, DIP (4.5). 95 test tích hợp có hoàn tác bằng tiêm lỗi và kiểm quyền theo ma trận (5.2).}
+\para{Mức B: có nhưng chưa trọn}{Tên BFD trong README khảo sát chưa đồng bộ (3.1). Dữ liệu vẫn đi dưới dạng dict (3.2, 4.4). Chưa vẽ Package Diagram (4.3). Chưa tập thêm lớp tại chỗ (4.6). Chưa có ma trận mã ca kiểm thử riêng (5.1).}
+\para{Mức C: sơ đồ thiết kế và vấn đáp}{Chưa có UML lớp mã đủ 6 loại quan hệ (4.1). Mới có 2 sơ đồ Sequence/State (4.2). Chưa tập gỡ lỗi xuyên phân hệ và hỏi chéo (5.3). Tổng trục II đạt 4,50 trên 6 điểm.}}
+{\LevelBars{1/3.1/3, 2/3.2/3, 3/3.3/4, 4/4.1/2, 5/4.2/2, 6/4.3/3, 7/4.4/3, 8/4.5/4, 9/4.6/3, 10/5.1/3, 11/5.2/4, 12/5.3/2}{4.2}}
+{mức của 12 tiêu chí trục II}}
+
+% ================= 6.4 =================
+\ContentSlide{6.4 · Kết quả và kế hoạch lần 2}{}
+{Checklist\_BTL\_HTTTQL\_v2026 (1).xlsx · F33 = MIN(tổng, cổng 1, cổng 2), F34 = ROUND(F33 × 2) / 2}
+{\TextFig{%
+\para{Kết quả tự đánh giá}{Trục I đạt 3,25 trên 4, trục II đạt 4,50 trên 6. Điểm thô 7,75, hai cổng điều kiện đều đạt. Làm tròn theo bước 0,5 được 8,0.}
+\para{Việc cần làm trước lần 2}{Đồng bộ tên BFD trong README khảo sát, chạy tay 62 ca UAT và xử lý 8 ca thiếu (3.1, 5.2). Vẽ UML lớp mã và Package Diagram (4.1, 4.3). Thêm sơ đồ Sequence/State, trong đó có luồng đón → chuyên cần → báo cáo (4.2). Xuất PDF và tăng dữ liệu mẫu lên ít nhất 3 kỳ thu (1.2, 1.3).}
+\para{Việc của cả hai}{Commit đều đến hạn nộp, quay video 3–5 phút, tập thêm lớp tại chỗ và gỡ lỗi xuyên phân hệ (1.4, 4.6, 5.3).}}
+{\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \y/\n/\t in {0/{3,25 / 4}/{Trục I · Sản phẩm}, -14/{4,50 / 6}/{Trục II · Hiểu sâu}, -28/{7,75}/{Điểm thô · 2 cổng đạt}}
+    \node[anchor=north west,draw=line,fill=white,text width=52.6mm,inner sep=1.4mm,align=left] at (0,\y)
+      {{\color{hustred}\bfseries\fontsize{13}{14}\selectfont\n}\\[-0.4mm]{\fontsize{6.6}{7.6}\selectfont\t}};
+  \node[anchor=north west,draw=hustred,fill=hustred,text=white,text width=52.6mm,inner sep=1.4mm,align=left] at (0,-42)
+    {{\color{hustgold}\bfseries\fontsize{13}{14}\selectfont 8,0}\\[-0.4mm]{\fontsize{6.6}{7.6}\selectfont Làm tròn bước 0,5 · B+}};
+\end{tikzpicture}}
+{điểm hai trục và điểm sau làm tròn}}

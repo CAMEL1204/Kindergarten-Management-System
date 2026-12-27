@@ -1,0 +1,230 @@
+[[question]]
+code = "T08-01"
+level = 1
+prompt = """
+Kết quả "Có mặt" trong chuyên cần lấy từ đâu?
+"""
+answer = "Lượt đón ở nghiệp vụ Đón trả"
+explanation = """
+Lượt đón là nguồn duy nhất. Không có chỗ nào cho nhập "Có mặt" bằng tay.
+"""
+key_points = [
+  "NV08 cung cấp, NV03 dùng",
+  "Một nguồn duy nhất",
+]
+source = { file = "docs/analysis/traceability.md", contains = "NV08 Đón trẻ → NV03 Chuyên cần" }
+
+[[question.wrong]]
+text = "Danh sách lớp ở nghiệp vụ Xếp lớp"
+reason = "Danh sách chỉ cho biết ai phải điểm danh."
+
+[[question.wrong]]
+text = "Số suất ăn bếp giao trong ngày"
+reason = "Suất ăn lấy từ chuyên cần, không phải ngược lại."
+
+[[question.wrong]]
+text = "Phụ huynh không báo nghỉ thì tính có mặt"
+reason = "Không báo nghỉ mà chưa đón thì chờ xác minh."
+
+
+[[question]]
+code = "T08-02"
+level = 1
+prompt = """
+Cuối kỳ, tiền ăn của trẻ được tính lại theo số nào?
+"""
+answer = "Số ngày \"Có mặt\" đã khóa"
+explanation = """
+Mỗi ngày có mặt tính một lần, kể cả đến muộn hay về sớm.
+"""
+key_points = [
+  "Tạm thu theo lịch học",
+  "Quyết toán theo ngày có mặt",
+]
+source = { file = "docs/survey/README.md", contains = "Cuối kỳ đối soát theo số ngày có mặt đã xác nhận" }
+
+[[question.wrong]]
+text = "Số suất bếp đã giao cho lớp"
+reason = "Số suất chỉ dùng để đối chiếu vận hành bếp."
+
+[[question.wrong]]
+text = "Số ngày có lịch học trong kỳ"
+reason = "Đây là căn cứ tạm thu đầu kỳ."
+
+[[question.wrong]]
+text = "Số ngày phụ huynh không báo nghỉ"
+reason = "Báo nghỉ không quyết định tiền ăn."
+
+
+[[question]]
+code = "T08-03"
+level = 2
+prompt = """
+Vì sao bộ phận nhận chỉ được dùng số liệu **đã chốt**?
+"""
+answer = "Số đã chốt không tự đổi, muốn sửa phải qua điều chỉnh"
+explanation = """
+Kế toán tính tiền trên số còn đang sửa thì hôm sau kết quả đã sai mà không ai biết. Điều chỉnh có người duyệt để lại dấu vết và báo cho bên dùng.
+"""
+key_points = [
+  "Đã chốt = đã xác nhận và khóa",
+  "Thay đổi về sau có dấu vết",
+]
+source = { file = "docs/survey/README.md", contains = "Bộ phận khác chỉ dùng số đã chốt." }
+
+[[question.wrong]]
+text = "Số chưa chốt được lưu ở cơ sở dữ liệu khác"
+reason = "Dữ liệu nằm cùng cơ sở dữ liệu, khác ở trạng thái."
+
+[[question.wrong]]
+text = "Số đã chốt được tính sẵn từ trước nên đọc ra nhanh hơn nhiều"
+reason = "Lý do là độ tin cậy."
+
+[[question.wrong]]
+text = "Bộ phận nhận có quyền sửa số đã chốt"
+reason = "Bộ phận nhận chỉ đọc."
+
+
+[[question]]
+code = "T08-04"
+level = 2
+prompt = """
+Bé Minh còn một đề nghị điều chỉnh chuyên cần đang chờ duyệt, có thể đổi thành "Có mặt". Kế toán lập bảng phải thu thì sao?
+"""
+answer = "Treo riêng khoản đối soát của bé Minh"
+explanation = """
+Số ngày có mặt của bé chưa chắc chắn nên chưa đối soát được. Các khoản khác của bé và các trẻ khác vẫn lập bình thường.
+"""
+key_points = [
+  "Treo theo từng trẻ",
+  "Gỡ khi đã khóa đủ và hết đề nghị",
+]
+source = { file = "docs/analysis/use-cases/uc-06-lap-bang-phai-thu-theo-ky.md", contains = "Phần còn lại của bảng vẫn được lập." }
+
+[[question.wrong]]
+text = "Dừng lập bảng của cả trường cho tới khi duyệt xong"
+reason = "Chỉ ảnh hưởng tới trẻ có đề nghị."
+
+[[question.wrong]]
+text = "Tính luôn như đã được duyệt"
+reason = "Đề nghị có thể bị từ chối."
+
+[[question.wrong]]
+text = "Bỏ qua đề nghị và khóa kết quả cũ"
+reason = "Nếu được duyệt sau đó thì số tiền sẽ sai."
+
+
+[[question]]
+code = "T08-05"
+level = 3
+prompt = """
+Phụ huynh báo nghỉ lúc 07:20, nhưng 08:50 trẻ tới lớp và giáo viên ghi đón lúc 08:52. Các mốc theo mặc định. Kết quả chuyên cần là gì?
+"""
+answer = "Có mặt, đến muộn, cập nhật ngay"
+explanation = """
+Lượt đón thắng báo nghỉ. 08:50 đã qua mốc 08:30 nên đến muộn. 08:52 chưa tới mốc khóa 09:00 nên không cần duyệt.
+"""
+key_points = [
+  "Giờ đến so với 08:30",
+  "Giờ ghi so với 09:00",
+]
+source = { file = "docs/survey/08-child-drop-off-and-pick-up.md", contains = "Trẻ báo nghỉ rồi đến 08:50 vẫn được đón." }
+
+[[question.wrong]]
+text = "Vắng có phép, vì đã nhận báo nghỉ trước giờ học"
+reason = "Báo nghỉ chỉ là căn cứ, trẻ thực tế có đến."
+
+[[question.wrong]]
+text = "Có mặt, đến muộn, chờ ban giám hiệu duyệt"
+reason = "Chỉ phải duyệt khi ghi từ mốc khóa."
+
+[[question.wrong]]
+text = "Có mặt, không đến muộn, vì chưa tới 09:00"
+reason = "Đến muộn tính từ mốc bàn giao 08:30."
+
+
+[[question]]
+code = "T08-06"
+level = 3
+prompt = """
+Trẻ tới lúc 08:20. **Nhân sự trực** quên ghi, tới 09:10 mới nhập lượt đón với giờ đến 08:20. Xử lý thế nào?
+"""
+answer = "Không đến muộn, \"Có mặt\" chờ duyệt đề nghị"
+explanation = """
+Đến muộn xét giờ đến 08:20, trước 08:30. Ghi lúc 09:10 là sau khóa, nhân sự trực không phải giáo viên của lớp nên phải lập đề nghị.
+"""
+key_points = [
+  "Giờ đến và giờ ghi dùng cho hai việc",
+  "Sau khóa cần người duyệt",
+]
+source = { file = "docs/survey/03-diem-danh-va-theo-doi-chuyen-can.md", contains = "Cờ đến muộn dùng giờ đến thực tế. Việc cập nhật chuyên cần dùng tình trạng khóa tại lúc ghi nhận." }
+
+[[question.wrong]]
+text = "Đến muộn, \"Có mặt\" chờ duyệt đề nghị"
+reason = "Cờ đến muộn không dùng giờ ghi."
+
+[[question.wrong]]
+text = "Không đến muộn, \"Có mặt\" được ghi ngay vì trẻ tới trước 09:00"
+reason = "Chỉ đúng khi giáo viên tự ghi lượt đón của mình."
+
+[[question.wrong]]
+text = "Lượt đón bị từ chối vì đã quá 09:00"
+reason = "Lượt đón vẫn được ghi để còn trả trẻ."
+
+
+[[question]]
+code = "T08-07"
+level = 4
+prompt = """
+Kỳ 9 tạm thu 22 ngày ăn, giá 35.000. Đối soát lần đầu có 20 ngày có mặt nên bảng kỳ 10 đã giảm 70.000. Sau đó một ngày được duyệt đổi thành "Có mặt". Chạy lại đối soát thì bảng nháp kỳ sau có thêm dòng nào?
+"""
+answer = "Thu thêm 35.000 đồng"
+explanation = """
+Đúng ra là 21 × 35.000 − 22 × 35.000 = −35.000. Đã ghi −70.000 nên phần còn lại là −35.000 + 70.000 = +35.000. Dòng cũ đã phát hành không bị sửa.
+"""
+key_points = [
+  "Tính lại tổng đúng",
+  "Chỉ ghi phần còn thiếu so với đã ghi",
+]
+source = { file = "src/tv2/domain/billing.py", contains = "remaining = self.total - self.estimate - self.settled" }
+
+[[question.wrong]]
+text = "Giảm 35.000 đồng"
+reason = "Đây là chênh lệch tổng, chưa trừ phần 70.000 đã ghi."
+
+[[question.wrong]]
+text = "Giảm 105.000 đồng"
+reason = "Cộng dồn thêm lần nữa làm trường mất tiền."
+
+[[question.wrong]]
+text = "Không có dòng nào, vì kỳ 9 đã đối soát xong"
+reason = "Số ngày có mặt đã đổi nên vẫn còn phần chênh."
+
+
+[[question]]
+code = "T08-08"
+level = 4
+prompt = """
+Trường đổi mốc khóa chuyên cần từ 09:00 sang 09:30 bắt đầu từ tháng sau. Phải làm gì để ngày cũ không bị ảnh hưởng?
+"""
+answer = "Thêm phiên cấu hình mới có ngày hiệu lực ở MH-03"
+explanation = """
+Mỗi ngày lớp trỏ tới phiên cấu hình của ngày đó. Ngày cũ vẫn dùng 09:00, ngày mới dùng 09:30, không phải sửa mã.
+"""
+key_points = [
+  "Cấu hình có phiên và ngày hiệu lực",
+  "Ngày lớp nhớ phiên của mình",
+]
+source = { file = "docs/analysis/diagrams/erd-he-thong.md", contains = "Giữ bản bàn giao 08:30 và kết quả khóa 09:00 theo phiên cấu hình ngày đó." }
+
+[[question.wrong]]
+text = "Sửa số 09:00 trong `DailyAttendance` rồi khởi động lại"
+reason = "Mốc được đọc từ cấu hình, không ghi cứng trong lớp."
+
+[[question.wrong]]
+text = "Sửa thẳng phiên cấu hình đang dùng thành 09:30"
+reason = "Ngày cũ trỏ tới phiên này sẽ hiểu sai mốc đã áp dụng."
+
+[[question.wrong]]
+text = "Mở khóa mọi ngày cũ rồi khóa lại theo mốc mới"
+reason = "Kết quả đã khóa là căn cứ của học phí và báo cáo."

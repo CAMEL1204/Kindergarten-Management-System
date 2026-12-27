@@ -1,0 +1,230 @@
+[[question]]
+code = "T03-01"
+level = 1
+prompt = """
+Trong sơ đồ use case, tác nhân là gì?
+"""
+answer = "Vai trò bên ngoài tương tác với hệ thống"
+explanation = """
+"Văn phòng" là một tác nhân dù có nhiều người cùng làm. Một người kiêm hai vai thì đóng hai tác nhân.
+"""
+key_points = [
+  "Tác nhân là vai trò",
+  "Nằm ngoài hệ thống",
+]
+source = { file = "docs/analysis/diagrams/use-case-toan-he-thong.md", contains = "Đường liền nối tác nhân với giao dịch." }
+
+[[question.wrong]]
+text = "Một người cụ thể có tài khoản"
+reason = "Nhiều người cùng một vai là một tác nhân."
+
+[[question.wrong]]
+text = "Một lớp trong mã nguồn"
+reason = "Tác nhân ở ngoài hệ thống."
+
+[[question.wrong]]
+text = "Một bước trong luồng chính"
+reason = "Bước là hành động, không phải tác nhân."
+
+
+[[question]]
+code = "T03-02"
+level = 1
+prompt = """
+Ở UC-08 "Đón trẻ theo nhóm", ai được ghi **lượt đón**?
+"""
+answer = "Giáo viên phụ trách lớp hoặc nhân sự trực được cấp quyền"
+explanation = """
+Văn phòng chỉ ghi báo nghỉ. Ban giám hiệu chỉ tra cứu.
+"""
+key_points = [
+  "Ghi lượt đón: giáo viên, nhân sự trực",
+  "Ghi báo nghỉ: giáo viên, văn phòng",
+]
+source = { file = "docs/analysis/use-cases/uc-08-don-tre-theo-nhom.md", contains = "Giáo viên hoặc Văn phòng (ghi báo nghỉ)." }
+
+[[question.wrong]]
+text = "Văn phòng hoặc ban giám hiệu, vì họ quản lý toàn trường"
+reason = "Hai vai này không ghi lượt đón."
+
+[[question.wrong]]
+text = "Phụ huynh, ngay khi đưa trẻ tới cổng trường"
+reason = "Phụ huynh không thao tác trên hệ thống."
+
+[[question.wrong]]
+text = "Mọi giáo viên trong trường, không phân biệt lớp"
+reason = "Chỉ giáo viên được phân công lớp trong ngày."
+
+
+[[question]]
+code = "T03-03"
+level = 2
+prompt = """
+"Mỗi trẻ được đón có một lượt đón chưa hủy." Câu này thuộc mục nào của đặc tả UC-08?
+"""
+answer = "Điều kiện sau"
+explanation = """
+Câu tả trạng thái đúng sau khi use case hoàn tất thành công.
+"""
+key_points = [
+  "Trước: để bắt đầu",
+  "Sau: khi đã xong",
+]
+source = { file = "docs/analysis/use-cases/uc-08-don-tre-theo-nhom.md", contains = "Mỗi trẻ được đón có một lượt đón chưa hủy" }
+
+[[question.wrong]]
+text = "Điều kiện trước"
+reason = "Trước khi đón thì chưa có lượt đón."
+
+[[question.wrong]]
+text = "Luồng thay thế"
+reason = "Luồng thay thế tả các bước khi rẽ nhánh."
+
+[[question.wrong]]
+text = "Tác nhân phụ"
+reason = "Đây không phải một vai trò."
+
+
+[[question]]
+code = "T03-04"
+level = 2
+prompt = """
+Phụ huynh là người báo nghỉ, nhưng sơ đồ use case của nhóm không có tác nhân Phụ huynh. Vì sao?
+"""
+answer = "Phụ huynh không thao tác với hệ thống, nhân viên nhập thay"
+explanation = """
+Phụ huynh báo qua Zalo hoặc điện thoại, giáo viên hoặc văn phòng ghi vào. Người tương tác với hệ thống là nhân viên.
+"""
+key_points = [
+  "Tác nhân use case phải trực tiếp dùng hệ thống",
+  "DFD vẫn vẽ phụ huynh là nguồn dữ liệu",
+]
+source = { file = "docs/survey/README.md", contains = "Phụ huynh **không có hệ thống con** trong phạm vi đề xuất." }
+
+[[question.wrong]]
+text = "Báo nghỉ không ảnh hưởng tới dữ liệu nào"
+reason = "Báo nghỉ là căn cứ xác minh vắng."
+
+[[question.wrong]]
+text = "Sơ đồ use case chỉ vẽ người có quyền duyệt"
+reason = "Giáo viên và kế toán không duyệt mà vẫn có trên sơ đồ."
+
+[[question.wrong]]
+text = "Nhóm vẽ thiếu, đáng lẽ phải có ở UC-08"
+reason = "Tài liệu ghi rõ phụ huynh nằm ngoài phạm vi."
+
+
+[[question]]
+code = "T03-05"
+level = 3
+prompt = """
+Văn phòng trình chuyển bé An từ Mầm 1 sang Mầm 2 khi Mầm 2 còn một chỗ. Lúc hiệu trưởng bấm duyệt, chỗ đó vừa có trẻ khác. Theo UC-12, kết quả là gì?
+"""
+answer = "Không ghi gì, bé An vẫn ở Mầm 1"
+explanation = """
+Hệ thống kiểm tra lại sức chứa lúc duyệt. Hai đầu nằm trong một giao dịch nên không có chuyện rời lớp cũ mà chưa vào lớp mới.
+"""
+key_points = [
+  "Kiểm tra cả lúc trình và lúc duyệt",
+  "Hai đầu ghi cùng nhau hoặc không ghi",
+]
+source = { file = "docs/analysis/use-cases/uc-12-chuyen-lop.md", contains = "lớp đích vừa hết chỗ hoặc trùng khoảng xếp lớp lúc xác nhận: trẻ ở lại lớp nguồn." }
+
+[[question.wrong]]
+text = "Bé An rời Mầm 1 và vào danh sách chờ"
+reason = "Như vậy là chỉ ghi một đầu, trái QT-XL-03."
+
+[[question.wrong]]
+text = "Mầm 2 nhận thêm một trẻ vì đã trình từ trước"
+reason = "Lúc trình chưa giữ chỗ."
+
+[[question.wrong]]
+text = "Hệ thống tự chuyển bé An sang lớp cùng tuổi khác"
+reason = "Lớp đích do văn phòng chọn và ban giám hiệu duyệt."
+
+
+[[question]]
+code = "T03-06"
+level = 3
+prompt = """
+Một bạn viết bước 5 của UC-08 là: "Hệ thống gọi `HandoffService` và chạy lệnh SELECT trên `LUOT_GIAO_NHAN`." Nên sửa thế nào?
+"""
+answer = "Viết việc cần kiểm tra bằng lời nghiệp vụ"
+explanation = """
+Đặc tả nói hệ thống làm gì, không nói bằng lớp hay câu lệnh nào. Đổi tên lớp thì đặc tả vẫn phải đúng.
+"""
+key_points = [
+  "Đặc tả không chứa tên hàm, tên bảng",
+  "Người của trường phải đọc hiểu được",
+]
+source = { file = "docs/analysis/use-cases/uc-08-don-tre-theo-nhom.md", contains = "Hệ thống kiểm tra lại từng dòng: trẻ thuộc lớp trong ngày" }
+
+[[question.wrong]]
+text = "Thêm đủ tham số của câu lệnh để người viết mã khỏi hỏi lại"
+reason = "Càng thêm chi tiết kỹ thuật càng sai mục đích."
+
+[[question.wrong]]
+text = "Chuyển bước này sang điều kiện trước"
+reason = "Kiểm tra diễn ra trong luồng, sau khi đã chọn trẻ."
+
+[[question.wrong]]
+text = "Xóa bước này vì người dùng không nhìn thấy"
+reason = "Việc hệ thống kiểm tra là phần quan trọng của luồng."
+
+
+[[question]]
+code = "T03-07"
+level = 4
+prompt = """
+Thầy hỏi: "Sao không vẽ UC-14 Điều chỉnh chuyên cần sau khóa là `«extend»` của UC-13 Chốt chuyên cần?" Câu trả lời tốt nhất?
+"""
+answer = "UC-14 chạy riêng vào lúc khác, chỉ dùng kết quả của UC-13"
+explanation = """
+`«extend»` là phần chen vào khi use case gốc đang chạy. UC-14 bắt đầu sau khi UC-13 đã xong, có thể vài ngày sau, nên quan hệ được ghi bằng điều kiện trước "Đã khóa".
+"""
+key_points = [
+  "extend: chen vào use case đang chạy",
+  "Liên hệ qua dữ liệu thì ghi ở điều kiện trước",
+]
+source = { file = "docs/analysis/diagrams/use-case-toan-he-thong.md", contains = "`UC-14` là luồng độc lập thực hiện trên **ngày đã khóa** từ `UC-13`" }
+
+[[question.wrong]]
+text = "`«extend»` chỉ dùng được khi hai use case có cùng tác nhân"
+reason = "UML không yêu cầu như vậy."
+
+[[question.wrong]]
+text = "UC-14 luôn chạy ngay sau UC-13 nên phải là `«include»`"
+reason = "Chỉ khi có đề nghị mới có UC-14."
+
+[[question.wrong]]
+text = "UML không còn dùng `«extend»` nữa"
+reason = "`«extend»` vẫn thuộc UML."
+
+
+[[question]]
+code = "T03-08"
+level = 4
+prompt = """
+Nhóm ghi đăng nhập ở điều kiện trước, không vẽ use case "Đăng nhập" có `«include»` từ cả 18 use case. Lợi và hại của cách này?
+"""
+answer = "Sơ đồ gọn, đổi lại phải đọc đặc tả mới thấy yêu cầu đăng nhập"
+explanation = """
+Đăng nhập một lần rồi làm nhiều việc, không phải một bước của mỗi giao dịch. Vẽ 18 mũi tên tới một ô thì sơ đồ rối mà không thêm thông tin.
+"""
+key_points = [
+  "Đăng nhập là trạng thái cần có sẵn",
+  "Sơ đồ chỉ nên vẽ điều đáng chú ý",
+]
+source = { file = "docs/analysis/use-cases/uc-06-lap-bang-phai-thu-theo-ky.md", contains = "Kế toán đăng nhập hệ thống con Kế toán." }
+
+[[question.wrong]]
+text = "Bỏ được việc kiểm tra quyền trên máy chủ, đổi lại kém an toàn"
+reason = "Cách vẽ không thay đổi việc kiểm tra quyền."
+
+[[question.wrong]]
+text = "Người chưa đăng nhập vẫn xem được dữ liệu, đổi lại dễ dùng hơn"
+reason = "Điều kiện trước bắt buộc phải đăng nhập."
+
+[[question.wrong]]
+text = "Đăng nhập không cần đặc tả, đổi lại không kiểm thử được"
+reason = "Nhóm vẫn mô tả đăng nhập trong tài liệu thiết kế."

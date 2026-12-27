@@ -1,0 +1,230 @@
+[[question]]
+code = "T05-01"
+level = 1
+prompt = """
+Dòng xếp lớp có từ ngày 01/09, đến ngày 15/10. Ngày 15/10 trẻ có thuộc lớp này không?
+"""
+answer = "Không, 15/10 là ngày đầu tiên hết hiệu lực"
+explanation = """
+Khoảng nửa mở tính ngày đầu, không tính ngày kết thúc. Ngày cuối trẻ ở lớp là 14/10.
+"""
+key_points = [
+  "từ ≤ ngày < đến",
+  "Ngày kết thúc không tính",
+]
+source = { file = "docs/analysis/diagrams/erd-he-thong.md", contains = "Khoảng hiệu lực mặc định gồm ngày đầu và loại trừ ngày kết thúc." }
+
+[[question.wrong]]
+text = "Có, vì 15/10 là ngày cuối cùng còn hiệu lực"
+reason = "Cách đọc này bao gồm cả hai đầu, nhóm không dùng."
+
+[[question.wrong]]
+text = "Có, nhưng chỉ tới mốc khóa chuyên cần"
+reason = "Hiệu lực tính theo ngày, không theo giờ khóa."
+
+[[question.wrong]]
+text = "Tùy ngày đó trẻ có được đón hay không"
+reason = "Lượt đón không quyết định trẻ thuộc lớp nào."
+
+
+[[question]]
+code = "T05-02"
+level = 1
+prompt = """
+Bảng nào nối nhiều – nhiều giữa nhân sự và lớp?
+"""
+answer = "`PHAN_CONG`"
+explanation = """
+Mỗi dòng có một giáo viên, một lớp, cùng vai trò, ca và khoảng hiệu lực.
+"""
+key_points = [
+  "Bảng nối có hai khóa ngoại",
+  "Giữ thêm vai trò, ca, hiệu lực",
+]
+source = { file = "docs/analysis/diagrams/erd-he-thong.md", contains = "| NHAN_SU ↔ LOP | `PHAN_CONG.id`, FK `giaoVien`, `lop` |" }
+
+[[question.wrong]]
+text = "`LICH_SU_XEP_LOP`"
+reason = "Bảng này nối trẻ với lớp."
+
+[[question.wrong]]
+text = "`DON_NGHI`"
+reason = "Bảng này chỉ thuộc về một nhân sự."
+
+[[question.wrong]]
+text = "`GIAM_HO`"
+reason = "Bảng này nối trẻ với người liên hệ."
+
+
+[[question]]
+code = "T05-03"
+level = 2
+prompt = """
+`LOP` chỉ giữ khóa ngoại tới nhóm tuổi. Nếu chép thêm cột tên nhóm tuổi vào `LOP` thì vi phạm dạng chuẩn nào, vì sao?
+"""
+answer = "3NF, vì tên phụ thuộc bắc cầu qua nhóm tuổi"
+explanation = """
+Lớp xác định nhóm tuổi, nhóm tuổi xác định tên. Đổi tên nhóm tuổi thì phải sửa ở mọi lớp, sót một chỗ là lệch.
+"""
+key_points = [
+  "Lớp → nhóm tuổi → tên",
+  "Tên chỉ nên lưu ở danh mục",
+]
+source = { file = "docs/analysis/diagrams/erd-he-thong.md", contains = "Năm học và nhóm tuổi của lớp lấy từ DANH_MUC." }
+
+[[question.wrong]]
+text = "1NF, vì tên nhóm tuổi gồm nhiều chữ"
+reason = "Một tên vẫn là một giá trị."
+
+[[question.wrong]]
+text = "2NF, vì tên chỉ phụ thuộc một phần khóa"
+reason = "Khóa của `LOP` chỉ có một cột nên không có phụ thuộc một phần."
+
+[[question.wrong]]
+text = "Không vi phạm, chỉ tốn thêm chỗ"
+reason = "Dữ liệu lặp có thể lệch nhau khi sửa."
+
+
+[[question]]
+code = "T05-04"
+level = 2
+prompt = """
+`KHOAN_PHAI_THU` đã trỏ tới biểu phí mà vẫn lưu đơn giá. Đây có phải dữ liệu thừa không?
+"""
+answer = "Không, đó là giá đã áp dụng lúc lập bảng"
+explanation = """
+Đơn giá trên khoản thu trả lời "lúc đó thu bao nhiêu". Nó phải giữ nguyên dù sau này có biểu phí mới.
+"""
+key_points = [
+  "Giá hiện hành khác giá đã áp dụng",
+  "Chứng từ phải giữ được căn cứ cũ",
+]
+source = { file = "docs/analysis/diagrams/erd-he-thong.md", contains = "Ảnh chụp, đơn giá áp dụng và số tiền ghi nhận tại thời điểm nghiệp vụ là dữ kiện lịch sử." }
+
+[[question.wrong]]
+text = "Có, nên xóa cột này để đạt 3NF"
+reason = "Xóa đi thì mất căn cứ của khoản đã phát hành."
+
+[[question.wrong]]
+text = "Có, nhưng giữ lại để truy vấn chạy nhanh hơn"
+reason = "Lý do là ý nghĩa dữ liệu, không phải tốc độ."
+
+[[question.wrong]]
+text = "Không, vì đơn giá là khóa ngoại"
+reason = "Đơn giá là một con số, khóa ngoại là cột biểu phí."
+
+
+[[question]]
+code = "T05-05"
+level = 3
+prompt = """
+Giấy ủy quyền ghi "có giá trị đến hết ngày 30/11/2026". Cột ngày kết thúc trong cơ sở dữ liệu lưu giá trị nào, và ngày 30/11 người này có nhận trẻ được không?
+"""
+answer = "Lưu 01/12/2026, ngày 30/11 vẫn được nhận"
+explanation = """
+Người dùng nhìn thấy 30/11, máy lưu cộng một ngày. Nhờ vậy mọi phép so sánh hiệu lực đều dùng `từ ≤ ngày < đến`.
+"""
+key_points = [
+  "Hiển thị bao gồm ngày cuối",
+  "Lưu cộng một ngày",
+]
+source = { file = "docs/survey/README.md", contains = "Khi lưu, ngày kết thúc theo quy ước chung bằng `Đến ngày` cộng một ngày" }
+
+[[question.wrong]]
+text = "Lưu 30/11/2026, ngày 30/11 vẫn được nhận"
+reason = "Với phép so `ngày < đến`, 30/11 sẽ bị loại."
+
+[[question.wrong]]
+text = "Lưu 30/11/2026, ngày 30/11 không được nhận"
+reason = "Trái với nội dung giấy \"đến hết ngày\"."
+
+[[question.wrong]]
+text = "Lưu 01/12/2026, ngày 01/12 vẫn được nhận"
+reason = "Ngày kết thúc không còn hiệu lực."
+
+
+[[question]]
+code = "T05-06"
+level = 3
+prompt = """
+Phụ huynh nộp 4.000.000 đồng. 3.700.000 được phân bổ vào các khoản nợ. Kỳ sau dùng 200.000 từ số dư có. Số dư còn lại là bao nhiêu, lấy từ đâu?
+"""
+answer = "100.000 đồng, tính từ tiền nộp thừa trừ các lần dùng"
+explanation = """
+Nộp thừa ban đầu 300.000, đã dùng 200.000. Nhóm không lưu cột "số dư còn lại" để nó không lệch với các lần sử dụng.
+"""
+key_points = [
+  "4.000.000 − 3.700.000 = 300.000",
+  "300.000 − 200.000 = 100.000",
+]
+source = { file = "docs/analysis/diagrams/erd-he-thong.md", contains = "giá trị này không âm" }
+
+[[question.wrong]]
+text = "100.000 đồng, đọc từ cột số dư trên bảng trẻ"
+reason = "Số đúng nhưng không có cột này. Số dư được tính ra."
+
+[[question.wrong]]
+text = "300.000 đồng, đọc từ tiền nộp thừa trên phiếu thu"
+reason = "Đây là số thừa ban đầu, chưa trừ phần đã dùng."
+
+[[question.wrong]]
+text = "500.000 đồng, tính bằng cộng tiền thừa và lần dùng"
+reason = "Lần dùng làm giảm số dư."
+
+
+[[question]]
+code = "T05-07"
+level = 4
+prompt = """
+Viết điều kiện tìm phân công trùng lịch của một giáo viên. Dòng cũ là `[a, b)`, dòng mới là `[c, d)`. Dòng cũ kết thúc đúng ngày dòng mới bắt đầu thì không trùng. Điều kiện nào đúng?
+"""
+answer = "`a < d` và `c < b`"
+explanation = """
+Hai khoảng chung nhau ít nhất một ngày khi khoảng này bắt đầu trước lúc khoảng kia kết thúc, theo cả hai chiều. Khi `b = c` thì `c < b` sai, nên không trùng.
+"""
+key_points = [
+  "Thử với b = c",
+  "Thử với một khoảng nằm trọn trong khoảng kia",
+]
+source = { file = "docs/analysis/diagrams/erd-he-thong.md", contains = "Các dòng cũ vẫn có hiệu lực trước mốc đó theo khoảng đầu đóng, cuối mở." }
+
+[[question.wrong]]
+text = "`a <= d` và `c <= b`"
+reason = "Khi `b = c` điều kiện vẫn đúng, báo trùng nhầm."
+
+[[question.wrong]]
+text = "`a < c` và `b < d`"
+reason = "Bỏ sót trường hợp dòng mới nằm trọn trong dòng cũ."
+
+[[question.wrong]]
+text = "`a = c` và `b = d`"
+reason = "Chỉ bắt được hai khoảng giống hệt nhau."
+
+
+[[question]]
+code = "T05-08"
+level = 4
+prompt = """
+Thầy yêu cầu: một trẻ có thể học lớp chính và thêm một lớp năng khiếu trong cùng ngày, điểm danh riêng. Thiết kế hiện tại vướng ở đâu trước tiên?
+"""
+answer = "Khóa duy nhất trẻ và ngày trên bảng chuyên cần"
+explanation = """
+Mỗi trẻ chỉ có một kết quả hiệu lực trong ngày, và quy tắc QT-XL-02 chỉ cho một lớp chính. Phải thêm lớp vào khóa duy nhất, rồi định nghĩa lại số ngày có mặt để không tính tiền ăn hai lần.
+"""
+key_points = [
+  "Tìm ràng buộc đang cấm điều mới",
+  "Xét tiếp nơi dùng số liệu: tiền ăn, báo cáo",
+]
+source = { file = "docs/analysis/diagrams/erd-he-thong.md", contains = "duy nhất một kết quả hiệu lực cho mỗi cặp trẻ và ngày kể cả khi đổi lớp" }
+
+[[question.wrong]]
+text = "Không vướng, vì `LICH_SU_XEP_LOP` đã cho một trẻ nhiều dòng"
+reason = "Nhiều dòng là theo thời gian, trong một ngày chỉ một lớp."
+
+[[question.wrong]]
+text = "Bảng `LOP`, vì phải thêm cột danh sách trẻ"
+reason = "Danh sách trẻ lấy từ lịch sử xếp lớp. Cột danh sách trái 1NF."
+
+[[question.wrong]]
+text = "Bảng `TRE`, vì phải thêm cột lớp thứ hai"
+reason = "`TRE` không giữ lớp. Thêm cột `lop2` thì lớp thứ ba lại vướng."

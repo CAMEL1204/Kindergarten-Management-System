@@ -1,0 +1,235 @@
+[[question]]
+code = "M08-01"
+level = 1
+prompt = """
+`TripRecord` kiểm tra quy tắc về giờ ở đâu?
+"""
+answer = "Trong hàm khởi tạo"
+explanation = """
+Tạo được đối tượng nghĩa là loại lượt và giờ đã hợp lệ. Nơi dùng sau đó không phải kiểm tra lại.
+"""
+key_points = [
+  "Kiểm tra bất biến ngay khi tạo",
+  "Không có đối tượng sai tồn tại",
+]
+source = { file = "src/tv2/domain/handoff.py", contains = "rule(hour <= recorded_hour, \"Giờ thực tế không thể sau giờ ghi.\")" }
+
+[[question.wrong]]
+text = "Trong phương thức hủy"
+reason = "Python không dùng phương thức hủy cho việc kiểm tra."
+
+[[question.wrong]]
+text = "Trong kho dữ liệu trước khi ghi"
+reason = "Kho chỉ ghi, quy tắc nằm ở miền."
+
+[[question.wrong]]
+text = "Trong trang giao diện"
+reason = "Giao diện không phải nơi giữ quy tắc."
+
+
+[[question]]
+code = "M08-02"
+level = 1
+prompt = """
+Người dùng nhập "Đến hết ngày 10/09". Hệ thống lưu mốc kết thúc là ngày nào?
+"""
+answer = "11/09"
+explanation = """
+Mốc kết thúc là ngày đầu tiên hết hiệu lực. `next_day` thực hiện việc đổi này.
+"""
+key_points = [
+  "Khoảng nửa mở `[từ, đến)`",
+  "Lưu ngày kế tiếp",
+]
+source = { file = "src/shared/dates.py", contains = "Ngày bắt đầu tính cả ngày đó. Ngày kết thúc lưu là ngày đầu tiên hết hiệu lực," }
+
+[[question.wrong]]
+text = "09/09"
+reason = "Khi đó ngày 10 không còn hiệu lực."
+
+[[question.wrong]]
+text = "10/09"
+reason = "Đây là ngày cuối còn hiệu lực theo cách nhập, không phải mốc lưu."
+
+[[question.wrong]]
+text = "30/09"
+reason = "Hệ thống không tự kéo tới cuối tháng."
+
+
+[[question]]
+code = "M08-03"
+level = 2
+prompt = """
+`ChargeLine` là `dataclass(frozen=True)`, nhưng `__post_init__` vẫn đặt được `amount` bằng `object.__setattr__`. Vì sao phải viết như vậy?
+"""
+answer = "Gán thường `self.amount = ...` bị lớp đóng băng chặn"
+explanation = """
+`frozen=True` thay phương thức gán bằng bản báo lỗi, kể cả trong lớp. Nhóm gọi bản gốc của `object` đúng một lần lúc tạo.
+"""
+key_points = [
+  "`frozen` chặn mọi phép gán thường",
+  "Chỉ dùng cách này khi đang tạo đối tượng",
+]
+source = { file = "src/tv2/domain/billing.py", contains = "object.__setattr__(self, \"amount\", self.quantity * self.unit_price)" }
+
+[[question.wrong]]
+text = "Để `amount` trở thành thuộc tính riêng tư"
+reason = "Phạm vi truy cập không đổi, vẫn đọc được bình thường."
+
+[[question.wrong]]
+text = "Để mọi dòng phải thu dùng chung một giá trị `amount`"
+reason = "Giá trị gán vào từng đối tượng."
+
+[[question.wrong]]
+text = "Để `amount` tự tính lại khi số lượng thay đổi"
+reason = "Số lượng cũng không đổi được sau khi tạo."
+
+
+[[question]]
+code = "M08-04"
+level = 2
+prompt = """
+`MealReconciliation.status` là `@property` tính từ `pending`, thay vì một biến được gán. Lợi ích là gì?
+"""
+answer = "Trạng thái không thể lệch với dữ liệu mà nó suy ra"
+explanation = """
+Có hai biến phải cập nhật cùng lúc thì sẽ có lúc quên. Tính khi đọc thì luôn đúng.
+"""
+key_points = [
+  "Dữ liệu suy ra được thì không lưu riêng",
+  "`@property` đọc như thuộc tính",
+]
+source = { file = "src/tv2/domain/billing.py", contains = "return \"Treo\" if self.pending else \"Đã đối soát\"" }
+
+[[question.wrong]]
+text = "Trạng thái được lưu sẵn nên đọc nhanh hơn"
+reason = "Nó được tính mỗi lần đọc, không lưu."
+
+[[question.wrong]]
+text = "Người dùng sửa được trạng thái qua `status`"
+reason = "Property này không có phần gán."
+
+[[question.wrong]]
+text = "Lớp con không ghi đè được `status`"
+reason = "Property vẫn ghi đè được."
+
+
+[[question]]
+code = "M08-05"
+level = 3
+prompt = """
+Trần của lớp là 25. `ensure_room` nhận số trẻ **khác** đang học trong lớp. Giá trị nào là lớn nhất vẫn xếp thêm được?
+
+```python
+def ensure_room(self, others_in_class):
+    rule(others_in_class < self.cap, f"Lớp sẽ vượt trần {self.cap} trẻ.")
+```
+"""
+answer = "`24`"
+explanation = """
+Với 24 trẻ khác, thêm một trẻ là đúng 25. Với 25 trẻ khác thì `25 < 25` sai nên bị chặn.
+"""
+key_points = [
+  "Dùng `<` vì tham số chưa tính trẻ mới",
+  "Kiểm tra đúng tại biên",
+]
+source = { file = "src/tv1/domain/placement.py", contains = "rule(others_in_class < self.cap, f\"Lớp sẽ vượt trần {self.cap} trẻ.\")" }
+
+[[question.wrong]]
+text = "`25`"
+reason = "Lớp đã đầy, thêm một trẻ thành 26."
+
+[[question.wrong]]
+text = "`23`"
+reason = "Vẫn xếp được nhưng không phải giá trị lớn nhất."
+
+[[question.wrong]]
+text = "`26`"
+reason = "Đã vượt trần trước khi thêm."
+
+
+[[question]]
+code = "M08-06"
+level = 3
+prompt = """
+Khoản học phí 900. Trẻ có ba miễn giảm theo thứ tự: giảm 50%, giảm 600, giảm 100. `WaiverCalculator.apply` cho từng mức bao nhiêu?
+"""
+answer = "`450`, `450`, còn mức thứ ba bị bỏ"
+explanation = """
+50% của 900 là 450, còn 450. Mức 600 chỉ dùng được 450 vì không vượt phần còn lại. Mức cuối bằng 0 nên không sinh dòng.
+"""
+key_points = [
+  "Tổng giảm không vượt khoản",
+  "Dòng giảm bằng 0 bị bỏ",
+]
+source = { file = "src/tv2/domain/billing.py", contains = "value = min(remaining, cls.discount(base, waiver[\"muc_tien\"], waiver[\"ty_le\"]))" }
+
+[[question.wrong]]
+text = "`450`, `600`, `100`, phải thu âm 250"
+reason = "Phải thu không bao giờ âm."
+
+[[question.wrong]]
+text = "`450`, `450`, `0`, có đủ ba dòng"
+reason = "Mức giảm bằng 0 không được đưa vào kết quả."
+
+[[question.wrong]]
+text = "`300`, `600`, còn mức thứ ba bị bỏ"
+reason = "Các mức áp theo thứ tự, không ưu tiên mức lớn."
+
+
+[[question]]
+code = "M08-07"
+level = 4
+prompt = """
+Tạm thu tiền ăn 660 (22 ngày × 30). Thực tế có mặt 20 ngày, đã khóa đủ 22 ngày, không miễn giảm. Kế toán bấm đối soát **hai lần**. Chênh lệch mỗi lần là bao nhiêu?
+"""
+answer = "Lần một `-60`. Lần hai không có dòng nào."
+explanation = """
+Thực tế 20 × 30 = 600, lệch -60. Lần hai `settled` đã là -60 nên phần còn lại bằng 0 và `settlement` trả `None`.
+"""
+key_points = [
+  "Trừ phần đã quyết toán",
+  "Chạy lại không sinh thêm dòng",
+]
+source = { file = "src/tv2/domain/billing.py", contains = "remaining = self.total - self.estimate - self.settled" }
+
+[[question.wrong]]
+text = "Lần một `-60`. Lần hai `-60`."
+reason = "Bảng thu sẽ bị giảm hai lần, `settled` ngăn điều này."
+
+[[question.wrong]]
+text = "Lần một `-60`. Lần hai `60` để bù lại."
+reason = "Không có dòng nào cần bù, phần còn lại là 0."
+
+[[question.wrong]]
+text = "Cả hai lần đều treo vì còn 2 ngày vắng."
+reason = "Treo khi có ngày chưa khóa. Vắng đã khóa vẫn tính được."
+
+
+[[question]]
+code = "M08-08"
+level = 4
+prompt = """
+Một bạn đề nghị lưu ngày kết thúc đúng như người dùng nhập (tính cả ngày cuối) cho dễ hiểu. Điều gì trở nên khó hơn?
+"""
+answer = "Hai khoảng liền nhau và khoảng có giờ phải xử lý riêng"
+explanation = """
+Với `[từ, đến)`, khoảng trước kết thúc ở đâu thì khoảng sau bắt đầu ở đó, số ngày là hiệu hai mốc. Lưu tính cả ngày cuối thì phải cộng trừ một ngày ở nhiều nơi.
+"""
+key_points = [
+  "Nửa mở: nối liền không chồng, không hở",
+  "Chỉ đổi ở chỗ nhập và chỗ hiển thị",
+]
+source = { file = "src/shared/dates.py", contains = "def next_day(day):" }
+
+[[question.wrong]]
+text = "Không lưu được khoảng chỉ có một ngày"
+reason = "Lưu được, từ và đến bằng nhau."
+
+[[question.wrong]]
+text = "Không so sánh được hai ngày vì khác định dạng"
+reason = "Định dạng ngày không đổi."
+
+[[question.wrong]]
+text = "Không biểu diễn được khoảng chưa có ngày kết thúc"
+reason = "Để trống vẫn được ở cả hai cách."

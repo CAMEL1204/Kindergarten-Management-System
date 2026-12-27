@@ -2,7 +2,7 @@
 
 Biểu đồ lớp miền nghiệp vụ ở mức phân tích, dựa trên [ERD hệ thống](erd-he-thong.md) và dùng cùng tên cho 48 lớp tương ứng với các thực thể đích. Bốn hình là bốn góc nhìn của cùng một mô hình. Lớp xuất hiện ở nhiều hình đại diện cho cùng một khái niệm.
 
-Mỗi lớp có thuộc tính định danh `id` và một số thuộc tính nghiệp vụ tiêu biểu. Nhãn trên đường liên kết cho biết vai trò của quan hệ. Bội số `1` là đúng một, `0..1` là tùy chọn tối đa một, `0..*` là có thể có nhiều. Xem ERD để tra đầy đủ thuộc tính, khóa và ràng buộc. Sơ đồ này mô tả lớp ở mức phân tích. Các lớp dùng khi chạy ứng dụng được đối chiếu qua tầng Domain và Service.
+Mỗi lớp có thuộc tính định danh `id` và một số thuộc tính nghiệp vụ tiêu biểu. Nhãn trên đường liên kết cho biết vai trò của quan hệ. Bội số `1` là đúng một, `0..1` là tùy chọn tối đa một, `0..*` là có thể có nhiều. Xem ERD để tra đầy đủ thuộc tính, khóa và ràng buộc. Sơ đồ này mô tả lớp ở mức phân tích. Các lớp dùng khi chạy ứng dụng nằm trong [UML lớp mức thiết kế](../../design/uml-lop-he-thong.md).
 
 ## 1. Hồ sơ và lớp
 

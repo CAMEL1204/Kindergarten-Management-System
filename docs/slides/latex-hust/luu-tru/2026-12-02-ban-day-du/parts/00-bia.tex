@@ -1,0 +1,20 @@
+% Bìa và trang tiêu đề.
+% ---------- 1. Bìa ----------
+{\bgimg{1}\begin{frame}[plain]\end{frame}}
+
+% ---------- 2. Tiêu đề ----------
+{\bgimg{3}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[white] \at{5mm}{29mm} rectangle \at{86mm}{57mm};
+    \fill[white] \at{153.6mm}{85.9mm} rectangle ++(2.9mm,-2.7mm);
+    \node[anchor=north west,text=hustred,font=\bfseries\fontsize{19}{23}\selectfont,text width=120mm,inner sep=0]
+      at \at{6.5mm}{29mm} {HỆ THỐNG THÔNG TIN QUẢN LÝ\\TRƯỜNG MẦM NON};
+    \node[anchor=north west,text=hustred,font=\fontsize{11}{14}\selectfont,text width=100mm,inner sep=0]
+      at \at{6.5mm}{47mm} {Bài tập lớn Hệ thống thông tin quản lý · Nhóm 2 thành viên};
+    \draw[hustgold,line width=1.2pt] \at{6.5mm}{53.5mm} -- \at{26.5mm}{53.5mm};
+    \node[anchor=north west,text=ink,font=\fontsize{9}{11}\selectfont,text width=100mm,inner sep=0]
+      at \at{6.5mm}{56.5mm} {Phần 1 · Khảo sát\quad Phần 2 · Phân tích\\Phần 3 · Thiết kế\quad Phần 4 · Cài đặt\\Phần 5 · Kiểm thử\quad Phần 6 · Đánh giá};
+  \end{tikzpicture}
+\end{frame}}
+

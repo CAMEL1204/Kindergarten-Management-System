@@ -1,0 +1,230 @@
+[[question]]
+code = "T06-01"
+level = 1
+prompt = """
+`TRE "1" -- "0..*" BAO_NGHI` nghĩa là gì?
+"""
+answer = "Một trẻ có thể không có hoặc có nhiều báo nghỉ"
+explanation = """
+`0..*` ở đầu `BAO_NGHI` nói một trẻ ứng với mấy báo nghỉ. Số 1 ở đầu `TRE` nói mỗi báo nghỉ thuộc đúng một trẻ.
+"""
+key_points = [
+  "`0..*`: không có hoặc nhiều",
+  "Đọc bội số ở đầu bên kia",
+]
+source = { file = "docs/analysis/diagrams/bieu-do-lop-he-thong.md", contains = "`0..1` là tùy chọn tối đa một, `0..*` là có thể có nhiều" }
+
+[[question.wrong]]
+text = "Một trẻ bắt buộc phải có ít nhất một báo nghỉ trong năm"
+reason = "Đó là `1..*`."
+
+[[question.wrong]]
+text = "Một báo nghỉ dùng chung cho nhiều trẻ"
+reason = "Đầu `TRE` ghi 1."
+
+[[question.wrong]]
+text = "Một trẻ có tối đa một báo nghỉ"
+reason = "Đó là `0..1`."
+
+
+[[question]]
+code = "T06-02"
+level = 1
+prompt = """
+Theo `NHAN_SU "1" -- "0..1" TAI_KHOAN`, câu nào đúng?
+"""
+answer = "Có nhân sự chưa có tài khoản"
+explanation = """
+`0..1` cho phép không có. Ngược lại, tài khoản nào cũng phải thuộc một nhân sự.
+"""
+key_points = [
+  "0..1: có thể không có",
+  "1: bắt buộc đúng một",
+]
+source = { file = "docs/analysis/diagrams/bieu-do-lop-he-thong.md", contains = "NHAN_SU \"1\" -- \"0..1\" TAI_KHOAN : nhanSu" }
+
+[[question.wrong]]
+text = "Có tài khoản không thuộc nhân sự nào"
+reason = "Đầu `NHAN_SU` là 1, nên bắt buộc phải có."
+
+[[question.wrong]]
+text = "Một nhân sự kiêm nhiệm có hai tài khoản"
+reason = "Tối đa một. Người kiêm nhiệm được cấp thêm hệ thống con trên cùng tài khoản."
+
+[[question.wrong]]
+text = "Hai nhân sự dùng chung một tài khoản"
+reason = "Mỗi tài khoản thuộc đúng một nhân sự."
+
+
+[[question]]
+code = "T06-03"
+level = 2
+prompt = """
+Biểu đồ lớp phân tích của nhóm không có `EventBus` hay `AttendanceService`. Vì sao?
+"""
+answer = "Đó là lớp của giải pháp, không phải khái niệm nghiệp vụ"
+explanation = """
+Bản phân tích trả lời "nghiệp vụ có gì": trẻ, lớp, lượt đón, biên lai. Dịch vụ và bus sự kiện xuất hiện khi thiết kế chương trình.
+"""
+key_points = [
+  "Phân tích: khái niệm của nhà trường",
+  "Thiết kế: thêm lớp kỹ thuật",
+]
+source = { file = "docs/analysis/diagrams/bieu-do-lop-he-thong.md", contains = "Sơ đồ này mô tả lớp ở mức phân tích." }
+
+[[question.wrong]]
+text = "Hai lớp này không có thuộc tính nên UML không cho phép vẽ ra"
+reason = "UML vẽ được lớp không có thuộc tính."
+
+[[question.wrong]]
+text = "Biểu đồ lớp chỉ được vẽ những lớp có kế thừa"
+reason = "Biểu đồ của nhóm chủ yếu là liên kết."
+
+[[question.wrong]]
+text = "Hai lớp này do Python tạo sẵn"
+reason = "Cả hai do nhóm viết."
+
+
+[[question]]
+code = "T06-04"
+level = 2
+prompt = """
+`PHAN_CONG` có liên kết `thayCho` với chính nó. Liên kết này diễn tả gì?
+"""
+answer = "Dòng dạy thay trỏ tới dòng phân công được thay"
+explanation = """
+Hai đầu đều là phân công, nhưng đóng hai vai: dòng dạy thay và dòng gốc. `0..1` vì phân công thường không thay cho ai.
+"""
+key_points = [
+  "Tự liên kết: hai đối tượng cùng lớp",
+  "Nhãn cho biết vai",
+]
+source = { file = "docs/analysis/diagrams/bieu-do-lop-he-thong.md", contains = "PHAN_CONG \"0..1\" -- \"0..*\" PHAN_CONG : thayCho" }
+
+[[question.wrong]]
+text = "Lớp `PHAN_CONG` kế thừa chính nó"
+reason = "Một lớp không thể kế thừa chính nó."
+
+[[question.wrong]]
+text = "Một giáo viên phụ trách cùng lúc hai lớp"
+reason = "Hai lớp là hai dòng riêng, không cần liên kết này."
+
+[[question.wrong]]
+text = "Dòng phân công được chép thành hai bản để dự phòng"
+reason = "Đây là hai phân công khác nhau."
+
+
+[[question]]
+code = "T06-05"
+level = 3
+prompt = """
+Chuyển `TRE "1" -- "0..*" LICH_SU_XEP_LOP` sang bảng. Khóa ngoại đặt ở đâu?
+"""
+answer = "Cột `tre` trong `LICH_SU_XEP_LOP`"
+explanation = """
+Khóa ngoại đặt ở phía nhiều: mỗi dòng xếp lớp chỉ cần nhớ một trẻ.
+"""
+key_points = [
+  "1 – nhiều: khóa ngoại ở phía nhiều",
+  "Nhiều – nhiều mới cần bảng nối",
+]
+source = { file = "docs/analysis/diagrams/bieu-do-lop-he-thong.md", contains = "TRE \"1\" -- \"0..*\" LICH_SU_XEP_LOP : tre" }
+
+[[question.wrong]]
+text = "Cột `lich_su` trong `TRE`"
+reason = "Một trẻ có nhiều dòng, một cột không chứa được nhiều khóa."
+
+[[question.wrong]]
+text = "Một bảng nối thứ ba giữa hai bảng"
+reason = "Chỉ cần khi quan hệ là nhiều – nhiều."
+
+[[question.wrong]]
+text = "Ở cả hai bảng, để tìm từ chiều nào cũng được"
+reason = "Lưu hai nơi thì có thể lệch. Truy vấn tìm được cả hai chiều từ một khóa."
+
+
+[[question]]
+code = "T06-06"
+level = 3
+prompt = """
+Khoản phải thu luôn thuộc đúng một bảng phải thu và không có nghĩa khi đứng riêng. Muốn vẽ chính xác hơn liên kết thường thì dùng quan hệ nào?
+"""
+answer = "Hợp thành (composition)"
+explanation = """
+Phần phụ thuộc vòng đời của toàn thể và không dùng chung. Nhóm đang vẽ liên kết thường, nên khi được hỏi hãy giải thích bằng vòng đời.
+"""
+key_points = [
+  "Phần không sống riêng",
+  "Phần không dùng chung",
+]
+source = { file = "docs/analysis/diagrams/bieu-do-lop-he-thong.md", contains = "BANG_PHAI_THU \"1\" -- \"0..*\" KHOAN_PHAI_THU : bang" }
+
+[[question.wrong]]
+text = "Kết tập (aggregation)"
+reason = "Kết tập dùng khi phần có thể sống độc lập."
+
+[[question.wrong]]
+text = "Kế thừa (generalization)"
+reason = "Khoản phải thu không phải là một loại bảng phải thu."
+
+[[question.wrong]]
+text = "Phụ thuộc (dependency)"
+reason = "Phụ thuộc chỉ là dùng tạm, không giữ lâu dài."
+
+
+[[question]]
+code = "T06-07"
+level = 4
+prompt = """
+Thầy chỉ vào `LUOT_GIAO_NHAN` trên biểu đồ lớp và hỏi: "Trong mã, lớp này ở đâu?" Trả lời nào đúng với mã của nhóm?
+"""
+answer = "Dữ liệu ở bảng cùng tên, quy tắc ở `TripRecord` và `TripCancellation`"
+explanation = """
+Không có một lớp Python tên `LUOT_GIAO_NHAN`. `TripRecord` kiểm tra lượt trước khi ghi, `TripCancellation` quyết định cách hủy, `HandoffService` điều phối.
+"""
+key_points = [
+  "Một khái niệm tách theo trách nhiệm",
+  "Chỉ được tên lớp cụ thể khi trả lời",
+]
+source = { file = "src/tv2/domain/handoff.py", contains = "class TripRecord:" }
+
+[[question.wrong]]
+text = "Lớp `LuotGiaoNhan` trong `src/tv2/domain`, sinh tự động từ biểu đồ"
+reason = "Mã không có lớp này và không sinh mã tự động."
+
+[[question.wrong]]
+text = "Chỉ có bảng trong cơ sở dữ liệu, mọi quy tắc nằm trong trigger"
+reason = "Quy tắc chính nằm ở `domain`, trigger chỉ là lớp chặn thêm."
+
+[[question.wrong]]
+text = "Lớp `EventBus`, vì lượt đón được phát thành sự kiện"
+reason = "Bus chỉ báo dữ liệu nguồn đã đổi."
+
+
+[[question]]
+code = "T06-08"
+level = 4
+prompt = """
+Lượt đón và lượt trả đang là một lớp, phân biệt bằng thuộc tính `loai`. Có nên tách thành hai lớp con kế thừa từ một lớp lượt giao nhận?
+"""
+answer = "Nên khi quy tắc riêng của mỗi loại nhiều lên, hiện chưa đáng"
+explanation = """
+Hai loại dùng chung gần hết dữ liệu và chỉ khác vài điều kiện. Khi các câu `if` theo loại lan ra nhiều nơi thì tách lớp con sẽ gọn hơn.
+"""
+key_points = [
+  "Dấu hiệu tách: `if` theo loại lặp lại nhiều",
+  "Cái giá: thêm lớp, thêm chỗ đọc",
+]
+source = { file = "src/tv2/domain/handoff.py", contains = "ARRIVAL, DEPARTURE = \"Đón\", \"Trả\"" }
+
+[[question.wrong]]
+text = "Nên tách ngay, vì mọi thuộc tính phân loại đều phải thành lớp con"
+reason = "Quy tắc này quá cứng, sinh nhiều lớp rỗng."
+
+[[question.wrong]]
+text = "Không bao giờ nên, vì kế thừa làm chương trình chạy chậm"
+reason = "Chi phí này không đáng kể."
+
+[[question.wrong]]
+text = "Không được, vì cơ sở dữ liệu quan hệ không lưu được lớp con"
+reason = "Có nhiều cách ánh xạ kế thừa sang bảng."

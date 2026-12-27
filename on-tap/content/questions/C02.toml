@@ -1,0 +1,279 @@
+[[question]]
+code = "C02-01"
+level = 1
+prompt = """
+Kiểu nào sau đây là kiểu giá trị trong C#?
+"""
+answer = "`struct`"
+explanation = """
+Biến `struct` chứa trực tiếp dữ liệu, giống `int` hay `bool`. Ba kiểu còn lại là kiểu tham chiếu.
+"""
+key_points = [
+  "`struct` là kiểu giá trị",
+  "`class`, mảng, `string` là kiểu tham chiếu",
+]
+source = { lecture = "BG01", at = "44–45" }
+
+[[question.wrong]]
+text = "`class`"
+reason = "Biến kiểu lớp chứa tham chiếu tới đối tượng."
+
+[[question.wrong]]
+text = "`string`"
+reason = "Chuỗi là kiểu tham chiếu, dù nội dung không sửa được."
+
+[[question.wrong]]
+text = "Mảng `int[]`"
+reason = "Phần tử là kiểu giá trị nhưng bản thân mảng là kiểu tham chiếu."
+
+
+[[question]]
+code = "C02-02"
+level = 1
+prompt = """
+`ref` và `out` khác nhau ở điểm nào?
+"""
+answer = "Biến truyền bằng `out` không cần có giá trị trước khi gọi"
+explanation = """
+Cả hai đều cho hàm dùng chính biến bên ngoài. `ref` đòi biến đã có giá trị, `out` thì không, nhưng hàm phải gán cho nó trước khi trả về.
+"""
+key_points = [
+  "`ref`: có giá trị trước khi gọi",
+  "`out`: hàm bắt buộc gán trước khi kết thúc",
+]
+source = { lecture = "BG02", at = "49–50" }
+
+[[question.wrong]]
+text = "`ref` truyền bản sao của biến còn `out` truyền chính biến đó"
+reason = "Cả hai đều truyền chính biến bên ngoài."
+
+[[question.wrong]]
+text = "`out` chỉ dùng được với kiểu tham chiếu, `ref` dùng được với mọi kiểu"
+reason = "Cả hai dùng được với kiểu giá trị lẫn kiểu tham chiếu."
+
+[[question.wrong]]
+text = "`ref` không cần viết lại lúc gọi hàm"
+reason = "Lúc gọi cũng phải viết `ref` hoặc `out`."
+
+
+[[question]]
+code = "C02-03"
+level = 2
+prompt = """
+`Hop` là một lớp. Sau hai lệnh `Hop a = new Hop();` và `Hop b = a;` thì điều nào đúng?
+"""
+answer = "Có một đối tượng, `a` và `b` cùng chỉ tới nó"
+explanation = """
+Phép gán với kiểu tham chiếu chỉ sao chép tham chiếu. Sửa qua `b` thì đọc qua `a` cũng thấy.
+"""
+key_points = [
+  "Chỉ `new` mới tạo đối tượng",
+  "Gán biến kiểu lớp là sao chép tham chiếu",
+]
+source = { lecture = "BG02", at = "55" }
+
+[[question.wrong]]
+text = "Có hai đối tượng với nội dung giống nhau và độc lập"
+reason = "Đúng với `struct`. Lớp là kiểu tham chiếu nên không có bản sao dữ liệu."
+
+[[question.wrong]]
+text = "Có một đối tượng của `b`, còn `a` trở thành `null`"
+reason = "Phép gán không làm thay đổi vế phải."
+
+[[question.wrong]]
+text = "Có hai đối tượng cho tới khi một bên bị sửa"
+reason = "C# không có cơ chế sao chép khi sửa cho đối tượng của lớp."
+
+
+[[question]]
+code = "C02-04"
+level = 2
+prompt = """
+Khi biên dịch bằng C#, đoạn nào báo lỗi vì dùng dữ liệu chưa có giá trị?
+"""
+answer = "Biến cục bộ `int i;` rồi `Console.WriteLine(i);`"
+explanation = """
+Biến cục bộ phải được gán trước khi đọc, nếu không trình biên dịch báo `CS0165`. Thuộc tính của đối tượng và phần tử mảng thì tự có giá trị mặc định.
+"""
+key_points = [
+  "Thuộc tính tự nhận giá trị mặc định",
+  "Biến cục bộ phải gán trước khi đọc",
+]
+source = { lecture = "BG02", at = "52–56" }
+
+[[question.wrong]]
+text = "Thuộc tính `public int Tuoi;` của một đối tượng vừa `new`, đọc ngay sau khi tạo"
+reason = "Thuộc tính số nhận giá trị mặc định là 0."
+
+[[question.wrong]]
+text = "`int[] a = new int[3];` rồi đọc `a[0]`"
+reason = "Phần tử mảng vừa tạo nhận giá trị mặc định là 0."
+
+[[question.wrong]]
+text = "Thuộc tính `static int dem;` đọc ngay lần đầu"
+reason = "Thuộc tính `static` cũng nhận giá trị mặc định."
+
+
+[[question]]
+code = "C02-05"
+level = 3
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+class Hop { public int So; }
+class May {
+    public static void Doi(Hop h) {
+        h.So = 5;
+        h = new Hop();
+        h.So = 9;
+    }
+}
+// Main
+Hop x = new Hop();
+x.So = 1;
+May.Doi(x);
+Console.WriteLine(x.So);
+```
+"""
+expect = "5"
+answer = "`5`"
+explanation = """
+`h` là bản sao của tham chiếu `x`. Lệnh `h.So = 5` sửa đối tượng mà cả hai cùng chỉ tới. Sau `h = new Hop()`, chỉ `h` chỉ sang đối tượng mới, `x` không bị ảnh hưởng.
+"""
+key_points = [
+  "Truyền đối tượng không có `ref` là truyền bản sao tham chiếu",
+  "Sửa nội dung thì thấy ở ngoài, gán lại tham số thì không",
+]
+source = { lecture = "BG02", at = "49–51" }
+
+[[question.wrong]]
+text = "`9`"
+reason = "Kết quả này cần khai báo `ref Hop h` để hàm đổi được chính biến `x`."
+
+[[question.wrong]]
+text = "`1`"
+reason = "Đúng nếu `Hop` là `struct`, vì khi đó hàm nhận bản sao dữ liệu."
+
+[[question.wrong]]
+text = "`0`"
+reason = "Đối tượng mới có `So` bằng 0 nhưng `x` không chỉ tới nó."
+
+
+[[question]]
+code = "C02-06"
+level = 3
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+struct Diem { public int X; }
+class Khung { public Diem Goc; public int[] Canh = new int[1]; }
+// Main
+Khung a = new Khung();
+a.Goc.X = 1; a.Canh[0] = 1;
+Diem d = a.Goc; int[] c = a.Canh;
+d.X = 7; c[0] = 7;
+Console.WriteLine(a.Goc.X + " " + a.Canh[0]);
+```
+"""
+expect = "1 7"
+answer = "`1 7`"
+explanation = """
+`d` là bản sao của `struct` nên sửa `d` không ảnh hưởng `a.Goc`. `c` và `a.Canh` cùng chỉ một mảng nên sửa qua `c` thì `a` thấy.
+"""
+key_points = [
+  "Gán `struct` sao chép dữ liệu",
+  "Gán mảng sao chép tham chiếu",
+]
+source = { lecture = "BG01", at = "45" }
+
+[[question.wrong]]
+text = "`7 7`"
+reason = "Bỏ qua việc `Diem` là `struct` và được sao chép khi gán."
+
+[[question.wrong]]
+text = "`1 1`"
+reason = "Mảng là kiểu tham chiếu, `c` không phải bản sao của mảng."
+
+[[question.wrong]]
+text = "`7 1`"
+reason = "Đảo ngược hai loại kiểu."
+
+
+[[question]]
+code = "C02-07"
+level = 4
+prompt = """
+Hàm dưới đây không đổi chỗ được hai biến khi gọi `DoiCho(x, y)`. Nguyên nhân và cách sửa nào đúng?
+
+```csharp
+static void DoiCho(int a, int b) {
+    int tam = a; a = b; b = tam;
+}
+```
+"""
+answer = "Hàm chỉ đổi hai bản sao. Dùng `ref` ở cả khai báo và lời gọi."
+explanation = """
+`int` được truyền theo giá trị nên `a`, `b` là bản sao. Với `ref`, hàm làm việc trên chính `x`, `y`. Cần đọc giá trị cũ nên không dùng `out` được.
+"""
+key_points = [
+  "Truyền mặc định là truyền bản sao",
+  "Hàm phải đọc giá trị cũ thì chọn `ref`, không chọn `out`",
+]
+source = { lecture = "BG02", at = "49" }
+
+[[question.wrong]]
+text = "Thiếu lệnh `return`. Thêm `return a;` ở cuối hàm và gọi `x = DoiCho(x, y);`."
+reason = "Chỉ trả được một giá trị, `y` vẫn giữ nguyên."
+
+[[question.wrong]]
+text = "Hàm chỉ đổi hai bản sao. Dùng `out` ở cả khai báo và lời gọi."
+reason = "Tham số `out` coi như chưa có giá trị khi vào hàm, nên `int tam = a;` báo lỗi biên dịch."
+
+[[question.wrong]]
+text = "Hàm không phải `public`. Đổi phạm vi truy cập thành `public`."
+reason = "Phạm vi truy cập quyết định ai gọi được, không quyết định cách truyền tham số."
+
+
+[[question]]
+code = "C02-08"
+level = 4
+prompt = """
+Đoạn C# sau không biên dịch được. Vì sao?
+
+```csharp
+class Doc {
+    public static bool Tuoi(string s, out int tuoi) {
+        if (s == "") return false;
+        tuoi = int.Parse(s);
+        return true;
+    }
+}
+// Main
+int t;
+Console.WriteLine(Doc.Tuoi("5", out t) + " " + t);
+```
+"""
+expect = "CS0177"
+answer = "Nhánh `return false` kết thúc hàm khi `tuoi` chưa được gán"
+explanation = """
+Tham số `out` phải được gán trên **mọi** nhánh trước khi hàm trả về. Thêm `tuoi = 0;` ở đầu hàm là sửa được (lỗi `CS0177`).
+"""
+key_points = [
+  "`out` bắt buộc gán trên mọi đường đi",
+  "Trình biên dịch kiểm tra từng nhánh, không chỉ nhánh thường gặp",
+]
+source = { lecture = "BG02", at = "50" }
+
+[[question.wrong]]
+text = "Biến `t` phải có giá trị trước khi truyền bằng `out`"
+reason = "Đây là yêu cầu của `ref`. `out` không cần."
+
+[[question.wrong]]
+text = "Hàm có tham số `out` thì không được trả về giá trị bằng `return`"
+reason = "Hàm vẫn trả về giá trị được, mẫu này rất phổ biến."
+
+[[question.wrong]]
+text = "`int.Parse` có thể ném ngoại lệ nên phải đặt trong `try`"
+reason = "C# không bắt buộc bắt ngoại lệ. Đây là chuyện lúc chạy, không phải lỗi biên dịch."

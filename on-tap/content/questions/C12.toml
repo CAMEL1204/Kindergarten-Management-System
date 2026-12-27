@@ -1,0 +1,285 @@
+[[question]]
+code = "C12-01"
+level = 1
+prompt = """
+Khối `finally` chạy khi nào?
+"""
+answer = "Luôn chạy, dù có ngoại lệ hay không"
+explanation = """
+`finally` dùng để dọn dẹp: đóng tệp, đóng kết nối.
+"""
+key_points = [
+  "`finally` chạy trong cả hai trường hợp",
+  "Dùng cho việc dọn dẹp",
+]
+source = { lecture = "BG08", at = "23" }
+
+[[question.wrong]]
+text = "Chỉ khi có ngoại lệ và đã được `catch` bắt"
+reason = "Không có ngoại lệ thì `finally` vẫn chạy."
+
+[[question.wrong]]
+text = "Chỉ khi không có ngoại lệ nào"
+reason = "Có ngoại lệ thì `finally` vẫn chạy."
+
+[[question.wrong]]
+text = "Chỉ khi không có khối `catch` nào phù hợp"
+reason = "`finally` không phụ thuộc vào việc có bắt được hay không."
+
+
+[[question]]
+code = "C12-02"
+level = 1
+prompt = """
+Muốn tạo ngoại lệ riêng cho chương trình thì làm thế nào?
+"""
+answer = "Viết lớp kế thừa `Exception` hoặc `ApplicationException`"
+explanation = """
+Lớp mới dùng được với `throw` và `catch` như ngoại lệ có sẵn, và mang thêm dữ liệu riêng.
+"""
+key_points = [
+  "Ngoại lệ là lớp trong cây `Exception`",
+  "Dùng khi cần phân biệt lỗi nghiệp vụ",
+]
+source = { lecture = "BG08", at = "27–28" }
+
+[[question.wrong]]
+text = "Viết lớp bất kỳ có phương thức tên là `Throw()`"
+reason = "Chỉ ném được đối tượng thuộc cây `Exception`."
+
+[[question.wrong]]
+text = "Khai báo phương thức với từ khóa `exception`"
+reason = "C# không có từ khóa này."
+
+[[question.wrong]]
+text = "Trả về chuỗi bắt đầu bằng \"Error\" từ phương thức"
+reason = "Đó là mã lỗi dạng chuỗi, không phải ngoại lệ."
+
+
+[[question]]
+code = "C12-03"
+level = 2
+prompt = """
+Khối `try` có hai `catch`: `catch (Exception)` viết trước, `catch (FormatException)` viết sau. Điều gì xảy ra trong C#?
+"""
+answer = "Lỗi biên dịch, vì khối thứ hai không bao giờ chạy tới"
+explanation = """
+`catch` được xét từ trên xuống. `Exception` là lớp cha nên bắt hết. Phải đặt lớp con lên trước.
+"""
+key_points = [
+  "`catch` xét từ trên xuống",
+  "Lớp con đứng trước lớp cha",
+]
+source = { lecture = "BG08", at = "26" }
+
+[[question.wrong]]
+text = "Chạy đúng, C# tự chọn khối có kiểu gần nhất"
+reason = "C# chọn khối đầu tiên phù hợp, không chọn khối gần nhất."
+
+[[question.wrong]]
+text = "Cả hai khối cùng chạy khi gặp `FormatException`"
+reason = "Mỗi lần chỉ một khối `catch` chạy."
+
+[[question.wrong]]
+text = "Khối sau được ưu tiên vì viết sau"
+reason = "Thứ tự ưu tiên là từ trên xuống."
+
+
+[[question]]
+code = "C12-04"
+level = 2
+prompt = """
+Lệnh trong `try` bên trong ném `FormatException`, nhưng `catch` bên trong chỉ bắt `DivideByZeroException`. Điều gì xảy ra tiếp?
+"""
+answer = "Ngoại lệ được chuyển ra khối `try` bên ngoài để tìm `catch`"
+explanation = """
+Khối trong không có nơi xử lý phù hợp thì ngoại lệ đi ra ngoài. Không nơi nào bắt thì chương trình dừng.
+"""
+key_points = [
+  "Ngoại lệ lan dần ra ngoài",
+  "`catch` chỉ bắt đúng kiểu và lớp con",
+]
+source = { lecture = "BG08", at = "24" }
+
+[[question.wrong]]
+text = "`catch` bên trong vẫn chạy vì nó ở gần nhất"
+reason = "`catch` phải khớp kiểu, không tính khoảng cách."
+
+[[question.wrong]]
+text = "Ngoại lệ bị bỏ qua, chương trình chạy tiếp lệnh kế sau lệnh lỗi"
+reason = "Ngoại lệ không tự biến mất."
+
+[[question.wrong]]
+text = "Ngoại lệ được đổi thành `DivideByZeroException`"
+reason = "Kiểu của ngoại lệ không tự thay đổi."
+
+
+[[question]]
+code = "C12-05"
+level = 3
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+class M {
+    public static int Doc(string s) {
+        try { Console.Write("a "); return int.Parse(s); }
+        catch (FormatException) { Console.Write("b "); return -1; }
+        finally { Console.Write("c "); }
+    }
+}
+// Main
+int x = M.Doc("7") + M.Doc("x");
+Console.WriteLine(x);
+```
+"""
+expect = "a c a b c 6"
+answer = "`a c a b c 6`"
+explanation = """
+Lần đầu không lỗi: in `a`, tới `return` thì `finally` vẫn chạy và in `c`. Lần sau có lỗi: `a`, `b`, `c`. Tổng là `7 + (-1)`.
+"""
+key_points = [
+  "`finally` chạy cả khi đã gặp `return`",
+  "`catch` chỉ chạy khi có lỗi phù hợp",
+]
+source = { lecture = "BG08", at = "20–23" }
+
+[[question.wrong]]
+text = "`a a b c 6`"
+reason = "Lần gọi đầu cũng chạy `finally`."
+
+[[question.wrong]]
+text = "`a c a b 6`"
+reason = "Lần gọi sau có `return` trong `catch`, `finally` vẫn chạy."
+
+[[question.wrong]]
+text = "`a c a b c 7`"
+reason = "Lần gọi sau trả về -1, không phải 0."
+
+
+[[question]]
+code = "C12-06"
+level = 3
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+// Main
+int[] a = { 1, 2 };
+try {
+    try { a[5] = 0; Console.Write("1 "); }
+    catch (DivideByZeroException) { Console.Write("2 "); }
+    finally { Console.Write("3 "); }
+    Console.Write("4 ");
+}
+catch (IndexOutOfRangeException) { Console.Write("5 "); }
+Console.Write("6");
+```
+"""
+expect = "3 5 6"
+answer = "`3 5 6`"
+explanation = """
+`catch` bên trong không khớp. `finally` bên trong vẫn chạy trước khi ngoại lệ đi ra ngoài. Lệnh in `4` bị bỏ qua, `catch` bên ngoài bắt được, rồi chương trình chạy tiếp.
+"""
+key_points = [
+  "`finally` chạy trên đường ngoại lệ đi ra",
+  "Sau khi bắt được, chương trình chạy tiếp sau khối `try`",
+]
+source = { lecture = "BG08", at = "24–25" }
+
+[[question.wrong]]
+text = "`3 4 5 6`"
+reason = "Ngoại lệ chưa được bắt nên lệnh sau khối `try` bên trong không chạy."
+
+[[question.wrong]]
+text = "`5 3 6`"
+reason = "`finally` bên trong chạy trước `catch` bên ngoài."
+
+[[question.wrong]]
+text = "`2 3 4 6`"
+reason = "`IndexOutOfRangeException` không phải `DivideByZeroException`."
+
+
+[[question]]
+code = "C12-07"
+level = 4
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+class LoiNghiepVu : Exception { public LoiNghiepVu(string m) : base(m) { } }
+class LoiQuyen : LoiNghiepVu { public LoiQuyen() : base("quyen") { } }
+class M {
+    public static void Chay(Exception e) {
+        try { throw e; }
+        catch (LoiQuyen x) { Console.Write("403:" + x.Message + " "); }
+        catch (LoiNghiepVu x) { Console.Write("409:" + x.Message + " "); }
+    }
+}
+// Main
+try {
+    M.Chay(new LoiNghiepVu("trung"));
+    M.Chay(new LoiQuyen());
+    M.Chay(new Exception("la"));
+    M.Chay(new LoiNghiepVu("cuoi"));
+}
+catch (Exception x) { Console.WriteLine("500:" + x.Message); }
+```
+"""
+expect = "409:trung 403:quyen 500:la"
+answer = "`409:trung 403:quyen 500:la`"
+explanation = """
+Hai lỗi đầu được bắt theo kiểu cụ thể nhất. `Exception` thường không khớp hai `catch` bên trong nên đi ra ngoài, và lời gọi cuối cùng không chạy tới.
+"""
+key_points = [
+  "Cây ngoại lệ cho phép bắt theo nhóm",
+  "Lỗi lạ đi ra ngoài thay vì bị che",
+]
+source = { lecture = "BG08", at = "21–27" }
+
+[[question.wrong]]
+text = "`409:trung 409:quyen 500:la`"
+reason = "`LoiQuyen` khớp khối đầu tiên trước."
+
+[[question.wrong]]
+text = "`409:trung 403:quyen 500:la 409:cuoi`"
+reason = "Ngoại lệ thoát khỏi `try` nên lời gọi sau không chạy."
+
+[[question.wrong]]
+text = "`409:trung 403:quyen 409:la 409:cuoi`"
+reason = "`Exception` là lớp cha, `catch` của lớp con không bắt được nó."
+
+
+[[question]]
+code = "C12-08"
+level = 4
+prompt = """
+Một lập trình viên viết như sau để "chương trình không bao giờ báo lỗi". Nhận xét nào đúng nhất?
+
+```csharp
+try { LuuPhieuThu(phieu); }
+catch (Exception) { }
+ThongBao("Da luu");
+```
+"""
+answer = "Lỗi bị nuốt, người dùng được báo đã lưu dù chưa lưu"
+explanation = """
+Khối `catch` rỗng che mọi lỗi, kể cả lỗi lập trình. Nên chỉ bắt loại lỗi biết cách xử lý, báo cho người dùng, và để lỗi khác đi lên nơi ghi nhật ký.
+"""
+key_points = [
+  "Không bắt lỗi rồi bỏ qua",
+  "Chỉ bắt ở nơi xử lý được",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Mã đúng, vì `catch` không tham số bắt được mọi loại lỗi"
+reason = "Bắt được không có nghĩa là xử lý được."
+
+[[question.wrong]]
+text = "Chỉ cần thêm `finally { ThongBao(\"Da luu\"); }` là đủ"
+reason = "`finally` chạy cả khi lỗi, nên vẫn báo sai."
+
+[[question.wrong]]
+text = "Nên bỏ `try` và để `LuuPhieuThu` trả về `null` khi lỗi"
+reason = "Bên gọi dễ quên kiểm tra `null`, và nguyên nhân lỗi bị mất."

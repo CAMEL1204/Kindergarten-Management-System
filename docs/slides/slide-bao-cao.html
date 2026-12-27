@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hệ thống thông tin quản lý trường mầm non · Báo cáo nhóm 02 người</title>
+<style>
+:root{
+  --bg:#f4f3ea; --card:#fdfcf7; --line:#d9d7c9; --rule:#b9b8a9;
+  --ink:#163a33; --text:#24302c; --muted:#5f6d68; --dark:#13302b; --lime:#cfe7a4;
+  --tint:#dce9df; --tv1:#dceadf; --tv2:#dfe8ef; --link:#f3ead2; --ref:#efeee6;
+  --sand:#f3e3c3; --rose:#f1d4cc; --green:#2f6b4f; --blue:#2f5470; --gold:#8a6a1f; --rust:#a4462a;
+  --serif:Cambria,Georgia,'Times New Roman',serif;
+  --sans:'Segoe UI',system-ui,-apple-system,sans-serif;
+  --mono:'Cascadia Mono','Cascadia Code',Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#0d1c18;font-family:var(--sans);color:var(--text)}
+.deck{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+.slide{position:absolute;width:1280px;height:720px;background:var(--bg);overflow:hidden;display:none;
+  flex-direction:column;padding:40px 70px 66px;transform-origin:center}
+.slide.active{display:flex}
+/* header */
+.kicker{font-size:14px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+h2{font-family:var(--serif);font-size:48px;line-height:1.1;color:var(--ink);margin-top:10px;font-weight:700}
+.sub{font-size:20px;color:var(--muted);margin-top:8px;line-height:1.35}
+.compact h2{font-size:40px;margin-top:6px}.compact .sub{font-size:17px;margin-top:4px}
+.body{flex:1;display:flex;flex-direction:column;justify-content:safe center;gap:14px;min-height:0;margin-top:16px}
+.body.top{justify-content:flex-start}
+.compact .body{margin-top:8px;gap:8px}
+footer{position:absolute;left:70px;right:70px;bottom:20px;border-top:1px solid var(--rule);padding-top:9px;
+  display:flex;justify-content:space-between;gap:20px;font-size:12.5px;color:var(--muted)}
+footer .pg{font-weight:700;color:var(--ink);white-space:nowrap}
+/* dark slides */
+.dark{background:var(--dark);color:#fff}
+.dark footer{border-top-color:rgba(255,255,255,.35);color:#b9cbc3}.dark footer .pg{color:#fff}
+.eyebrow{font-size:14px;font-weight:700;letter-spacing:.14em;color:var(--lime);text-transform:uppercase}
+/* layout helpers */
+.row{display:flex;gap:18px;min-height:0}.col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:15px 18px;line-height:1.4;font-size:15.5px}
+.card h3{font-family:var(--sans);font-size:19px;color:var(--ink);margin-bottom:6px;line-height:1.25}
+.card.t1{background:var(--tv1)}.card.t2{background:var(--tv2)}.card.sh{background:#ecebe2}
+.stat .n{font-family:var(--serif);font-size:50px;font-weight:700;color:var(--ink);line-height:1}
+.stat .l{font-size:17px;margin-top:6px}
+.note{background:var(--tint);border-left:4px solid var(--dark);padding:10px 16px;font-size:16px;line-height:1.45}
+.note.sand{background:#f6ecd5;border-left-color:var(--gold)}
+.small{font-size:13px;color:var(--muted)}
+.mono,code{font-family:var(--mono);font-size:.9em}
+b.ink,.ink{color:var(--ink)}
+.v{font-weight:inherit;color:inherit}
+/* tables */
+table.t{width:100%;border-collapse:collapse;font-size:16px;background:var(--card)}
+.t th{background:var(--dark);color:#fff;text-align:left;font-weight:700;padding:10px 12px;vertical-align:bottom}
+.t td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.35}
+.t.sm{font-size:14.5px}.t.sm th,.t.sm td{padding:7px 10px}
+.t.xs{font-size:13px}.t.xs th,.t.xs td{padding:6px 9px}.t.xxs{font-size:12.5px}.t.xxs th,.t.xxs td{padding:4px 8px}
+.code{font-family:var(--mono);font-size:.88em}
+.t td.r,.t th.r{text-align:right}.t td.c,.t th.c{text-align:center}
+.t tr.tot td{background:#eef4ef;font-weight:700}
+.t .code{font-family:var(--mono);font-size:.86em;color:#2a4a42}
+.lv{display:inline-block;width:30px;height:28px;line-height:28px;text-align:center;border-radius:5px;font-weight:700;font-size:15px;color:var(--ink)}
+.lv.A{background:#bfdcc4}.lv.B{background:var(--tint)}.lv.C{background:var(--sand)}.lv.D{background:var(--rose)}
+.pass{display:inline-block;padding:1px 8px;border-radius:10px;background:#cfe6d3;color:#1d5b3a;font-weight:700;font-size:12px}
+/* flow */
+.flow{display:flex;align-items:stretch}
+.flow .st{flex:1;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;font-size:15px;line-height:1.4}
+.flow .st h4{font-size:18px;color:var(--ink);margin-bottom:5px}
+.flow .st .tm{font-family:var(--mono);font-size:13px;color:var(--muted);margin-bottom:4px}
+.flow .ar{width:34px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--ink)}
+.tool{display:inline-block;margin:6px 4px 0 0;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700;background:var(--sand);color:#6b5113}
+/* chips */
+.chip{display:inline-block;padding:3px 9px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13px;margin:2px 3px 2px 0}
+.chip.t1{background:var(--tv1);border-color:#b9d3bf}.chip.t2{background:var(--tv2);border-color:#bccddb}.chip.lk{background:var(--link);border-color:#e0cf9f}
+/* BFD tree */
+.tree .root{margin:0 auto;width:440px;background:var(--dark);color:#fff;text-align:center;padding:11px;border-radius:6px;
+  font-weight:700;font-size:19px;position:relative}
+.tree .root:after{content:"";position:absolute;left:50%;bottom:-22px;height:22px;border-left:2px solid var(--ink)}
+.kids{display:grid;grid-template-columns:repeat(10,1fr);gap:10px;margin-top:44px;position:relative}
+.kids:before{content:"";position:absolute;top:-22px;left:4.6%;right:4.6%;border-top:2px solid var(--ink)}
+.kid{position:relative;border:1.5px solid #9fb3aa;border-radius:6px;padding:10px 6px;text-align:center;font-size:14.5px;
+  font-weight:700;color:var(--ink);min-height:124px;line-height:1.3}
+.kid:before{content:"";position:absolute;top:-23px;left:50%;height:22px;border-left:2px solid var(--ink)}
+.kid .c{display:block;font-family:var(--mono);font-size:13px;margin-bottom:5px}
+.kid .m{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:7px}
+.kid.sh{background:#ecebe2}.kid.t1{background:var(--tv1);border-color:#9cc3a6}.kid.t2{background:var(--tv2);border-color:#9fb9cc}
+.groups{display:grid;grid-template-columns:1fr 4fr 5fr;gap:10px;margin-top:8px}
+.groups div{text-align:center;font-size:13px;font-weight:700;padding:5px;border-radius:4px}
+/* BFD level 3 */
+.br{border:1px solid var(--line);border-radius:8px;padding:11px 14px 8px;--cb:var(--card);background:var(--cb)}
+.br.t1{--cb:var(--tv1)}.br.t2{--cb:var(--tv2)}.br.sh{--cb:#efeee6}
+.br .bh{font-size:17px;font-weight:700;color:var(--ink)}
+.br .code{font-family:var(--mono);font-size:13px;font-weight:700;color:#2a4a42;margin-right:5px}
+.lf{list-style:none;margin:7px 0 0 10px;border-left:2px solid #86a397}
+.lf li{position:relative;padding:3px 0 3px 18px;font-size:14px;line-height:1.3}
+.lf li:before{content:"";position:absolute;left:0;top:12px;width:12px;border-top:2px solid #86a397}
+.lf li:last-child:after{content:"";position:absolute;left:-2px;top:13px;bottom:0;border-left:3px solid var(--cb)}
+/* class diagram */
+svg.cd{display:block;margin:0 auto}
+svg.cd .cn{font:700 13px var(--mono);fill:#163a33}
+svg.cd .tag{font:700 10.5px var(--sans);fill:#5f6d68}
+svg.cd .at{font:12px var(--mono);fill:#26332f}
+svg.cd .ml{font:700 12px var(--sans);fill:#163a33}
+svg.cd .role{font:italic 11.5px var(--sans);fill:#5f6d68}
+svg.cd .xr{font:700 11.5px var(--sans);fill:#a4462a}
+.legend{display:flex;gap:18px;align-items:center;justify-content:center;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.legend .sw{display:inline-block;width:20px;height:13px;border:1.5px solid;vertical-align:-2px;margin-right:5px;border-radius:2px}
+/* screenshots, code */
+.shot{display:block;width:100%;border:1px solid #c9c8ba;border-radius:8px;box-shadow:0 6px 18px rgba(19,48,43,.12)}
+.cap{font-size:13px;color:var(--muted);margin-top:6px}
+.pts h4{font-size:19px;color:var(--ink);margin-bottom:3px}
+.pts p{font-size:15.5px;line-height:1.4;margin-bottom:13px}
+pre{font-family:var(--mono);font-size:12.5px;line-height:1.5;background:#fbfaf4;border:1px solid var(--line);
+  border-left:4px solid var(--dark);border-radius:6px;padding:11px 14px;white-space:pre;color:#1f2b27;overflow:hidden}
+pre .k{color:#7b3f8c;font-weight:600}pre .c{color:#6a7a74;font-style:italic}pre .s{color:#2f6b3a}pre .h{background:#f6e7c1}
+.uml{border:1.6px solid var(--ink);border-radius:3px;background:var(--card);font-size:13px;text-align:left}
+.uml .hd{background:var(--sand);border-bottom:1.6px solid var(--ink);padding:5px 9px;font-weight:700;font-family:var(--mono);text-align:center}
+.uml .hd i{display:block;font-family:var(--sans);font-weight:400;font-size:11px;color:var(--muted);font-style:italic}
+.uml .bd{padding:5px 9px;font-family:var(--mono);font-size:12px;line-height:1.5}
+.uml.t1 .hd{background:var(--tv1)}.uml.t2 .hd{background:var(--tv2)}
+.layer{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:10px 14px}
+.layer .lt{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:8px}
+.layer .bx{display:flex;gap:10px;flex-wrap:wrap}
+.box{background:#f7f6ee;border:1px solid #c9c8ba;border-radius:6px;padding:6px 10px;font-size:13px;line-height:1.35}
+.box.hl{background:var(--sand);border-color:#d6b878;font-weight:700}
+.nav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:12px;align-items:center;color:#c9d9d2;font-size:13px;z-index:10}
+.nav button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:16px}
+.nav button:hover{background:rgba(255,255,255,.24)}
+@media print{
+  @page{size:1280px 720px;margin:0}
+  html,body{background:#fff}
+  .deck{position:static;display:block}
+  .slide{display:flex!important;position:relative;transform:none!important;break-after:page;page-break-after:always}
+  .nav{display:none}
+}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- ============ 1. TITLE ============ -->
+<section class="slide dark" data-foot="Nhóm 02 người · 30/11/2026">
+  <div style="margin-top:110px">
+    <div class="eyebrow">Bài tập lớn · Lập trình hướng đối tượng · MI4090</div>
+    <div style="font-family:var(--serif);font-size:74px;font-weight:700;line-height:1.08;margin-top:26px">Hệ thống thông tin<br>quản lý trường mầm non</div>
+    <div style="font-size:24px;margin-top:22px;color:#e4ece8">Khảo sát · Phân tích · Thiết kế · Cài đặt · Kiểm thử · Tự đánh giá lần 1</div>
+    <div style="display:flex;gap:60px;margin-top:40px;font-size:19px;color:var(--lime)">
+      <span>TV1 · Mai Đức Hiếu · 202418896</span><span>TV2 · Phạm Anh Phú · 202418960</span>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 2. AGENDA ============ -->
+<section class="slide" data-foot="Yêu cầu báo cáo lần 1 · Checklist_BTL_HTTTQL_v2026, trang tính Nhóm 02 người">
+  <div class="kicker">Nội dung</div>
+  <h2>Sáu yêu cầu của buổi báo cáo</h2>
+  <p class="sub">Mỗi phần trả lời một yêu cầu. Hai phần đầu có thêm nội dung theo góp ý.</p>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card"><h3>01 · Khảo sát</h3>Hiện trạng và hạn chế. 4 output: biểu mẫu, báo cáo, dữ liệu, quy trình. <b>4 output được dùng thế nào ở bước phân tích.</b></div>
+      <div class="card"><h3>02 · Phân tích</h3>BFD 3 cấp, <b>tên chức năng là động từ</b>. Sơ đồ thực thể liên kết <b>vẽ dưới dạng sơ đồ lớp UML</b>.</div>
+      <div class="card"><h3>03 · Thiết kế giao diện</h3>Khung dùng chung và đủ 14 màn hình, ảnh chụp hệ thống chạy với dữ liệu demo.</div>
+      <div class="card"><h3>04 · Cài đặt</h3>Kiến trúc phân tầng và 02 mẫu thiết kế: <b>Template Method</b>, <b>Observer</b>.</div>
+      <div class="card"><h3>05 · Kiểm thử</h3>Checklist 15 ca theo biên, ngoại lệ, phân quyền, hoàn tác, checklist UAT 57 ca. Kết quả chạy lại 181 test.</div>
+      <div class="card"><h3>06 · Rà soát checklist</h3>Tự kê khai khối lượng, chấm 20 tiêu chí của trang tính Nhóm 02 người, việc cần làm trước lần 2.</div>
+    </div>
+    <div class="note">Đề tài là một trường giả định. Biểu mẫu và số liệu đều mô phỏng, giảng viên cho phép dùng thay biểu mẫu thu tại cơ sở.</div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 3. CONTEXT 4W+1H ============ -->
+<section class="slide" data-foot="docs/survey/README.md §1, §5, §7 · Hướng dẫn xây dựng HTTTQL, tr. 5–7">
+  <div class="kicker">01 / Khảo sát</div>
+  <h2>Bối cảnh và câu hỏi 4W+1H</h2>
+  <p class="sub">Trường Mầm non Hoa Hướng Dương là cơ sở giả định trong kịch bản của nhóm.</p>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card stat"><div class="n">135</div><div class="l">trẻ</div></div>
+      <div class="card stat"><div class="n">5</div><div class="l">lớp · Nhà trẻ 20 đến Lá 35</div></div>
+      <div class="card stat"><div class="n">18</div><div class="l">nhân sự</div></div>
+      <div class="card stat"><div class="n">9</div><div class="l">nghiệp vụ khảo sát</div></div>
+    </div>
+    <table class="t sm">
+      <tr><th style="width:20%">Câu hỏi</th><th>Kết quả khảo sát mô phỏng</th></tr>
+      <tr><td><b>Who</b> · Ai làm?</td><td>Ban giám hiệu, văn phòng, giáo viên, kế toán, bếp. Phụ huynh không dùng hệ thống, trao đổi qua nhân viên.</td></tr>
+      <tr><td><b>What</b> · Làm việc gì?</td><td>Tiếp nhận hồ sơ, xếp lớp, điểm danh, quản lý nhân sự, phân công, thu học phí, báo suất ăn, đón trả trẻ, lập báo cáo.</td></tr>
+      <tr><td><b>Where</b> · Ở đâu?</td><td>Văn phòng, cửa lớp, cổng trường, bếp và bộ phận kế toán.</td></tr>
+      <tr><td><b>When</b> · Khi nào?</td><td>Hằng ngày theo mốc 07:30, 08:30, 09:00, 16:00–17:30. Hằng tháng theo kỳ thu, kỳ báo cáo. Đầu năm học khi xếp lớp và phân công.</td></tr>
+      <tr><td><b>How</b> · Bằng cách nào?</td><td>Sổ giấy, Excel, Zalo và điện thoại. Mỗi bộ phận ghi riêng, số liệu phải chép lại và cộng tay.</td></tr>
+    </table>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 4. HIỆN TRẠNG: một ngày ============ -->
+<section class="slide" data-foot="docs/survey/README.md §1 · Mục 3 “Ai, ở đâu và khi nào” của 9 tệp docs/survey/0N-*.md">
+  <div class="kicker">01 / Khảo sát · Hiện trạng</div>
+  <h2>Một ngày ở trường theo cách làm hiện tại</h2>
+  <p class="sub">Cùng một sự việc được ghi ở nhiều nơi. Mỗi mũi tên là một lần chép lại bằng tay.</p>
+  <div class="body">
+    <div class="flow">
+      <div class="st"><div class="tm">07:00–08:30</div><h4>Đón trẻ</h4>Giáo viên ghi giờ đón vào sổ giao nhận ở cửa lớp. Báo nghỉ đến qua Zalo, điện thoại.<br><span class="tool">Sổ giấy</span><span class="tool">Zalo</span></div>
+      <div class="ar">→</div>
+      <div class="st"><div class="tm">08:30</div><h4>Báo cơm</h4>Giáo viên đếm trẻ có mặt, ghi sổ báo cơm hoặc gọi bếp.<br><span class="tool">Sổ báo cơm</span><span class="tool">Điện thoại</span></div>
+      <div class="ar">→</div>
+      <div class="st"><div class="tm">Trong ngày</div><h4>Điểm danh, dạy thay</h4>Điểm danh trên sổ lớp in sẵn. Dạy thay xếp qua tin nhắn.<br><span class="tool">Sổ lớp</span><span class="tool">Tin nhắn</span></div>
+      <div class="ar">→</div>
+      <div class="st"><div class="tm">16:00–17:30</div><h4>Trả trẻ</h4>Giáo viên nhận ra người đón theo trí nhớ. Người nhận hộ báo qua điện thoại.<br><span class="tool">Trí nhớ</span><span class="tool">Điện thoại</span></div>
+      <div class="ar">→</div>
+      <div class="st"><div class="tm">Cuối tháng</div><h4>Học phí, báo cáo</h4>Kế toán cộng sổ điểm danh, tính tiền ăn trên Excel. Báo cáo gửi giấy hoặc Zalo.<br><span class="tool">Excel</span><span class="tool">Giấy</span></div>
+    </div>
+    <table class="t sm">
+      <tr><th style="width:17%">Bộ phận</th><th style="width:38%">Đang lưu ở đâu</th><th>Dữ liệu chép sang bộ phận khác</th></tr>
+      <tr><td>Văn phòng</td><td>Hồ sơ giấy, Excel danh sách lớp, Excel nhân sự</td><td>Danh sách lớp in sẵn gửi giáo viên, gửi kế toán</td></tr>
+      <tr><td>Giáo viên</td><td>Sổ giao nhận, sổ điểm danh, sổ báo cơm</td><td>Số có mặt gọi cho bếp, tổng ngày có mặt nộp kế toán</td></tr>
+      <tr><td>Kế toán</td><td>Excel học phí, sổ thu, sao kê chuyển khoản</td><td>Số thu, công nợ gửi Ban giám hiệu</td></tr>
+      <tr><td>Bếp · Ban giám hiệu</td><td>Phiếu báo cơm · báo cáo giấy, tin nhắn</td><td>Không có bản nào được xác nhận là bản cuối</td></tr>
+    </table>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 5. HIỆN TRẠNG: hạn chế ============ -->
+<section class="slide" data-foot="Mục 8 “Hạn chế của quy trình hiện tại” và mục 9 “Yêu cầu đối với hệ thống mới” của docs/survey/0N-*.md">
+  <div class="kicker">01 / Khảo sát · Hiện trạng</div>
+  <h2>Hạn chế hiện trạng và hướng giải quyết</h2>
+  <p class="sub">Mỗi hạn chế trở thành một yêu cầu YC và một quy tắc QT của hệ thống mới.</p>
+  <div class="body">
+    <table class="t sm">
+      <tr><th style="width:36%">Hạn chế quan sát được</th><th style="width:12%">Nghiệp vụ</th><th>Hệ thống mới xử lý bằng</th></tr>
+      <tr><td>Trẻ đã đón vẫn bị ghi vắng vì đón và điểm danh ghi ở hai sổ</td><td>NV08, NV03</td><td>Lượt đón là nguồn duy nhất của “Có mặt”. Khóa chuyên cần lúc 09:00. <span class="code">QT-DT-01</span></td></tr>
+      <tr><td>Tiền ăn tính tay, sai khi trẻ nghỉ hoặc chuyển lớp</td><td>NV06</td><td>Đối soát theo số ngày có mặt đã khóa, giữ căn cứ từng ngày. <span class="code">QT-HP-05, QT-DD-07</span></td></tr>
+      <tr><td>Nhận diện người nhận trẻ bằng trí nhớ, giáo viên dạy thay không biết mặt</td><td>NV08, NV01</td><td>Kiểm giám hộ, ủy quyền còn hiệu lực. Nhận hộ phải xác minh và duyệt. <span class="code">QT-DT-04, QT-HS-05</span></td></tr>
+      <tr><td>Bảng tính ghi đè lớp và phân công, không tra lại được ngày cũ</td><td>NV02, NV05</td><td>Lưu khoảng hiệu lực từ ngày, đến ngày. Tra danh sách và người phụ trách theo ngày.</td></tr>
+      <tr><td>Số bếp nấu khác số có mặt vì điều chỉnh báo qua điện thoại</td><td>NV07</td><td>Chốt suất theo bữa từ bản bàn giao 08:30. Điều chỉnh sau chốt có bếp xác nhận.</td></tr>
+      <tr><td>Báo cáo gửi qua tin nhắn, không rõ bản cuối và người xác nhận</td><td>NV09</td><td>Phiên bản, ảnh chụp số liệu, duyệt. Nguồn đổi thì phiên đã duyệt chuyển “Cần cập nhật”.</td></tr>
+    </table>
+    <div class="note">Kết quả khảo sát gồm 9 quy trình, <b>55 quy tắc QT</b> (có cột Loại: Hiện trạng, Hiện trạng có bổ sung, Đề xuất) và <b>48 yêu cầu YC</b>.</div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 6. 4 OUTPUT OVERVIEW ============ -->
+<section class="slide" data-foot="Hướng dẫn xây dựng HTTTQL, tr. 5–7 · docs/survey/README.md §1, §6 · docs/survey/forms/">
+  <div class="kicker">01 / Khảo sát</div>
+  <h2>Bốn output của bước khảo sát</h2>
+  <p class="sub">Theo hướng dẫn, khảo sát phải thu được biểu mẫu, báo cáo, dữ liệu và quy trình.</p>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card stat"><div class="n">8</div><h3 style="margin-top:8px">1 · Biểu mẫu</h3>Mẫu 01–08: hồ sơ trẻ, điểm danh và giao nhận, báo suất, phải thu và biên lai, báo cáo tháng, hồ sơ nhân sự, phân công, sổ giao nhận.</div>
+      <div class="card stat"><div class="n">5</div><h3 style="margin-top:8px">2 · Báo cáo</h3>BC-01 chuyên cần lớp, BC-02 sĩ số và nhân sự, BC-03 thu và công nợ, BC-04 suất ăn, <b>BC-05 tổng hợp toàn trường</b>.</div>
+      <div class="card stat"><div class="n">23</div><h3 style="margin-top:8px">3 · Dữ liệu</h3>Nhóm dữ liệu dùng chung (11 danh mục và hồ sơ gốc, 12 nhóm phát sinh), mỗi nhóm ghi rõ nơi tạo, người duyệt và nghiệp vụ dùng.</div>
+      <div class="card stat"><div class="n">9</div><h3 style="margin-top:8px">4 · Quy trình</h3>NV01–NV09, mỗi quy trình 9 mục: mục đích, tác nhân, bảng 4W+1H, vào, ra, biểu mẫu, quy tắc, hạn chế, yêu cầu.</div>
+    </div>
+    <div class="note">Các mẫu dùng chung mã trẻ, ngày, kỳ và số tiền. Ví dụ HS2026-042 xuất hiện ở Mẫu 01, 02, 03, 04, 05 với cùng ngày vào lớp và cùng số ngày vắng.</div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 7. OUTPUT 1 BIỂU MẪU ============ -->
+<section class="slide" data-foot="docs/survey/forms/mau-02-diem-danh-giao-nhan.md §1–2 · Mẫu 01–08">
+  <div class="kicker">01 / Khảo sát · Output 1</div>
+  <h2>Biểu mẫu nghiệp vụ</h2>
+  <p class="sub">Trích Mẫu 02 · Sổ điểm danh và giao nhận · Lớp Mầm 1 · 14/10/2026 · sĩ số 25.</p>
+  <div class="body">
+    <table class="t sm">
+      <tr><th>Mã trẻ</th><th>Đón vào</th><th>Người đưa</th><th>Lúc 08:30</th><th>Chuyên cần cuối ngày</th><th>Trả lúc</th><th>Người thực tế nhận trẻ</th></tr>
+      <tr><td class="code">HS2026-001</td><td>07:45</td><td>Mẹ</td><td>Có mặt</td><td>Có mặt</td><td>16:40</td><td>Mẹ</td></tr>
+      <tr><td class="code">HS2026-042</td><td>08:50</td><td>Bà ngoại</td><td>Vắng có phép</td><td>Có mặt, đến muộn</td><td>16:15</td><td>Bà ngoại, ủy quyền ND-042-01</td></tr>
+      <tr><td class="code">HS2026-058</td><td>07:30</td><td>Bố</td><td>Có mặt</td><td>Có mặt</td><td>17:10</td><td>Cậu, ngoại lệ DT05-MP-1014-058</td></tr>
+      <tr><td class="code">HS2026-061</td><td>—</td><td>—</td><td>Chờ xác minh</td><td>Vắng không phép</td><td>—</td><td>—</td></tr>
+    </table>
+    <div class="grid g2">
+      <div class="card"><h3>Đối chiếu toàn lớp</h3>08:30 bàn giao: 22 có mặt, 2 có phép, 1 chờ xác minh.<br>09:00 khóa: 23 có mặt. 17:30 cuối ngày: 23 có mặt, 1 vắng không phép.</div>
+      <div class="card"><h3>Tám mẫu, hai loại</h3>Mẫu <b>chính – chi tiết</b>: 02 (ngày lớp → dòng trẻ), 03 (bảng chốt → suất), 04 (bảng phải thu → khoản), 05 (báo cáo → chỉ tiêu). Mẫu hồ sơ: 01, 06, 07, 08.</div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 8. OUTPUT 2 BÁO CÁO ============ -->
+<section class="slide" data-foot="docs/survey/forms/mau-05-bao-cao-thang.md · docs/survey/09-reporting.md §6">
+  <div class="kicker">01 / Khảo sát · Output 2</div>
+  <h2>Báo cáo nghiệp vụ</h2>
+  <p class="sub">Mẫu 05 · Báo cáo tổng hợp tháng 09/2026, ghép từ 4 bản nguồn đã duyệt.</p>
+  <div class="body">
+    <table class="t">
+      <tr><th style="width:18%">Bản nguồn</th><th style="width:22%">Chỉ tiêu</th><th>Giá trị minh họa · 09/2026</th></tr>
+      <tr><td>Văn phòng · BC-02</td><td>Sĩ số cuối kỳ</td><td>133 đầu kỳ + 3 nhập mới − 1 thôi học = <b>135 trẻ</b></td></tr>
+      <tr><td>Giáo viên · BC-01</td><td>Tỷ lệ chuyên cần</td><td>2.548 lượt có mặt / 2.693 lượt phải điểm danh = <b>94,6%</b></td></tr>
+      <tr><td>Bếp · BC-04</td><td>Suất đã giao</td><td>2.250 sáng + 2.510 trưa + 2.478 xế = <b>7.238 suất</b></td></tr>
+      <tr><td>Kế toán · BC-03</td><td>Còn phải thu</td><td>468.500.000 − 461.200.000 = <b>7.300.000 đồng</b></td></tr>
+    </table>
+    <div class="note">BC-05 là báo cáo <b>liên phân hệ</b>: lấy BC-01, BC-04 của TV1 và BC-02, BC-03 của TV2. Ban giám hiệu không tự tính lại, chỉ ghép các bản đã duyệt nên mỗi con số có bộ phận đứng tên.</div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 9. OUTPUT 3 DỮ LIỆU ============ -->
+<section class="slide" data-foot="docs/survey/README.md §4, §6, §7">
+  <div class="kicker">01 / Khảo sát · Output 3</div>
+  <h2>Dữ liệu nghiệp vụ và chủ sở hữu</h2>
+  <p class="sub">Mỗi loại dữ liệu có đúng một nơi tạo và sửa. Bộ phận khác chỉ đọc số đã chốt.</p>
+  <div class="body">
+    <table class="t sm">
+      <tr><th style="width:25%">Nhóm dữ liệu</th><th style="width:28%">Trường đối chiếu chính</th><th style="width:16%">Tạo và sửa</th><th>Nơi dùng (chỉ đọc)</th></tr>
+      <tr><td>Hồ sơ trẻ, giám hộ, ủy quyền</td><td>Mã trẻ, người nhận, hạn ủy quyền</td><td>Văn phòng</td><td>Đón trả (tra quyền nhận), kế toán (định danh)</td></tr>
+      <tr><td>Xếp lớp, nghỉ dài, thôi học</td><td>Mã trẻ, lớp, từ ngày, đến ngày</td><td>Văn phòng</td><td>Điểm danh, phân công, học phí, đón trả, báo cáo</td></tr>
+      <tr><td>Lượt đón, lượt trả, báo nghỉ</td><td>Mã lượt, trẻ, giờ thực tế, người nhận</td><td>Giáo viên</td><td>Điểm danh (nguồn “Có mặt”), suất ăn</td></tr>
+      <tr><td>Chuyên cần, bàn giao 08:30</td><td>Trẻ, ngày, kết quả, mốc khóa</td><td>Giáo viên</td><td>Suất ăn, học phí (ngày có mặt đã khóa), báo cáo</td></tr>
+      <tr><td>Nhân sự, phân công, đơn nghỉ</td><td>Mã nhân sự, lớp, ca, khoảng ngày</td><td>Văn phòng</td><td>Tài khoản, điểm danh, đón trả (quyền theo lớp)</td></tr>
+      <tr><td>Bảng phải thu, biên lai, công nợ</td><td>Kỳ thu, khoản, số tiền</td><td>Kế toán</td><td>Báo cáo</td></tr>
+      <tr><td>Báo cáo bộ phận</td><td>Kỳ, chỉ tiêu, phiên, trạng thái</td><td>Bộ phận lập</td><td>Ban giám hiệu, tổng hợp toàn trường</td></tr>
+    </table>
+    <div class="note">Ma trận T/D/X (§7) ghi quyền Tạo, Duyệt, Xem của 5 bộ phận trên 9 nghiệp vụ. Ma trận này thành bảng phân quyền RBAC.</div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 10. OUTPUT 4 QUY TRÌNH ============ -->
+<section class="slide" data-foot="docs/survey/03-diem-danh-va-theo-doi-chuyen-can.md · 07-quan-ly-suat-an-va-che-do-an-cua-tre.md · 08-child-drop-off-and-pick-up.md">
+  <div class="kicker">01 / Khảo sát · Output 4</div>
+  <h2>Quy trình nghiệp vụ</h2>
+  <p class="sub">9 quy trình. Ví dụ dưới là luồng đi qua 4 nghiệp vụ của cả hai thành viên.</p>
+  <div class="body">
+    <div class="flow">
+      <div class="st"><div class="tm">NV08 · TV2 · 07:00–08:30</div><h4>1 · Ghi lượt đón</h4>Giáo viên chọn nhóm trẻ thuộc lớp được phân công, ghi giờ đón thực tế.</div>
+      <div class="ar">→</div>
+      <div class="st"><div class="tm">NV03 · TV1 · 08:30</div><h4>2 · Cập nhật chuyên cần</h4>Lượt đón tạo “Có mặt”. Số tại 08:30 là bản bàn giao cho bếp.</div>
+      <div class="ar">→</div>
+      <div class="st"><div class="tm">NV03 · TV1 · 09:00</div><h4>3 · Khóa ngày</h4>Sau 09:00, muốn đổi kết quả phải lập đề nghị và được duyệt.</div>
+      <div class="ar">→</div>
+      <div class="st"><div class="tm">NV07 · NV06 · cuối kỳ</div><h4>4 · Dùng số đã chốt</h4>Bếp chốt suất theo bữa. Kế toán đối soát tiền ăn theo ngày có mặt đã khóa.</div>
+    </div>
+    <div class="grid g3">
+      <div class="card t1"><h3>TV1 · 4 quy trình</h3>NV01 Hồ sơ trẻ · NV02 Xếp lớp · NV03 Điểm danh · NV07 Suất ăn</div>
+      <div class="card t2"><h3>TV2 · 5 quy trình</h3>NV04 Nhân sự · NV05 Phân công · NV06 Học phí · NV08 Đón trả · NV09 Báo cáo</div>
+      <div class="card"><h3>Ngoại lệ có trong quy trình</h3>Nhận trẻ hộ, đón sau 09:00, chuyển lớp hồi tố, giáo viên nghỉ ngắn hoặc tạm nghỉ.</div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 11. 4 OUTPUT → PHÂN TÍCH ============ -->
+<section class="slide" data-foot="docs/analysis/traceability.md · docs/analysis/diagrams/ · docs/analysis/use-cases/">
+  <div class="kicker">01 → 02 / Từ khảo sát sang phân tích</div>
+  <h2>Bốn output được dùng thế nào khi phân tích</h2>
+  <p class="sub">Mỗi output là đầu vào của một sản phẩm phân tích cụ thể.</p>
+  <div class="body">
+    <table class="t sm">
+      <tr><th style="width:17%">Output khảo sát</th><th style="width:43%">Đọc gì từ output</th><th>Sản phẩm phân tích</th></tr>
+      <tr><td><b>1 · Biểu mẫu</b><br><span class="small">Mẫu 01–08</span></td><td>Mỗi cột thành một thuộc tính. Mã trên mẫu thành khóa. Phần “chính – chi tiết” thành hai lớp nối 1–n. Số liệu mẫu thành ca kiểm thử.</td><td><span class="chip">Sơ đồ lớp · 52 lớp</span><span class="chip">Thuộc tính, kiểu</span><span class="chip">Ca kiểm thử trong UC</span></td></tr>
+      <tr><td><b>2 · Báo cáo</b><br><span class="small">BC-01–05</span></td><td>Mỗi chỉ tiêu cần nguồn nào, kỳ nào, ai lập, ai duyệt. Báo cáo tổng hợp cho biết luồng dữ liệu liên phân hệ.</td><td><span class="chip">Nhánh F1.9 · 4 lá</span><span class="chip">UC-10</span><span class="chip">Lớp BAO_CAO, ANH_CHUP</span></td></tr>
+      <tr><td><b>3 · Dữ liệu</b><br><span class="small">README §6, §7</span></td><td>Nhóm dữ liệu và chủ sở hữu. Bên nào tạo thì bên đó là tiến trình duy nhất được ghi vào kho.</td><td><span class="chip">DFD · 10 kho D1–D10</span><span class="chip">Gói lớp</span><span class="chip">Ma trận RBAC</span></td></tr>
+      <tr><td><b>4 · Quy trình</b><br><span class="small">NV01–NV09</span></td><td>Cột <b>“Làm gì”</b> của bảng 4W+1H thành <b>động từ</b> của chức năng. Cột “Ai” thành tác nhân. “Khi nào” thành mốc. Quy tắc QT thành ràng buộc.</td><td><span class="chip">BFD · 43 lá</span><span class="chip">18 use case</span><span class="chip">Luồng DFD</span><span class="chip">55 QT</span></td></tr>
+    </table>
+    <div class="note">Ma trận truy vết <span class="code">traceability.md</span> nối NV → F1.x.y → YC, QT → UC theo cả hai chiều. Không chức năng lá nào thiếu use case.</div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 12. TRUY VẾT MỘT VÍ DỤ ============ -->
+<section class="slide" data-foot="Mẫu 02 · NV08 · bfd-toan-he-thong.md · uc-08-don-tre-theo-nhom.md · dfd-he-thong.md · erd-he-thong.md · src/tv2/services/handoff.py">
+  <div class="kicker">01 → 02 / Từ khảo sát sang phân tích</div>
+  <h2>Ví dụ: một dòng sổ đi vào mô hình</h2>
+  <p class="sub">Dòng HS2026-042 của Mẫu 02 và bước “giáo viên ghi giờ đón” của NV08.</p>
+  <div class="body">
+    <div class="row">
+      <div class="col" style="flex:1.05">
+        <div style="font-weight:700;color:var(--ink);font-size:16px">Biểu mẫu → thuộc tính của lớp</div>
+        <table class="t xs">
+          <tr><th>Cột Mẫu 02</th><th>Lớp · thuộc tính</th></tr>
+          <tr><td>Mã trẻ</td><td class="code">TRE.ma</td></tr>
+          <tr><td>Đón vào · Người đưa</td><td class="code">LUOT_GIAO_NHAN(loai=Đón).luc_thuc_te</td></tr>
+          <tr><td>Tình trạng lúc 08:30</td><td class="code">CHUYEN_CAN_NGAY.ban_giao</td></tr>
+          <tr><td>Chuyên cần cuối ngày</td><td class="code">CHUYEN_CAN_NGAY.ket_qua, den_muon</td></tr>
+          <tr><td>Trả lúc · Người nhận</td><td class="code">LUOT_GIAO_NHAN(loai=Trả) → GIAY_UY_QUYEN</td></tr>
+          <tr><td>Ghi chú xác minh</td><td class="code">DE_NGHI_DIEU_CHINH.truoc, sau, ly_do</td></tr>
+        </table>
+      </div>
+      <div class="col" style="flex:1">
+        <div style="font-weight:700;color:var(--ink);font-size:16px">Quy trình → chuỗi phân tích</div>
+        <div class="flow" style="flex-direction:column;gap:6px">
+          <div class="st" style="padding:8px 12px"><b>NV08 · Who/What</b> · Giáo viên <i>ghi giờ đón</i> trẻ lớp mình</div>
+          <div class="st" style="padding:8px 12px"><b>BFD</b> · <span class="code">F1.8.2</span> <span class="v">Đón</span> trẻ và chuyển lượt đón sang NV03</div>
+          <div class="st" style="padding:8px 12px"><b>Use case</b> · UC-08 Đón trẻ theo nhóm, tối đa 35 trẻ một lần</div>
+          <div class="st" style="padding:8px 12px"><b>DFD</b> · Tiến trình 9.2 ghi kho D9 · Quy tắc <span class="code">QT-DT-01</span></div>
+          <div class="st" style="padding:8px 12px"><b>Lớp → code</b> · <span class="code">LUOT_GIAO_NHAN</span> → MH-08 → <span class="code">HandoffService</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 13. BFD cấp 1-2 ============ -->
+<section class="slide" data-foot="docs/analysis/diagrams/bfd-toan-he-thong.md §1 · docs/survey/README.md §8.1">
+  <div class="kicker">02 / Phân tích · Sơ đồ phân rã chức năng</div>
+  <h2>BFD cấp 1 và cấp 2</h2>
+  <p class="sub">Tên chức năng theo dạng <b>động từ + đối tượng</b>. 10 nhánh, 43 chức năng lá, 18 use case.</p>
+  <div class="body">
+    <div class="tree">
+      <div class="root">F1 · Quản lý trường mầm non</div>
+      <div class="kids">
+        <div class="kid sh"><span class="c">F1.0</span><span class="v">Quản trị</span> hệ thống<span class="m">3 lá · BGH</span></div>
+        <div class="kid t1"><span class="c">F1.1</span><span class="v">Quản lý</span> hồ sơ trẻ<span class="m">5 lá · VP</span></div>
+        <div class="kid t1"><span class="c">F1.2</span><span class="v">Xếp lớp</span><span class="m">4 lá · VP</span></div>
+        <div class="kid t1"><span class="c">F1.3</span><span class="v">Điểm danh</span><span class="m">4 lá · GV</span></div>
+        <div class="kid t1"><span class="c">F1.7</span><span class="v">Quản lý</span> suất ăn<span class="m">4 lá · Bếp, GV</span></div>
+        <div class="kid t2"><span class="c">F1.4</span><span class="v">Quản lý</span> nhân sự<span class="m">4 lá · VP</span></div>
+        <div class="kid t2"><span class="c">F1.5</span><span class="v">Phân công</span> giáo viên<span class="m">4 lá · VP, GV</span></div>
+        <div class="kid t2"><span class="c">F1.6</span><span class="v">Quản lý</span> học phí<span class="m">5 lá · KT</span></div>
+        <div class="kid t2"><span class="c">F1.8</span><span class="v">Đón trả</span> trẻ<span class="m">6 lá · GV, VP</span></div>
+        <div class="kid t2"><span class="c">F1.9</span><span class="v">Quản lý</span> báo cáo<span class="m">4 lá · mọi bộ phận</span></div>
+      </div>
+      <div class="groups">
+        <div style="background:#e4e3d9">Nền tảng · TV1 đặc tả</div>
+        <div style="background:var(--tv1)">TV1 · 4 nhánh · 17 lá · UC-11–18</div>
+        <div style="background:var(--tv2)">TV2 · 5 nhánh · 23 lá · UC-04–10</div>
+      </div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 14. BFD cấp 3 F1.0 + TV1 ============ -->
+<section class="slide" data-foot="docs/analysis/diagrams/bfd-toan-he-thong.md §2–3 · bfd-tv1.md">
+  <div class="kicker">02 / Phân tích · Sơ đồ phân rã chức năng</div>
+  <h2>BFD cấp 3 · Nền tảng và TV1</h2>
+  <p class="sub">20 chức năng lá thuộc quản trị, hồ sơ trẻ, xếp lớp, điểm danh và suất ăn.</p>
+  <div class="body">
+    <div class="grid g3">
+      <div class="br sh"><div class="bh"><span class="code">F1.0</span><span class="v">Quản trị</span> hệ thống</div><ul class="lf">
+        <li><span class="code">F1.0.1</span><span class="v">Quản lý</span> tài khoản, vai trò và phân quyền trực</li>
+        <li><span class="code">F1.0.2</span><span class="v">Quản lý</span> danh mục dùng chung</li>
+        <li><span class="code">F1.0.3</span><span class="v">Cấu hình</span> khung giờ vận hành, bữa ăn và mốc chốt</li></ul></div>
+      <div class="br t1"><div class="bh"><span class="code">F1.1</span><span class="v">Quản lý</span> hồ sơ trẻ</div><ul class="lf">
+        <li><span class="code">F1.1.1</span><span class="v">Tiếp nhận</span>, đối chiếu trùng và duyệt hồ sơ trẻ</li>
+        <li><span class="code">F1.1.2</span><span class="v">Theo dõi</span> bổ sung giấy tờ, bàn giao danh sách chờ xếp lớp</li>
+        <li><span class="code">F1.1.3</span><span class="v">Cập nhật</span> nhân thân, giám hộ chính và lịch sử hồ sơ</li>
+        <li><span class="code">F1.1.4</span><span class="v">Quản lý</span> ủy quyền cố định nhận trẻ</li>
+        <li><span class="code">F1.1.5</span><span class="v">Đề nghị</span>, ghi nhận và xác nhận lưu ý chăm sóc</li></ul></div>
+      <div class="br t1"><div class="bh"><span class="code">F1.2</span><span class="v">Xếp lớp</span></div><ul class="lf">
+        <li><span class="code">F1.2.1</span><span class="v">Xếp lớp</span> ban đầu và quản lý danh sách chờ</li>
+        <li><span class="code">F1.2.2</span><span class="v">Chuyển lớp</span> và giữ lịch sử hai đầu</li>
+        <li><span class="code">F1.2.3</span><span class="v">Quản lý</span> nghỉ dài ngày, bảo lưu, thôi học, quay lại</li>
+        <li><span class="code">F1.2.4</span><span class="v">Tra cứu</span> danh sách theo ngày, đối chiếu hồi tố, tổng hợp sĩ số</li></ul></div>
+    </div>
+    <div class="grid g2">
+      <div class="br t1"><div class="bh"><span class="code">F1.3</span><span class="v">Điểm danh</span></div><ul class="lf">
+        <li><span class="code">F1.3.1</span><span class="v">Tạo</span> bảng điểm danh và tự động ghi nhận nghỉ dài ngày</li>
+        <li><span class="code">F1.3.2</span><span class="v">Tiếp nhận</span> lượt đón/trả, xác minh vắng và chốt theo mốc 07:30, 08:30, 09:00</li>
+        <li><span class="code">F1.3.3</span><span class="v">Đề nghị</span> và duyệt điều chỉnh chuyên cần sau khóa</li>
+        <li><span class="code">F1.3.4</span><span class="v">Tổng hợp</span>, khóa kỳ và xuất chuyên cần</li></ul></div>
+      <div class="br t1"><div class="bh"><span class="code">F1.7</span><span class="v">Quản lý</span> suất ăn</div><ul class="lf">
+        <li><span class="code">F1.7.1</span><span class="v">Lập</span> và duyệt thực đơn theo ngày, bữa</li>
+        <li><span class="code">F1.7.2</span><span class="v">Thông báo</span> thực đơn tuần, đối chiếu dị ứng, ghi lịch về sớm</li>
+        <li><span class="code">F1.7.3</span><span class="v">Chốt</span> danh sách và số suất ăn theo bữa</li>
+        <li><span class="code">F1.7.4</span><span class="v">Điều chỉnh</span> suất sau chốt và đối chiếu giao nhận</li></ul></div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 15. BFD cấp 3 TV2 ============ -->
+<section class="slide" data-foot="docs/analysis/diagrams/bfd-toan-he-thong.md §2–3 · bfd-tv2.md">
+  <div class="kicker">02 / Phân tích · Sơ đồ phân rã chức năng</div>
+  <h2>BFD cấp 3 · TV2</h2>
+  <p class="sub">23 chức năng lá thuộc nhân sự, phân công, học phí, đón trả và báo cáo.</p>
+  <div class="body">
+    <div class="grid g3">
+      <div class="br t2"><div class="bh"><span class="code">F1.4</span><span class="v">Quản lý</span> nhân sự</div><ul class="lf">
+        <li><span class="code">F1.4.1</span><span class="v">Lập</span> hồ sơ nhân sự</li>
+        <li><span class="code">F1.4.2</span><span class="v">Quản lý</span> bằng cấp, chứng chỉ, giấy tờ</li>
+        <li><span class="code">F1.4.3</span><span class="v">Ghi nhận</span> biến động nhân sự</li>
+        <li><span class="code">F1.4.4</span><span class="v">Tra cứu</span> và xuất danh sách nhân sự</li></ul></div>
+      <div class="br t2"><div class="bh"><span class="code">F1.5</span><span class="v">Phân công</span> giáo viên</div><ul class="lf">
+        <li><span class="code">F1.5.1</span><span class="v">Lập</span> phương án phân công</li>
+        <li><span class="code">F1.5.2</span><span class="v">Duyệt</span> phân công</li>
+        <li><span class="code">F1.5.3</span><span class="v">Xử lý</span> đơn nghỉ ngắn ngày và phân công dạy thay</li>
+        <li><span class="code">F1.5.4</span><span class="v">Tra cứu</span> lịch sử và tổng hợp ca</li></ul></div>
+      <div class="br t2"><div class="bh"><span class="code">F1.6</span><span class="v">Quản lý</span> học phí</div><ul class="lf">
+        <li><span class="code">F1.6.1</span><span class="v">Quản lý</span> biểu phí và miễn giảm</li>
+        <li><span class="code">F1.6.2</span><span class="v">Lập</span> bảng phải thu</li>
+        <li><span class="code">F1.6.3</span><span class="v">Thu</span> tiền và in biên lai</li>
+        <li><span class="code">F1.6.4</span><span class="v">Điều chỉnh</span> và hoàn tiền</li>
+        <li><span class="code">F1.6.5</span><span class="v">Theo dõi</span> công nợ</li></ul></div>
+    </div>
+    <div class="grid g2">
+      <div class="br t2"><div class="bh"><span class="code">F1.8</span><span class="v">Đón trả</span> trẻ</div><ul class="lf">
+        <li><span class="code">F1.8.1</span><span class="v">Ghi nhận</span> báo nghỉ</li>
+        <li><span class="code">F1.8.2</span><span class="v">Đón</span> trẻ, chuyển lượt đón sang NV03</li>
+        <li><span class="code">F1.8.3</span><span class="v">Xác minh</span> và duyệt nhận trẻ hộ</li>
+        <li><span class="code">F1.8.4</span><span class="v">Trả</span> trẻ</li>
+        <li><span class="code">F1.8.5</span><span class="v">Tra cứu</span> đón trả</li>
+        <li><span class="code">F1.8.6</span><span class="v">Hủy</span> lượt giao nhận ghi nhầm</li></ul></div>
+      <div class="br t2"><div class="bh"><span class="code">F1.9</span><span class="v">Quản lý</span> báo cáo</div><ul class="lf">
+        <li><span class="code">F1.9.1</span><span class="v">Lập</span> và ghi chú báo cáo</li>
+        <li><span class="code">F1.9.2</span><span class="v">Gửi</span> báo cáo</li>
+        <li><span class="code">F1.9.3</span><span class="v">Xem</span>, phản hồi, duyệt</li>
+        <li><span class="code">F1.9.4</span><span class="v">Tổng hợp</span> toàn trường</li></ul></div>
+    </div>
+    <div class="note">Luồng liên phân hệ trên BFD: F1.8 → F1.3 (lượt đón tạo “Có mặt”), F1.3 → F1.6 (ngày có mặt đã khóa), F1.1 → F1.8 (quyền nhận trẻ), F1.2 → F1.5 (lớp đang hoạt động).</div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 16. ERD → SƠ ĐỒ LỚP ============ -->
+<section class="slide" data-foot="docs/analysis/diagrams/erd-he-thong.md · database/schema_sqlite.sql · src/tv1/domain/ · src/tv2/domain/">
+  <div class="kicker">02 / Phân tích · Sơ đồ thực thể liên kết</div>
+  <h2>Từ ERD sang sơ đồ lớp UML</h2>
+  <p class="sub">ERD được vẽ lại bằng ký hiệu biểu đồ lớp: 52 lớp, 88 liên kết, chia 10 gói theo kho dữ liệu.</p>
+  <div class="body">
+    <div class="row">
+      <table class="t xs" style="flex:1.15">
+        <tr><th>Ký hiệu ERD</th><th>Ký hiệu sơ đồ lớp</th><th>Ví dụ</th></tr>
+        <tr><td>Thực thể</td><td>Lớp, ngăn tên và ngăn thuộc tính</td><td class="code">TRE, LOP</td></tr>
+        <tr><td>Thuộc tính</td><td>Thuộc tính có kiểu</td><td class="code">ngay_sinh: Date</td></tr>
+        <tr><td>Khóa ngoại 1–n</td><td>Liên kết có bội số ở hai đầu</td><td class="code">TRE 1 — 0..* LUU_Y</td></tr>
+        <tr><td>Liên kết n–n có thuộc tính</td><td>Lớp liên kết (7 lớp)</td><td class="code">GIAM_HO, PHAN_CONG</td></tr>
+        <tr><td>Thực thể phụ thuộc vòng đời</td><td>Hợp thành ◆</td><td class="code">BANG_PHAI_THU ◆ KHOAN</td></tr>
+        <tr><td>Kho dữ liệu DFD</td><td>Gói lớp, một chủ sở hữu</td><td class="code">D7 · 11 lớp</td></tr>
+      </table>
+      <div style="flex:1">
+        <div class="grid g2" style="gap:7px">
+          <div class="chip sh" style="margin:0;background:#ecebe2">D1 Quản trị, lớp · <b>8</b></div>
+          <div class="chip t2" style="margin:0">D5 Nhân sự · <b>3</b></div>
+          <div class="chip t1" style="margin:0">D2 Hồ sơ trẻ · <b>8</b></div>
+          <div class="chip t2" style="margin:0">D6 Phân công · <b>3</b></div>
+          <div class="chip t1" style="margin:0">D3 Xếp lớp · <b>1</b></div>
+          <div class="chip t2" style="margin:0">D7 Học phí · <b>11</b></div>
+          <div class="chip t1" style="margin:0">D4 Chuyên cần · <b>3</b></div>
+          <div class="chip t2" style="margin:0">D9 Đón trả · <b>3</b></div>
+          <div class="chip t1" style="margin:0">D8 Suất ăn · <b>7</b></div>
+          <div class="chip t2" style="margin:0">D10 Báo cáo · <b>5</b></div>
+        </div>
+        <div class="small" style="margin-top:8px">Xanh lá: TV1 · xanh dương: TV2 · xám: nền tảng. Mọi lớp ở D2–D9 có thêm <span class="mono">phien_ghi</span>, <span class="mono">luc_cap_nhat</span> để báo cáo phát hiện nguồn đổi.</div>
+      </div>
+    </div>
+    <div style="font-weight:700;color:var(--ink);font-size:15px">Lớp phân tích ↔ lớp domain giữ quy tắc trong code</div>
+    <div>
+      <span class="chip t1">GIAM_HO ↔ GuardianLink</span><span class="chip t1">GIAY_UY_QUYEN ↔ StandingAuthorization</span><span class="chip t1">LUU_Y ↔ CareNote</span><span class="chip t1">LICH_SU_XEP_LOP ↔ PlacementChange</span><span class="chip t1">HIEU_LUC_LOP ↔ ClassTerm</span><span class="chip t1">CHUYEN_CAN_NGAY ↔ DailyAttendance</span><span class="chip t1">THUC_DON ↔ WeeklyMenu</span><span class="chip t1">CAP_QUYEN ↔ PermissionGrant</span>
+      <span class="chip t2">LUOT_GIAO_NHAN ↔ TripRecord</span><span class="chip t2">YEU_CAU_NHAN_HO ↔ PickupRequest</span><span class="chip t2">BAO_NGHI ↔ AbsenceNotice</span><span class="chip t2">PHAN_CONG ↔ AssignmentLine</span><span class="chip t2">DON_NGHI ↔ LeaveRequest</span><span class="chip t2">BIEN_DONG_NHAN_SU ↔ StaffChange</span><span class="chip t2">CHUNG_TU_DIEU_CHINH ↔ AdjustmentVoucher</span>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 17. CLASS A ============ -->
+<section class="slide compact" data-foot="docs/analysis/diagrams/bieu-do-lop-he-thong.md §1 · erd-he-thong.md “Hồ sơ và lớp” · database/schema_sqlite.sql">
+  <div class="kicker">02 / Phân tích · Sơ đồ lớp 1/4</div>
+  <h2>Hồ sơ trẻ, lớp và nhân sự</h2>
+  <p class="sub">Gói D1, D2, D3, D5, D6. Ba lớp liên kết n–n giữ khoảng hiệu lực để tra lịch sử theo ngày.</p>
+  <div class="body top">
+    <svg class="cd" data-cd="A" width="1140" height="472" viewBox="0 0 1140 472"></svg>
+    <div class="legend"></div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 18. CLASS B ============ -->
+<section class="slide compact" data-foot="docs/analysis/diagrams/bieu-do-lop-he-thong.md §2 · erd-he-thong.md “Vận hành trong ngày” · database/schema_sqlite.sql">
+  <div class="kicker">02 / Phân tích · Sơ đồ lớp 2/4</div>
+  <h2>Vận hành trong ngày: giao nhận, chuyên cần, suất ăn</h2>
+  <p class="sub">Gói D4, D8 (TV1) và D9 (TV2). Lượt đón của TV2 là căn cứ “Có mặt” của TV1.</p>
+  <div class="body top">
+    <svg class="cd" data-cd="B" width="1140" height="480" viewBox="0 0 1140 480"></svg>
+    <div class="legend"></div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 19. CLASS C ============ -->
+<section class="slide compact" data-foot="docs/analysis/diagrams/bieu-do-lop-he-thong.md §3 · erd-he-thong.md “Học phí và công nợ” · database/schema_sqlite.sql">
+  <div class="kicker">02 / Phân tích · Sơ đồ lớp 3/4</div>
+  <h2>Học phí: phải thu, thu tiền, đối soát tiền ăn</h2>
+  <p class="sub">Gói D7 (TV2). Mỗi ngày tiền ăn trỏ về một dòng chuyên cần đã khóa của TV1.</p>
+  <div class="body top">
+    <svg class="cd" data-cd="C" width="1140" height="472" viewBox="0 0 1140 472"></svg>
+    <div class="legend"></div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 20. CLASS D ============ -->
+<section class="slide compact" data-foot="docs/analysis/diagrams/bieu-do-lop-he-thong.md §4 · erd-he-thong.md “Báo cáo và quản trị” · database/schema_sqlite.sql">
+  <div class="kicker">02 / Phân tích · Sơ đồ lớp 4/4</div>
+  <h2>Báo cáo, tài khoản và phân quyền</h2>
+  <p class="sub">Gói D10 (TV2) và D1 (nền tảng). Ảnh chụp giữ số liệu lúc gửi và điều kiện lọc của nguồn.</p>
+  <div class="body top">
+    <svg class="cd" data-cd="D" width="1140" height="450" viewBox="0 0 1140 450"></svg>
+    <div class="legend"></div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 21. UI SHELL & SCREENS ============ -->
+<section class="slide" data-foot="docs/design/screen-map.md §1–2 · docs/design/design-system.md · prototype/shared/navigation.js">
+  <div class="kicker">03 / Thiết kế giao diện</div>
+  <h2>Khung dùng chung và 14 màn hình</h2>
+  <p class="sub">Một khung điều hướng cho cả hai phân hệ. Menu và nút thao tác hiện theo quyền đang có hiệu lực.</p>
+  <div class="body">
+    <table class="t sm">
+      <tr><th style="width:22%">Nhóm menu</th><th style="width:28%">Màn hình</th><th style="width:12%">Use case</th><th>Vai trò chính</th></tr>
+      <tr><td>Quản trị</td><td>MH-01 Tài khoản · MH-02 Danh mục · MH-03 Cấu hình</td><td>UC-01–03</td><td>Ban giám hiệu, văn phòng lập lớp, kế toán lập biểu phí</td></tr>
+      <tr><td>Hồ sơ &amp; lớp</td><td>MH-04 Hồ sơ trẻ · MH-05 Xếp lớp &amp; sĩ số</td><td>UC-11, 12, 16, 17</td><td>Văn phòng lập, Ban giám hiệu duyệt</td></tr>
+      <tr><td>Vận hành trong ngày</td><td>MH-08 Đón trả · MH-09 Chuyên cần · MH-10 Thực đơn · MH-11 Suất ăn</td><td>UC-08, 09, 13–15, 18</td><td>Giáo viên theo lớp được phân công, bếp</td></tr>
+      <tr><td>Nhân sự &amp; lịch</td><td>MH-06 Hồ sơ nhân sự · MH-07 Phân công &amp; lịch</td><td>UC-04, 05</td><td>Văn phòng, giáo viên xem lịch và gửi đơn nghỉ</td></tr>
+      <tr><td>Học phí · Báo cáo</td><td>MH-12 Phải thu · MH-13 Thu tiền · MH-14 Báo cáo</td><td>UC-06, 07, 10</td><td>Kế toán, người lập báo cáo, Ban giám hiệu</td></tr>
+    </table>
+    <div class="grid g3">
+      <div class="card"><h3>Bố cục mỗi màn hình</h3>Bộ lọc ngày, giờ, lớp → tab danh sách → ngăn chi tiết. Hàng đợi duyệt nằm trong màn hình nghiệp vụ.</div>
+      <div class="card"><h3>Chuẩn hiển thị</h3>Ngày <span class="mono">dd/mm/yyyy</span>, tiền <span class="mono">4.000.000 đ</span>. Ô “Đến ngày” hiện đúng như trên giấy, không hiện giá trị +1 đã lưu.</div>
+      <div class="card"><h3>Kiểm tra hai lớp</h3>Form báo lỗi tiếng Việt kèm tên trường. Tầng nghiệp vụ và ràng buộc CSDL kiểm lại khi gửi.</div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 22–28. 14 MÀN HÌNH ============ -->
+<section class="slide" data-foot="prototype/mh-01/ · prototype/mh-02/ · docs/design/screen-map.md §2 · UC-01, UC-02">
+  <div class="kicker">03 / Thiết kế giao diện · Màn hình 1/7</div>
+  <h2>Tài khoản và danh mục dùng chung</h2>
+  <p class="sub">Nhóm Quản trị. Ảnh chụp hệ thống chạy với dữ liệu demo, ngày 12/10/2026 lúc 16:15.</p>
+  <div class="body">
+    <div class="grid g2" style="gap:26px">
+      <div><img class="shot" src="img/mh-01.png" alt="MH-01 Tài khoản và phân quyền"><div class="cap"><b>MH-01 · Tài khoản &amp; phân quyền</b> · UC-01 · Hiệu trưởng. Khóa, mở tài khoản. Cấp và thu hồi quyền theo lớp và thời hạn, có nhật ký.</div></div>
+      <div><img class="shot" src="img/mh-02.png" alt="MH-02 Danh mục dùng chung"><div class="cap"><b>MH-02 · Danh mục dùng chung</b> · UC-02 · BGH, văn phòng lập lớp, kế toán lập biểu phí. Nháp → Chờ duyệt → Đã duyệt, người lập không tự duyệt.</div></div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<section class="slide" data-foot="prototype/mh-03/ · prototype/mh-04/ · docs/design/screen-map.md §2 · UC-03, UC-11, UC-16">
+  <div class="kicker">03 / Thiết kế giao diện · Màn hình 2/7</div>
+  <h2>Cấu hình vận hành và hồ sơ trẻ</h2>
+  <p class="sub">Mốc giờ của nền tảng và màn hình tiếp nhận hồ sơ của văn phòng.</p>
+  <div class="body">
+    <div class="grid g2" style="gap:26px">
+      <div><img class="shot" src="img/mh-03.png" alt="MH-03 Cấu hình vận hành"><div class="cap"><b>MH-03 · Cấu hình vận hành</b> · UC-03 · Hiệu trưởng. Mốc đón, chốt bữa, bàn giao 08:30, khóa 09:00, khung trả theo phiên hiệu lực. Thứ tự mốc sai bị chặn.</div></div>
+      <div><img class="shot" src="img/mh-04.png" alt="MH-04 Hồ sơ trẻ và tiếp nhận"><div class="cap"><b>MH-04 · Hồ sơ trẻ &amp; tiếp nhận</b> · UC-11, UC-16 · Văn phòng. Đợt tiếp nhận, giấy tờ, giám hộ, ủy quyền, lưu ý chăm sóc. “Đến ngày” hiện đúng như trên giấy.</div></div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<section class="slide" data-foot="prototype/mh-05/ · prototype/mh-06/ · docs/design/screen-map.md §2 · UC-04, UC-12, UC-17">
+  <div class="kicker">03 / Thiết kế giao diện · Màn hình 3/7</div>
+  <h2>Xếp lớp và hồ sơ nhân sự</h2>
+  <p class="sub">Một màn hình của TV1 và một của TV2, cùng khung, bộ lọc và nhãn trạng thái.</p>
+  <div class="body">
+    <div class="grid g2" style="gap:26px">
+      <div><img class="shot" src="img/mh-05.png" alt="MH-05 Xếp lớp và sĩ số"><div class="cap"><b>MH-05 · Xếp lớp &amp; sĩ số</b> · UC-12, UC-17 · Văn phòng lập, BGH duyệt. Chờ xếp, danh sách theo ngày, biến động, tổng hợp kỳ. Vượt trần sĩ số bị chặn.</div></div>
+      <div><img class="shot" src="img/mh-06.png" alt="MH-06 Hồ sơ nhân sự"><div class="cap"><b>MH-06 · Hồ sơ nhân sự</b> · UC-04 · Văn phòng lập, BGH xác nhận. Hồ sơ, bằng cấp, biến động. Chứng chỉ sắp hết hạn có cảnh báo, tạm nghỉ khóa tài khoản.</div></div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<section class="slide" data-foot="prototype/mh-07/ · prototype/mh-08/ · docs/design/screen-map.md §2 · UC-05, UC-08, UC-09">
+  <div class="kicker">03 / Thiết kế giao diện · Màn hình 4/7</div>
+  <h2>Phân công và đón trả</h2>
+  <p class="sub">Phân công quyết định giáo viên nào được thao tác lớp nào trên màn hình đón trả.</p>
+  <div class="body">
+    <div class="grid g2" style="gap:26px">
+      <div><img class="shot" src="img/mh-07.png" alt="MH-07 Phân công và lịch"><div class="cap"><b>MH-07 · Phân công &amp; lịch</b> · UC-05 · Văn phòng lập, BGH duyệt, giáo viên xem lịch. Phương án Nháp → Chờ duyệt → Đã duyệt, đơn nghỉ ngắn, dạy thay. Trùng ca bị chặn.</div></div>
+      <div><img class="shot" src="img/mh-08.png" alt="MH-08 Đón trả và báo nghỉ"><div class="cap"><b>MH-08 · Đón trả &amp; báo nghỉ</b> · UC-08, UC-09 · Giáo viên An. Đón, trả, báo nghỉ ngay trên dòng của trẻ. Tích chọn tới 35 trẻ để ghi đón, trả cho người nhận chọn theo tên.</div></div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<section class="slide" data-foot="prototype/mh-09/ · prototype/mh-10/ · docs/design/screen-map.md §2 · UC-13, UC-14, UC-18">
+  <div class="kicker">03 / Thiết kế giao diện · Màn hình 5/7</div>
+  <h2>Chuyên cần và thực đơn tuần</h2>
+  <p class="sub">Menu của bếp chỉ có thực đơn, suất ăn và báo cáo. Bếp không thấy màn hình điểm danh.</p>
+  <div class="body">
+    <div class="grid g2" style="gap:26px">
+      <div><img class="shot" src="img/mh-09.png" alt="MH-09 Chuyên cần"><div class="cap"><b>MH-09 · Chuyên cần</b> · UC-13, UC-14 · Giáo viên An. Khóa ngày, theo ngày, tổng hợp kỳ, điều chỉnh sau khóa. “Có mặt” lấy từ lượt đón của MH-08.</div></div>
+      <div><img class="shot" src="img/mh-10.png" alt="MH-10 Thực đơn tuần"><div class="cap"><b>MH-10 · Thực đơn tuần</b> · UC-18 · Bếp lập, BGH duyệt, giáo viên thông báo. Phiên thực đơn, phản hồi và về sớm, cảnh báo dị ứng.</div></div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<section class="slide" data-foot="prototype/mh-11/ · prototype/mh-12/ · docs/design/screen-map.md §2 · UC-06, UC-15">
+  <div class="kicker">03 / Thiết kế giao diện · Màn hình 6/7</div>
+  <h2>Suất ăn theo bữa và bảng phải thu</h2>
+  <p class="sub">Hai màn hình dùng số đã chốt của chuyên cần: bếp theo bữa, kế toán theo kỳ.</p>
+  <div class="body">
+    <div class="grid g2" style="gap:26px">
+      <div><img class="shot" src="img/mh-11.png" alt="MH-11 Suất ăn theo bữa"><div class="cap"><b>MH-11 · Suất ăn theo bữa</b> · UC-15 · Giáo viên chốt, bếp xác nhận. Chốt suất từng bữa, điều chỉnh sau chốt có bếp xác nhận, phiếu giao nhận cuối cùng.</div></div>
+      <div><img class="shot" src="img/mh-12.png" alt="MH-12 Bảng phải thu"><div class="cap"><b>MH-12 · Bảng phải thu &amp; đối soát tiền ăn</b> · UC-06 · Kế toán. Bảng theo kỳ → khoản phải thu (chính – chi tiết). Ngày có mặt đọc từ MH-09.</div></div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<section class="slide" data-foot="prototype/mh-13/ · prototype/mh-14/ · docs/design/screen-map.md §2 · UC-07, UC-10">
+  <div class="kicker">03 / Thiết kế giao diện · Màn hình 7/7</div>
+  <h2>Thu tiền và báo cáo</h2>
+  <p class="sub">Báo cáo đi theo phiên bản. Nguồn đổi sau khi duyệt thì phiên chuyển “Cần cập nhật”.</p>
+  <div class="body">
+    <div class="grid g2" style="gap:26px">
+      <div><img class="shot" src="img/mh-13.png" alt="MH-13 Thu tiền, biên lai và công nợ"><div class="cap"><b>MH-13 · Thu tiền, biên lai &amp; công nợ</b> · UC-07 · Kế toán. Biên lai, phân bổ vào khoản cũ trước, dư có, chứng từ điều chỉnh và hoàn tiền.</div></div>
+      <div><img class="shot" src="img/mh-14.png" alt="MH-14 Báo cáo"><div class="cap"><b>MH-14 · Báo cáo</b> · UC-10 · Hiệu trưởng. Đã nhận, tổng hợp toàn trường, ảnh chụp và nguồn. BC01 phiên 1 “Cần cập nhật” vì chuyển lớp XL01.</div></div>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 25. ARCHITECTURE ============ -->
+<section class="slide" data-foot="src/app.py · src/shared/ · src/tv1/ · src/tv2/ · tests/test_architecture.py">
+  <div class="kicker">04 / Cài đặt</div>
+  <h2>Kiến trúc phân tầng và vị trí hai mẫu</h2>
+  <p class="sub">Python thư viện chuẩn, SQLite. TV1 và TV2 không import nhau, chỉ <span class="mono">src/app.py</span> biết lớp cụ thể của cả hai.</p>
+  <div class="body" style="gap:10px">
+    <div class="layer"><div class="lt">Giao diện · <span class="mono">prototype/</span>, <span class="mono">src/presentation/</span></div><div class="bx">
+      <div class="box">14 màn hình HTML/JS</div><div class="box">API JSON <span class="mono">/api/screens/NN</span>, <span class="mono">/actions/&lt;key&gt;</span></div><div class="box">Đăng nhập, phiên, kiểm Host/Origin</div></div></div>
+    <div class="layer"><div class="lt">Dịch vụ · <span class="mono">src/tv1/services/</span>, <span class="mono">src/tv2/services/</span> · Domain · <span class="mono">*/domain/</span> (quy tắc thuần, không SQL)</div><div class="bx">
+      <div class="box hl">ApprovalWorkflow · TEMPLATE METHOD · 14 lớp duyệt</div>
+      <div class="box">PlacementService · AttendanceService · MealService · BillingService · HandoffService · ReportService …</div>
+      <div class="box hl">EventBus · SourceDataChanged · OBSERVER</div></div></div>
+    <div class="layer"><div class="lt">Dùng chung · <span class="mono">src/shared/</span> · Dữ liệu · <span class="mono">*/data/</span>, <span class="mono">src/infrastructure/</span></div><div class="bx">
+      <div class="box">contracts.py · hợp đồng TV1 ↔ TV2</div><div class="box">errors.py · cây ngoại lệ 400–503</div><div class="box">SqlGateway · BEGIN IMMEDIATE, ROLLBACK</div><div class="box">SQLite · 59 bảng, trigger</div><div class="box">config/appsettings.json</div></div></div>
+    <div class="note"><span class="mono">tests/test_architecture.py</span> chặn import chéo TV1 ↔ TV2, SQL trong domain và services, khối <span class="mono">except</span> rỗng.</div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 26. TEMPLATE METHOD ============ -->
+<section class="slide" data-foot="src/shared/approval.py · src/tv1/services/placement.py · src/tv2/services/scheduling.py">
+  <div class="kicker">04 / Cài đặt · Mẫu 1</div>
+  <h2>Template Method · khung duyệt chung</h2>
+  <p class="sub">14 luồng duyệt của hai phân hệ đi qua cùng một thứ tự kiểm tra.</p>
+  <div class="body">
+    <div class="row" style="gap:24px">
+      <div class="col" style="flex:1">
+        <div class="uml"><div class="hd"><i>«abstract»</i>ApprovalWorkflow</div>
+          <div class="bd">+ decide(actor, id, decision, reason) <b>«template»</b></div>
+          <div class="bd" style="border-top:1px solid var(--line)"># load(id) <i>«abstract»</i><br># save(actor, record, status, reason) <i>«abstract»</i><br># check_scope() · creators() · before_approve() · after_decision() <i>«hook»</i></div></div>
+        <div style="text-align:center;font-size:20px;line-height:1;color:var(--ink)">△</div>
+        <div class="grid g2" style="gap:8px">
+          <div class="uml t1"><div class="hd">TV1 · 6 lớp</div><div class="bd">PlacementApproval<br>AdjustmentApproval<br>IntakeApproval · BirthdateApproval<br>MenuApproval · WaiverApproval</div></div>
+          <div class="uml t2"><div class="hd">TV2 · 8 lớp</div><div class="bd">PlanApproval · LeaveApproval<br>SubstituteApproval · BillApproval<br>VoucherApproval · ReportApproval<br>PickupApproval · CancellationApproval</div></div>
+        </div>
+        <div class="note" style="font-size:14.5px">Lợi ích: không luồng nào quên cấm tự duyệt hay kiểm trạng thái cũ. Thêm luồng mới = 1 lớp con, không sửa khung.</div>
+      </div>
+<pre style="flex:1.08"><span class="c"># src/shared/approval.py · phương thức khuôn mẫu</span>
+<span class="k">def</span> decide(self, actor, record_id, decision, reason=<span class="k">None</span>):
+    record = self.load(record_id)               <span class="c"># bắt buộc</span>
+    self.check_scope(actor, record)             <span class="c"># móc</span>
+    allowed(actor.id <span class="k">not in</span> self.creators(record),
+            self.self_approval_message)        <span class="c"># cấm tự duyệt</span>
+    approve = decision == APPROVED
+    rule(approve <span class="k">or not</span> self.reject_needs_reason
+         <span class="k">or</span> reason, self.reason_message)      <span class="c"># từ chối có lý do</span>
+    rule(record[self.status_field] == self.pending_status,
+         self.stale_message)                    <span class="c"># còn chờ duyệt</span>
+    <span class="k">if</span> approve:
+        self.before_approve(actor, record)      <span class="c"># móc</span>
+    self.save(actor, record, ...)               <span class="c"># bắt buộc</span>
+    self.after_decision(actor, record, approve) <span class="c"># móc</span>
+
+<span class="c"># src/tv1/services/placement.py · lớp con chỉ cài móc</span>
+<span class="k">class</span> PlacementApproval(ApprovalWorkflow):
+    <span class="k">def</span> before_approve(self, actor, row):
+        rule(self.placements.active_class_term(...),
+             <span class="s">"Lớp chưa hoạt động vào ngày hiệu lực."</span>)
+        <span class="h">self.capacity.ensure_room(...)</span>          <span class="c"># QT-XL-01</span></pre>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 27. OBSERVER ============ -->
+<section class="slide" data-foot="src/shared/events.py · src/tv1/services/placement.py · src/tv2/services/reports.py · src/app.py">
+  <div class="kicker">04 / Cài đặt · Mẫu 2</div>
+  <h2>Observer · cầu nối TV1 → TV2</h2>
+  <p class="sub">Báo cáo đã duyệt của TV2 phải biết khi nguồn đổi mà TV1 không gọi thẳng lớp của TV2.</p>
+  <div class="body">
+    <div class="row" style="gap:24px">
+      <div class="col" style="flex:1">
+        <div class="flow" style="align-items:center">
+          <div class="col" style="gap:5px;flex:1.25;white-space:nowrap">
+            <div class="box">PlacementService · D3</div><div class="box">AttendanceService · D4</div><div class="box">MealService · D8</div><div class="box" style="background:var(--tv2)">PaymentService · D7</div>
+          </div>
+          <div class="ar">→</div>
+          <div class="box hl" style="flex:.9;text-align:center">EventBus<br>publish(event)</div>
+          <div class="ar">→</div>
+          <div class="box" style="flex:1.1;background:var(--tv2)"><b>ReportFreshness</b><br>refresh(event)<br><span class="small">phiên đã duyệt → Cần cập nhật</span></div>
+        </div>
+        <table class="t xs">
+          <tr><th>Vai trò GoF</th><th>Lớp trong code</th></tr>
+          <tr><td>Subject</td><td class="code">EventBus.subscribe / publish</td></tr>
+          <tr><td>Event</td><td class="code">SourceDataChanged(store, reason)</td></tr>
+          <tr><td>Bên phát (9 chỗ)</td><td>Dịch vụ ghi kho D3, D4, D7, D8</td></tr>
+          <tr><td>Observer</td><td class="code">ReportFreshness.refresh</td></tr>
+        </table>
+        <div class="note" style="font-size:14.5px">Phát trong cùng giao dịch SQLite. Bên nhận lỗi thì cả yêu cầu hoàn tác, nguồn và cờ báo cáo luôn khớp.</div>
+      </div>
+<pre style="flex:1.05;font-size:11.8px;line-height:1.42"><span class="c"># src/shared/events.py · Subject</span>
+<span class="k">class</span> EventBus:
+    <span class="k">def</span> subscribe(self, event_type, handler):
+        self._handlers.setdefault(event_type, []).append(handler)
+    <span class="k">def</span> publish(self, event):
+        <span class="k">for</span> event_type, handlers <span class="k">in</span> self._handlers.items():
+            <span class="k">if</span> isinstance(event, event_type):
+                <span class="k">for</span> handler <span class="k">in</span> list(handlers):
+                    handler(event)
+
+<span class="c"># TV1 · src/tv1/services/placement.py · bên phát</span>
+<span class="k">def</span> decide(self, actor, data):
+    result = self.approval.decide(actor, data[<span class="s">"id"</span>], ...)
+    <span class="h">self.events.publish(SourceDataChanged(<span class="s">"D3"</span>, ...))</span>
+    <span class="k">return</span> result
+
+<span class="c"># TV2 · src/tv2/services/reports.py · Observer</span>
+<span class="k">class</span> ReportFreshness:
+    <span class="k">def</span> refresh(self, event=<span class="k">None</span>):
+        <span class="k">for</span> snapshot <span class="k">in</span> self.reports.snapshots():
+            <span class="k">if</span> snapshot[<span class="s">"trang_thai"</span>] == APPROVED <span class="k">and</span> \
+               SnapshotDiff.is_stale(self.diff(snapshot)):
+                self.reports.update_version(..., trang_thai=NEEDS_UPDATE)
+
+<span class="c"># src/app.py · composition root</span>
+freshness.subscribe(self.events)</pre>
+    </div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 28. PATTERN TRADE-OFFS ============ -->
+<section class="slide" data-foot="src/shared/approval.py · src/shared/events.py · src/shared/contracts.py (ReportMetric) · src/tv2/domain/payments.py (VoucherFactory)">
+  <div class="kicker">04 / Cài đặt</div>
+  <h2>Đánh giá hai mẫu</h2>
+  <p class="sub">Mở rộng không sửa mã cũ (OCP) và cái giá phải trả.</p>
+  <div class="body">
+    <table class="t sm">
+      <tr><th style="width:15%"></th><th>Template Method · <span class="mono">ApprovalWorkflow</span></th><th>Observer · <span class="mono">EventBus</span> + <span class="mono">ReportFreshness</span></th></tr>
+      <tr><td><b>Nhóm GoF</b></td><td>Hành vi · AbstractClass = ApprovalWorkflow, ConcreteClass = 14 lớp duyệt</td><td>Hành vi · Subject = EventBus, Observer = ReportFreshness</td></tr>
+      <tr><td><b>Lợi ích</b></td><td>Năm kiểm tra chung ở một chỗ: phạm vi, cấm tự duyệt, lý do từ chối, trạng thái cũ, điều kiện riêng</td><td>TV1 không phụ thuộc TV2. Thêm nguồn báo cáo không sửa dịch vụ báo cáo</td></tr>
+      <tr><td><b>Mở rộng</b></td><td>Luồng duyệt mới = 1 lớp con cài <span class="mono">load</span>, <span class="mono">save</span> và móc cần dùng</td><td>Bên nhận mới = 1 lệnh <span class="mono">subscribe()</span> trong <span class="mono">app.py</span></td></tr>
+      <tr><td><b>Nhược điểm</b></td><td>Thứ tự cố định. Duyệt nhiều cấp phải thêm móc mới</td><td>Lời gọi ngầm, khó lần vết khi debug. Bên nhận chạy đồng bộ nên kéo dài giao dịch ghi</td></tr>
+    </table>
+    <div class="note">Code còn có các mẫu bổ trợ: <b>Strategy</b> (<span class="mono">ReportMetric</span>, 4 chỉ tiêu, cầu nối thứ hai), <b>Command</b> (<span class="mono">ACTIONS</span> của màn hình), <b>Factory</b> (<span class="mono">VoucherFactory</span>, <span class="mono">ExporterFactory</span>).</div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 29. TEST CHECKLIST ============ -->
+<section class="slide compact" data-foot="tests/unit/ · tests/integration/ · Mọi ca có test tự động tương ứng, chạy lại ngày 30/11/2026">
+  <div class="kicker">05 / Kiểm thử</div>
+  <h2>Checklist kiểm thử</h2>
+  <p class="sub">15 ca theo phân lớp tương đương và giá trị biên, mỗi ca có test tự động.</p>
+  <div class="body">
+    <table class="t xxs">
+      <tr><th>#</th><th>Ca kiểm thử</th><th style="width:9%">Loại</th><th>Kết quả mong đợi</th><th>Test tự động</th><th class="c">KQ</th></tr>
+      <tr><td>1</td><td>Đăng nhập sai tên hoặc sai mật khẩu</td><td>Ngoại lệ</td><td>Cùng một thông báo, không lộ tài khoản có tồn tại</td><td class="code">test_login_same_message_for_user_and_password_errors</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>2</td><td>Khóa tài khoản giáo viên tạm nghỉ</td><td>Trạng thái</td><td>Không đăng nhập được, mất quyền màn hình</td><td class="code">test_locked_account_loses_access</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>3</td><td>Giáo viên mở lớp không được phân công</td><td>RBAC</td><td>Tầng nghiệp vụ trả 403</td><td class="code">test_action_role_and_class_scope</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>4</td><td>Thêm trẻ khi lớp đang 34 / 35 / 36 (trần 35)</td><td>Biên</td><td>34 → được, 35 và 36 → chặn</td><td class="code">test_class_capacity_boundary</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>5</td><td>Ủy quyền ghi “đến hết 12/10”</td><td>Biên ngày</td><td>12/10 trả được, 13/10 bị chặn, lưu 13/10</td><td class="code">test_standing_authorization_inclusive_end_stored_plus_one</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>6</td><td>Ghi lượt đón lúc 09:05, sau giờ khóa</td><td>Biên giờ</td><td>Không sửa trực tiếp, tạo đề nghị chờ duyệt</td><td class="code">test_after_lock_creates_pending_adjustment</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>7</td><td>Tạm nghỉ 5 ngày làm việc / 6 ngày</td><td>Biên</td><td>5 → chặn, dùng đơn nghỉ ngắn. 6 → hợp lệ</td><td class="code">test_temporary_leave_must_exceed_short_leave_limit</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>8</td><td>Nhiều miễn giảm lớn hơn khoản phí</td><td>Biên 0</td><td>Còn phải nộp dừng ở 0, không âm</td><td class="code">test_total_discount_capped_at_base_and_zero_lines_skipped</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>9</td><td>Người lập tự duyệt phương án của mình</td><td>Quy tắc</td><td>ApprovalWorkflow chặn</td><td class="code">test_creator_cannot_approve_own_plan</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>10</td><td>Đón nhóm, một trẻ lỗi</td><td>Giao dịch</td><td>Trẻ khác vẫn ghi, trẻ lỗi hoàn tác riêng</td><td class="code">test_group_arrival_failure_only_rolls_back_one_child</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>11</td><td>Chuyển lớp hồi tố vào ngày đã khóa</td><td>Liên PH</td><td>Giữ lượt đón, chuyên cần thay qua đề nghị</td><td class="code">test_retro_placement_retains_arrival_and_replaces_attendance</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>12</td><td>Duyệt XL01 sau khi BC01 đã duyệt</td><td>Liên PH</td><td>BC01 “Cần cập nhật”, số liệu 0 → 1</td><td class="code">test_bc01_retains_snapshot_and_catches_source_change</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>13</td><td>Bên nhận báo cáo lỗi khi duyệt xếp lớp</td><td>Rollback</td><td>Hoàn tác cả quyết định xếp lớp</td><td class="code">test_placement_decision_rolls_back_when_report_listener_fails</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>14</td><td>Hợp đồng chuyên cần lỗi khi ghi đón</td><td>Rollback</td><td>Không lưu lượt đón dở dang</td><td class="code">test_trip_rolls_back_when_attendance_contract_fails</td><td class="c"><span class="pass">Đạt</span></td></tr>
+      <tr><td>15</td><td>Xuất CSV có số CCCD</td><td>Bảo mật</td><td>Số CCCD bị che</td><td class="code">test_csv_export_masks_identity_numbers</td><td class="c"><span class="pass">Đạt</span></td></tr>
+    </table>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 30. TEST RESULTS ============ -->
+<section class="slide" data-foot="python -m unittest discover -s tests -t . · python -I database/test_constraints.py · chạy lại 30/11/2026">
+  <div class="kicker">05 / Kiểm thử</div>
+  <h2>Kết quả chạy lại</h2>
+  <p class="sub">CSDL demo dựng mới bằng một lệnh, sau đó chạy toàn bộ test và kiểm ràng buộc SQLite.</p>
+  <div class="body">
+    <div class="grid g3">
+      <div class="card stat"><div class="n">181/181</div><div class="l">test đạt · 14,3 giây</div></div>
+      <div class="card stat"><div class="n">ALL PASS</div><div class="l">kiểm ràng buộc FK, trigger, 52 thực thể</div></div>
+      <div class="card stat"><div class="n">140</div><div class="l">dòng seed trên 52 / 59 bảng</div></div>
+    </div>
+    <table class="t sm">
+      <tr><th style="width:14%">Mức</th><th>Nội dung</th><th class="r" style="width:8%">TV1</th><th class="r" style="width:8%">TV2</th><th class="r" style="width:9%">Tổng</th></tr>
+      <tr><td>Đơn vị</td><td>Quy tắc domain và dịch vụ. Mock phân hệ kia bằng <span class="mono">create_autospec</span> trên hợp đồng</td><td class="r">45</td><td class="r">76</td><td class="r">121</td></tr>
+      <tr><td>Tích hợp</td><td>Trên CSDL demo: RBAC, đăng nhập băm scrypt, rollback tiêm lỗi xuyên phân hệ, báo cáo khớp tính tay, xuất Excel/CSV</td><td class="r">37</td><td class="r">17</td><td class="r">54</td></tr>
+      <tr><td>Kiến trúc</td><td>Không import chéo, không SQL ngoài tầng data, không <span class="mono">except</span> rỗng</td><td class="r">6</td><td class="r">–</td><td class="r">6</td></tr>
+      <tr class="tot"><td colspan="4">Tổng</td><td class="r">181</td></tr>
+    </table>
+    <div class="note sand">Checklist UAT <span class="mono">docs/UAT-feat-ui-prototype.md</span> có 57 ca. Đối chiếu code: <b>13 đáp ứng đủ · 14 một phần · 8 thiếu · 22 chưa kiểm chứng</b>. Chưa chạy tay đủ 57 ca, chưa đo thời gian phản hồi, chưa cài trên máy sạch.</div>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 31. KHỐI LƯỢNG ============ -->
+<section class="slide" data-foot="Checklist_BTL_HTTTQL_v2026 (1).xlsx · Nhóm 02 người, dòng 5 “Tự kê khai khối lượng” · git shortlog -sn --all">
+  <div class="kicker">06 / Rà soát checklist</div>
+  <h2>Tự kê khai khối lượng</h2>
+  <p class="sub">Điền dòng 5 của phiếu chấm. Cột phải là ngưỡng của nhóm 02 người.</p>
+  <div class="body">
+    <table class="t sm">
+      <tr><th style="width:24%">Hạng mục</th><th>Nhóm kê khai</th><th style="width:22%">Ngưỡng</th><th class="c" style="width:8%">Đạt</th></tr>
+      <tr><td>BFD cấp 2</td><td>9 nhánh nghiệp vụ + F1.0 (TV1: 4 · TV2: 5)</td><td>≥ 6, mỗi TV ≥ 3</td><td class="c">✓</td></tr>
+      <tr><td>Use case</td><td>18 (TV1 + F1.0: 11 · TV2: 7), liên phân hệ UC-06, 08, 09, 10, 12</td><td>≥ 8, ≥ 2 liên PH</td><td class="c">✓</td></tr>
+      <tr><td>Form nghiệp vụ</td><td>14 màn hình (TV1: 8 · TV2: 6), chính – chi tiết: MH-04, 05, 09, 11, 12, 13, 14</td><td>≥ 9, ≥ 4 M-D</td><td class="c">✓</td></tr>
+      <tr><td>Báo cáo</td><td>5, gồm BC-05 tổng hợp toàn trường</td><td>≥ 5, ≥ 1 liên PH</td><td class="c">✓</td></tr>
+      <tr><td>Thực thể · bảng 3NF</td><td>52 lớp · 59 bảng, 88 liên kết, 7 lớp liên kết n–n</td><td>≥ 13 · ≥ 11, ≥ 3 n–n</td><td class="c">✓</td></tr>
+      <tr><td>Quy tắc · GoF</td><td>55 QT trong khảo sát · Template Method, Observer, Strategy, Command, Factory</td><td>≥ 8 · ≥ 3 mẫu</td><td class="c">✓</td></tr>
+      <tr><td>Seed · Tests</td><td>140 dòng · 121 unit + 44 tích hợp + 6 kiến trúc</td><td>≥ 120 · ≥ 26</td><td class="c">✓</td></tr>
+      <tr><td>Git</td><td>92 commit (TV1 51 ≈ 55% · TV2 41 ≈ 45%), 15 lần merge, từ 26/11 đến 30/11</td><td>≥ 24, rải ≥ 3 tuần</td><td class="c" style="color:var(--rust);font-weight:700">✗</td></tr>
+    </table>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 32. TRỤC I ============ -->
+<section class="slide compact" data-foot="Checklist_BTL_HTTTQL_v2026 (1).xlsx · Nhóm 02 người, mục 1.1–2.4 · A = 0,500 · B = 0,375 · C = 0,250 · D = 0,125">
+  <div class="kicker">06 / Rà soát checklist · Tự đánh giá lần 1</div>
+  <h2>Trục I · Hoàn thiện sản phẩm</h2>
+  <p class="sub">8 tiêu chí, tối đa 4,0 điểm.</p>
+  <div class="body">
+    <table class="t xs" style="font-size:13.5px">
+      <tr><th style="width:5%">Mã</th><th style="width:23%">Tiêu chí</th><th>Minh chứng · còn thiếu</th><th class="c" style="width:6%">Mức</th><th class="r" style="width:7%">Điểm</th></tr>
+      <tr><td><b>1.1</b></td><td>Phạm vi BFD, UC, form, vai trò</td><td>10 nhánh, 18 UC, 14 màn hình trên một khung, 5 nhóm vai trò và quyền chuyên trách</td><td class="c"><span class="lv A">A</span></td><td class="r">0,500</td></tr>
+      <tr><td><b>1.2</b></td><td>Master-detail, lọc, 5 báo cáo, xuất</td><td>Đủ form chính – chi tiết, lọc ngày/lớp/trạng thái, 5 báo cáo. <b>Chưa xuất PDF</b>, mới có Excel và CSV</td><td class="c"><span class="lv B">B</span></td><td class="r">0,375</td></tr>
+      <tr><td><b>1.3</b></td><td>Seed liên thông ≥ 120 dòng</td><td>140 dòng, 52 bảng có dữ liệu, 1 lệnh dựng. <b>Mỗi bảng chỉ vài dòng</b>, mới có 2 kỳ thu</td><td class="c"><span class="lv B">B</span></td><td class="r">0,375</td></tr>
+      <tr><td><b>1.4</b></td><td>Đóng gói, video, Git</td><td>README, .gitignore, 92 commit, tỷ lệ 55/45. <b>Commit chỉ trong 5 ngày, chưa có video</b></td><td class="c"><span class="lv C">C</span></td><td class="r">0,250</td></tr>
+      <tr><td><b>2.1</b></td><td>UI đồng nhất, validation 2 lớp</td><td>Một <span class="mono">navigation.js</span>, ngày dd/mm/yyyy, tiền #.##0, lỗi tiếng Việt và kiểm lại ở dịch vụ, CSDL</td><td class="c"><span class="lv A">A</span></td><td class="r">0,500</td></tr>
+      <tr><td><b>2.2</b></td><td>Ổn định, ngoại lệ, bảo mật, ACID</td><td>Cây lỗi <span class="mono">errors.py</span>, scrypt có muối, SQL tham số, rollback cả bên nhận sự kiện</td><td class="c"><span class="lv A">A</span></td><td class="r">0,500</td></tr>
+      <tr><td><b>2.3</b></td><td>Hiệu năng, cấu hình, tái lập</td><td>Một <span class="mono">appsettings.json</span>, dựng lại CSDL 1 lệnh. <b>Chưa đo thời gian, chưa soát N+1</b></td><td class="c"><span class="lv B">B</span></td><td class="r">0,375</td></tr>
+      <tr><td><b>2.4</b></td><td>Chuẩn tên, clean code, PR</td><td>tv1/tv2 cùng cấu trúc, test kiến trúc. <b>Tên màn hình MH-NN chưa theo frm_dm_, frm_nv_</b></td><td class="c"><span class="lv B">B</span></td><td class="r">0,375</td></tr>
+      <tr class="tot"><td colspan="4" class="r">Cộng trục I</td><td class="r">3,250 / 4</td></tr>
+    </table>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 33. TRỤC II ============ -->
+<section class="slide compact" data-foot="Checklist_BTL_HTTTQL_v2026 (1).xlsx · Nhóm 02 người, mục 3.1–5.3 · Rubric A–F & Vấn đáp">
+  <div class="kicker">06 / Rà soát checklist · Tự đánh giá lần 1</div>
+  <h2>Trục II · Độ hiểu sâu ↔ code <span style="font-family:var(--sans);font-size:18px;font-weight:400;color:var(--muted)">12 tiêu chí, tối đa 6,0 điểm</span></h2>
+  <div class="body">
+    <table class="t xxs">
+      <tr><th style="width:5%">Mã</th><th style="width:22%">Tiêu chí</th><th>Minh chứng · còn thiếu</th><th class="c" style="width:6%">Mức</th><th class="r" style="width:7%">Điểm</th></tr>
+      <tr><td><b>3.1</b></td><td>Khảo sát, BFD, UC ↔ code</td><td>4W+1H, 8 mẫu, truy vết NV → F → UC → MH. BFD phân tích đã dùng động từ, <b>README khảo sát §8.1 chưa đồng bộ</b></td><td class="c"><span class="lv B">B</span></td><td class="r">0,375</td></tr>
+      <tr><td><b>3.2</b></td><td>ERD ≥ 3 n–n ↔ lớp domain</td><td>7 lớp liên kết n–n, 51 lớp domain. <b>Dữ liệu vẫn đi dưới dạng dict</b></td><td class="c"><span class="lv B">B</span></td><td class="r">0,375</td></tr>
+      <tr><td><b>3.3</b></td><td>≥ 8 quy tắc, RBAC ở BLL</td><td>Quy tắc trong lớp domain, quyền kiểm ở services, có quy tắc liên PH</td><td class="c"><span class="lv A">A</span></td><td class="r">0,500</td></tr>
+      <tr><td><b>4.1</b></td><td>UML tổng ≥ 20 lớp, CSDL 3NF</td><td>59 bảng 3NF, biểu đồ lớp phân tích 52 lớp, 4 góc nhìn. <b>Chưa có UML lớp code đủ 6 loại quan hệ</b></td><td class="c"><span class="lv C">C</span></td><td class="r">0,250</td></tr>
+      <tr><td><b>4.2</b></td><td>≥ 4 Sequence/State</td><td><b>Mới có 2 sơ đồ</b> (NV08, NV09). Chưa diễn tập breakpoint xuyên phân hệ</td><td class="c"><span class="lv C">C</span></td><td class="r">0,250</td></tr>
+      <tr><td><b>4.3</b></td><td>Package ≥ 3 tầng</td><td>presentation / services / domain / data, test kiến trúc. <b>Chưa vẽ Package Diagram</b></td><td class="c"><span class="lv B">B</span></td><td class="r">0,375</td></tr>
+      <tr><td><b>4.4</b></td><td>Bất biến, đa hình, LSP</td><td>ReportMetric: lớp TV1 chạy trong dịch vụ TV2. AdjustmentVoucher đa hình. Dict còn sửa được</td><td class="c"><span class="lv B">B</span></td><td class="r">0,375</td></tr>
+      <tr><td><b>4.5</b></td><td>SRP, ISP, DIP, hợp đồng</td><td><span class="mono">contracts.py</span>, <span class="mono">events.py</span>, tiêm qua constructor tại <span class="mono">app.py</span></td><td class="c"><span class="lv A">A</span></td><td class="r">0,500</td></tr>
+      <tr><td><b>4.6</b></td><td>≥ 3 GoF, Live OCP</td><td>5 mẫu, 2 cầu nối. <b>Mỗi thành viên chưa tập thêm lớp tại chỗ</b></td><td class="c"><span class="lv B">B</span></td><td class="r">0,375</td></tr>
+      <tr><td><b>5.1</b></td><td>Ma trận ca test, unit, mock chéo</td><td>121 unit, mock chéo. <b>Chưa có ma trận TC-ID riêng</b></td><td class="c"><span class="lv B">B</span></td><td class="r">0,375</td></tr>
+      <tr><td><b>5.2</b></td><td>≥ 8 integration, rollback, RBAC</td><td>41 ca: rollback tiêm lỗi, báo cáo khớp tính tay, RBAC, nhập hàng loạt</td><td class="c"><span class="lv A">A</span></td><td class="r">0,500</td></tr>
+      <tr><td><b>5.3</b></td><td>Tiêm lỗi, debug, hỏi chéo</td><td>Có test tiêm lỗi. <b>Chưa tập debug call stack và hỏi chéo</b></td><td class="c"><span class="lv C">C</span></td><td class="r">0,250</td></tr>
+      <tr class="tot"><td colspan="4" class="r">Cộng trục II</td><td class="r">4,500 / 6</td></tr>
+    </table>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 34. KẾT QUẢ ============ -->
+<section class="slide" data-foot="Checklist_BTL_HTTTQL_v2026 (1).xlsx · công thức F33 = MIN(tổng, cổng 1, cổng 2), F34 = ROUND(F33 × 2) / 2">
+  <div class="kicker">06 / Rà soát checklist</div>
+  <h2>Kết quả tự đánh giá lần 1</h2>
+  <p class="sub">Đã đối chiếu 20 tiêu chí với tài liệu, mã nguồn và kết quả chạy lại.</p>
+  <div class="body">
+    <div class="grid g4">
+      <div class="card stat"><div class="n">3,25<span style="font-size:26px"> / 4</span></div><div class="l">Trục I · Sản phẩm</div></div>
+      <div class="card stat"><div class="n">4,50<span style="font-size:26px"> / 6</span></div><div class="l">Trục II · Hiểu sâu</div></div>
+      <div class="card stat"><div class="n">7,75</div><div class="l">Điểm thô · 2 cổng PASS</div></div>
+      <div class="card stat" style="background:var(--dark);color:#fff;border-color:var(--dark)"><div class="n" style="color:var(--lime)">8,0</div><div class="l">Làm tròn bước 0,5 · B+</div></div>
+    </div>
+    <table class="t sm">
+      <tr><th style="width:48%">Việc cần làm trước lần 2</th><th style="width:14%">Tiêu chí</th><th>Người làm</th></tr>
+      <tr><td>Đồng bộ tên BFD động từ sang README khảo sát §8.1; chạy tay 57 ca UAT, xử lý 8 ca thiếu</td><td>3.1, 5.2</td><td>TV1 (F1.1, F1.7), TV2 (F1.4, F1.6, F1.9)</td></tr>
+      <tr><td>Vẽ UML tổng lớp code ≥ 20 lớp và Package Diagram</td><td>4.1, 4.3</td><td>Mỗi TV phần của mình, TV1 phần shared</td></tr>
+      <tr><td>Thêm 2 sơ đồ Sequence/State, 1 sơ đồ xuyên phân hệ đón → chuyên cần → báo cáo</td><td>4.2</td><td>TV1 chuyên cần, TV2 đón trả</td></tr>
+      <tr><td>Xuất PDF báo cáo, tăng seed lên ≥ 3 kỳ và nhiều trẻ hơn</td><td>1.2, 1.3</td><td>TV2 xuất PDF, TV1 seed</td></tr>
+      <tr><td>Commit đều đến hạn nộp, quay video 3–5 phút, tập Live OCP và debug xuyên phân hệ</td><td>1.4, 4.6, 5.3</td><td>Cả hai</td></tr>
+    </table>
+  </div>
+  <footer></footer>
+</section>
+
+<!-- ============ 35. THANKS ============ -->
+<section class="slide dark" data-foot="Nhóm 02 người · README.md có hướng dẫn cài đặt, vai trò và tài khoản demo">
+  <div style="margin-top:170px;text-align:center">
+    <div style="font-family:var(--serif);font-size:68px;font-weight:700">Cảm ơn thầy cô</div>
+    <div style="font-size:24px;color:var(--lime);margin-top:14px">Mời xem demo trực tiếp</div>
+    <div class="mono" style="font-size:17px;color:#d7e3dd;margin-top:44px">python -I database/build_demo_db.py · python prototype/server.py → http://127.0.0.1:8000/</div>
+    <div style="font-size:16px;color:#b9cbc3;margin-top:12px">Vai trò mẫu: Hiệu trưởng · Văn phòng · Giáo viên An · Kế toán · Bếp</div>
+  </div>
+  <footer></footer>
+</section>
+
+</div>
+<div class="nav"><button onclick="go(-1)" aria-label="Trang trước">‹</button><span id="cnt"></span><button onclick="go(1)" aria-label="Trang sau">›</button></div>
+
+<script>
+/* ---------- Sơ đồ lớp: dữ liệu lấy từ erd-he-thong.md và schema_sqlite.sql ---------- */
+const W = 228;
+const KIND = {tv1:['#dceadf','#2f6b4f'], tv2:['#dfe8ef','#2f5470'], link:['#f3ead2','#8a6a1f'], ref:['#efeee6','#8b918c'], sh:['#ecebe2','#5f6d68']};
+const CD = {
+  A: {c:[
+    {id:'NLH', n:'NGUOI_LIEN_HE', t:'D2', k:'tv1', x:0, y:0, a:['ho_ten: String','quan_he: String','sdt: String','dinh_danh: String']},
+    {id:'GH', n:'GIAM_HO', t:'D2 · n–n', k:'link', x:304, y:0, a:['quan_he: String','chinh: Bool','tu_ngay: Date','den_ngay: Date']},
+    {id:'TRE', n:'TRE', t:'D2', k:'tv1', x:608, y:0, a:['ma: String {unique}','ho_ten: String','ngay_sinh: Date','dinh_danh: String']},
+    {id:'LY', n:'LUU_Y', t:'D2', k:'tv1', x:912, y:0, a:['noi_dung: String','tu_ngay: Date','den_ngay: Date','trang_thai: String']},
+    {id:'UQ', n:'GIAY_UY_QUYEN', t:'D2', k:'tv1', x:190, y:165, a:['so_giay: String','tu_ngay: Date','den_ngay: Date {Đến ngày + 1}','luc_thu_hoi: DateTime']},
+    {id:'XL', n:'LICH_SU_XEP_LOP', t:'D3 · n–n', k:'link', x:608, y:165, a:['loai: String','dien_di_hoc: Bool','tu_ngay: Date','den_ngay: Date','ly_do: String']},
+    {id:'LOP', n:'LOP', t:'D1', k:'sh', x:912, y:165, a:['ma: String','nam_hoc: String','nhom_tuoi: String']},
+    {id:'DN', n:'DON_NGHI', t:'D6', k:'tv2', x:304, y:330, a:['tu_ngay: Date','den_ngay: Date','ly_do: String','quyet_dinh: String']},
+    {id:'NS', n:'NHAN_SU', t:'D5', k:'tv2', x:608, y:330, a:['ma: String','ho_ten: String','chuc_danh: String','loai_nhan_su: String']},
+    {id:'PC', n:'PHAN_CONG', t:'D6 · n–n', k:'link', x:912, y:330, a:['vai_tro: String','ca: String','tu_ngay: Date','den_ngay: Date','trang_thai: String']}],
+   l:[
+    {p:[[228,50],[304,50]], m:[['1',234,44],['0..*',298,44,'end']]},
+    {p:[[532,50],[608,50]], m:[['0..*',538,44],['1',602,44,'end']]},
+    {p:[[836,50],[912,50]], comp:1, m:[['0..*',906,44,'end']]},
+    {p:[[380,165],[380,100]], m:[['0..*',386,158],['1',386,114]]},
+    {p:[[210,165],[210,100]], m:[['0..*',216,158],['1',216,114]], r:[['nguoiNhan',204,138,'end']]},
+    {p:[[722,100],[722,165]], m:[['1',728,114],['0..*',728,158]]},
+    {p:[[836,205],[912,205]], m:[['0..*',842,199],['0..1',906,199,'end']]},
+    {p:[[1026,249],[1026,330]], m:[['1',1032,263],['0..*',1032,323]]},
+    {p:[[836,370],[912,370]], m:[['1',842,364],['0..*',906,364,'end']]},
+    {p:[[532,370],[608,370]], m:[['0..*',538,364],['1',602,364,'end']]},
+    {p:[[1000,446],[1000,464],[418,464],[418,430]], m:[['0..*',1006,460],['0..1',424,444]], r:[['donNghi · căn cứ dạy thay',709,458,'middle']]}]},
+  B: {c:[
+    {id:'YC', n:'YEU_CAU_NHAN_HO', t:'D9', k:'tv2', x:0, y:0, a:['ho_ten: String','quan_he: String','cccd: String {che}','trang_thai: String','luc_duyet: DateTime']},
+    {id:'LG', n:'LUOT_GIAO_NHAN', t:'D9', k:'tv2', x:304, y:0, a:['loai: {Đón, Trả}','luc_thuc_te: DateTime','luc_ghi: DateTime','trang_thai: String','ly_do_huy: String']},
+    {id:'XL', n:'LICH_SU_XEP_LOP', t:'D3 · TV1', k:'ref', x:608, y:0, a:['loai: String','tu_ngay: Date','den_ngay: Date']},
+    {id:'TRE', n:'TRE', t:'D2 · TV1', k:'ref', x:912, y:0, a:['ma: String','ho_ten: String']},
+    {id:'DE', n:'DE_NGHI_DIEU_CHINH', t:'D4', k:'tv1', x:0, y:175, a:['loai: String','truoc: String','sau: String','ly_do: String','trang_thai: String']},
+    {id:'CC', n:'CHUYEN_CAN_NGAY', t:'D4', k:'tv1', x:456, y:175, a:['ngay_hoc: Date','ket_qua: String','den_muon: Bool','co_mat_moc_sang: Bool','ban_giao: String','trang_thai_dong: String','phien: Int']},
+    {id:'BN', n:'BAO_NGHI', t:'D9', k:'tv2', x:912, y:175, a:['tu_ngay: Date','den_ngay: Date','ly_do: String','kenh: String','luc_tiep_nhan: DateTime']},
+    {id:'BA', n:'BUA_AN', t:'D8', k:'tv1', x:0, y:355, a:['ngay: Date','bua: {sáng, trưa, xế}','mon: String']},
+    {id:'CS', n:'CHOT_SUAT', t:'D8', k:'tv1', x:304, y:355, a:['luc_chot: DateTime','so_ban_dau: Int','trang_thai: String']},
+    {id:'CT', n:'CHI_TIET_SUAT', t:'D8 · n–n', k:'link', x:608, y:355, a:['co_suat: Bool','ly_do_loai: String']},
+    {id:'NL', n:'NGAY_LOP', t:'D4', k:'tv1', x:912, y:355, a:['ngay_hoc: Date','trang_thai: String','luc_khoa_ngay: DateTime']}],
+   l:[
+    {p:[[228,50],[304,50]], m:[['0..*',234,44],['1',298,44,'end']], r:[['luotDon',266,66,'middle']]},
+    {p:[[532,50],[608,50]], m:[['0..*',538,44],['1',602,44,'end']]},
+    {p:[[836,40],[912,40]], m:[['0..*',842,34],['1',906,34,'end']]},
+    {p:[[1026,68],[1026,175]], m:[['1',1032,82],['0..*',1032,168]]},
+    {p:[[480,116],[480,175]], x:1, m:[['0..1',486,130],['0..*',486,168]], r:[['luotDon · QT-DT-01',474,150,'end']]},
+    {p:[[650,84],[650,175]], x:1, m:[['1',656,98],['0..*',656,168]]},
+    {p:[[228,230],[456,230]], m:[['0..*',234,224],['0..1',450,224,'end']]},
+    {p:[[200,175],[200,146],[340,146],[340,116]], m:[['0..*',206,168],['0..1',346,130]], r:[['luotCanCu',270,140,'middle']]},
+    {p:[[912,230],[684,230]], x:1, m:[['0..1',906,224,'end'],['0..*',690,224]]},
+    {p:[[684,305],[1060,305],[1060,355]], m:[['0..*',690,299],['1',1066,348]]},
+    {p:[[470,323],[470,342],[436,342],[436,300],[456,300]], m:[], r:[['thayThe 0..1',430,330,'end']]},
+    {p:[[650,355],[650,323]], m:[['0..*',656,350],['1',656,336]]},
+    {p:[[532,395],[608,395]], comp:1, m:[['0..*',602,389,'end']]},
+    {p:[[228,395],[304,395]], m:[['1',234,389],['0..*',298,389,'end']]},
+    {p:[[418,439],[418,470],[1080,470],[1080,439]], m:[['0..*',424,455],['1',1086,453]]}]},
+  C: {c:[
+    {id:'KY', n:'KY_THU', t:'D7', k:'tv2', x:0, y:0, a:['ma: String','tu_ngay: Date','den_ngay: Date','han_nop: Date']},
+    {id:'BP', n:'BANG_PHAI_THU', t:'D7', k:'tv2', x:304, y:0, a:['trang_thai: String','luc_phat_hanh: DateTime']},
+    {id:'TRE', n:'TRE', t:'D2 · TV1', k:'ref', x:608, y:0, a:['ma: String','ho_ten: String']},
+    {id:'PT', n:'PHIEU_THU', t:'D7', k:'tv2', x:912, y:0, a:['so_bien_lai: String','ngay_thu: Date','so_tien: Money','phuong_thuc: String','trang_thai: String']},
+    {id:'KP', n:'KHOAN_PHAI_THU', t:'D7', k:'tv2', x:304, y:165, a:['loai: String','so_luong: Int','don_gia: Money','so_tien: Money {có dấu}']},
+    {id:'PB', n:'PHAN_BO_THANH_TOAN', t:'D7 · n–n', k:'link', x:608, y:165, a:['so_tien: Money','luc_ghi: DateTime']},
+    {id:'DS', n:'DOI_SOAT_TIEN_AN', t:'D7', k:'tv2', x:304, y:330, a:['ngay_du_kien: Int','tien_tam_thu: Money','ngay_co_mat: Int','tien_quyet_toan: Money','trang_thai: {Treo, Đã đối soát}','lan_tinh: Int']},
+    {id:'CN', n:'CAN_CU_NGAY', t:'D7 · n–n', k:'link', x:608, y:330, a:['phien_nguon: Int','gia_tri: String','don_gia: Money']},
+    {id:'CC', n:'CHUYEN_CAN_NGAY', t:'D4 · TV1', k:'ref', x:912, y:330, a:['ngay_hoc: Date','ket_qua: String']}],
+   l:[
+    {p:[[228,40],[304,40]], m:[['1',234,34],['0..*',298,34,'end']]},
+    {p:[[532,40],[608,40]], m:[['0..*',538,34],['1',602,34,'end']]},
+    {p:[[836,40],[912,40]], m:[['1',842,34],['0..*',906,34,'end']]},
+    {p:[[418,68],[418,165]], comp:1, m:[['1..*',424,158]]},
+    {p:[[532,200],[608,200]], m:[['1',538,194],['0..*',602,194,'end']]},
+    {p:[[1026,116],[1026,200],[836,200]], m:[['1',1032,130],['0..*',842,194]]},
+    {p:[[304,232],[150,232],[150,100]], m:[['0..*',298,226,'end'],['1',156,114]], r:[['kyGoc',227,246,'middle']]},
+    {p:[[418,265],[418,330]], m:[['0..*',424,279],['0..1',424,323]]},
+    {p:[[532,372],[608,372]], comp:1, m:[['0..*',602,366,'end']]},
+    {p:[[836,372],[912,372]], x:1, m:[['0..*',842,366],['1',906,366,'end']], r:[['TV2 → TV1',874,388,'middle']]},
+    {p:[[304,425],[80,425],[80,100]], m:[['0..*',298,419,'end'],['1',86,114]], r:[['kyGoc',192,439,'middle']]}]},
+  D: {c:[
+    {id:'BC', n:'BAO_CAO', t:'D10', k:'tv2', x:0, y:0, a:['ma: String {unique}','hinh_thuc: String','loai: String','ky: String','bo_phan: String','pham_vi: String']},
+    {id:'PV', n:'PHIEN_BAN_BAO_CAO', t:'D10', k:'tv2', x:304, y:0, a:['so_phien: Int','trang_thai: String','luc_gui: DateTime','luc_duyet: DateTime','tre_han: Bool']},
+    {id:'AC', n:'ANH_CHUP', t:'D10', k:'tv2', x:608, y:0, a:['chi_tieu: String','chieu: String','gia_tri: Int','ghi_chu: String']},
+    {id:'NG', n:'NGUON_ANH_CHUP', t:'D10', k:'tv2', x:912, y:0, a:['kho: String','dieu_kien: String','khoa_nguon: Int','phien_nguon: Int']},
+    {id:'PH', n:'PHAN_HOI_DUYET', t:'D10', k:'tv2', x:0, y:185, a:['quyet_dinh: String','noi_dung: String','luc_ghi: DateTime']},
+    {id:'TK', n:'TAI_KHOAN', t:'D1', k:'sh', x:304, y:185, a:['ten_dang_nhap: String {unique}','mat_khau_bam: String','trang_thai: {Hoạt động, Khóa}']},
+    {id:'CQ', n:'CAP_QUYEN', t:'D1 · n–n', k:'link', x:608, y:185, a:['vai_tro: String','pham_vi: String','tu_luc: DateTime','den_luc: DateTime','luc_thu_hoi: DateTime']},
+    {id:'Q', n:'QUYEN', t:'D1', k:'sh', x:912, y:185, a:['ma: String','he_thong_con: String','thao_tac: String']},
+    {id:'NS', n:'NHAN_SU', t:'D5 · TV2', k:'ref', x:304, y:350, a:['ma: String','ho_ten: String','chuc_danh: String']},
+    {id:'LOP', n:'LOP', t:'D1', k:'ref', x:608, y:350, a:['ma: String','nhom_tuoi: String']}],
+   l:[
+    {p:[[228,50],[304,50]], comp:1, m:[['1..*',298,44,'end']]},
+    {p:[[532,50],[608,50]], comp:1, m:[['0..*',602,44,'end']]},
+    {p:[[836,50],[912,50]], comp:1, m:[['0..*',906,44,'end']]},
+    {p:[[418,116],[418,185]], m:[['0..*',424,130],['1',424,178]], r:[['nguoiLap',412,156,'end']]},
+    {p:[[150,185],[150,156],[360,156],[360,116]], m:[['0..*',156,178],['1',366,130]]},
+    {p:[[228,227],[304,227]], m:[['0..*',234,221],['1',298,221,'end']], r:[['nguoiDuyet',266,243,'middle']]},
+    {p:[[532,227],[608,227]], m:[['1',538,221],['0..*',602,221,'end']]},
+    {p:[[836,227],[912,227]], m:[['0..*',842,221],['1',906,221,'end']]},
+    {p:[[722,301],[722,350]], m:[['0..*',728,315],['0..1',728,343]]},
+    {p:[[418,269],[418,350]], m:[['0..1',424,283],['1',424,343]]}]}
+};
+const LEGEND = '<span><span class="sw" style="background:#dceadf;border-color:#2f6b4f"></span>Lớp TV1</span>'+
+  '<span><span class="sw" style="background:#dfe8ef;border-color:#2f5470"></span>Lớp TV2</span>'+
+  '<span><span class="sw" style="background:#ecebe2;border-color:#5f6d68"></span>Nền tảng D1</span>'+
+  '<span><span class="sw" style="background:#f3ead2;border-color:#8a6a1f"></span>Lớp liên kết n–n</span>'+
+  '<span><span class="sw" style="background:#efeee6;border-color:#8b918c;border-style:dashed"></span>Lớp của gói khác</span>'+
+  '<span>◆ hợp thành</span><span>1 · 0..1 · 0..* · 1..* bội số</span>'+
+  '<span style="color:#a4462a;font-weight:700">— liên kết liên phân hệ</span>';
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function drawCD(svg, d){
+  let links='', boxes='', labels='';
+  d.l.forEach(l=>{
+    let pts=l.p.map(p=>p.slice());
+    const col=l.x?'#a4462a':'#34514a';
+    if(l.comp){
+      const [a,b]=pts; const dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy), ux=dx/len, uy=dy/len, nx=-uy, ny=ux;
+      const P=(s,t)=>[(a[0]+ux*s+nx*t).toFixed(1),(a[1]+uy*s+ny*t).toFixed(1)].join(',');
+      links+=`<polygon points="${P(0,0)} ${P(9,5)} ${P(18,0)} ${P(9,-5)}" fill="${col}"/>`;
+      pts[0]=[a[0]+ux*18,a[1]+uy*18];
+    }
+    links+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="${l.x?2:1.5}"/>`;
+    (l.m||[]).forEach(([t,x,y,an])=>labels+=`<text class="ml" x="${x}" y="${y}" text-anchor="${an||'start'}"${l.x?' style="fill:#a4462a"':''}>${t}</text>`);
+    (l.r||[]).forEach(([t,x,y,an])=>labels+=`<text class="${l.x&&/TV/.test(t)?'xr':'role'}" x="${x}" y="${y}" text-anchor="${an||'start'}">${esc(t)}</text>`);
+  });
+  d.c.forEach(c=>{
+    const h=36+16*c.a.length, [fill,stroke]=KIND[c.k], dash=c.k==='ref'?' stroke-dasharray="5 3"':'';
+    boxes+=`<rect x="${c.x}" y="${c.y}" width="${W}" height="${h}" rx="3" fill="#fdfcf7" stroke="${stroke}" stroke-width="1.6"${dash}/>`+
+      `<rect x="${c.x}" y="${c.y}" width="${W}" height="24" rx="3" fill="${fill}" stroke="${stroke}" stroke-width="1.6"${dash}/>`+
+      `<text class="cn" x="${c.x+8}" y="${c.y+16.5}">${c.n}</text>`+
+      `<text class="tag" x="${c.x+W-7}" y="${c.y+16}" text-anchor="end">${esc(c.t)}</text>`;
+    c.a.forEach((a,i)=>boxes+=`<text class="at" x="${c.x+9}" y="${c.y+43+i*16}">${esc(a)}</text>`);
+  });
+  svg.innerHTML=links+boxes+labels;
+}
+document.querySelectorAll('svg.cd').forEach(s=>drawCD(s, CD[s.dataset.cd]));
+document.querySelectorAll('.legend').forEach(l=>l.innerHTML=LEGEND);
+
+/* ---------- Điều hướng, chân trang, số trang ---------- */
+const slides=[...document.querySelectorAll('.slide')];let cur=0;
+slides.forEach((s,i)=>{const f=s.querySelector('footer');
+  f.innerHTML=`<span>${s.dataset.foot||''}</span><span class="pg">${String(i+1).padStart(2,'0')} / ${slides.length}</span>`;});
+function fit(){const k=Math.min(innerWidth/1280,innerHeight/720);slides.forEach(s=>s.style.transform='scale('+k+')')}
+function show(n){cur=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('active',i===cur));
+  document.getElementById('cnt').textContent=(cur+1)+' / '+slides.length;history.replaceState(null,'','#'+(cur+1))}
+function go(d){show(cur+d)}
+addEventListener('keydown',e=>{if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+  if(e.key==='Home')show(0);if(e.key==='End')show(slides.length-1)});
+addEventListener('resize',fit);fit();show((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>

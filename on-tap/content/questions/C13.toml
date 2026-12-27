@@ -1,0 +1,264 @@
+[[question]]
+code = "C13-01"
+level = 1
+prompt = """
+Cấu trúc nào lấy ra phần tử được thêm vào sau cùng trước tiên?
+"""
+answer = "`Stack`"
+explanation = """
+Ngăn xếp hoạt động theo nguyên tắc vào sau, ra trước (LIFO).
+"""
+key_points = [
+  "`Stack`: LIFO",
+  "`Queue`: FIFO",
+]
+source = { lecture = "BG11", at = "5" }
+
+[[question.wrong]]
+text = "`Queue`"
+reason = "Hàng đợi lấy phần tử vào trước ra trước."
+
+[[question.wrong]]
+text = "`SortedList`"
+reason = "Danh sách này sắp theo khóa, không theo thời điểm thêm."
+
+[[question.wrong]]
+text = "`Hashtable`"
+reason = "Bảng băm truy cập theo khóa, không có thứ tự vào ra."
+
+
+[[question]]
+code = "C13-02"
+level = 1
+prompt = """
+Lớp nào lưu dữ liệu theo cặp khóa và giá trị?
+"""
+answer = "`Dictionary<K, V>`"
+explanation = """
+Mỗi khóa ứng với một giá trị và không trùng nhau. `Hashtable` và `SortedList` cũng lưu theo cặp.
+"""
+key_points = [
+  "Khóa là duy nhất",
+  "Tìm giá trị theo khóa",
+]
+source = { lecture = "BG11", at = "15–28" }
+
+[[question.wrong]]
+text = "`List<T>`"
+reason = "Danh sách truy cập theo vị trí."
+
+[[question.wrong]]
+text = "`Queue<T>`"
+reason = "Hàng đợi chỉ thêm vào cuối và lấy ở đầu."
+
+[[question.wrong]]
+text = "`ArrayList`"
+reason = "Là danh sách co giãn, không có khóa."
+
+
+[[question]]
+code = "C13-03"
+level = 2
+prompt = """
+`List<int>` có lợi gì so với `ArrayList` khi chỉ lưu số nguyên?
+"""
+answer = "Thêm nhầm chuỗi thì báo lỗi ngay lúc biên dịch"
+explanation = """
+`ArrayList` nhận mọi kiểu, nên lỗi chỉ lộ khi ép kiểu lúc chạy. `List<int>` cố định kiểu phần tử và không cần ép kiểu.
+"""
+key_points = [
+  "Generic kiểm tra kiểu lúc biên dịch",
+  "Không phải ép kiểu khi lấy ra",
+]
+source = { lecture = "BG11", at = "6–25" }
+
+[[question.wrong]]
+text = "`List<int>` có kích thước cố định nên chạy nhanh hơn"
+reason = "Cả hai đều co giãn được."
+
+[[question.wrong]]
+text = "`List<int>` tự sắp xếp các số khi thêm vào"
+reason = "Danh sách giữ thứ tự thêm vào. Muốn sắp phải gọi `Sort()`."
+
+[[question.wrong]]
+text = "`ArrayList` không lưu được số nguyên, phải chuyển thành chuỗi trước"
+reason = "`ArrayList` lưu được mọi kiểu."
+
+
+[[question]]
+code = "C13-04"
+level = 2
+prompt = """
+`d` là `Dictionary<string, int>` đã có khóa `"an"`. Hai lệnh `d["an"] = 5;` và `d.Add("an", 5);` khác nhau thế nào?
+"""
+answer = "Lệnh đầu ghi đè, lệnh sau ném `ArgumentException`"
+explanation = """
+Gán qua indexer là "thêm hoặc cập nhật". `Add` chỉ dành cho khóa mới.
+"""
+key_points = [
+  "Indexer ghi đè khóa đã có",
+  "`Add` báo lỗi khi trùng khóa",
+]
+source = { lecture = "BG11", at = "29–30" }
+
+[[question.wrong]]
+text = "Cả hai đều ghi đè giá trị cũ thành 5"
+reason = "`Add` không ghi đè."
+
+[[question.wrong]]
+text = "Lệnh đầu ném `KeyNotFoundException`, lệnh sau thêm bình thường"
+reason = "`KeyNotFoundException` chỉ xảy ra khi **đọc** khóa không có."
+
+[[question.wrong]]
+text = "Cả hai đều thêm một dòng mới, từ điển có hai khóa `\"an\"`"
+reason = "Khóa trong từ điển là duy nhất."
+
+
+[[question]]
+code = "C13-05"
+level = 3
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+// Main
+Queue<string> q = new Queue<string>();
+Stack<string> s = new Stack<string>();
+q.Enqueue("A"); q.Enqueue("B"); q.Enqueue("C");
+s.Push(q.Dequeue()); s.Push(q.Dequeue());
+q.Enqueue(s.Pop());
+Console.WriteLine(q.Dequeue() + q.Dequeue() + s.Peek() + s.Count);
+```
+"""
+expect = "CBA1"
+answer = "`CBA1`"
+explanation = """
+Hàng đợi lấy `A`, `B` đưa vào ngăn xếp. `Pop` lấy `B` trả về cuối hàng đợi, nên hàng đợi là `C, B`. Ngăn xếp còn `A`, `Peek` chỉ xem nên `Count` là 1.
+"""
+key_points = [
+  "`Dequeue` lấy ở đầu, `Pop` lấy ở đỉnh",
+  "`Peek` xem mà không lấy ra",
+]
+source = { lecture = "BG11", at = "5–14" }
+
+[[question.wrong]]
+text = "`CAB1`"
+reason = "`Pop` lấy phần tử vào sau cùng là `B`, không phải `A`."
+
+[[question.wrong]]
+text = "`BCA1`"
+reason = "`B` được thêm lại vào cuối hàng đợi, sau `C`."
+
+[[question.wrong]]
+text = "`CBA0`"
+reason = "`Peek` không lấy phần tử ra."
+
+
+[[question]]
+code = "C13-06"
+level = 3
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+// Main
+SortedList<string, int> d = new SortedList<string, int>();
+d["toan"] = 8; d["anh"] = 6; d["ly"] = 7;
+d["anh"] = 9;
+foreach (KeyValuePair<string, int> x in d) Console.Write(x.Key + x.Value + " ");
+Console.WriteLine(d.Values[0]);
+```
+"""
+expect = "anh9 ly7 toan8 9"
+answer = "`anh9 ly7 toan8 9`"
+explanation = """
+`SortedList` sắp theo khóa. Gán lại khóa `anh` ghi đè giá trị cũ. `Values[0]` là giá trị của khóa nhỏ nhất.
+"""
+key_points = [
+  "Sắp theo khóa, không theo giá trị hay thứ tự thêm",
+  "Truy cập được cả theo vị trí",
+]
+source = { lecture = "BG11", at = "21–24" }
+
+[[question.wrong]]
+text = "`toan8 anh9 ly7 8`"
+reason = "Đây là thứ tự thêm vào, `SortedList` không giữ thứ tự này."
+
+[[question.wrong]]
+text = "`ly7 toan8 anh9 7`"
+reason = "Đây là sắp theo giá trị."
+
+[[question.wrong]]
+text = "`anh6 anh9 ly7 toan8 6`"
+reason = "Khóa trùng thì ghi đè, không tạo dòng thứ hai."
+
+
+[[question]]
+code = "C13-07"
+level = 4
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+// Main
+List<int> ds = new List<int>(new int[] { 1, 2, 3, 4 });
+try {
+    foreach (int x in ds) if (x % 2 == 0) ds.Remove(x);
+}
+catch (InvalidOperationException) { Console.Write("loi "); }
+Console.Write(ds.Count + " ");
+ds.RemoveAll(delegate(int x) { return x > 3; });
+Console.WriteLine(ds.Count);
+```
+"""
+expect = "loi 3 2"
+answer = "`loi 3 2`"
+explanation = """
+Khi xóa số 2, danh sách đã đổi nên vòng `foreach` ném ngoại lệ ở bước kế tiếp. Lúc đó còn 1, 3, 4. `RemoveAll` xóa đúng cách, chỉ bỏ số 4.
+"""
+key_points = [
+  "Không sửa danh sách đang duyệt bằng `foreach`",
+  "Dùng `RemoveAll` hoặc duyệt trên bản sao",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "`2 2`"
+reason = "Vòng lặp không chạy hết vì ném ngoại lệ sau lần xóa đầu."
+
+[[question.wrong]]
+text = "`loi 4 3`"
+reason = "Phép xóa số 2 đã xong trước khi ngoại lệ được ném."
+
+[[question.wrong]]
+text = "`loi 2 2`"
+reason = "Vòng lặp dừng trước khi tới số 4, nên chỉ một phần tử bị xóa."
+
+
+[[question]]
+code = "C13-08"
+level = 4
+prompt = """
+Phần mềm giữ 2.000 hồ sơ trẻ trong bộ nhớ. Thao tác chính: mở hồ sơ theo mã trẻ, vài nghìn lần mỗi ngày. Mỗi tháng in danh sách theo mã một lần. Chọn cấu trúc nào?
+"""
+answer = "`Dictionary<string, Tre>`, lúc in mới sắp xếp theo mã"
+explanation = """
+Thao tác hay dùng nhất là tìm theo mã nên ưu tiên tra khóa nhanh. Sắp xếp một lần mỗi tháng là chi phí nhỏ.
+"""
+key_points = [
+  "Chọn cấu trúc theo thao tác thường xuyên nhất",
+  "Việc hiếm có thể tính lại khi cần",
+]
+source = { lecture = "BG11", at = "15–22" }
+
+[[question.wrong]]
+text = "`List<Tre>`, duyệt từ đầu tới khi gặp đúng mã"
+reason = "Mỗi lần mở phải duyệt trung bình một nửa danh sách."
+
+[[question.wrong]]
+text = "`Queue<Tre>`, hồ sơ vào trước được mở trước"
+reason = "Hàng đợi không cho lấy phần tử theo mã."
+
+[[question.wrong]]
+text = "`Hashtable` với khóa là họ tên trẻ để dễ nhớ"
+reason = "Họ tên có thể trùng, trong khi khóa phải là duy nhất."

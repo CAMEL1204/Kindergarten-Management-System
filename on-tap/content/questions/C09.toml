@@ -1,0 +1,260 @@
+[[question]]
+code = "C09-01"
+level = 1
+prompt = """
+Điều nào không làm được với lớp trừu tượng?
+"""
+answer = "Tạo đối tượng trực tiếp bằng `new`"
+explanation = """
+Lớp trừu tượng chưa hoàn chỉnh nên chỉ dùng làm lớp cha. Ba việc còn lại đều làm được.
+"""
+key_points = [
+  "Không thể hiện hóa lớp trừu tượng",
+  "Lớp trừu tượng vẫn có hàm tạo, trường và phương thức có thân",
+]
+source = { lecture = "BG06", at = "18–19" }
+
+[[question.wrong]]
+text = "Khai báo hàm tạo có tham số"
+reason = "Được. Lớp con gọi hàm tạo đó qua `base`."
+
+[[question.wrong]]
+text = "Khai báo biến có kiểu là lớp trừu tượng để giữ đối tượng của lớp con"
+reason = "Được, và đây là cách dùng phổ biến."
+
+[[question.wrong]]
+text = "Có phương thức đã viết sẵn thân"
+reason = "Được. Chỉ phương thức `abstract` mới không có thân."
+
+
+[[question]]
+code = "C09-02"
+level = 1
+prompt = """
+Một lớp thường thực thi một interface thì phải làm gì?
+"""
+answer = "Cài đặt tất cả phương thức mà interface khai báo"
+explanation = """
+Interface là hợp đồng. Lớp thường phải thực hiện đủ. Chỉ lớp trừu tượng mới được để lại cho lớp con.
+"""
+key_points = [
+  "Interface chỉ có chữ ký",
+  "Lớp cụ thể phải cài đặt đầy đủ",
+]
+source = { lecture = "BG06", at = "28" }
+
+[[question.wrong]]
+text = "Cài đặt ít nhất một phương thức"
+reason = "Thiếu một phương thức cũng báo lỗi biên dịch."
+
+[[question.wrong]]
+text = "Gọi hàm tạo của interface bằng `base`"
+reason = "Interface không có hàm tạo."
+
+[[question.wrong]]
+text = "Khai báo lại các phương thức với từ khóa `override`"
+reason = "Thực thi interface không dùng `override`."
+
+
+[[question]]
+code = "C09-03"
+level = 2
+prompt = """
+Khi nào interface hợp hơn lớp trừu tượng?
+"""
+answer = "Các lớp không cùng họ nhưng cần cùng một khả năng"
+explanation = """
+Interface diễn tả "làm được". Một lớp đã có lớp cha vẫn nhận thêm interface được.
+"""
+key_points = [
+  "Interface: \"làm được\"",
+  "Lớp trừu tượng: \"là một\", có mã chung",
+]
+source = { lecture = "BG06", at = "38" }
+
+[[question.wrong]]
+text = "Các lớp con cùng họ và có nhiều mã giống nhau cần viết một lần"
+reason = "Interface không chứa mã dùng chung, nên lớp trừu tượng hợp hơn."
+
+[[question.wrong]]
+text = "Cần một trường dữ liệu chung cho mọi lớp con"
+reason = "Interface không chứa trường."
+
+[[question.wrong]]
+text = "Cần chặn không cho lớp nào kế thừa thêm"
+reason = "Đó là việc của `sealed`."
+
+
+[[question]]
+code = "C09-04"
+level = 2
+prompt = """
+`Hinh` có phương thức `abstract Ve()`. `HinhMau` kế thừa `Hinh` nhưng không viết `Ve()`. Phải khai báo `HinhMau` thế nào?
+"""
+answer = "Khai báo `HinhMau` là `abstract`"
+explanation = """
+`HinhMau` vẫn còn một phương thức chưa có thân, nên nó cũng chưa hoàn chỉnh. Giống `ColoredPoint` trong bài giảng.
+"""
+key_points = [
+  "Còn phương thức trừu tượng thì lớp phải là `abstract`",
+  "Trách nhiệm cài đặt chuyển xuống lớp con tiếp theo",
+]
+source = { lecture = "BG06", at = "21–24" }
+
+[[question.wrong]]
+text = "Khai báo `HinhMau` là `sealed` để dừng ở đây"
+reason = "`sealed` cấm lớp con, nên `Ve()` sẽ không bao giờ được cài đặt."
+
+[[question.wrong]]
+text = "Không cần gì, `Ve()` sẽ không làm gì khi được gọi"
+reason = "Không có thân mặc định. Trình biên dịch báo lỗi."
+
+[[question.wrong]]
+text = "Khai báo lại `Ve()` là `virtual` không có thân"
+reason = "`virtual` bắt buộc phải có thân."
+
+
+[[question]]
+code = "C09-05"
+level = 3
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+abstract class Diem {
+    protected int x;
+    public Diem(int x) { this.x = x; }
+    public void DiChuyen(int dx) { x += dx; Ve(); }
+    public abstract void Ve();
+}
+class DiemMau : Diem {
+    private string mau;
+    public DiemMau(int x, string mau) : base(x) { this.mau = mau; }
+    public override void Ve() { Console.Write(mau + x + " "); }
+}
+// Main
+Diem d = new DiemMau(1, "do");
+d.DiChuyen(4);
+d.Ve();
+```
+"""
+expect = "do5 do5"
+answer = "`do5 do5`"
+explanation = """
+`DiChuyen` viết ở lớp cha, cộng 4 rồi gọi `Ve`. `Ve` là trừu tượng nên bản của `DiemMau` chạy. Lần gọi sau in lại cùng vị trí.
+"""
+key_points = [
+  "Phương thức có thân của lớp trừu tượng gọi được phương thức trừu tượng",
+  "Bản của lớp con chạy lúc gọi",
+]
+source = { lecture = "BG06", at = "23–24" }
+
+[[question.wrong]]
+text = "`do1 do5`"
+reason = "Phép cộng chạy trước khi vẽ."
+
+[[question.wrong]]
+text = "`do5`"
+reason = "`Ve` được gọi hai lần: trong `DiChuyen` và trực tiếp."
+
+[[question.wrong]]
+text = "Lỗi biên dịch, vì `DiChuyen` gọi một phương thức chưa có thân"
+reason = "Hợp lệ. Đối tượng thật luôn thuộc lớp đã cài đặt `Ve`."
+
+
+[[question]]
+code = "C09-06"
+level = 3
+prompt = """
+Biên dịch đoạn C# sau thì điều gì xảy ra?
+
+```csharp
+interface IIn { string In(); string XemTruoc(); }
+class HoaDon : IIn {
+    public string In() { return "hoa don"; }
+}
+// Main
+IIn i = new HoaDon();
+Console.WriteLine(i.In());
+```
+"""
+expect = "CS0535"
+answer = "Lỗi, vì `HoaDon` chưa cài đặt `XemTruoc`"
+explanation = """
+Lớp thường phải cài đặt đủ mọi phương thức của interface, kể cả phương thức chưa ai gọi (lỗi `CS0535`).
+"""
+key_points = [
+  "Thiếu một phương thức là lỗi biên dịch",
+  "Lỗi xuất hiện ở khai báo lớp, không phải ở lời gọi",
+]
+source = { lecture = "BG06", at = "28" }
+
+[[question.wrong]]
+text = "In ra `hoa don`, vì `XemTruoc` không được gọi"
+reason = "Trình biên dịch kiểm tra khai báo lớp, không quan tâm có gọi hay không."
+
+[[question.wrong]]
+text = "Lỗi, vì không được khai báo biến có kiểu là interface"
+reason = "Biến kiểu interface hoàn toàn hợp lệ."
+
+[[question.wrong]]
+text = "Lỗi, vì `In` trong `HoaDon` thiếu từ khóa `override`"
+reason = "Thực thi interface không cần `override`."
+
+
+[[question]]
+code = "C09-07"
+level = 4
+prompt = """
+Phần mềm có `HinhTron` (kế thừa `Hinh`) và `VanBan` (kế thừa `TaiLieu`). Cả hai cần in được, và hàm `InTatCa` nhận danh sách lẫn lộn. Thiết kế nào hợp lý nhất?
+"""
+answer = "Interface `IInDuoc`, hai lớp cùng thực thi"
+explanation = """
+Hai lớp thuộc hai họ khác nhau và đã có lớp cha, nên chỉ interface gắn thêm được khả năng chung mà không phá cây kế thừa. `InTatCa` nhận `List<IInDuoc>`.
+"""
+key_points = [
+  "Khả năng chung giữa các họ khác nhau là interface",
+  "C# chỉ cho một lớp cha",
+]
+source = { lecture = "BG06", at = "31–38" }
+
+[[question.wrong]]
+text = "Lớp trừu tượng `InDuoc`, hai lớp kế thừa thêm nó"
+reason = "Hai lớp đã có lớp cha, C# không cho kế thừa lớp thứ hai."
+
+[[question.wrong]]
+text = "Cho `TaiLieu` kế thừa `Hinh` để dùng chung phương thức in"
+reason = "Tài liệu không phải là hình. `TaiLieu` sẽ nhận cả `DienTich()`."
+
+[[question.wrong]]
+text = "`InTatCa` nhận `List<object>`, dùng `is` để hỏi từng loại rồi gọi phương thức in tương ứng"
+reason = "Chạy được nhưng mỗi loại mới phải sửa `InTatCa`."
+
+
+[[question]]
+code = "C09-08"
+level = 4
+prompt = """
+Interface `IKho` đã có 6 lớp thực thi, do nhiều nhóm viết. Bạn cần thêm khả năng `XuatExcel()`, hiện chỉ 1 lớp làm được. Cách nào ít ảnh hưởng nhất?
+"""
+answer = "Tạo `IXuatExcel` riêng, chỉ lớp làm được mới thực thi"
+explanation = """
+Thêm phương thức vào `IKho` làm 5 lớp còn lại không biên dịch được. Interface nhỏ, đúng một khả năng, để lớp nào cần thì nhận.
+"""
+key_points = [
+  "Interface đã công bố thì thêm phương thức là phá vỡ lớp cũ",
+  "Tách interface nhỏ theo khả năng",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Thêm `XuatExcel()` vào `IKho`, 5 lớp kia ném `NotImplementedException`"
+reason = "Bên gọi tưởng làm được rồi mới nhận lỗi lúc chạy."
+
+[[question.wrong]]
+text = "Đổi `IKho` thành lớp trừu tượng có sẵn `XuatExcel()` mặc định không làm gì"
+reason = "Lớp nào đã có lớp cha thì không kế thừa được nữa, và \"không làm gì\" che mất lỗi."
+
+[[question.wrong]]
+text = "Thêm `XuatExcel()` vào lớp đó, bên gọi ép kiểu về lớp cụ thể"
+reason = "Bên gọi phụ thuộc vào lớp cụ thể, mất ý nghĩa của interface."

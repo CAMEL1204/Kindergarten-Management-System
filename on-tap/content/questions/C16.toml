@@ -1,0 +1,268 @@
+[[question]]
+code = "C16-01"
+level = 1
+prompt = """
+Mẫu nào giúp nhiều đối tượng được báo khi một đối tượng thay đổi?
+"""
+answer = "Observer"
+explanation = """
+Bên phát giữ danh sách bên đăng ký và báo cho từng bên. `event` của C# là một dạng Observer có sẵn.
+"""
+key_points = [
+  "Bên phát và bên đăng ký",
+  "Bên phát không biết cụ thể ai nghe",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Factory"
+reason = "Factory lo việc tạo đối tượng."
+
+[[question.wrong]]
+text = "Adapter"
+reason = "Adapter chuyển đổi giữa hai interface."
+
+[[question.wrong]]
+text = "Template Method"
+reason = "Template Method cố định thứ tự các bước của một quy trình."
+
+
+[[question]]
+code = "C16-02"
+level = 1
+prompt = """
+Mẫu Factory đảm nhận việc gì?
+"""
+answer = "Chọn và tạo đối tượng thuộc lớp phù hợp"
+explanation = """
+Nơi dùng chỉ nói cần loại nào và nhận về đối tượng theo kiểu chung, không gọi `new` lớp cụ thể.
+"""
+key_points = [
+  "Gom việc tạo đối tượng về một nơi",
+  "Nơi dùng chỉ biết kiểu chung",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Lưu lại các thao tác để hoàn tác"
+reason = "Đây là một ứng dụng của Command."
+
+[[question.wrong]]
+text = "Giữ cho cả chương trình chỉ có một đối tượng của một lớp nào đó"
+reason = "Đây là mẫu Singleton."
+
+[[question.wrong]]
+text = "Bọc lớp cũ để khớp interface mới"
+reason = "Đây là mẫu Adapter."
+
+
+[[question]]
+code = "C16-03"
+level = 2
+prompt = """
+Template Method và Strategy khác nhau căn bản ở điểm nào?
+"""
+answer = "Template Method dùng kế thừa, Strategy dùng kết tập"
+explanation = """
+Template Method: lớp con điền các bước vào khung của lớp cha. Strategy: đối tượng giữ một cách làm và thay được lúc chạy.
+"""
+key_points = [
+  "Kế thừa so với kết tập",
+  "Strategy đổi được lúc chạy",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Template Method dùng để tạo đối tượng, Strategy dùng để hủy đối tượng"
+reason = "Không mẫu nào trong hai mẫu lo việc tạo hay hủy."
+
+[[question.wrong]]
+text = "Strategy giữ cố định thứ tự các bước, Template Method thì không"
+reason = "Ngược lại."
+
+[[question.wrong]]
+text = "Template Method chỉ có một lớp con, Strategy có nhiều lớp"
+reason = "Cả hai đều thường có nhiều lớp cài đặt."
+
+
+[[question]]
+code = "C16-04"
+level = 2
+prompt = """
+Thư viện ngoài có lớp `MayIn` với `PrintDoc(byte[] b)`. Chương trình của bạn dùng interface `IIn` với `In(string s)`. Mẫu nào hợp để nối hai bên?
+"""
+answer = "Adapter: lớp thực thi `IIn`, bên trong gọi `PrintDoc`"
+explanation = """
+Adapter không thêm chức năng, chỉ chuyển lời gọi từ dạng này sang dạng kia. Không cần sửa thư viện.
+"""
+key_points = [
+  "Nối hai interface không khớp",
+  "Không sửa hai phía",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Observer: chương trình đăng ký nhận tin từ `MayIn`"
+reason = "Không có sự kiện nào cần thông báo."
+
+[[question.wrong]]
+text = "Command: đóng gói mỗi lần in thành một đối tượng để xếp hàng đợi"
+reason = "Có ích nếu cần xếp hàng, nhưng không giải quyết việc hai bên không khớp."
+
+[[question.wrong]]
+text = "Template Method: cho `MayIn` kế thừa `IIn`"
+reason = "Không sửa được lớp của thư viện ngoài."
+
+
+[[question]]
+code = "C16-05"
+level = 3
+prompt = """
+Đoạn C# sau dùng mẫu nào và in ra gì?
+
+```csharp
+abstract class Duyet {
+    public string Chay(bool dongY) {
+        string s = "nap ";
+        if (dongY) s += KiemTra();
+        return s + (dongY ? "duyet" : TuChoi());
+    }
+    protected virtual string KiemTra() { return ""; }
+    protected virtual string TuChoi() { return "tu choi"; }
+}
+class DuyetBaoCao : Duyet {
+    protected override string TuChoi() { return "bo sung"; }
+}
+class DuyetXepLop : Duyet {
+    protected override string KiemTra() { return "si so "; }
+}
+// Main
+Console.WriteLine(new DuyetBaoCao().Chay(false) + ", " + new DuyetXepLop().Chay(true));
+```
+"""
+expect = "nap bo sung, nap si so duyet"
+answer = "Template Method. In ra `nap bo sung, nap si so duyet`."
+explanation = """
+`Chay` ở lớp cha giữ thứ tự, lớp con chỉ thay bước cần khác. Bước không ghi đè thì dùng bản mặc định.
+"""
+key_points = [
+  "Lớp cha giữ khung, lớp con điền bước",
+  "Bước mặc định gọi là bước móc",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Strategy. In ra `nap bo sung, nap si so duyet`."
+reason = "Kết quả đúng nhưng đây là kế thừa, không có đối tượng cách làm nào được truyền vào."
+
+[[question.wrong]]
+text = "Template Method. In ra `nap tu choi, nap duyet`."
+reason = "Bỏ qua các bản ghi đè ở lớp con."
+
+[[question.wrong]]
+text = "Factory. In ra `nap si so bo sung, nap si so duyet`."
+reason = "Không có việc chọn lớp để tạo, và `DuyetBaoCao` không kiểm tra sĩ số."
+
+
+[[question]]
+code = "C16-06"
+level = 3
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+interface ILenh { void Chay(List<int> d); void HoanTac(List<int> d); }
+class Them : ILenh {
+    private int so;
+    public Them(int s) { so = s; }
+    public void Chay(List<int> d) { d.Add(so); }
+    public void HoanTac(List<int> d) { d.RemoveAt(d.Count - 1); }
+}
+// Main
+List<int> d = new List<int>();
+Stack<ILenh> daLam = new Stack<ILenh>();
+foreach (int i in new int[] { 1, 2, 3 }) { ILenh l = new Them(i * 10); l.Chay(d); daLam.Push(l); }
+daLam.Pop().HoanTac(d);
+Console.WriteLine(string.Join(",", d) + " " + daLam.Count);
+```
+"""
+expect = "10,20 2"
+answer = "`10,20 2`"
+explanation = """
+Mỗi thao tác là một đối tượng `ILenh` (mẫu Command) nên lưu lại và hoàn tác được. Lấy một lệnh khỏi ngăn xếp thì còn hai.
+"""
+key_points = [
+  "Command biến thao tác thành đối tượng",
+  "Ngăn xếp cho hoàn tác theo thứ tự ngược",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "`20,30 2`"
+reason = "Hoàn tác bỏ phần tử cuối, không bỏ phần tử đầu."
+
+[[question.wrong]]
+text = "`10,20,30 3`"
+reason = "`HoanTac` có xóa phần tử, `Pop` có lấy lệnh ra."
+
+[[question.wrong]]
+text = "`10,20 3`"
+reason = "`Pop` lấy lệnh ra khỏi ngăn xếp nên còn 2."
+
+
+[[question]]
+code = "C16-07"
+level = 4
+prompt = """
+Trang xuất dữ liệu nhận đuôi tệp từ người dùng (`csv`, `xlsx`), sau này có `pdf`. Mỗi định dạng sinh nội dung một kiểu. Kết hợp mẫu nào hợp lý?
+"""
+answer = "Strategy cho cách sinh nội dung, Factory để chọn theo đuôi tệp"
+explanation = """
+Mỗi định dạng là một lớp cùng interface. Factory tra đuôi tệp ra lớp tương ứng, nên trang xuất không có chuỗi `if`.
+"""
+key_points = [
+  "Strategy: nhiều cách làm một việc",
+  "Factory: chọn lớp từ dữ liệu đầu vào",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Observer cho cách sinh nội dung, Adapter để chọn theo đuôi tệp"
+reason = "Không có bên nào chờ thông báo, và Adapter không chọn lớp."
+
+[[question.wrong]]
+text = "Command cho từng định dạng, Observer để báo khi người dùng đổi đuôi tệp"
+reason = "Có thể chạy được nhưng thừa: không cần lưu, xếp hàng hay thông báo."
+
+[[question.wrong]]
+text = "Một lớp xuất duy nhất, dùng `switch` theo đuôi tệp trong từng phương thức"
+reason = "Thêm `pdf` phải sửa mọi `switch`."
+
+
+[[question]]
+code = "C16-08"
+level = 4
+prompt = """
+Hàm tính tuổi của trẻ chỉ có một công thức, ba năm nay không đổi. Có người đề nghị tạo `ITinhTuoi`, `TinhTuoiFactory` và ba lớp cài đặt "để sau này dễ mở rộng". Nhận xét nào hợp lý nhất?
+"""
+answer = "Chưa nên. Mẫu có giá trị khi đã có nhiều cách làm thật."
+explanation = """
+Mỗi lớp thêm vào là thêm thứ phải đọc và bảo trì. Khi có công thức thứ hai mới tách ra cũng chưa muộn, vì hàm này nhỏ.
+"""
+key_points = [
+  "Mẫu giải quyết vấn đề đang có",
+  "Linh hoạt không dùng tới vẫn tốn chi phí",
+]
+source = { outside = true }
+
+[[question.wrong]]
+text = "Nên làm. Càng nhiều interface thì chương trình càng đúng nguyên lý SOLID."
+reason = "SOLID giúp giảm chi phí thay đổi, không đo bằng số interface."
+
+[[question.wrong]]
+text = "Nên làm nhưng thay Factory bằng Observer cho gọn hơn."
+reason = "Observer giải quyết việc thông báo, không liên quan tới công thức."
+
+[[question.wrong]]
+text = "Không nên, vì mẫu thiết kế chỉ dùng cho ngôn ngữ có kiểu tĩnh như C#."
+reason = "Mẫu thiết kế dùng được ở mọi ngôn ngữ, kể cả Python."

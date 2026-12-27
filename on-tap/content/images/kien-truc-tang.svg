@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" font-family="system-ui, sans-serif" font-size="14">
+<defs><marker id="den" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 11 6 1 11z" fill="#2b2b33"/></marker></defs>
+<rect width="640" height="400" fill="#fff"/>
+<g fill="#eef1f8" stroke="#2b2b33" stroke-width="1.5">
+<rect x="20" y="15" width="430" height="44"/><rect x="20" y="85" width="430" height="44"/>
+<rect x="20" y="155" width="430" height="44"/>
+<rect x="20" y="235" width="200" height="60"/><rect x="250" y="235" width="200" height="60"/>
+<rect x="250" y="335" width="200" height="50"/>
+</g>
+<rect x="490" y="155" width="130" height="230" fill="#f7f3ea" stroke="#2b2b33" stroke-width="1.5"/>
+<g stroke="#2b2b33" stroke-width="1.5" fill="none" marker-end="url(#den)">
+<path d="M235 59V83"/><path d="M235 129V153"/><path d="M120 199V233"/><path d="M350 199V233"/>
+<path d="M250 265H222"/><path d="M350 295V333"/><path d="M450 177H488"/><path d="M450 265H488"/><path d="M450 360H488"/>
+</g>
+<g fill="#1c1c22" text-anchor="middle">
+<text x="235" y="42"><tspan font-weight="600">Giao diện</tspan> · src/presentation</text>
+<text x="235" y="112"><tspan font-weight="600">Ghép nối, giao dịch</tspan> · src/app.py</text>
+<text x="235" y="182"><tspan font-weight="600">Dịch vụ</tspan> · src/tv1, src/tv2 /services</text>
+<text x="120" y="262" font-weight="600">Miền</text><text x="120" y="282">domain: quy tắc</text>
+<text x="350" y="262" font-weight="600">Dữ liệu</text><text x="350" y="282">data: câu SQL</text>
+<text x="350" y="358" font-weight="600">Hạ tầng</text><text x="350" y="376">SQLite, tệp xuất</text>
+<text x="555" y="235" font-weight="600">Dùng chung</text><text x="555" y="257">src/shared</text>
+<text x="555" y="285">hợp đồng, lệnh,</text><text x="555" y="305">khung duyệt,</text><text x="555" y="325">sự kiện, lỗi</text>
+</g>
+</svg>

@@ -1,0 +1,266 @@
+[[question]]
+code = "C07-01"
+level = 1
+prompt = """
+Quan hệ kế thừa thể hiện ý nghĩa nào?
+"""
+answer = "Lớp con là một loại của lớp cha"
+explanation = """
+Sinh viên là một người, nên `SinhVien` kế thừa `Nguoi`. Đây là quan hệ "is-a".
+"""
+key_points = [
+  "Kế thừa là quan hệ \"là một\"",
+  "Lớp con cụ thể hơn lớp cha",
+]
+source = { lecture = "BG05", at = "11–12" }
+
+[[question.wrong]]
+text = "Lớp con là một bộ phận của lớp cha"
+reason = "Đây là quan hệ kết tập, \"là một phần của\"."
+
+[[question.wrong]]
+text = "Lớp con dùng tạm lớp cha trong một phương thức"
+reason = "Đây là quan hệ phụ thuộc."
+
+[[question.wrong]]
+text = "Lớp con là một đối tượng tạo từ lớp cha"
+reason = "Đối tượng tạo từ lớp là thể hiện, không phải lớp con."
+
+
+[[question]]
+code = "C07-02"
+level = 1
+prompt = """
+Thành viên `protected` của lớp cha truy cập được từ đâu?
+"""
+answer = "Trong lớp cha và trong các lớp con"
+explanation = """
+`protected` rộng hơn `private` và hẹp hơn `public`. Lớp ngoài cây kế thừa không dùng được.
+"""
+key_points = [
+  "`protected` dành cho lớp con",
+  "Bên ngoài cây kế thừa không thấy",
+]
+source = { lecture = "BG05", at = "24" }
+
+[[question.wrong]]
+text = "Chỉ trong lớp cha"
+reason = "Đây là `private`."
+
+[[question.wrong]]
+text = "Mọi lớp trong cùng namespace, kể cả lớp không kế thừa"
+reason = "C# không có phạm vi theo namespace."
+
+[[question.wrong]]
+text = "Mọi nơi trong chương trình"
+reason = "Đây là `public`."
+
+
+[[question]]
+code = "C07-03"
+level = 2
+prompt = """
+`SinhVien` kế thừa `Nguoi`. Khi chạy `new SinhVien()`, thứ tự nào đúng?
+"""
+answer = "Hàm tạo của `Nguoi` chạy xong rồi tới thân hàm tạo của `SinhVien`"
+explanation = """
+Phần của lớp cha phải sẵn sàng trước, vì lớp con có thể dùng dữ liệu của lớp cha trong hàm tạo.
+"""
+key_points = [
+  "Cha trước, con sau",
+  "Hủy theo thứ tự ngược lại",
+]
+source = { lecture = "BG05", at = "33–34" }
+
+[[question.wrong]]
+text = "Hàm tạo của `SinhVien` chạy xong rồi mới tới hàm tạo của `Nguoi`"
+reason = "Ngược thứ tự. Đây là thứ tự khi hủy."
+
+[[question.wrong]]
+text = "Chỉ hàm tạo của `SinhVien` chạy, vì hàm tạo không được kế thừa"
+reason = "Không kế thừa nhưng vẫn được gọi, tự động hoặc qua `base`."
+
+[[question.wrong]]
+text = "Hai hàm tạo chạy theo thứ tự khai báo lớp trong tệp"
+reason = "Vị trí khai báo không ảnh hưởng."
+
+
+[[question]]
+code = "C07-04"
+level = 2
+prompt = """
+Lớp `Person` có trường `private string name` và `public string GetName()`. Trong lớp con `Employee`, viết thế nào để dùng được tên?
+"""
+answer = "Gọi `GetName()`"
+explanation = """
+`name` là `private` nên lớp con không đọc trực tiếp. Dữ liệu vẫn nằm trong đối tượng, đọc qua phương thức `public` của lớp cha.
+"""
+key_points = [
+  "Lớp con không thấy `private` của cha",
+  "Phương thức được kế thừa vẫn đọc được trường đó",
+]
+source = { lecture = "BG05", at = "24–28" }
+
+[[question.wrong]]
+text = "Viết thẳng `name`, vì lớp con có mọi thứ của lớp cha"
+reason = "Trình biên dịch báo lỗi truy cập."
+
+[[question.wrong]]
+text = "Viết `base.name` để chỉ rõ là của lớp cha"
+reason = "`base` không mở được thành viên `private`."
+
+[[question.wrong]]
+text = "Khai báo lại `private string name` trong `Employee`"
+reason = "Đây là một trường khác, không chứa tên đã đặt ở `Person`."
+
+
+[[question]]
+code = "C07-05"
+level = 3
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+class A { public A() { Console.Write("A"); } }
+class B : A { public B() { Console.Write("B"); } public B(int x) { Console.Write("x"); } }
+class C : B { public C() : base(1) { Console.Write("C"); } }
+// Main
+C c = new C();
+B b = new B();
+```
+"""
+expect = "AxCAB"
+answer = "`AxCAB`"
+explanation = """
+`new C()` chạy `A`, rồi `B(int)` do `base(1)`, rồi thân của `C`. `new B()` chạy `A` rồi `B()`.
+"""
+key_points = [
+  "Chuỗi khởi tạo đi từ gốc xuống",
+  "`base(...)` chọn hàm tạo nào của lớp cha",
+]
+source = { lecture = "BG05", at = "33–34" }
+
+[[question.wrong]]
+text = "`ABCAB`"
+reason = "`base(1)` chọn hàm tạo có tham số, in `x`."
+
+[[question.wrong]]
+text = "`CxABA`"
+reason = "Thứ tự bị đảo, lớp gốc phải chạy trước."
+
+[[question.wrong]]
+text = "`xCAB`"
+reason = "`B(int)` vẫn gọi hàm tạo của `A` trước."
+
+
+[[question]]
+code = "C07-06"
+level = 3
+prompt = """
+Biên dịch đoạn C# sau thì điều gì xảy ra?
+
+```csharp
+class TuGiac {
+    protected int canh;
+    public TuGiac(int canh) { this.canh = canh; }
+}
+class HinhVuong : TuGiac {
+    public HinhVuong() { Console.WriteLine("vuong"); }
+}
+// Main
+HinhVuong h = new HinhVuong();
+```
+"""
+expect = "CS1729"
+answer = "Lỗi, vì `TuGiac` không có hàm tạo không tham số để gọi tự động"
+explanation = """
+`HinhVuong()` không ghi `: base(...)` nên trình biên dịch tìm `TuGiac()`. Hàm tạo đó không còn vì `TuGiac` đã tự khai báo hàm tạo có tham số (lỗi `CS1729`).
+"""
+key_points = [
+  "Không ghi `base` thì gọi hàm tạo không tham số của cha",
+  "Cha không có thì con phải ghi `: base(...)`",
+]
+source = { lecture = "BG05", at = "34–36" }
+
+[[question.wrong]]
+text = "In ra `vuong`, và `canh` nhận giá trị mặc định 0"
+reason = "Phần của lớp cha không được bỏ qua."
+
+[[question.wrong]]
+text = "Lỗi, vì `canh` là `protected` nên lớp con không thấy được"
+reason = "Lớp con thấy được `protected`."
+
+[[question.wrong]]
+text = "Lỗi, vì lớp con phải có cùng danh sách tham số hàm tạo với lớp cha"
+reason = "Tham số có thể khác nhau, miễn là gọi được `base`."
+
+
+[[question]]
+code = "C07-07"
+level = 4
+prompt = """
+Lớp ngăn xếp được viết bằng cách kế thừa `List<int>`. Đoạn C# in ra gì, và bài học là gì?
+
+```csharp
+class NganXep : List<int> {
+    public void Day(int x) { Add(x); }
+    public int Lay() { int x = this[Count - 1]; RemoveAt(Count - 1); return x; }
+}
+// Main
+NganXep s = new NganXep();
+s.Day(1); s.Day(2);
+s.Insert(0, 9); s.RemoveAt(2);
+Console.WriteLine(s.Lay() + " " + s.Lay());
+```
+"""
+expect = "1 9"
+answer = "`1 9`. Nên để `NganXep` chứa một `List<int>`, không kế thừa nó."
+explanation = """
+Kế thừa mang theo `Insert` và `RemoveAt`, nên bên ngoài chen được vào giữa ngăn xếp. Ngăn xếp không phải là một danh sách tùy ý. Kết tập cho phép chỉ mở ra `Day` và `Lay`.
+"""
+key_points = [
+  "Kế thừa nhận mọi phương thức `public` của cha",
+  "Không có quan hệ \"là một\" thì dùng kết tập",
+]
+source = { lecture = "BG05", at = "16" }
+
+[[question.wrong]]
+text = "`2 1`. Kế thừa an toàn vì `NganXep` chỉ có hai phương thức riêng."
+reason = "Các phương thức của `List<int>` vẫn gọi được và đã làm mất phần tử 2."
+
+[[question.wrong]]
+text = "`1 9`. Nên thêm `sealed` cho `NganXep` để không ai chen vào giữa nữa."
+reason = "`sealed` chỉ cấm tạo lớp con, không ẩn phương thức kế thừa."
+
+[[question.wrong]]
+text = "Lỗi biên dịch, vì lớp con không được gọi `Insert` của lớp cha."
+reason = "`Insert` là `public` nên gọi được từ mọi nơi."
+
+
+[[question]]
+code = "C07-08"
+level = 4
+prompt = """
+Một người vừa là giáo viên vừa trực đón trẻ, và việc trực thay đổi theo từng tuần. Cách mô hình hóa nào hợp lý nhất?
+"""
+answer = "`NhanVien` giữ một danh sách `VaiTro`, thêm bớt được khi chạy"
+explanation = """
+Vai trò là thứ một người *có*, thay đổi theo thời gian. Kế thừa cố định loại ngay lúc tạo đối tượng, và C# không cho kế thừa hai lớp.
+"""
+key_points = [
+  "Thứ thay đổi theo thời gian thì dùng kết tập",
+  "Kế thừa cố định từ lúc tạo đối tượng",
+]
+source = { lecture = "BG05", at = "16" }
+
+[[question.wrong]]
+text = "Lớp `GiaoVienTruc` kế thừa cả `GiaoVien` và `NguoiTruc`"
+reason = "C# chỉ cho kế thừa một lớp cha. Mỗi tổ hợp vai trò lại cần một lớp mới."
+
+[[question.wrong]]
+text = "`NguoiTruc` kế thừa `GiaoVien`, mỗi tuần tạo lại đối tượng của người đến lượt"
+reason = "Phải sao chép dữ liệu mỗi lần đổi, và nhân viên văn phòng cũng có thể trực."
+
+[[question.wrong]]
+text = "Lớp `NhanVien` có thêm trường `laGiaoVien`, `laNguoiTruc`, rồi dùng `if` ở mọi nơi cần phân biệt"
+reason = "Thêm vai trò mới phải sửa lớp và mọi chỗ có `if`."

@@ -1,0 +1,251 @@
+[[question]]
+code = "M09-01"
+level = 1
+prompt = """
+Lỗi "không đủ quyền" trong hệ thống thuộc lớp nào và ứng với mã HTTP nào?
+"""
+answer = "`PermissionDenied`, 403"
+explanation = """
+Mã 401 dành cho chưa đăng nhập hoặc sai mật khẩu, lớp `AuthenticationError`.
+"""
+key_points = [
+  "403: biết là ai nhưng không được phép",
+  "401: chưa xác định được là ai",
+]
+source = { file = "src/shared/errors.py", contains = "class PermissionDenied(AppError):" }
+
+[[question.wrong]]
+text = "`AuthenticationError`, 401"
+reason = "Đây là lỗi đăng nhập hoặc phiên hết hạn."
+
+[[question.wrong]]
+text = "`ValidationError`, 400"
+reason = "Đây là lỗi dữ liệu nhập sai dạng."
+
+[[question.wrong]]
+text = "`BusinessRuleViolation`, 409"
+reason = "Đây là lỗi trái quy tắc nghiệp vụ."
+
+
+[[question]]
+code = "M09-02"
+level = 1
+prompt = """
+Trong `Database.transaction()`, nếu một lệnh ở giữa báo lỗi thì các lệnh ghi trước đó ra sao?
+"""
+answer = "Bị hoàn tác hết"
+explanation = """
+Khối `except` gọi `rollback` rồi ném lỗi tiếp. Giao dịch hoặc thành công trọn vẹn, hoặc không để lại gì.
+"""
+key_points = [
+  "Tất cả hoặc không gì cả",
+  "Hoàn tác xong vẫn ném lỗi tiếp",
+]
+source = { file = "src/infrastructure/database.py", contains = "Một đơn vị công việc: commit khi xong, rollback khi có lỗi bất kỳ." }
+
+[[question.wrong]]
+text = "Vẫn được giữ, chỉ bỏ lệnh lỗi"
+reason = "Muốn vậy phải dùng điểm lưu con `savepoint`."
+
+[[question.wrong]]
+text = "Được giữ trong bộ nhớ chờ thử lại"
+reason = "Không có cơ chế thử lại."
+
+[[question.wrong]]
+text = "Bị khóa cho tới khi quản trị viên xử lý"
+reason = "Kết nối được đóng ngay ở `finally`."
+
+
+[[question]]
+code = "M09-03"
+level = 2
+prompt = """
+Mỗi lớp lỗi có sẵn thuộc tính `status`. Nhờ đó tầng giao diện được lợi gì?
+"""
+answer = "Chỉ cần một `except AppError` cho mọi loại lỗi"
+explanation = """
+Đa hình thay cho chuỗi `if`: mọi lớp con đều trả lời được "mã HTTP là gì". Thêm loại lỗi mới không sửa tầng giao diện.
+"""
+key_points = [
+  "Lỗi tự mang mã HTTP",
+  "Bắt lớp cha là đủ",
+]
+source = { file = "src/shared/errors.py", contains = "Mỗi lớp con gắn sẵn mã HTTP để tầng giao diện trả lỗi mà không cần biết lỗi từ đâu." }
+
+[[question.wrong]]
+text = "Không cần bắt lỗi, Python tự đổi lỗi thành mã HTTP"
+reason = "Python không biết HTTP, vẫn phải bắt và trả về."
+
+[[question.wrong]]
+text = "Người dùng sửa được mã lỗi trong tệp cấu hình"
+reason = "Mã nằm trong mã nguồn."
+
+[[question.wrong]]
+text = "Lỗi chạy nhanh hơn vì không tạo đối tượng ngoại lệ"
+reason = "Vẫn tạo đối tượng ngoại lệ như thường."
+
+
+[[question]]
+code = "M09-04"
+level = 2
+prompt = """
+Cơ sở dữ liệu báo `UNIQUE constraint failed: PHIEU_THU.so_bien_lai`. Người dùng thấy gì?
+"""
+answer = "Câu chung \"Dữ liệu trùng, thiếu tham chiếu…\""
+explanation = """
+`from_database` thấy "constraint failed" thì thay bằng câu chung. Câu do trigger viết sẵn bằng tiếng Việt mới được giữ.
+"""
+key_points = [
+  "Lỗi kỹ thuật đổi thành câu chung",
+  "Không lộ tên bảng, tên cột",
+]
+source = { file = "src/shared/errors.py", contains = "return cls(cls.GENERIC if \"constraint failed\" in raw_message else raw_message)" }
+
+[[question.wrong]]
+text = "Nguyên văn câu tiếng Anh có tên bảng"
+reason = "Người dùng không hiểu, lại lộ cấu trúc dữ liệu."
+
+[[question.wrong]]
+text = "Mã 500 và trang trắng"
+reason = "Lỗi được đổi thành `DataIntegrityError`, mã 409."
+
+[[question.wrong]]
+text = "Không thấy gì, phiếu được lưu với số khác"
+reason = "Hệ thống không tự đổi số biên lai."
+
+
+[[question]]
+code = "M09-05"
+level = 3
+prompt = """
+Bảng `X` có cột `ten` không được trùng, ban đầu trống. Sau đoạn này bảng có những tên nào?
+
+```python
+with db.transaction() as sql:
+    for ten in ("A", "B", "A", "C"):
+        try:
+            with sql.savepoint():
+                sql.insert("X", ten=ten)
+        except AppError:
+            pass
+```
+"""
+answer = "`A`, `B`, `C`"
+explanation = """
+Lần chèn `A` thứ hai bị từ chối, điểm lưu hoàn tác riêng lần đó, vòng lặp chạy tiếp. Cuối cùng giao dịch `commit`.
+"""
+key_points = [
+  "`savepoint` hoàn tác một phần",
+  "Lỗi được bắt nên giao dịch vẫn hoàn tất",
+]
+source = { file = "src/infrastructure/database.py", contains = "def savepoint(self, name=\"buoc\"):" }
+
+[[question.wrong]]
+text = "Không có tên nào"
+reason = "Lỗi đã được bắt trong vòng lặp nên giao dịch không bị hoàn tác."
+
+[[question.wrong]]
+text = "`A`, `B`"
+reason = "Vòng lặp vẫn chạy tiếp sau khi bắt lỗi."
+
+[[question.wrong]]
+text = "`A`, `B`, `A`, `C`"
+reason = "Ràng buộc không trùng chặn `A` thứ hai."
+
+
+[[question]]
+code = "M09-06"
+level = 3
+prompt = """
+Đoạn sau in ra gì?
+
+```python
+try:
+    raise StaleState("Trạng thái đã đổi.")
+except ValidationError:
+    print("nhap sai")
+except BusinessRuleViolation as loi:
+    print("nghiep vu", loi.status)
+except AppError:
+    print("loi khac")
+```
+"""
+answer = "`nghiep vu 409`"
+explanation = """
+`StaleState` kế thừa `BusinessRuleViolation` nên khớp nhánh thứ hai, và thừa hưởng `status` 409. Chỉ một nhánh chạy.
+"""
+key_points = [
+  "`except` khớp theo quan hệ kế thừa",
+  "Thuộc tính lớp được thừa hưởng",
+]
+source = { file = "src/shared/errors.py", contains = "class StaleState(BusinessRuleViolation):" }
+
+[[question.wrong]]
+text = "`loi khac`"
+reason = "Nhánh `BusinessRuleViolation` đứng trước và đã khớp."
+
+[[question.wrong]]
+text = "`nghiep vu 500`"
+reason = "`status` được thừa hưởng từ lớp cha gần nhất có khai báo."
+
+[[question.wrong]]
+text = "`nghiep vu 409` rồi `loi khac`"
+reason = "Mỗi lần chỉ một nhánh `except` chạy."
+
+
+[[question]]
+code = "M09-07"
+level = 4
+prompt = """
+Quy tắc "phiên báo cáo đã gửi thì không sửa tệp đính kèm" có cả ở dịch vụ lẫn trigger. Thầy hỏi có thừa không. Trả lời nào hợp lý nhất?
+"""
+answer = "Không: dịch vụ báo lỗi dễ hiểu, trigger chặn mọi đường ghi còn sót"
+explanation = """
+Trigger đúng cả khi có đoạn mã mới quên kiểm tra. Cái giá là quy tắc ở hai nơi, đổi thì phải đổi cả hai.
+"""
+key_points = [
+  "Hai lớp bảo vệ có mục đích khác nhau",
+  "Phải giữ hai nơi khớp nhau",
+]
+source = { file = "src/shared/errors.py", contains = "class DataIntegrityError(BusinessRuleViolation):" }
+
+[[question.wrong]]
+text = "Có: chỉ cần trigger, vì câu lỗi của trigger luôn chỉ đúng ô nhập bị sai"
+reason = "Trigger không biết trường nào trên biểu mẫu."
+
+[[question.wrong]]
+text = "Có: chỉ cần dịch vụ, vì mọi đoạn mã ghi dữ liệu đều tự động đi qua dịch vụ đó"
+reason = "Đoạn mã khác vẫn ghi được qua kho."
+
+[[question.wrong]]
+text = "Không: trigger chạy nhanh nên bù lại thời gian kiểm tra ở dịch vụ"
+reason = "Lý do là an toàn, không phải tốc độ."
+
+
+[[question]]
+code = "M09-08"
+level = 4
+prompt = """
+`SqlGateway.insert` ghép tên bảng và tên cột vào câu SQL bằng f-string, còn giá trị dùng `?`. Có nguy cơ chèn SQL không?
+"""
+answer = "Không, vì mọi tên đều qua `_identifier`, chỉ nhận chữ, số, gạch dưới"
+explanation = """
+Tên không truyền được bằng `?` nên phải kiểm tra trước khi ghép. Tên như `X; DROP TABLE X` báo `ValueError`.
+"""
+key_points = [
+  "Giá trị dùng `?`, tên dùng danh sách ký tự cho phép",
+  "f-string chỉ an toàn khi đầu vào đã kiểm tra",
+]
+source = { file = "src/infrastructure/database.py", contains = "if not isinstance(name, str) or not _IDENTIFIER.fullmatch(name):" }
+
+[[question.wrong]]
+text = "Có, vì mọi f-string trong câu SQL đều chèn được"
+reason = "Nguy cơ phụ thuộc phần được ghép, ở đây đã lọc."
+
+[[question.wrong]]
+text = "Không, vì SQLite tự từ chối mọi câu có dấu chấm phẩy"
+reason = "Không nên dựa vào điều này, và tên độc hại không nhất thiết cần chấm phẩy."
+
+[[question.wrong]]
+text = "Có, vì giá trị trong `?` vẫn được ghép thẳng vào chuỗi trước khi chạy"
+reason = "Tham số `?` được truyền riêng, không ghép vào câu lệnh."

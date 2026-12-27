@@ -1,5 +1,41 @@
 # Nhật ký kiểm tra
 
+## 2026-12-25 · Kiểm thử trang ôn tập (`on-tap/`)
+
+### Phạm vi
+
+- Chỉ trang ôn tập cá nhân. `src/`, `prototype/`, `database/` không đổi.
+- Chạy lại 430 test, thử sự cố máy chủ và thao tác lạ trên Chrome, rồi cố ý làm hỏng 36 chỗ trên bản sao để đo bộ test. Sau khi bù test, 35 chỗ bị bắt; chỗ còn lại (`lowest` trong `share`) không làm đổi kết quả.
+- Kết quả: 462 test đạt. Các test lưu bài được lặp 24 lần.
+
+### Lỗi tìm thấy, đã sửa
+
+| Lỗi | Test |
+| --- | --- |
+| Lần lưu cũ hỏng được thử lại sau và đè lên chữ mới đã lưu | `test_newest_text_wins_when_an_older_save_fails` |
+| Kiểm tra câu ở thẻ thứ hai làm mất phần giải thích viết ở thẻ thứ nhất | `test_check_keeps_text_written_in_another_tab` |
+| Đánh dấu ý chính rồi đóng thẻ ngay thì mất dấu cuối | `test_closing_at_once_still_saves_key_points` |
+| Chưa lưu được mà đóng thẻ thì không được hỏi lại | `test_closing_asks_only_when_saving_failed` |
+| COMMIT bị khóa để lại giao dịch mở, mọi lần ghi sau đều hỏng | `test_locked_file_is_reported_and_writing_works_again` |
+| `--db` trỏ vào CSDL khác thì tạo bảng trong đó | `test_database_of_another_program_is_left_alone` |
+| Chuỗi dài không dấu cách làm trang tràn ngang | `test_long_text_without_spaces_fits_phone` |
+| Bộ lọc lạ trên địa chỉ làm hỏng trang lịch sử | `test_history_ignores_unknown_filter` |
+| Cổng sai hoặc tệp lịch sử hỏng thì in lỗi thô | `test_start.py` |
+| Trang kết quả có nhiều phần tử trùng `id` | `test_result_page_has_no_duplicate_ids` |
+
+### Ca biên đã kiểm
+
+- Cổng: -1, 0, 65535 cộng 1, rỗng, chữ, số thập phân, chữ số lạ, cổng bận.
+- Tệp lịch sử: rỗng, thư mục, tệp rác, thiếu một bảng, của chương trình khác, chỉ đọc, bị giữ để đọc, bị giữ để ghi, đường dẫn có dấu.
+- Máy chủ: tắt đột ngột giữa lúc ghi, hai máy chủ một tệp, 60 kết nối treo, 150 yêu cầu, 400 phiên với 40.000 câu đã làm (mỗi trang không quá 0,6 giây).
+- Trình duyệt: đổi đáp án 40 lần, bấm Enter dồn dập, đóng hoặc tải lại ngay sau khi gõ, Back và Forward, hai thẻ, máy chủ tắt rồi bật lại, hết giờ thi khi đang gõ, thẻ HTML và emoji trong phần giải thích.
+
+### Chưa kiểm chứng
+
+- Firefox, Safari, điện thoại thật và trình đọc màn hình.
+- Ổ đĩa đầy.
+- Phần chữ gõ trong khoảng 0,6 giây cuối trước khi hết giờ thi có thể không kịp lưu.
+
 ## 2026-12-25 · Sửa E03 đến E16
 
 ### Phạm vi
@@ -1035,3 +1071,50 @@ Test sửa: unit test gửi báo cáo dùng kho giả, nay khai thêm ghi chú d
 - Báo cáo thu toàn trường có rất nhiều khoản nợ: chưa đo thời gian mở màn hình.
 - Mở tệp tải về bằng phần mềm văn phòng thật.
 - Chọn tệp bằng hộp thoại của trình duyệt. Khi thử, tệp được gán vào ô chọn bằng mã.
+
+## Đối chiếu checklist nhóm 02 người (27/12/2026)
+
+Phạm vi: sheet "Nhóm 02 người", 20 tiêu chí, trên nhánh `ui-ux` (`072201f`), có so với `origin/main` (`af3c0de`). Chỉ kiểm, không sửa mã. **Kết luận: chưa đáp ứng hoàn toàn.** Phần chạy được và kiểm thử đạt; hồ sơ thiết kế, đóng gói và dữ liệu mẫu còn thiếu.
+
+### Điểm chưa đạt
+
+| Tiêu chí | Thiếu | Căn cứ |
+|---|---|---|
+| 1.1, 3.1 | UC-09 đặc tả trả trẻ theo nhóm nhưng mã chỉ có `group_arrival`. Chưa có lệnh khóa kỳ chuyên cần (F1.3.4) và nhắc nợ (F1.6.5) | Danh sách `ACTIONS`, `ma-tran-chuc-nang.md` |
+| 1.2 | Chỉ xuất XLSX và CSV, chưa có PDF | Gọi `export(..., "pdf")` bị từ chối |
+| 1.3 | Seed 357 dòng nhưng 2 kỳ thu, 2 biên lai, 4 dòng chuyên cần; không có bảng thu nháp hay chờ duyệt. Tổng hợp toàn trường chỉ có 1 dòng, giá trị 0 | CSDL dựng mới từ bản sao sạch |
+| 1.4 | `main` và `ui-ux` rẽ nhánh (4 và 3 commit riêng), gộp thử xung đột 11 tệp. 81/88 commit nằm trong 26/11–02/12. Chưa có video. Slide mới chưa commit | `git merge-tree`, `git log` |
+| 2.3 | Truy vấn lặp theo số trẻ: MH-08 từ 21 lên 78 câu, MH-09 từ 22 lên 43, MH-10 từ 19 lên 38; Việc chờ duyệt 201 câu. Thời gian vẫn khoảng 10 ms mỗi màn | Đếm câu SQL trên seed nhỏ và seed 26 trẻ |
+| 2.4 | Tên màn hình `mh-NN`, không theo `frm…_dm_`, `frm…_nv_` của tài liệu hướng dẫn | Trang 24 của PDF |
+| 4.1 | Biểu đồ lớp là lớp phân tích theo bảng, không có phương thức, chỉ có liên kết thường. ERD thiếu 6 bảng, biểu đồ lớp thiếu 16 bảng so với schema | So tên bảng tự động |
+| 4.2 | 2 sơ đồ trạng thái, đều của TV2; không có sơ đồ tuần tự, TV1 chưa có sơ đồ nào | Tìm trong `docs/` |
+| 4.3 | Chưa có Package Diagram | Tìm trong `docs/` |
+| 4.5 | Tầng data của TV2 đọc thẳng 13 bảng của TV1, TV1 đọc 8 bảng của TV2. Chỉ đọc, không ghi chéo. `test_architecture.py` chỉ kiểm import nên không thấy | Quét `FROM`/`JOIN` |
+| 5.1 | Chưa có một ma trận mã ca kiểm thử chung ghi rõ TV1/TV2 | `docs/` |
+
+### Biên và lỗi tiêm đã kiểm
+
+Tám lỗi tiêm vào bản sao, chạy `tests/`: trần sĩ số `<` thành `<=`, khóa 09:00, nghỉ ngắn 5 ngày, giờ đón bằng giờ trả, đến muộn đúng mốc, tắt rollback, bỏ kiểm tra vai, cho tự duyệt. Cả 8 đều có test đỏ; bản đối chứng không sửa thì xanh.
+
+### Kết quả chạy
+
+- `tests_backend/`: 18.017/18.017.
+- `tests/`, ràng buộc CSDL, test Node: đạt trên cả `ui-ux` (256 test Python) và `main` (252).
+- `tests_e2e/`: 1.122/1.122, không ca bỏ qua.
+
+### Chưa kiểm
+
+- Bản gộp của `main` và `ui-ux`: chưa có nên chưa chạy.
+- Máy không cài sẵn Python; mới thử bản sao sạch trên máy này.
+- Mở tệp Excel bằng phần mềm thật.
+- Phần vấn đáp: Live OCP, đặt breakpoint, hỏi chéo. Tài liệu và test không chứng minh được phần này.
+- Review chéo trên GitHub (máy không có `gh`).
+
+### Bổ sung sơ đồ (27/12/2026)
+
+Đã vẽ [UML lớp](design/uml-lop-he-thong.md) (51 lớp, 71 quan hệ), [6 sơ đồ hành vi](design/so-do-hanh-vi.md) (4 tuần tự, 2 trạng thái, mỗi thành viên 3), [sơ đồ gói](design/so-do-goi.md) và bổ sung 6 bảng còn thiếu vào ERD. Ba dòng 4.1, 4.2, 4.3 và ý "ERD thiếu 6 bảng" ở bảng trên là tình trạng trước khi vẽ.
+
+- UML: tên lớp, thuộc tính, phương thức lấy từ mã. Từng quan hệ được so với đối tượng do `AppScope` tạo ra hoặc với mã nguồn.
+- Tuần tự: chạy 9 tình huống trên CSDL tạm và ghi lại lời gọi. Mọi mũi tên gọi hàm giữa các lớp đều xuất hiện, đúng thứ tự.
+- Trạng thái: thử các bước chuyển bị cấm, đều bị chặn với mã 403 hoặc 409. Mốc khóa ngày: 08:59 bị từ chối, 09:00 được nhận, khóa lần hai bị từ chối.
+- Chưa kiểm: hiển thị trên GitHub, và độ khớp với mã sau khi gộp `main` với `ui-ux`.

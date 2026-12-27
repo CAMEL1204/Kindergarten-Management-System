@@ -1,0 +1,230 @@
+[[question]]
+code = "M05-01"
+level = 1
+prompt = """
+Trong `ApprovalWorkflow`, phương thức nào giữ thứ tự các bước?
+"""
+answer = "`decide`"
+explanation = """
+`decide` gọi lần lượt `load`, `check_scope`, `creators`, `before_approve`, `save`, `after_decision`. Lớp con không viết lại nó.
+"""
+key_points = [
+  "`decide` là phương thức khung",
+  "Lớp con chỉ cài các bước",
+]
+source = { file = "src/shared/approval.py", contains = "Mẫu Template Method: khung chung cho mọi quyết định duyệt hoặc từ chối." }
+
+[[question.wrong]]
+text = "`save`"
+reason = "Đây là bước ghi kết quả, do lớp con cài."
+
+[[question.wrong]]
+text = "`load`"
+reason = "Đây là bước đọc bản ghi, do lớp con cài."
+
+[[question.wrong]]
+text = "`after_decision`"
+reason = "Đây là bước móc chạy cuối cùng."
+
+
+[[question]]
+code = "M05-02"
+level = 1
+prompt = """
+Lớp con của `ApprovalWorkflow` bắt buộc phải cài những phương thức nào?
+"""
+answer = "`load` và `save`"
+explanation = """
+Hai phương thức này có `@abstractmethod`. Khung không thể biết đọc bảng nào và ghi cột nào.
+"""
+key_points = [
+  "Trừu tượng: `load`, `save`",
+  "Các bước còn lại có bản mặc định",
+]
+source = { file = "src/shared/approval.py", contains = "# ---- bước bắt buộc ----" }
+
+[[question.wrong]]
+text = "`decide` và `save`"
+reason = "`decide` đã viết sẵn ở lớp cha."
+
+[[question.wrong]]
+text = "`check_scope` và `creators`"
+reason = "Hai bước móc này có bản mặc định."
+
+[[question.wrong]]
+text = "Mọi phương thức mà `decide` gọi tới"
+reason = "Chỉ hai phương thức là trừu tượng."
+
+
+[[question]]
+code = "M05-03"
+level = 2
+prompt = """
+`before_approve` ở lớp cha không làm gì. Vì sao không để là phương thức trừu tượng?
+"""
+answer = "Nhiều loại duyệt không có điều kiện riêng"
+explanation = """
+Để trừu tượng thì lớp nào cũng phải viết một phương thức rỗng. Bước móc cho lớp con viết khi cần.
+"""
+key_points = [
+  "Bước móc có bản mặc định",
+  "Trừu tượng chỉ dành cho bước không thể đoán trước",
+]
+source = { file = "src/shared/approval.py", contains = "def before_approve(self, actor, record):" }
+
+[[question.wrong]]
+text = "Phương thức trừu tượng không nhận được tham số `actor`"
+reason = "`load` và `save` trừu tượng vẫn nhận tham số."
+
+[[question.wrong]]
+text = "Python chỉ cho mỗi lớp tối đa hai phương thức trừu tượng"
+reason = "Không có giới hạn như vậy."
+
+[[question.wrong]]
+text = "Vì phương thức này chỉ được gọi khi từ chối"
+reason = "Nó chỉ được gọi khi duyệt."
+
+
+[[question]]
+code = "M05-04"
+level = 2
+prompt = """
+`ReportApproval` ghi đè `rejected_status` để trả `REVISE` ("Yêu cầu bổ sung"). Nhờ đâu `decide` không phải sửa?
+"""
+answer = "`decide` hỏi trạng thái qua phương thức, không viết cứng"
+explanation = """
+`decide` gọi `self.rejected_status()`, Python chọn bản của lớp thật. Đây là đa hình.
+"""
+key_points = [
+  "Khung gọi phương thức của `self`",
+  "Bản ghi đè được chọn theo lớp thật",
+]
+source = { file = "src/tv2/services/reports.py", contains = "return REVISE" }
+
+[[question.wrong]]
+text = "`decide` có nhánh riêng cho báo cáo"
+reason = "Khung không biết lớp con nào đang chạy."
+
+[[question.wrong]]
+text = "`ReportApproval` viết lại toàn bộ `decide`"
+reason = "Lớp này chỉ ghi đè vài bước."
+
+[[question.wrong]]
+text = "Trạng thái được đọc từ tệp cấu hình của từng màn hình"
+reason = "Trạng thái nằm trong mã của lớp con."
+
+
+[[question]]
+code = "M05-05"
+level = 3
+prompt = """
+Người lập phiếu mở chính phiếu mình lập, bấm **Từ chối** mà không ghi lý do. Loại duyệt này yêu cầu lý do khi từ chối. Hệ thống báo lỗi gì?
+"""
+answer = "`PermissionDenied` (403): người lập không được tự duyệt"
+explanation = """
+Kiểm tra tự duyệt đứng trước kiểm tra lý do, và áp dụng cho cả duyệt lẫn từ chối.
+"""
+key_points = [
+  "Thứ tự: phạm vi, tự duyệt, lý do, trạng thái",
+  "Từ chối cũng là một quyết định",
+]
+source = { file = "src/shared/approval.py", contains = "allowed(actor.id not in self.creators(record), self.self_approval_message)" }
+
+[[question.wrong]]
+text = "`BusinessRuleViolation` (409): cần lý do từ chối"
+reason = "Bước này đứng sau kiểm tra tự duyệt nên chưa chạy tới."
+
+[[question.wrong]]
+text = "`ValidationError` (400): thiếu trường bắt buộc"
+reason = "Lý do khai báo là `ly_do?`, để trống vẫn qua bước làm sạch."
+
+[[question.wrong]]
+text = "Không có lỗi, vì từ chối thì không cần kiểm tra người lập"
+reason = "Người lập bị chặn ở cả hai quyết định."
+
+
+[[question]]
+code = "M05-06"
+level = 3
+prompt = """
+Hai người quản lý cùng mở một phiếu đang chờ. Người thứ nhất duyệt xong. Người thứ hai bấm **Duyệt** trên trang chưa tải lại. Các bước nào của lớp con chạy trong lần bấm thứ hai?
+"""
+answer = "`load`, `check_scope`, `creators` rồi dừng với lỗi 409"
+explanation = """
+Bản ghi nạp lại đã ở trạng thái "Đã duyệt" nên không còn chờ. `before_approve` và `save` không chạy, dữ liệu không bị ghi hai lần.
+"""
+key_points = [
+  "Trạng thái đọc lại từ cơ sở dữ liệu",
+  "Kiểm tra trạng thái đứng trước mọi bước ghi",
+]
+source = { file = "src/shared/approval.py", contains = "rule(record[self.status_field] == self.pending_status, self.stale_message)" }
+
+[[question.wrong]]
+text = "`load`, `check_scope`, `before_approve`, `save`, `after_decision`"
+reason = "Lần duyệt thứ hai sẽ hạch toán hai lần, khung ngăn điều này."
+
+[[question.wrong]]
+text = "Không bước nào, vì giao diện đã khóa nút"
+reason = "Trang chưa tải lại nên nút vẫn còn, máy chủ mới là nơi chặn."
+
+[[question.wrong]]
+text = "`load` rồi dừng với lỗi 404"
+reason = "Phiếu vẫn tồn tại, chỉ đổi trạng thái."
+
+
+[[question]]
+code = "M05-07"
+level = 4
+prompt = """
+`VoucherApproval` hạch toán trong `after_decision` chứ không trong `before_approve`. Nếu chuyển việc hạch toán lên `before_approve` thì sai ở đâu?
+"""
+answer = "Bút toán được ghi khi chứng từ còn \"Chờ duyệt\""
+explanation = """
+Hợp đồng của `AdjustmentVoucher.post` yêu cầu chỉ gọi sau khi chứng từ đã duyệt. Số liệu tính từ chứng từ đã duyệt sẽ chưa có phiếu này.
+"""
+key_points = [
+  "`save` đổi trạng thái trước, `after_decision` làm việc sau",
+  "Thứ tự là một phần của hợp đồng",
+]
+source = { file = "src/tv2/services/payments.py", contains = "def after_decision(self, actor, voucher, approved):" }
+
+[[question.wrong]]
+text = "Chứng từ bị từ chối cũng được hạch toán"
+reason = "`before_approve` chỉ chạy khi duyệt nên không có chuyện này."
+
+[[question.wrong]]
+text = "`before_approve` không nhận được `voucher` nên báo lỗi"
+reason = "Phương thức này nhận cả `actor` và bản ghi."
+
+[[question.wrong]]
+text = "Lỗi khi hạch toán sẽ không hoàn tác được"
+reason = "Cả hai bước nằm trong cùng giao dịch nên đều hoàn tác được."
+
+
+[[question]]
+code = "M05-08"
+level = 4
+prompt = """
+Trường đổi quy định: phiếu nhận trẻ hộ cần **hai** người duyệt khác nhau. Phương án nào ít rủi ro nhất?
+"""
+answer = "Thêm trạng thái chờ lần hai, `creators` gồm cả người duyệt lần một"
+explanation = """
+Mỗi lần duyệt vẫn đi đúng khung và vẫn chặn tự duyệt. Khung chung và các loại duyệt khác không đổi.
+"""
+key_points = [
+  "Đổi trong lớp con, giữ nguyên khung",
+  "Dùng lại cơ chế chặn theo `creators`",
+]
+source = { file = "src/tv2/services/handoff.py", contains = "return (record[\"nguoiLap\"], record[\"nguoi_xac_minh\"])" }
+
+[[question.wrong]]
+text = "Sửa `decide` trong lớp cha để mọi loại duyệt chạy hai vòng"
+reason = "Thay đổi lan sang mọi loại duyệt không yêu cầu hai người."
+
+[[question.wrong]]
+text = "Cho `PickupApproval` ghi đè `decide` và viết lại toàn bộ thứ tự"
+reason = "Mất sự bảo đảm rằng mọi quyết định kiểm tra giống nhau."
+
+[[question.wrong]]
+text = "Bỏ `creators` để người duyệt lần một được duyệt tiếp lần hai"
+reason = "Trái với yêu cầu hai người khác nhau, và người lập cũng tự duyệt được."

@@ -17,6 +17,7 @@ Hệ thống thông tin quản lý trường mầm non: hồ sơ trẻ, xếp l�
 | Khảo sát nghiệp vụ 01 đến 09 | [docs/survey/](docs/survey/) |
 | Phân tích: use case, BFD, DFD, ERD, truy vết | [docs/analysis/README.md](docs/analysis/README.md) |
 | Thiết kế màn hình | [docs/design/screen-map.md](docs/design/screen-map.md) |
+| Thiết kế lớp, sơ đồ tuần tự, trạng thái và gói | [UML lớp](docs/design/uml-lop-he-thong.md), [sơ đồ hành vi](docs/design/so-do-hanh-vi.md), [sơ đồ gói](docs/design/so-do-goi.md) |
 | Nhật ký rà soát | [docs/AUDIT_LOG.md](docs/AUDIT_LOG.md) |
 | Hướng dẫn xây dựng HTTTQL và checklist chấm bài | `HuongdanXDHTTTQLv1_1 (1).pdf`, `Checklist_BTL_HTTTQL_v2026 (1).xlsx` |
 
@@ -62,6 +63,8 @@ Mọi tài khoản demo dùng chung một mật khẩu ban đầu (`demo.initial
 Máy chủ cục bộ mặc định yêu cầu đăng nhập bằng tài khoản và mật khẩu. Dữ liệu trong `database/seed_demo_rosters.sql` được áp dụng khi máy chủ khởi động, kể cả với CSDL demo đã có. Trong năm học 2026–2027, An phụ trách lớp A, Hà phụ trách lớp B và Mai phụ trách lớp C. Ca chủ nhiệm là 07:00–17:30. Ngày 16/10/2026 vẫn hiển thị Hà nghỉ phép theo đơn đã duyệt.
 
 ## Kiến trúc
+
+Xem hình tại [sơ đồ gói](docs/design/so-do-goi.md) và [UML lớp](docs/design/uml-lop-he-thong.md).
 
 ```text
 src/

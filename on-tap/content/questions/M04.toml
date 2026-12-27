@@ -1,0 +1,243 @@
+[[question]]
+code = "M04-01"
+level = 1
+prompt = """
+Trong mã của nhóm, mỗi thao tác trên màn hình được biểu diễn bằng đối tượng của lớp nào?
+"""
+answer = "`ActionSpec`"
+explanation = """
+Đối tượng này giữ màn hình, khóa, tiêu đề, vai trò, các trường và đích xử lý.
+"""
+key_points = [
+  "`ActionSpec` là lệnh trong mẫu Command",
+  "Lệnh là dữ liệu, không phải đoạn mã rời",
+]
+source = { file = "src/shared/commands.py", contains = "Mẫu Command: mỗi thao tác trên màn hình là một ActionSpec." }
+
+[[question.wrong]]
+text = "`FieldSpec`"
+reason = "Lớp này mô tả một trường nhập."
+
+[[question.wrong]]
+text = "`EventBus`"
+reason = "Lớp này chuyển sự kiện giữa các dịch vụ."
+
+[[question.wrong]]
+text = "`Actor`"
+reason = "Lớp này mô tả người đang thao tác."
+
+
+[[question]]
+code = "M04-02"
+level = 1
+prompt = """
+Trong khai báo lệnh, trường viết là `("ghi_chu?", "Ghi chú")`. Dấu `?` nghĩa là gì?
+"""
+answer = "Trường không bắt buộc"
+explanation = """
+`FieldSpec` bỏ dấu `?` khỏi tên và đặt `required` là `False`. Để trống thì trường không có trong dữ liệu đã làm sạch.
+"""
+key_points = [
+  "`?` là không bắt buộc",
+  "Tên thật không chứa dấu `?`",
+]
+source = { file = "src/shared/commands.py", contains = "Tên kết thúc bằng '?' là không bắt buộc." }
+
+[[question.wrong]]
+text = "Trường bị ẩn khỏi giao diện"
+reason = "Trường vẫn hiện trong biểu mẫu."
+
+[[question.wrong]]
+text = "Trường nhận giá trị đúng hoặc sai"
+reason = "Kiểu dữ liệu do phần tử thứ ba quy định."
+
+[[question.wrong]]
+text = "Trường được hỏi lại để xác nhận"
+reason = "Không có bước hỏi lại nào."
+
+
+[[question]]
+code = "M04-03"
+level = 2
+prompt = """
+Người gọi gửi thêm trường `nguoi_lap: 99` vào lệnh lập chứng từ. Điều gì xảy ra với trường này?
+"""
+answer = "Bị bỏ, vì lệnh không khai báo nó"
+explanation = """
+`ActionSpec.clean` duyệt các trường đã khai báo, không duyệt dữ liệu gửi lên. Người lập luôn lấy từ `actor.id`.
+"""
+key_points = [
+  "Chỉ giữ trường đã khai báo",
+  "Không giả được người lập",
+]
+source = { file = "src/shared/commands.py", contains = "if value is not None:" }
+
+[[question.wrong]]
+text = "Được lưu, vì là số nguyên hợp lệ"
+reason = "Trường không khai báo không đi tới dịch vụ."
+
+[[question.wrong]]
+text = "Báo `ValidationError` vì có trường lạ"
+reason = "Trường lạ bị bỏ qua, không báo lỗi."
+
+[[question.wrong]]
+text = "Được so với `actor.id`, khác nhau thì báo `PermissionDenied`"
+reason = "Không có phép so sánh nào như vậy."
+
+
+[[question]]
+code = "M04-04"
+level = 2
+prompt = """
+Đăng ký hai lệnh trùng màn hình và khóa thì báo `ValueError`, không phải `ValidationError`. Vì sao hợp lý?
+"""
+answer = "Đây là lỗi của người viết mã, không phải của người dùng"
+explanation = """
+`ValidationError` được đổi thành mã 400 cho người dùng sửa dữ liệu. Lệnh trùng phải lộ ra ngay khi máy chủ khởi động.
+"""
+key_points = [
+  "`AppError` dành cho lỗi báo người dùng",
+  "Lỗi cấu hình mã nên dừng sớm",
+]
+source = { file = "src/shared/commands.py", contains = "raise ValueError(f\"Lệnh trùng: MH-{spec.screen} {spec.key}\")" }
+
+[[question.wrong]]
+text = "`ValueError` có mã HTTP 400, còn `ValidationError` không có mã"
+reason = "Ngược lại: chỉ các lớp `AppError` mới gắn mã HTTP."
+
+[[question.wrong]]
+text = "`ValidationError` chỉ dùng được bên trong tầng miền"
+reason = "`commands.py` thuộc phần dùng chung và cũng dùng `ValidationError`."
+
+[[question.wrong]]
+text = "`ValueError` được Python tự bỏ qua nên máy chủ vẫn chạy tiếp"
+reason = "Không ai bắt thì máy chủ dừng khởi động."
+
+
+[[question]]
+code = "M04-05"
+level = 3
+prompt = """
+Đoạn sau in ra gì?
+
+```python
+a = FieldSpec("so_tien", "Số tiền", "number")
+b = FieldSpec("giam?", "Khoản giảm", "count")
+print(a.clean(" 15 "), b.clean("0"), b.clean(""))
+```
+"""
+answer = "`15 0 None`"
+explanation = """
+Chuỗi số được cắt khoảng trắng và đổi thành số nguyên. `count` cho phép 0. Trường không bắt buộc để trống thì trả `None`.
+"""
+key_points = [
+  "`number` từ 1, `count` từ 0",
+  "Trống và không bắt buộc cho `None`",
+]
+source = { file = "src/shared/commands.py", contains = "lowest = 1 if self.kind == \"number\" else 0" }
+
+[[question.wrong]]
+text = "`\" 15 \" 0 None`"
+reason = "`clean` cắt khoảng trắng rồi đổi thành số."
+
+[[question.wrong]]
+text = "`15 0 0`"
+reason = "Để trống khác với nhập số 0."
+
+[[question.wrong]]
+text = "`15`, rồi báo `ValidationError` ở `b.clean(\"0\")`"
+reason = "Chỉ kiểu `number` mới không nhận 0."
+
+
+[[question]]
+code = "M04-06"
+level = 3
+prompt = """
+Sổ `c` đang có ba lệnh. Đoạn sau cho kết quả gì?
+
+```python
+c = ActionCatalog()
+c.register(a1, a2).register(a3)
+print(len(c), [s.key for s in c][0] == a1.key)
+c.find("13", "khong_co")
+```
+"""
+answer = "In `3 True`, rồi báo `NotFound`"
+explanation = """
+`register` trả về `self` nên gọi nối tiếp được. `__len__` và `__iter__` cho phép dùng `len` và `for`. `find` không trả `None` mà báo lỗi 404.
+"""
+key_points = [
+  "Trả `self` để gọi nối tiếp",
+  "Phương thức đặc biệt cho lớp hành xử như tập hợp",
+]
+source = { file = "src/shared/commands.py", contains = "def __iter__(self):" }
+
+[[question.wrong]]
+text = "In `3 True`, rồi trả về `None`"
+reason = "`find` báo `NotFound` khi không có lệnh."
+
+[[question.wrong]]
+text = "Báo `AttributeError` ở lần `register` thứ hai"
+reason = "`register` trả về chính sổ lệnh nên gọi tiếp được."
+
+[[question.wrong]]
+text = "Báo `TypeError` ở `len(c)`, vì `ActionCatalog` không kế thừa `list`"
+reason = "Chỉ cần có phương thức `__len__`."
+
+
+[[question]]
+code = "M04-07"
+level = 4
+prompt = """
+Cần thêm kiểu trường "danh sách ngày" (nhiều ngày, không trùng). Cách làm nào hợp với thiết kế hiện có?
+"""
+answer = "Viết lớp con của `FieldSpec`, ghi đè `clean` và `describe`"
+explanation = """
+`ActionSpec` gọi `clean` qua kiểu chung nên không phải sửa, giống cách `FileField` và `RowsField` đã làm. Giao diện cần thêm cách vẽ kiểu mới.
+"""
+key_points = [
+  "Mở rộng bằng lớp con",
+  "`ActionSpec` không cần biết loại trường",
+]
+source = { file = "src/shared/commands.py", contains = "class RowsField(FieldSpec):" }
+
+[[question.wrong]]
+text = "Thêm nhánh `if field.kind == \"days\"` trong `ActionSpec.clean`"
+reason = "Biến lớp chung thành nơi phải biết mọi loại trường."
+
+[[question.wrong]]
+text = "Khai báo trường kiểu `text` rồi mỗi dịch vụ tự tách chuỗi ngày"
+reason = "Mỗi dịch vụ lặp lại phần kiểm tra và báo lỗi khác nhau."
+
+[[question.wrong]]
+text = "Sửa `FieldSpec.clean` để mọi trường nhận được cả danh sách"
+reason = "Trường số và chữ sẽ nhận nhầm danh sách."
+
+
+[[question]]
+code = "M04-08"
+level = 4
+prompt = """
+Giao diện chỉ hiện nút mà `visible(màn hình, vai trò)` trả về. Có bạn nói: "Đã ẩn nút rồi thì `run_action` không cần `require_role` nữa." Nhận xét nào đúng?
+"""
+answer = "Sai: người gọi thẳng API không đi qua giao diện"
+explanation = """
+Ẩn nút giúp dễ dùng, còn chặn quyền phải ở máy chủ. Cả hai đọc cùng một `ActionSpec.roles` nên không lệch nhau.
+"""
+key_points = [
+  "Giao diện không phải ranh giới bảo mật",
+  "Một nơi khai báo vai trò, hai nơi dùng",
+]
+source = { file = "src/shared/commands.py", contains = "def visible(self, screen, role):" }
+
+[[question.wrong]]
+text = "Đúng: không có nút thì không thể gửi được lệnh đó"
+reason = "Ai cũng có thể tự gửi yêu cầu HTTP bằng công cụ khác."
+
+[[question.wrong]]
+text = "Đúng: `visible` đã xóa lệnh khỏi sổ đối với vai trò không được phép"
+reason = "`visible` chỉ lọc danh sách trả về, sổ lệnh không đổi."
+
+[[question.wrong]]
+text = "Sai: `require_role` cần thiết để giao diện biết hiện nút nào"
+reason = "Giao diện dùng `visible`, còn `require_role` để chặn lúc chạy."

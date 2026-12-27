@@ -1,0 +1,160 @@
+% Phần mở đầu dùng chung: gói, màu, macro khung HUST. Được \input từ main.tex.
+\usepackage{graphicx}
+\usepackage{fontspec}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,shapes.multipart}
+\usepackage[absolute,overlay]{textpos}
+\setlength{\TPHorizModule}{1mm}
+\setlength{\TPVertModule}{1mm}
+
+\setsansfont{Calibri}
+\setmainfont{Calibri}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=6mm,text margin right=6mm}
+
+% Màu lấy từ khung nền HUST
+\definecolor{hustred}{HTML}{BE1E2D}
+\definecolor{hustgold}{HTML}{E39D0B}
+\definecolor{hustlight}{HTML}{FBECEE}
+\definecolor{ink}{HTML}{262626}
+\definecolor{muted}{HTML}{6B6B6B}
+\definecolor{line}{HTML}{D9D9D9}
+\setbeamercolor{normal text}{fg=ink}
+
+\newcommand{\assetdir}{hust_powerpoint_template_part03-assets}
+\newcommand{\bgimg}[1]{%
+  \setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{\assetdir/slide-#1.png}}}
+\newcommand{\at}[2]{($(current page.north west)+(#1,-#2)$)}
+
+% Che số trang in sẵn trong ảnh nền, in số trang thật
+\newcommand{\pageno}{%
+  \fill[white] \at{150.5mm}{85.0mm} rectangle ++(7mm,-4.2mm);
+  \node[text=hustred,font=\bfseries\fontsize{9}{9}\selectfont] at \at{154.4mm}{87.2mm} {\insertframenumber};}
+
+% Trang nội dung: nền 5 (dải đỏ cho tiêu đề, dải vàng cho câu dẫn)
+% #1 tiêu đề, #2 câu dẫn, #3 nguồn, #4 nội dung
+\NewDocumentCommand{\ContentSlide}{m m m +m}{%
+  {\bgimg{5}
+  \begin{frame}[plain,t]
+    \begin{tikzpicture}[remember picture,overlay]
+      \pageno
+      \node[anchor=west,text=white,font=\bfseries\fontsize{15}{15}\selectfont] at \at{6mm}{4.3mm} {#1};
+      \fill[white] \at{0mm}{9.5mm} rectangle \at{160mm}{15mm};% bỏ dải vàng của nền, #2 không còn hiển thị
+      \node[anchor=south west,text=muted,font=\fontsize{5.5}{6}\selectfont,inner sep=0] at \at{48mm}{83.0mm} {Nguồn: #3};
+    \end{tikzpicture}%
+    \begin{textblock*}{148mm}(6mm,13mm)
+      \fontsize{8.5}{10.5}\selectfont #4\par
+    \end{textblock*}
+  \end{frame}}}
+
+% Ảnh chụp trang web, cắt theo khung rộng #2 cao #3
+\newcommand{\shot}[3]{%
+  \begin{tikzpicture}
+    \begin{scope}
+      \clip (0,0) rectangle (#2,#3);
+      \node[anchor=north west,inner sep=0] at (0,#3) {\includegraphics[width=#2]{img/#1}};
+    \end{scope}
+    \draw[line,line width=0.4pt] (0,0) rectangle (#2,#3);
+  \end{tikzpicture}}
+
+\newcommand{\ucx}{{\fontspec{Segoe UI Symbol}★}}
+\newcommand{\hd}[1]{\textcolor{white}{\bfseries #1}}
+\newcommand{\qt}[1]{\tikz[baseline=(t.base)]\node[fill=hustlight,text=hustred,font=\bfseries\fontsize{6.5}{7}\selectfont,inner xsep=2pt,inner ysep=1pt,rounded corners=1pt](t){#1};}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{4pt}
+
+
+% ---------- Trang mở đầu một phần (nền 8) ----------
+% #1 số phần, #2 tên phần, #3 các dòng \secitem
+\newcommand{\secitem}[2]{\textcolor{hustred}{\bfseries #1}\enspace #2\\}
+\NewDocumentCommand{\SectionSlide}{m m +m}{%
+  {\bgimg{8}
+  \begin{frame}[plain]
+    \begin{tikzpicture}[remember picture,overlay]
+      \pageno
+      \node[anchor=north west,text=hustgold,font=\bfseries\fontsize{10}{12}\selectfont,inner sep=0] at \at{68mm}{17mm} {PHẦN #1};
+      \node[anchor=north west,text=hustred,font=\bfseries\fontsize{24}{27}\selectfont,inner sep=0] at \at{68mm}{23mm} {#2};
+      \draw[hustgold,line width=1.2pt] \at{68mm}{35mm} -- \at{88mm}{35mm};
+      \node[anchor=north west,text=ink,font=\fontsize{9.5}{15}\selectfont,text width=84mm,inner sep=0] at \at{68mm}{39mm} {#3};
+    \end{tikzpicture}
+  \end{frame}}}
+
+% ---------- Màu theo chủ sở hữu dữ liệu ----------
+% Nền tảng dùng chung (D1), TV1 (D2, D3, D4, D8), TV2 (D5, D6, D7, D9, D10)
+\definecolor{shfill}{HTML}{EDEDED}
+\definecolor{shdraw}{HTML}{7A7A7A}
+\definecolor{tvonefill}{HTML}{FBE3E6}
+\definecolor{tvonedraw}{HTML}{BE1E2D}
+\definecolor{tvtwofill}{HTML}{FCEFD2}
+\definecolor{tvtwodraw}{HTML}{B47A06}
+\newcommand{\ownof}[1]{%
+  \ifcase#1\or\def\own{sh}\or\def\own{tvone}\or\def\own{tvone}\or\def\own{tvone}%
+  \or\def\own{tvtwo}\or\def\own{tvtwo}\or\def\own{tvtwo}\or\def\own{tvone}%
+  \or\def\own{tvtwo}\or\def\own{tvtwo}\fi}
+
+% ---------- Sơ đồ lớp ----------
+\tikzset{
+  clsbase/.style={line width=0.5pt,text width=22.4mm,inner xsep=0.9mm,inner ysep=0.6mm,
+    align=left,anchor=north west,font=\fontsize{5.3}{6.4}\selectfont},
+  assocline/.style={draw=ink!75,line width=0.45pt},
+  mlab/.style={font=\fontsize{4.7}{5}\selectfont,text=ink,inner sep=0.6pt},
+  role/.style={font=\itshape\fontsize{4.7}{5}\selectfont,text=muted,inner sep=0.6pt},
+}
+% \cls{id}{x}{y}{kho D}{tên}{thuộc tính, cách nhau bằng \\}: lớp có thuộc tính, góc trên trái tại (x,-y)
+\newcommand{\cls}[6]{%
+  \ownof{#4}%
+  \node[clsbase,rectangle split,rectangle split parts=2,draw=\own draw,
+        rectangle split part fill={\own fill,white}] (#1) at (#2,-#3)
+    {\textbf{#5}\hfill{\fontsize{4.4}{5}\selectfont D#4}\nodepart{two}#6};}
+% \clsref{id}{x}{y}{kho D}{tên}: lớp đã vẽ đủ ở hình khác, chỉ ghi tên
+\newcommand{\clsref}[5]{%
+  \ownof{#4}%
+  \node[clsbase,draw=\own draw,dashed,fill=\own fill!55] (#1) at (#2,-#3)
+    {\textbf{#5}\hfill{\fontsize{4.4}{5}\selectfont D#4}};}
+% \assoc[tùy chọn đường]{A}{B}{bội số đầu A}{bội số đầu B}[phía nhãn]
+\NewDocumentCommand{\assoc}{O{} m m m m O{auto}}{%
+  \draw[assocline,#1] (#2) -- node[mlab,pos=0.12,#6]{#4} node[mlab,pos=0.88,#6]{#5} (#3);}
+
+% ---------- BFD ----------
+\tikzset{
+  bfdbox/.style={line width=0.6pt,inner sep=1.2mm,anchor=north west,align=left},
+  bfdlink/.style={draw=ink!60,line width=0.5pt},
+}
+
+% ---------- Slide văn bản kèm hình minh họa (phần 4–6) ----------
+% \TextFig{văn bản}{hình}{chú thích hình}: văn bản là nội dung chính (cột trái 84 mm),
+% hình chỉ minh họa (cột phải 58 mm, chú thích nghiêng bên dưới).
+\usetikzlibrary{arrows.meta}
+\newcommand{\para}[2]{{\color{hustred}\bfseries #1}\par\vspace{0.5mm}#2\par\vspace{2.2mm}}
+\NewDocumentCommand{\TextFig}{+m +m m}{%
+  \begin{minipage}[t]{84mm}\vspace{0pt}\raggedright\fontsize{8.3}{10.7}\selectfont #1\end{minipage}\hfill
+  \begin{minipage}[t]{58mm}\vspace{0pt}\raggedright #2\par\vspace{1.2mm}
+    {\fontsize{6.2}{7.4}\selectfont\color{muted}\itshape Hình minh họa · #3}\end{minipage}}
+\newfontfamily\codefont{Consolas}
+\definecolor{codebg}{HTML}{F5F5F2}
+\definecolor{codecm}{HTML}{6B8E23}
+\definecolor{codekw}{HTML}{BE1E2D}
+\definecolor{codest}{HTML}{B47A06}
+\newcommand{\cm}[1]{\textcolor{codecm}{\##1}}
+\newcommand{\kw}[1]{\textcolor{codekw}{#1}}
+\newcommand{\st}[1]{\textcolor{codest}{#1}}
+\newcommand{\ind}[1]{\hspace*{#1em}}
+% \codebox{rộng}{dòng mã kết thúc bằng \\}
+\newcommand{\codebox}[2]{%
+  \tikz[baseline=(current bounding box.north)]\node[anchor=north west,fill=codebg,draw=line,text width=#1,
+    inner sep=1.6mm,align=left,font=\codefont\fontsize{5.9}{7.1}\selectfont]{#2};}
+\newcommand{\U}{\_\allowbreak}
+\newcommand{\lv}[1]{\tikz[baseline=(l.base)]\node[fill=hustred,text=white,font=\bfseries\fontsize{6.4}{7}\selectfont,
+  inner xsep=2.2pt,inner ysep=1pt,rounded corners=1pt](l){#1};}
+\newcommand{\ok}{\textcolor{green!40!black}{\fontspec{Segoe UI Symbol}✓}}
+\newcommand{\no}{\textcolor{hustred}{\fontspec{Segoe UI Symbol}✗}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\tikzset{fbox/.style={draw=line,fill=hustlight!45,anchor=north west,inner sep=1.2mm,align=center,
+    font=\fontsize{6.4}{7.6}\selectfont},
+  fpat/.style={fbox,fill=hustgold!22,draw=hustgold},
+  farr/.style={-{Latex[length=1.6mm]},ink!70,line width=0.5pt}}

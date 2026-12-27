@@ -1,0 +1,230 @@
+[[question]]
+code = "M07-01"
+level = 1
+prompt = """
+Mỗi chỉ tiêu báo cáo (sĩ số, chuyên cần, thu học phí, suất ăn) là một lớp con của `ReportMetric`. Đây là mẫu nào?
+"""
+answer = "Strategy"
+explanation = """
+Cùng một việc "tính chỉ tiêu" có nhiều cách làm, mỗi cách là một lớp. `ReportService` gọi `calculate` mà không biết lớp cụ thể.
+"""
+key_points = [
+  "Mỗi cách làm là một lớp",
+  "Nơi dùng chỉ biết lớp chung",
+]
+source = { file = "src/shared/contracts.py", contains = "Mẫu Strategy: mỗi chỉ tiêu báo cáo là một lớp con." }
+
+[[question.wrong]]
+text = "Observer"
+reason = "Observer dùng để báo tin khi có thay đổi."
+
+[[question.wrong]]
+text = "Adapter"
+reason = "Adapter chuyển lớp có sẵn sang dạng khác."
+
+[[question.wrong]]
+text = "Command"
+reason = "Command biểu diễn một thao tác thành đối tượng."
+
+
+[[question]]
+code = "M07-02"
+level = 1
+prompt = """
+Lớp nào chọn đúng lớp chứng từ khi biết loại chứng từ dạng chữ?
+"""
+answer = "`VoucherFactory`"
+explanation = """
+`VoucherFactory.create(kind)` tra từ điển `_types` rồi tạo đối tượng của lớp tương ứng.
+"""
+key_points = [
+  "Factory chọn và tạo đối tượng",
+  "Tra theo `kind`",
+]
+source = { file = "src/tv2/domain/payments.py", contains = "Mẫu Factory: chọn lớp chứng từ theo loại." }
+
+[[question.wrong]]
+text = "`AdjustmentVoucher`"
+reason = "Đây là lớp chung mà các loại chứng từ kế thừa."
+
+[[question.wrong]]
+text = "`VoucherApproval`"
+reason = "Lớp này duyệt chứng từ và nhờ Factory tạo đối tượng."
+
+[[question.wrong]]
+text = "`PaymentAllocator`"
+reason = "Lớp này chia tiền vào các khoản."
+
+
+[[question]]
+code = "M07-03"
+level = 2
+prompt = """
+Vì sao `EnrollmentDirectory` được gọi là Adapter?
+"""
+answer = "Nó đưa hai kho có sẵn về đúng dạng `EnrollmentQuery` mà TV2 cần"
+explanation = """
+Kho xếp lớp và kho danh mục có dạng riêng. Lớp này đứng giữa, chuyển lời gọi sang hai kho.
+"""
+key_points = [
+  "Chuyển dạng của lớp có sẵn",
+  "TV2 chỉ thấy `EnrollmentQuery`",
+]
+source = { file = "src/tv1/services/placement.py", contains = "Adapter: gom kho xếp lớp và lịch nghỉ thành hợp đồng EnrollmentQuery." }
+
+[[question.wrong]]
+text = "Nó chọn kho phù hợp theo loại biến động xếp lớp"
+reason = "Chọn lớp theo loại là việc của Factory."
+
+[[question.wrong]]
+text = "Nó kế thừa cả hai kho để dùng lại phương thức"
+reason = "Nó giữ hai kho trong thuộc tính, chỉ kế thừa hợp đồng."
+
+[[question.wrong]]
+text = "Nó báo cho TV2 mỗi khi có biến động xếp lớp"
+reason = "Việc thông báo do `EventBus` làm."
+
+
+[[question]]
+code = "M07-04"
+level = 2
+prompt = """
+Lớp chung `AdjustmentVoucher` ghi rõ "validate chỉ báo lỗi, không ghi". Lời hứa này giúp gì?
+"""
+answer = "Mọi loại chứng từ dùng thay nhau được ở bước lập phiếu"
+explanation = """
+`submit_voucher` gọi `validate` trước khi lưu. Một loại lén ghi dữ liệu ở đây thì tiền bị hạch toán khi chưa duyệt.
+"""
+key_points = [
+  "Lời hứa của lớp cha áp dụng cho mọi lớp con",
+  "Đây là nguyên lý thay thế Liskov",
+]
+source = { file = "src/tv2/domain/payments.py", contains = "Hợp đồng LSP: validate chỉ báo lỗi, không ghi; post chỉ ghi qua Ledger và" }
+
+[[question.wrong]]
+text = "Python kiểm tra được lớp con nào ghi dữ liệu trong `validate`"
+reason = "Python không kiểm tra điều này, đây là quy ước."
+
+[[question.wrong]]
+text = "`validate` chạy nhanh hơn vì không cần mở giao dịch"
+reason = "Bước này vẫn nằm trong giao dịch của lệnh."
+
+[[question.wrong]]
+text = "Lớp con không cần viết `check_links` nữa"
+reason = "`check_links` là phương thức trừu tượng, lớp con phải viết."
+
+
+[[question]]
+code = "M07-05"
+level = 3
+prompt = """
+Phụ huynh nộp 600. Ba khoản còn nợ, cũ trước: khoản 1 nợ 300, khoản 2 nợ 200, khoản 3 nợ 400. `PaymentAllocator.allocate(600, khoan)` trả về gì?
+"""
+answer = "`[(1, 300), (2, 200), (3, 100)]` và còn dư `0`"
+explanation = """
+Trả đủ khoản cũ trước. Sau hai khoản còn 100, trả một phần khoản 3.
+"""
+key_points = [
+  "Cũ trả trước",
+  "Khoản cuối có thể trả một phần",
+]
+source = { file = "src/tv2/domain/payments.py", contains = "value = min(remaining, charge[\"con_no\"])" }
+
+[[question.wrong]]
+text = "`[(1, 300), (2, 200)]` và còn dư `100`"
+reason = "Khoản cuối vẫn được trả một phần."
+
+[[question.wrong]]
+text = "`[(1, 200), (2, 200), (3, 200)]` và còn dư `0`"
+reason = "Tiền không chia đều cho các khoản."
+
+[[question.wrong]]
+text = "`[(3, 400), (2, 200)]` và còn dư `0`"
+reason = "Đây là thứ tự mới trước. Khoản cũ phải trả trước."
+
+
+[[question]]
+code = "M07-06"
+level = 3
+prompt = """
+Khoản 2 đã được trả bằng phiếu 9 (150, mới hơn) và phiếu 8 (250). Giảm khoản này làm thừa 200. `PaymentAllocator.release(200, phan_bo)` trả về gì, biết danh sách xếp mới trước?
+"""
+answer = "`[(9, 2, 150), (8, 2, 50)]`"
+explanation = """
+Rút hết phân bổ mới nhất rồi mới tới phân bổ cũ hơn. Phiếu 8 còn giữ 200 ở khoản này.
+"""
+key_points = [
+  "Rút từ phân bổ mới nhất",
+  "Ngược chiều với lúc phân bổ",
+]
+source = { file = "src/tv2/domain/payments.py", contains = "plan.append((row[\"phieu\"], row[\"khoan\"], value))" }
+
+[[question.wrong]]
+text = "`[(8, 2, 200)]`"
+reason = "Đây là rút từ phiếu cũ trước."
+
+[[question.wrong]]
+text = "`[(9, 2, 100), (8, 2, 100)]`"
+reason = "Số rút không chia đều cho các phiếu."
+
+[[question.wrong]]
+text = "`[(9, 2, 150)]` rồi báo lỗi vì phiếu 9 không đủ"
+reason = "Khi phiếu mới nhất không đủ thì rút tiếp phiếu cũ hơn."
+
+
+[[question]]
+code = "M07-07"
+level = 4
+prompt = """
+Muốn xuất thêm định dạng PDF, phần sinh tệp cần làm gì?
+"""
+answer = "Viết `PdfExporter(TableExporter)` cài `render`, rồi gọi `ExporterFactory.register`"
+explanation = """
+`Application.export` lấy lớp theo đuôi tệp nên không sửa. Kiểm tra "bảng không có cột" ở `export` được dùng lại.
+"""
+key_points = [
+  "Lớp mới và một dòng đăng ký",
+  "Phần chung ở `export` được thừa hưởng",
+]
+source = { file = "src/infrastructure/exporters.py", contains = "ExporterFactory.register(CsvExporter)" }
+
+[[question.wrong]]
+text = "Thêm nhánh `if extension == \"pdf\"` vào `Application.export` và `ExporterFactory.create`"
+reason = "Cả hai nơi đều tra theo từ điển, không phân nhánh theo đuôi tệp."
+
+[[question.wrong]]
+text = "Viết `PdfExporter` kế thừa `XlsxExporter` để dùng lại phần tạo bảng"
+reason = "PDF không phải là một loại tệp Excel, lớp con sẽ mang mã không liên quan."
+
+[[question.wrong]]
+text = "Viết `PdfExporter` ghi đè `export`, và thêm \"pdf\" vào danh sách trong tệp cấu hình"
+reason = "Ghi đè `export` làm mất phần kiểm tra chung, và danh sách định dạng không nằm ở cấu hình."
+
+
+[[question]]
+code = "M07-08"
+level = 4
+prompt = """
+`Ledger` là lớp trừu tượng khai báo ở tầng miền, còn `PaymentRepository` ở tầng dữ liệu cài nó. Vì sao không để tầng miền nhập thẳng `PaymentRepository`?
+"""
+answer = "Để tầng dữ liệu phụ thuộc tầng miền, không phải ngược lại"
+explanation = """
+Chứng từ chỉ nói nó cần gì ở sổ cái. Đây là đảo ngược phụ thuộc: quy tắc tiền không biết tới SQL, và thử được với sổ cái giả.
+"""
+key_points = [
+  "Lớp trừu tượng đặt ở phía cần dùng",
+  "Chiều phụ thuộc hướng về miền",
+]
+source = { file = "src/tv2/domain/payments.py", contains = "class Ledger(ABC):" }
+
+[[question.wrong]]
+text = "Để `PaymentRepository` có thể kế thừa nhiều lớp cùng lúc"
+reason = "Kho chỉ kế thừa một lớp `Ledger`, và đây không phải mục đích."
+
+[[question.wrong]]
+text = "Vì lớp ở tầng miền không được gọi phương thức của đối tượng khác"
+reason = "Chứng từ vẫn gọi phương thức của `ledger` được truyền vào."
+
+[[question.wrong]]
+text = "Để Python tự kiểm tra câu SQL trong kho có đúng cú pháp hay không"
+reason = "Lớp trừu tượng chỉ bắt buộc có phương thức."

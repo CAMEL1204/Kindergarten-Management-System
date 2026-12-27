@@ -1,0 +1,286 @@
+[[question]]
+code = "C05-01"
+level = 1
+prompt = """
+Hai phương thức cùng tên trong một lớp được phân biệt bằng gì?
+"""
+answer = "Danh sách tham số"
+explanation = """
+Có thể khác số lượng hoặc khác kiểu tham số. Trình biên dịch dựa vào đối số lúc gọi để chọn.
+"""
+key_points = [
+  "Khác số lượng tham số",
+  "Khác kiểu tham số",
+]
+source = { lecture = "BG02", at = "44" }
+
+[[question.wrong]]
+text = "Kiểu trả về"
+reason = "Chỉ khác kiểu trả về thì trình biên dịch báo trùng phương thức."
+
+[[question.wrong]]
+text = "Tên của tham số"
+reason = "Tên tham số không thuộc chữ ký."
+
+[[question.wrong]]
+text = "Chỉ định truy cập `public` hay `private`"
+reason = "Chỉ định truy cập không thuộc chữ ký."
+
+
+[[question]]
+code = "C05-02"
+level = 1
+prompt = """
+Phát biểu nào đúng về thuộc tính `static`?
+"""
+answer = "Mọi đối tượng của lớp dùng chung một bản sao"
+explanation = """
+Thuộc tính tĩnh thuộc về lớp. Đổi giá trị một lần thì nơi nào đọc cũng thấy giá trị mới.
+"""
+key_points = [
+  "Thuộc về lớp, không thuộc về đối tượng",
+  "Chỉ có một bản sao",
+]
+source = { lecture = "BG02", at = "72–77" }
+
+[[question.wrong]]
+text = "Mỗi đối tượng có bản sao riêng và giá trị không đổi được"
+reason = "Đây là mô tả sai của cả `static` lẫn `const`. Thuộc tính `static` đổi được."
+
+[[question.wrong]]
+text = "Chỉ đọc được sau khi tạo ít nhất một đối tượng"
+reason = "Dùng được ngay qua tên lớp, không cần đối tượng."
+
+[[question.wrong]]
+text = "Chỉ dùng được bên trong hàm tạo tĩnh"
+reason = "Phạm vi dùng do chỉ định truy cập quyết định."
+
+
+[[question]]
+code = "C05-03"
+level = 2
+prompt = """
+Một lớp có `public int Lay(int x)`. Thêm phương thức nào thì hợp lệ?
+"""
+answer = "`public int Lay(string x)`"
+explanation = """
+Kiểu tham số khác nên chữ ký khác. Ba phương án còn lại có cùng tên và cùng danh sách kiểu tham số `(int)`.
+"""
+key_points = [
+  "Chữ ký gồm tên và danh sách kiểu tham số",
+  "Kiểu trả về và tên tham số không tính",
+]
+source = { lecture = "BG02", at = "44" }
+
+[[question.wrong]]
+text = "`public double Lay(int x)`"
+reason = "Chỉ khác kiểu trả về nên bị báo trùng."
+
+[[question.wrong]]
+text = "`public int Lay(int soThuTu)`"
+reason = "Chỉ khác tên tham số nên bị báo trùng."
+
+[[question.wrong]]
+text = "`private int Lay(int x)`"
+reason = "Chỉ khác chỉ định truy cập nên bị báo trùng."
+
+
+[[question]]
+code = "C05-04"
+level = 2
+prompt = """
+Vì sao phương thức `static` không đọc trực tiếp được thuộc tính thường của lớp?
+"""
+answer = "Lời gọi `static` không gắn với đối tượng nào nên không biết đọc của ai"
+explanation = """
+Thuộc tính thường nằm trong từng đối tượng. Phương thức tĩnh gọi qua tên lớp, không có `this`. Muốn đọc thì phải nhận một đối tượng làm tham số.
+"""
+key_points = [
+  "Phương thức `static` không có `this`",
+  "Truyền đối tượng vào nếu cần dữ liệu của nó",
+]
+source = { lecture = "BG02", at = "75" }
+
+[[question.wrong]]
+text = "Thuộc tính thường luôn là `private` nên bị chặn truy cập"
+reason = "Phương thức tĩnh vẫn ở trong lớp nên không bị `private` chặn."
+
+[[question.wrong]]
+text = "Thuộc tính thường chỉ được tạo sau khi mọi phương thức `static` đã chạy xong"
+reason = "Không có thứ tự nào như vậy."
+
+[[question.wrong]]
+text = "Phương thức `static` chỉ được làm việc với hằng số"
+reason = "Nó dùng được mọi thành viên `static`, kể cả biến."
+
+
+[[question]]
+code = "C05-05"
+level = 3
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+class Ve {
+    public static int DaBan = 0;
+    public int So;
+    public Ve() { DaBan++; So = DaBan; }
+}
+// Main
+Ve a = new Ve();
+Ve b = new Ve();
+Ve c = b;
+Console.WriteLine(a.So + " " + c.So + " " + Ve.DaBan);
+```
+"""
+expect = "1 2 2"
+answer = "`1 2 2`"
+explanation = """
+Hàm tạo chạy hai lần nên `DaBan` bằng 2. `c = b` không tạo đối tượng mới, `c.So` là `b.So`.
+"""
+key_points = [
+  "`static` đếm chung cho cả lớp",
+  "Gán biến không gọi hàm tạo",
+]
+source = { lecture = "BG02", at = "73–74" }
+
+[[question.wrong]]
+text = "`1 2 3`"
+reason = "`Ve c = b;` không gọi hàm tạo nên không tăng bộ đếm."
+
+[[question.wrong]]
+text = "`2 2 2`"
+reason = "`So` là thuộc tính thường, giữ giá trị tại lúc tạo."
+
+[[question.wrong]]
+text = "`1 1 1`"
+reason = "Đúng nếu `DaBan` không phải `static`."
+
+
+[[question]]
+code = "C05-06"
+level = 3
+prompt = """
+Ví dụ trong bài giảng tính diện tích hình tròn như sau. Đoạn C# in ra gì?
+
+```csharp
+class Area {
+    private int areaVal;
+    public void AreaCal(int radius) { areaVal = (22/7) * radius * radius; }
+    public void AreaCal(int length, int breadth) { areaVal = length * breadth; }
+    public int Lay() { return areaVal; }
+}
+// Main
+Area a = new Area();
+a.AreaCal(7);
+Console.WriteLine(a.Lay());
+```
+"""
+expect = "147"
+answer = "`147`"
+explanation = """
+Lời gọi có một đối số nên chọn `AreaCal(int radius)`. `22/7` là phép chia hai số nguyên, kết quả là 3, nên `3 * 7 * 7 = 147`.
+"""
+key_points = [
+  "Chọn phiên bản theo số đối số",
+  "Chia hai số nguyên bỏ phần thập phân",
+]
+source = { lecture = "BG02", at = "45" }
+
+[[question.wrong]]
+text = "`154`"
+reason = "Đúng nếu tính `22 * 7 * 7 / 7`, hoặc dùng số thực."
+
+[[question.wrong]]
+text = "`49`"
+reason = "Đây là `7 * 7`, tức phiên bản hai tham số, nhưng lời gọi chỉ có một đối số."
+
+[[question.wrong]]
+text = "Lỗi biên dịch vì hai phương thức trùng tên"
+reason = "Hai phương thức khác số lượng tham số nên hợp lệ."
+
+
+[[question]]
+code = "C05-07"
+level = 4
+prompt = """
+Trường cần tính hai biểu phí cùng lúc: phí cũ 10, phí mới 12. Đoạn C# in ra gì, và nên sửa thế nào?
+
+```csharp
+class BieuPhi {
+    public static int DonGia;
+    public BieuPhi(int donGia) { DonGia = donGia; }
+    public int Tinh(int ngay) { return ngay * DonGia; }
+}
+// Main
+BieuPhi cu = new BieuPhi(10);
+BieuPhi moi = new BieuPhi(12);
+Console.WriteLine(cu.Tinh(2) + " " + moi.Tinh(2));
+```
+"""
+expect = "24 24"
+answer = "`24 24`. Bỏ `static` để mỗi biểu phí giữ đơn giá riêng."
+explanation = """
+Hai đối tượng dùng chung một `DonGia`, lần tạo sau ghi đè lần trước. Đơn giá là đặc điểm của từng biểu phí nên phải là thuộc tính thường.
+"""
+key_points = [
+  "`static` có thể ghi được là trạng thái chung, dễ gây ảnh hưởng chéo",
+  "Dữ liệu riêng của đối tượng thì không để `static`",
+]
+source = { lecture = "BG02", at = "73–77" }
+
+[[question.wrong]]
+text = "`20 24`. Không cần sửa vì mỗi đối tượng giữ `DonGia` của riêng nó."
+reason = "Đây là kết quả sau khi bỏ `static`, không phải của đoạn mã này."
+
+[[question.wrong]]
+text = "`24 24`. Đổi `static` thành `const` để đơn giá không bị ghi đè nữa."
+reason = "`const` phải có giá trị lúc khai báo và không gán được trong hàm tạo."
+
+[[question.wrong]]
+text = "`20 20`. Đổi thứ tự tạo để biểu phí mới được tạo trước."
+reason = "Lần gán sau cùng là 12. Đổi thứ tự chỉ đổi số sai, không sửa được nguyên nhân."
+
+
+[[question]]
+code = "C05-08"
+level = 4
+prompt = """
+Đoạn C# sau in ra gì?
+
+```csharp
+class Tien {
+    public int So;
+    public Tien(int so) { So = so; }
+    public static Tien operator +(Tien a, Tien b) { return new Tien(a.So + b.So); }
+    public static Tien operator +(Tien a, int b) { a.So += b; return a; }
+}
+// Main
+Tien x = new Tien(10), y = new Tien(5);
+Tien z = x + y;
+Tien t = x + 1;
+Console.WriteLine(x.So + " " + z.So + " " + t.So);
+```
+"""
+expect = "11 15 11"
+answer = "`11 15 11`"
+explanation = """
+Phép cộng đầu tạo đối tượng mới nên `x` giữ nguyên và `z` là 15. Phép cộng thứ hai sửa chính `x` rồi trả về `x`, nên `x` và `t` là một đối tượng. Toán tử không nên sửa toán hạng.
+"""
+key_points = [
+  "Toán tử nên trả về đối tượng mới",
+  "Toán tử sửa toán hạng gây tác dụng phụ khó thấy",
+]
+source = { lecture = "BG02", at = "47–48" }
+
+[[question.wrong]]
+text = "`10 15 11`"
+reason = "Đúng nếu phép cộng thứ hai cũng tạo đối tượng mới."
+
+[[question.wrong]]
+text = "`11 16 11`"
+reason = "`z` được tính trước khi `x` bị sửa."
+
+[[question.wrong]]
+text = "Lỗi biên dịch, vì toán tử `+` chỉ được nạp chồng một lần"
+reason = "Được nạp chồng nhiều lần nếu khác kiểu tham số."

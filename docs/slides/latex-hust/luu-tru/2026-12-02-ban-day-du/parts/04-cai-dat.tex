@@ -1,0 +1,134 @@
+% Phần 4 · Cài đặt. Mỗi slide: văn bản là nội dung chính, hình bên phải chỉ minh họa.
+% Số liệu đối chiếu với nhánh ui-ux ngày 02/12/2026: 61 bảng, 13 hợp đồng trong contracts.py,
+% 15 lớp duyệt (TV1 7, TV2 8), 11 chỗ phát SourceDataChanged, 234 test.
+
+\SectionSlide{4}{CÀI ĐẶT}{%
+  \secitem{4.1}{Công nghệ và cách chạy}
+  \secitem{4.2}{Kiến trúc phân tầng}
+  \secitem{4.3}{Tách hai phân hệ bằng hợp đồng}
+  \secitem{4.4}{Mẫu Template Method cho các luồng duyệt}
+  \secitem{4.5}{Mẫu Observer cho báo cáo}
+  \secitem{4.6}{Giao dịch, xử lý lỗi và bảo mật}}
+
+% ================= 4.1 =================
+\ContentSlide{4.1 · Công nghệ và cách chạy}{}
+{README.md · config/appsettings.json · database/build\_demo\_db.py · prototype/server.py}
+{\TextFig{%
+\para{Ngôn ngữ và lưu trữ}{Ứng dụng viết bằng Python và chỉ dùng thư viện chuẩn, không cài thêm gói nào. Dữ liệu lưu trong SQLite, bật khóa ngoại và dùng trigger để giữ ràng buộc. Giao diện là HTML, CSS và JavaScript thuần, gọi máy chủ qua API JSON.}
+\para{Dựng và chạy}{Một lệnh dựng lại CSDL demo từ lược đồ và dữ liệu mẫu. Một lệnh khởi động máy chủ. Khi chạy, máy chủ tạo tài khoản demo cho từng vai trò và ghi tệp đăng nhập cục bộ, không đưa lên Git.}
+\para{Cấu hình tập trung}{Mọi tham số nằm trong config/appsettings.json: đường dẫn CSDL, cổng, ngày nghiệp vụ demo, độ dài mật khẩu, hạn phiên, trần sĩ số. Mã nguồn không viết cứng ngày, giờ hay giới hạn.}}
+{\codebox{54.6mm}{%
+\cm{ dựng CSDL demo}\\
+python -I database/build\_demo\_db.py\\
+\textcolor{muted}{Built kindergarten\_demo.db with 61 tables}\\[1.2mm]
+\cm{ chạy máy chủ, mở http://127.0.0.1:8000/}\\
+python prototype/server.py\\[1.2mm]
+\cm{ chạy toàn bộ test}\\
+python -m unittest discover -s tests -t .\\
+\textcolor{muted}{Ran 234 tests ... OK}\\[1.2mm]
+\cm{ config/appsettings.json (trích)}\\
+"rules": \{ "class\_size\_cap": 35,\\
+\ind1"short\_leave\_max\_working\_days": 5 \}}}
+{ba lệnh dựng, chạy, kiểm thử và một đoạn cấu hình}}
+
+% ================= 4.2 =================
+\ContentSlide{4.2 · Kiến trúc phân tầng}{}
+{src/presentation/ · src/tv1/, src/tv2/ (domain, data, services) · src/shared/ · tests/test\_architecture.py}
+{\TextFig{%
+\para{Bốn tầng, mỗi tầng một việc}{Tầng trình bày nhận yêu cầu HTTP và trả JSON cho màn hình. Tầng dịch vụ thực hiện từng ca sử dụng và kiểm quyền của vai trò. Tầng domain chứa quy tắc nghiệp vụ thuần, không có câu SQL. Tầng dữ liệu giữ toàn bộ SQL và các mô hình đọc cho màn hình.}
+\para{Hai phân hệ cùng một khuôn}{Mã của TV1 và TV2 đều chia domain, data, services. Thư mục shared chứa phần dùng chung: cây lỗi, đặc tả lệnh, hợp đồng, sự kiện, khung duyệt.}
+\para{Ràng buộc được kiểm bằng test}{tests/test\_architecture.py đọc mã nguồn và báo lỗi khi domain hoặc services có SQL, khi TV1 và TV2 import nhau, hoặc khi có khối except rỗng. Vi phạm làm bộ test thất bại.}}
+{\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \y/\t/\s in {0/{Màn hình HTML/JS}/{prototype/},
+                       -11/{Trình bày HTTP}/{src/presentation/},
+                       -22/{Dịch vụ}/{tv1/services, tv2/services},
+                       -33/{Domain}/{quy tắc thuần, không SQL},
+                       -44/{Dữ liệu}/{tv1/data, tv2/data, SQLite}}
+    \node[fbox,text width=52mm,minimum height=7.5mm] at (0,\y) {\textbf{\t}\\\s};
+  \foreach \y in {-7.9,-18.9,-29.9,-40.9} \draw[farr] (27.6,\y) -- ++(0,-2.9);
+\end{tikzpicture}}
+{đường đi của một yêu cầu qua các tầng}}
+
+% ================= 4.3 =================
+\ContentSlide{4.3 · Tách hai phân hệ bằng hợp đồng}{}
+{src/shared/contracts.py · src/app.py · tests/unit/ (create\_autospec)}
+{\TextFig{%
+\para{Vấn đề}{Hai phân hệ cần dữ liệu của nhau. TV2 cần danh sách lớp và chuyên cần của TV1 để đón trả và tính tiền ăn. TV1 cần lượt đón của TV2 để điểm danh. Hai thành viên lại phát triển độc lập trên hai nhánh.}
+\para{Hợp đồng trừu tượng}{src/shared/contracts.py khai báo 13 lớp trừu tượng như EnrollmentQuery, AttendanceRecorder, TripQuery, ReportMetric. Mỗi phân hệ chỉ gọi hợp đồng và không biết lớp cài đặt của bên kia.}
+\para{Một gốc lắp ghép}{Chỉ src/app.py tạo lớp cụ thể của cả hai phân hệ và tiêm vào hàm khởi tạo. Mỗi yêu cầu HTTP có một AppScope riêng. Unit test thay phân hệ kia bằng create\_autospec trên cùng hợp đồng.}}
+{\begin{tikzpicture}[x=1mm,y=1mm]
+  \node[fbox,text width=52mm,fill=white] (app) at (0,0) {\textbf{src/app.py}\\tạo lớp cụ thể, tiêm phụ thuộc};
+  \node[fpat,text width=52mm] (c) at (0,-13) {\textbf{contracts.py} · 13 hợp đồng};
+  \node[fbox,text width=24mm,fill=tvonefill,draw=tvonedraw] (t1) at (0,-26) {\textbf{TV1}\\hồ sơ, xếp lớp,\\điểm danh, suất ăn};
+  \node[fbox,text width=24mm,fill=tvtwofill,draw=tvtwodraw] (t2) at (28.6,-26) {\textbf{TV2}\\nhân sự, học phí,\\đón trả, báo cáo};
+  \draw[farr] (app.south) -- (c.north);
+  \draw[farr] (c.south -| t1.north) -- (t1.north);
+  \draw[farr] (c.south -| t2.north) -- (t2.north);
+  \draw[ink!70,dashed] (t1.south) -- ++(0,-3) -| node[pos=0.25,below,font=\fontsize{6}{7}\selectfont,text=muted]{không import trực tiếp} (t2.south);
+\end{tikzpicture}}
+{hai phân hệ gặp nhau qua hợp đồng, chỉ app.py biết cả hai}}
+
+% ================= 4.4 =================
+\ContentSlide{4.4 · Mẫu Template Method cho các luồng duyệt}{}
+{src/shared/approval.py · src/tv1/services/placement.py · src/tv2/services/scheduling.py}
+{\TextFig{%
+\para{Vấn đề}{Hệ thống có 15 luồng duyệt: xếp lớp, tiếp nhận hồ sơ, mở lớp, phương án phân công, đơn nghỉ, phiếu thu, báo cáo… Luồng nào cũng cần cùng các bước: đúng phạm vi, người lập không tự duyệt, từ chối phải có lý do, bản ghi còn chờ duyệt.}
+\para{Giải pháp}{Lớp trừu tượng ApprovalWorkflow giữ phương thức decide với thứ tự kiểm tra cố định. Lớp con chỉ cài hai bước bắt buộc load, save và các móc cần dùng: check\_scope, creators, before\_approve, after\_decision. TV1 có 7 lớp con, TV2 có 8.}
+\para{Ví dụ}{PlacementApproval cài before\_approve để kiểm lớp đang hoạt động và trần sĩ số (QT-XL-01). Các kiểm tra chung không bị viết lại, nên không luồng nào bỏ sót.}}
+{\codebox{54.6mm}{%
+\cm{ src/shared/approval.py}\\
+\kw{def} decide(self, actor, record\_id,\\
+\ind4decision, reason=\kw{None}):\\
+\ind1record = self.load(record\_id)\\
+\ind1self.check\_scope(actor, record)\\
+\ind1allowed(actor.id \kw{not in}\\
+\ind3self.creators(record), ...)\\
+\ind1rule(approve \kw{or} reason, ...)\\
+\ind1rule(record[...] == self.pending\_status,\\
+\ind3...)\\
+\ind1\kw{if} approve:\\
+\ind2self.before\_approve(actor, record)\\
+\ind1self.save(actor, record, ...)\\
+\ind1self.after\_decision(actor, record,\\
+\ind3approve)}}
+{phương thức khuôn mẫu, các bước móc do lớp con cài}}
+
+% ================= 4.5 =================
+\ContentSlide{4.5 · Mẫu Observer cho báo cáo}{}
+{src/shared/events.py · src/tv2/services/reports.py (ReportFreshness) · src/app.py}
+{\TextFig{%
+\para{Vấn đề}{Báo cáo đã duyệt của TV2 phải chuyển “Cần cập nhật” khi số liệu nguồn đổi. Nguồn nằm ở TV1 (xếp lớp, chuyên cần, suất ăn) và TV2 (học phí). TV1 không được gọi thẳng lớp báo cáo của TV2.}
+\para{Cơ chế}{Dịch vụ ghi dữ liệu phát sự kiện SourceDataChanged qua EventBus sau khi ghi xong. Có 11 chỗ phát, ở các kho D3, D4, D7, D8. ReportFreshness đăng ký nhận sự kiện trong app.py, tính lại từng báo cáo đã duyệt và so với ảnh chụp đã lưu.}
+\para{Nhất quán dữ liệu}{Sự kiện chạy đồng bộ trong cùng giao dịch SQLite. Bên nhận lỗi thì cả yêu cầu hoàn tác. Dữ liệu nguồn và cờ báo cáo không thể lệch nhau.}}
+{\begin{tikzpicture}[x=1mm,y=1mm]
+  \foreach \y/\own/\t in {0/tvone/{Xếp lớp, mở lớp · D3}, -6/tvone/{Chuyên cần · D4},
+                         -12/tvone/{Suất ăn · D8}, -18/tvtwo/{Thu tiền · D7}}
+    \node[fbox,fill=\own fill,draw=\own draw,text width=24mm,align=left] at (0,\y) {\t};
+  \node[fpat,text width=22mm] (bus) at (31,-6.5) {\textbf{EventBus}\\SourceDataChanged};
+  \foreach \y in {-2.2,-8.2,-14.2,-20.2} \draw[farr] (26.6,\y) -- (30.8,-10);
+  \node[fbox,fill=tvtwofill,draw=tvtwodraw,text width=22mm] (obs) at (31,-24) {\textbf{ReportFreshness}\\refresh()};
+  \draw[farr] (bus.south) -- (obs.north);
+  \node[fbox,fill=white,text width=52mm] (bc) at (0,-36) {BC01 · phiên đã duyệt → \textbf{“Cần cập nhật”}};
+  \draw[farr] (obs.south) -- (obs.south |- bc.north);
+\end{tikzpicture}}
+{nguồn đổi được báo tới báo cáo mà không gọi trực tiếp}}
+
+% ================= 4.6 =================
+\ContentSlide{4.6 · Giao dịch, xử lý lỗi và bảo mật}{}
+{src/infrastructure/database.py · src/shared/errors.py · src/tv1/domain/accounts.py · config/appsettings.json}
+{\TextFig{%
+\para{Giao dịch}{Mỗi yêu cầu ghi là một giao dịch BEGIN IMMEDIATE: xong thì commit, lỗi thì rollback toàn bộ. Đón nhóm dùng SAVEPOINT cho từng trẻ, nên một trẻ lỗi chỉ hoàn tác dòng của trẻ đó.}
+\para{Xử lý lỗi}{Mọi lỗi là một lớp trong src/shared/errors.py, mang mã HTTP và thông báo tiếng Việt. SqlGateway đổi lỗi SQLite thành lỗi ràng buộc dữ liệu hoặc lỗi hạ tầng. Lỗi gắn tên trường, nên form chỉ đúng ô cần sửa.}
+\para{Bảo mật}{Mật khẩu băm bằng scrypt có muối. Phiên hết hạn sau 480 phút. Mã OTP quên mật khẩu có 6 chữ số, hạn 5 phút, tối đa 5 lần thử. Máy chủ kiểm Origin và kiểm quyền theo ma trận vai trò ở mọi thao tác.}}
+{{\fontsize{6.8}{8.2}\selectfont
+\begin{tabularx}{58mm}{@{}YR{9mm}@{}}
+  \rowcolor{hustred}\hd{Lớp lỗi} & \hd{HTTP}\\
+  \rowcolor{white}ValidationError & 400\\
+  \rowcolor{hustlight}AuthenticationError & 401\\
+  \rowcolor{white}PermissionDenied & 403\\
+  \rowcolor{hustlight}NotFound & 404\\
+  \rowcolor{white}UnsupportedMedia & 415\\
+  \rowcolor{hustlight}BusinessRuleViolation, StaleState, DataIntegrityError & 409\\
+  \rowcolor{white}InfrastructureError & 503\\
+\end{tabularx}}}
+{cây lỗi trong errors.py và mã HTTP tương ứng}}

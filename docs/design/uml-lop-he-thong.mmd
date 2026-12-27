@@ -1,0 +1,476 @@
+---
+config:
+  layout: elk
+---
+%% Nguồn của uml-lop-he-thong.png. Xám: gốc ghép nối, vàng: lõi chung, xanh dương: TV1, xanh lá: TV2.
+classDiagram
+    direction LR
+        class Application {
+            +settings
+            +hasher
+            +sessions
+            +codes
+            +bulk
+            +Application(settings)
+            +run_action(screen, name, role, context, data, token)
+            +screen_data(screen, role, context, token)
+            +capture_handover(day, hour)
+            +login(username, password)
+        }
+        class AppScope {
+            +sql
+            +AppScope(app, sql)
+        }
+        class Database {
+            +path
+            +timeout
+            +Database(path, timeout)
+            +transaction(write)
+        }
+        class ActionCatalog {
+            +text_limit
+            +ActionCatalog(text_limit)
+            +register(*specs)
+            +find(screen, key)
+            +visible(screen, role)
+        }
+        class ActionSpec {
+            +roles
+            +fields
+            +screen
+            +key
+            +title
+            +service
+            +method
+            +ActionSpec(screen, key, title, roles, fields, target)
+            +clean(values)
+            +describe()
+        }
+        class ApprovalWorkflow {
+            <<abstract>>
+            +decide(actor, record_id, decision, reason)
+            +load(record_id)*
+            +save(actor, record, status, reason)*
+            +check_scope(actor, record)
+            +creators(record)
+            +before_approve(actor, record)
+            +after_decision(actor, record, approved)
+        }
+        class EventBus {
+            -_handlers
+            +published
+            +EventBus()
+            +subscribe(event_type, handler)
+            +publish(event)
+        }
+        class DomainEvent
+        class SourceDataChanged {
+            +store
+            +reason
+        }
+        class Actor {
+            +role
+            +stamp
+            +id
+            +staff
+            +day
+            +hour
+            -_grants
+            -_teaching
+            +Actor(role, account, day, hour, grants, teaching)
+            +require_role(roles, message)
+            +require_group(group, day, hour)
+            +has_grant(code, group, day, hour, any_group)
+        }
+        class EnrollmentQuery {
+            <<interface>>
+            +active_placement(child, day)*
+            +school_days(child, start, end_exclusive)*
+            +has_withdrawal(child, day)*
+        }
+        class CustodyQuery {
+            <<interface>>
+            +guardian(guardian_id)*
+            +authorization(authorization_id)*
+        }
+        class CatalogQuery {
+            <<interface>>
+            +fee(code, day)*
+            +holidays()*
+            +approved_waivers(child, charge_kind, period_code)*
+        }
+        class AttendanceQuery {
+            <<interface>>
+            +settled_record(child, day, group)*
+        }
+        class AttendanceRecorder {
+            <<interface>>
+            +ensure_class_day(group, day)*
+            +sync_after_trip(actor, placement, trip_id, reason)*
+            +sync_after_absence_cancel(actor, placement, notice_id)*
+        }
+        class TripQuery {
+            <<interface>>
+            +latest_trip(child, day, kind)*
+            +absence_notice(child, day)*
+            +arrival_known_at(child, day, stamp)*
+        }
+        class ReportMetric {
+            <<abstract>>
+            +calculate(start, end, class_code)*
+            +lines(start, end, class_code)
+        }
+        class EnrollmentDirectory {
+            +EnrollmentDirectory(placements, catalog)
+            +active_placement(child, day)
+            +school_days(child, start, end_exclusive)
+        }
+        class PlacementRepository {
+            +sql
+            +PlacementRepository(sql)
+            +active_placement(child, day)
+            +roster(group, day)
+            +on_long_leave(child, day)
+        }
+        class CatalogRepository {
+            +sql
+            +CatalogRepository(sql)
+            +fee(code, day)
+            +holidays()
+        }
+        class ChildRepository {
+            +sql
+            +ChildRepository(sql)
+            +guardian(guardian_id)
+            +authorization(authorization_id)
+            +intake(intake_id)
+        }
+        class PlacementService {
+            +placements
+            +events
+            +PlacementService(placements, children, attendance, events, class_cap)
+            +submit(actor, data)
+            +decide(actor, data)
+        }
+        class PlacementApproval {
+            +placements
+            +children
+            +PlacementApproval(placements, children, attendance, capacity)
+            +before_approve(actor, row)
+            +save(actor, record, status, reason)
+            +check_capacity(group, child, start, end, include_pending)
+        }
+        class ClassCapacity {
+            +cap
+            +ClassCapacity(cap)
+            +ensure_room(others_in_class)
+        }
+        class AttendanceService {
+            +AttendanceService(attendance, placements, trips, events)
+            +evaluate(placement, day_row, with_notice)
+            +sync_after_trip(actor, placement, trip_id, reason)
+            +settled_record(child, day, group)
+            +lock(actor, data)
+            +request_adjustment(actor, data)
+            +decide(actor, data)
+        }
+        class AttendanceRepository {
+            +sql
+            +AttendanceRepository(sql)
+            +record_for(child, day)
+            +update_record(record_id, values)
+            +lock_day(day_id, stamp)
+        }
+        class AdjustmentApproval {
+            +service
+            +attendance
+            +AdjustmentApproval(service)
+            +load(record_id)
+            +before_approve(actor, request)
+            +after_decision(actor, request, approved)
+            +save(actor, request, status, reason)
+        }
+        class DailyAttendance {
+            +day_row
+            +config
+            +hour
+            +DailyAttendance(day_row, config, hour)
+            +editable
+            +direct_update(evaluated)
+            +ensure_lockable()
+        }
+        class AttendanceEvaluator {
+            +evaluate(day, trip, notice_id, config, long_leave, ...)$
+        }
+        class _SqlMetric {
+            +gateway
+            +_SqlMetric(sql_gateway)
+            +criterion(start, end)*
+            +calculate(start, end, class_code)
+            +lines(start, end, class_code)
+        }
+        class ClassSizeMetric {
+            +criterion(start, end)
+        }
+        class HandoffService {
+            +cancellations
+            +pickups
+            +group_limit
+            +HandoffService(handoff, enrollment, custody, attendance, group_limit)
+            +record_trip(actor, data)
+            +group_arrival(actor, data)
+            +cancel(actor, data)
+            +decide_pickup(actor, data)
+        }
+        class HandoffRepository {
+            +sql
+            +HandoffRepository(sql)
+            +latest_trip(child, day, kind)
+            +add_trip(values)
+            +update_trip(trip_id, values)
+        }
+        class TripRecord {
+            +kind
+            +stamp
+            +TripRecord(kind, hour, recorded_hour, day)
+            +ensure_first_of_kind(existing)
+            +ensure_basis(arrival, guardian, authorization, request)
+            +ensure_recipient(guardian)
+        }
+        class BillingService {
+            +BillingService(billing, enrollment, attendance, catalog, ledger)
+            +create(actor, data)
+            +reconcile(actor, data)
+            +submit(actor, data)
+            +decide(actor, data)
+            +publish(actor, data)
+        }
+        class BillingRepository {
+            +sql
+            +BillingRepository(sql)
+            +bill(bill_id)
+            +add_charge(values)
+            +add_reconciliation(values)
+        }
+        class BillApproval {
+            +billing
+            +BillApproval(billing)
+            +load(record_id)
+            +save(actor, record, status, reason)
+            +rejected_status()
+        }
+        class MealReconciliation {
+            +planned_days
+            +present_days
+            +pending
+            +total
+            +estimate
+            +settled
+            +MealReconciliation(planned_days, settled_records, unit_price, estimate, waivers, settled)
+            +status
+            +settlement
+            +ensure_target(bill, prior, period, first_draft_id, ...)$
+        }
+        class PaymentService {
+            +PaymentService(payments, enrollment, events)
+            +receive(actor, data)
+            +use_credit(actor, data)
+            +submit_voucher(actor, data)
+            +decide_voucher(actor, data)
+        }
+        class VoucherApproval {
+            +payments
+            +VoucherApproval(payments, enrollment)
+            +before_approve(actor, voucher)
+            +save(actor, voucher, status, reason)
+            +after_decision(actor, voucher, approved)
+        }
+        class PaymentRepository {
+            +sql
+            +PaymentRepository(sql)
+            +open_charges(child, stamp, bill)
+            +allocate(receipt_id, charge_id, value, stamp)
+            +post(voucher_id, receipt_id, charge_id, value)
+            +use_credit(credit_id, kind, amount, stamp, ...)
+        }
+        class Ledger {
+            <<abstract>>
+            +open_charges(child, stamp, bill)*
+            +post(voucher_id, receipt_id, charge_id, value)*
+            +use_credit(credit_id, kind, amount, stamp, ...)*
+        }
+        class VoucherFactory {
+            +register(voucher_type)$
+            +create(kind)$
+        }
+        class AdjustmentVoucher {
+            <<abstract>>
+            +validate(charge, receipt, direction, unpaid_reduction)
+            +check_links(charge, receipt, direction)*
+            +post(ledger, voucher, child, stamp)*
+        }
+        class ChargeAdjustment {
+            +check_links(charge, receipt, direction)
+            +post(ledger, voucher, child, stamp)
+        }
+        class CreditRefund {
+            +check_links(charge, receipt, direction)
+            +post(ledger, voucher, child, stamp)
+        }
+        class ReportService {
+            +teaching
+            +lines
+            +ReportService(reports, metrics, enrollment, catalog, freshness, teaching)
+            +save_draft(actor, data)
+            +send(actor, data)
+            +decide(actor, data)
+        }
+        class ReportRepository {
+            +sql
+            +ReportRepository(sql)
+            +version(version_id)
+            +add_snapshot(values)
+            +update_version(version_id, values)
+        }
+        class ReportFreshness {
+            +reports
+            +ReportFreshness(reports, metrics)
+            +diff(snapshot)
+            +refresh(event)
+            +subscribe(events)
+        }
+        class ReportApproval {
+            +reports
+            +freshness
+            +ReportApproval(reports, freshness)
+            +save(actor, record, status, reason)
+            +after_decision(actor, record, approved)
+        }
+        class RevenueMetric {
+            +sql
+            +RevenueMetric(sql)
+            +calculate(start, end, class_code)
+            +lines(start, end, class_code)
+        }
+    PlacementApproval --|> ApprovalWorkflow
+    AdjustmentApproval --|> ApprovalWorkflow
+    BillApproval --|> ApprovalWorkflow
+    VoucherApproval --|> ApprovalWorkflow
+    ReportApproval --|> ApprovalWorkflow
+    SourceDataChanged --|> DomainEvent
+    ClassSizeMetric --|> _SqlMetric
+    ChargeAdjustment --|> AdjustmentVoucher
+    CreditRefund --|> AdjustmentVoucher
+    EnrollmentDirectory ..|> EnrollmentQuery
+    ChildRepository ..|> CustodyQuery
+    CatalogRepository ..|> CatalogQuery
+    AttendanceService ..|> AttendanceQuery
+    AttendanceService ..|> AttendanceRecorder
+    HandoffRepository ..|> TripQuery
+    _SqlMetric ..|> ReportMetric
+    RevenueMetric ..|> ReportMetric
+    PaymentRepository ..|> Ledger
+    Application *-- "1" Database : database
+    Application *-- "1" ActionCatalog : actions
+    AppScope *-- "1" EventBus : events
+    AppScope *-- "1" PlacementService : placement
+    AppScope *-- "1" AttendanceService : attendance
+    AppScope *-- "1" HandoffService : handoff
+    AppScope *-- "1" BillingService : billing
+    AppScope *-- "1" PaymentService : payments
+    AppScope *-- "1" ReportService : reports
+    PlacementService *-- "1" PlacementApproval : approval
+    AttendanceService *-- "1" AdjustmentApproval : adjustments
+    BillingService *-- "1" BillApproval : approval
+    PaymentService *-- "1" VoucherApproval : approval
+    ReportService *-- "1" ReportApproval : approval
+    ActionCatalog o-- "0..*" ActionSpec : _specs
+    ReportService o-- "1..*" ReportMetric : metrics
+    ReportFreshness o-- "1..*" ReportMetric : metrics
+    EnrollmentDirectory --> PlacementRepository : placements
+    EnrollmentDirectory --> CatalogRepository : catalog
+    PlacementApproval --> ClassCapacity : capacity
+    PlacementApproval --> AttendanceService : attendance
+    AttendanceService --> AttendanceRepository : attendance
+    AttendanceService --> PlacementRepository : placements
+    AttendanceService --> TripQuery : trips
+    AttendanceService --> EventBus : events
+    HandoffService --> HandoffRepository : handoff
+    HandoffService --> EnrollmentQuery : enrollment
+    HandoffService --> CustodyQuery : custody
+    HandoffService --> AttendanceRecorder : attendance
+    BillingService --> BillingRepository : billing
+    BillingService --> EnrollmentQuery : enrollment
+    BillingService --> AttendanceQuery : attendance
+    BillingService --> CatalogQuery : catalog
+    BillingService --> Ledger : ledger
+    PaymentService --> PaymentRepository : payments
+    PaymentService --> EventBus : events
+    VoucherApproval --> EnrollmentQuery : enrollment
+    ReportService --> ReportRepository : reports
+    ReportService --> EnrollmentQuery : enrollment
+    ReportService --> CatalogQuery : catalog
+    ReportService --> ReportFreshness : freshness
+    Application ..> AppScope : tạo mỗi yêu cầu
+    ApprovalWorkflow ..> Actor : tham số actor
+    EventBus ..> DomainEvent : publish(event)
+    ReportFreshness ..> SourceDataChanged : đăng ký nhận
+    AttendanceService ..> DailyAttendance : tạo
+    AttendanceService ..> AttendanceEvaluator : gọi
+    AttendanceService ..> SourceDataChanged : phát
+    HandoffService ..> TripRecord : tạo
+    BillingService ..> MealReconciliation : tạo
+    PaymentService ..> VoucherFactory : gọi create
+    VoucherFactory ..> AdjustmentVoucher : tạo
+    AdjustmentVoucher ..> Ledger : post(ledger)
+    style Application fill:#eeeeee,stroke:#666666,color:#111111
+    style AppScope fill:#eeeeee,stroke:#666666,color:#111111
+    style Database fill:#eeeeee,stroke:#666666,color:#111111
+    style ActionCatalog fill:#eeeeee,stroke:#666666,color:#111111
+    style ActionSpec fill:#eeeeee,stroke:#666666,color:#111111
+    style ApprovalWorkflow fill:#fff4cc,stroke:#a07800,color:#111111
+    style EventBus fill:#fff4cc,stroke:#a07800,color:#111111
+    style DomainEvent fill:#fff4cc,stroke:#a07800,color:#111111
+    style SourceDataChanged fill:#fff4cc,stroke:#a07800,color:#111111
+    style Actor fill:#fff4cc,stroke:#a07800,color:#111111
+    style EnrollmentQuery fill:#fff4cc,stroke:#a07800,color:#111111
+    style CustodyQuery fill:#fff4cc,stroke:#a07800,color:#111111
+    style CatalogQuery fill:#fff4cc,stroke:#a07800,color:#111111
+    style AttendanceQuery fill:#fff4cc,stroke:#a07800,color:#111111
+    style AttendanceRecorder fill:#fff4cc,stroke:#a07800,color:#111111
+    style TripQuery fill:#fff4cc,stroke:#a07800,color:#111111
+    style ReportMetric fill:#fff4cc,stroke:#a07800,color:#111111
+    style EnrollmentDirectory fill:#dcecff,stroke:#2f6db5,color:#111111
+    style PlacementRepository fill:#dcecff,stroke:#2f6db5,color:#111111
+    style CatalogRepository fill:#dcecff,stroke:#2f6db5,color:#111111
+    style ChildRepository fill:#dcecff,stroke:#2f6db5,color:#111111
+    style PlacementService fill:#dcecff,stroke:#2f6db5,color:#111111
+    style PlacementApproval fill:#dcecff,stroke:#2f6db5,color:#111111
+    style ClassCapacity fill:#dcecff,stroke:#2f6db5,color:#111111
+    style AttendanceService fill:#dcecff,stroke:#2f6db5,color:#111111
+    style AttendanceRepository fill:#dcecff,stroke:#2f6db5,color:#111111
+    style AdjustmentApproval fill:#dcecff,stroke:#2f6db5,color:#111111
+    style DailyAttendance fill:#dcecff,stroke:#2f6db5,color:#111111
+    style AttendanceEvaluator fill:#dcecff,stroke:#2f6db5,color:#111111
+    style _SqlMetric fill:#dcecff,stroke:#2f6db5,color:#111111
+    style ClassSizeMetric fill:#dcecff,stroke:#2f6db5,color:#111111
+    style HandoffService fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style HandoffRepository fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style TripRecord fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style BillingService fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style BillingRepository fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style BillApproval fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style MealReconciliation fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style PaymentService fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style VoucherApproval fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style PaymentRepository fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style Ledger fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style VoucherFactory fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style AdjustmentVoucher fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style ChargeAdjustment fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style CreditRefund fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style ReportService fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style ReportRepository fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style ReportFreshness fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style ReportApproval fill:#e0f5e4,stroke:#2f8a4a,color:#111111
+    style RevenueMetric fill:#e0f5e4,stroke:#2f8a4a,color:#111111

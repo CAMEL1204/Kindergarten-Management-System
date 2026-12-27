@@ -1,0 +1,230 @@
+[[question]]
+code = "T02-01"
+level = 1
+prompt = """
+BFD của nhóm có bao nhiêu nhánh cấp 2 và bao nhiêu lá?
+"""
+answer = "7 nhánh, 14 lá"
+explanation = """
+Mỗi lá ứng với một form, từ MH-01 tới MH-14.
+"""
+key_points = [
+  "7 nhánh cấp 2",
+  "14 lá, 14 form",
+]
+source = { file = "docs/analysis/diagrams/bfd-toan-he-thong.md", contains = "cấp 2 gồm **7 nhánh chức năng** và cấp 3 gồm **14 lá**" }
+
+[[question.wrong]]
+text = "9 nhánh, 43 lá"
+reason = "9 là số nghiệp vụ, 43 là số mã xử lý chi tiết."
+
+[[question.wrong]]
+text = "7 nhánh, 18 lá"
+reason = "18 là số use case."
+
+[[question.wrong]]
+text = "10 nhánh, 43 lá"
+reason = "10 là số tiến trình chính của DFD."
+
+
+[[question]]
+code = "T02-02"
+level = 1
+prompt = """
+Tên nào đúng cách đặt tên chức năng trên BFD?
+"""
+answer = "Lập bảng phải thu"
+explanation = """
+Chức năng là việc cần làm nên tên bắt đầu bằng động từ.
+"""
+key_points = [
+  "Tên là cụm động từ",
+  "Danh từ dùng cho dữ liệu",
+]
+source = { file = "docs/analysis/diagrams/bfd-toan-he-thong.md", contains = "Mỗi lá diễn đạt một chức năng chương trình bằng cụm động từ" }
+
+[[question.wrong]]
+text = "Bảng phải thu tháng"
+reason = "Đây là tên dữ liệu."
+
+[[question.wrong]]
+text = "Kế toán trường"
+reason = "Đây là tên tác nhân."
+
+[[question.wrong]]
+text = "`BANG_PHAI_THU`"
+reason = "Đây là tên bảng trong cơ sở dữ liệu."
+
+
+[[question]]
+code = "T02-03"
+level = 2
+prompt = """
+Trên BFD, "Lập bảng phải thu" đứng trước "Quản lý thanh toán học phí". Từ hình này kết luận được gì?
+"""
+answer = "Cả hai cùng thuộc nhánh Quản lý học phí"
+explanation = """
+BFD chỉ nói việc nào nằm trong việc nào. Thứ tự và dữ liệu phải xem ở use case và DFD.
+"""
+key_points = [
+  "BFD thể hiện quan hệ bao gồm",
+  "Không thể hiện thứ tự",
+]
+source = { file = "docs/analysis/diagrams/bfd-toan-he-thong.md", contains = "## 1. Cây chức năng cấp 1 → cấp 2 → cấp 3" }
+
+[[question.wrong]]
+text = "Phải lập bảng xong mới thu tiền được"
+reason = "Đúng trong thực tế, nhưng BFD không nói điều đó."
+
+[[question.wrong]]
+text = "Lập bảng gửi dữ liệu sang thu tiền"
+reason = "Luồng dữ liệu thuộc DFD."
+
+[[question.wrong]]
+text = "Hai việc do cùng một người thực hiện"
+reason = "Người thực hiện xem ở use case."
+
+
+[[question]]
+code = "T02-04"
+level = 2
+prompt = """
+Khảo sát có 43 mã xử lý. Vì sao trên cây chỉ còn 14 lá?
+"""
+answer = "Mỗi lá được chọn ứng với một form"
+explanation = """
+Các mã xử lý cùng làm trên một form được gom vào một lá. Cả 43 mã vẫn còn trong bảng truy vết.
+"""
+key_points = [
+  "Lá ứng với form và mục menu",
+  "Mã chi tiết giữ ở bảng truy vết",
+]
+source = { file = "docs/analysis/traceability.md", contains = "Cây BFD cấp 1–3 gồm 7 nhánh điều hướng và 14 lá, mỗi lá ứng với một form." }
+
+[[question.wrong]]
+text = "29 mã còn lại đã bị bỏ khỏi phạm vi"
+reason = "Bảng truy vết phủ đủ 43 mã."
+
+[[question.wrong]]
+text = "Checklist chỉ cho phép tối đa 14 lá"
+reason = "Checklist đặt mức tối thiểu, không đặt mức tối đa này."
+
+[[question.wrong]]
+text = "Mỗi lá ứng với đúng một use case"
+reason = "Có 18 use case, một lá có thể gồm hai use case."
+
+
+[[question]]
+code = "T02-05"
+level = 3
+prompt = """
+Kế toán lập biểu phí mới. Trên BFD của nhóm, việc này nằm ở lá nào?
+"""
+answer = "Cập nhật danh mục dùng chung"
+explanation = """
+Biểu phí là danh mục có hiệu lực theo ngày, cần trình duyệt như các danh mục khác, nên dùng chung form MH-02.
+"""
+key_points = [
+  "Biểu phí là danh mục",
+  "Mã khảo sát F1.6.1 nằm ở MH-02",
+]
+source = { file = "docs/analysis/diagrams/bfd-toan-he-thong.md", contains = "Biểu phí và miễn giảm thuộc F1.6.1 và dùng form danh mục MH-02." }
+
+[[question.wrong]]
+text = "Lập bảng phải thu"
+reason = "Lá này dùng biểu phí đã duyệt để tính tiền."
+
+[[question.wrong]]
+text = "Quản lý thanh toán học phí"
+reason = "Lá này ghi thu, điều chỉnh và công nợ."
+
+[[question.wrong]]
+text = "Thiết lập cấu hình vận hành"
+reason = "Lá này đặt mốc giờ và bữa ăn."
+
+
+[[question]]
+code = "T02-06"
+level = 3
+prompt = """
+Bạn cùng nhóm thêm lá "Bấm nút in thực đơn" cạnh "Quản lý thực đơn" và "Quản lý suất ăn". Lỗi chính là gì?
+"""
+answer = "Mức chi tiết không ngang các lá cùng cấp"
+explanation = """
+In là một thao tác trong form thực đơn. Tách nó thành lá thì mọi nút bấm khác cũng phải thành lá.
+"""
+key_points = [
+  "Lá cùng cấp có độ lớn gần nhau",
+  "In đã nằm trong \"Quản lý thực đơn\"",
+]
+source = { file = "docs/analysis/diagrams/bfd-toan-he-thong.md", contains = "G7 --> L10[\"Quản lý thực đơn\"]" }
+
+[[question.wrong]]
+text = "Một nhánh chỉ được có tối đa hai lá"
+reason = "Nhánh trẻ và lớp học có bốn lá."
+
+[[question.wrong]]
+text = "Tên lá phải là danh từ, không phải động từ"
+reason = "Ngược lại, tên lá là cụm động từ."
+
+[[question.wrong]]
+text = "Lá phải do người khác phụ trách"
+reason = "Một người có thể phụ trách nhiều lá."
+
+
+[[question]]
+code = "T02-07"
+level = 4
+prompt = """
+Thầy yêu cầu thêm chức năng "Quản lý xe đưa đón". Sửa BFD thì phải sửa kèm những gì để tài liệu vẫn khớp?
+"""
+answer = "Form, use case, DFD và các dòng truy vết của lá mới"
+explanation = """
+Mỗi lá gắn với một form, ít nhất một use case và một số mã xử lý trên DFD. Thêm lá mà thiếu các phần này thì bảng truy vết bị đứt.
+"""
+key_points = [
+  "Một lá kéo theo form và use case",
+  "Kiểm lại bằng bảng truy vết",
+]
+source = { file = "docs/analysis/diagrams/bfd-toan-he-thong.md", contains = "14 lá khớp 14 mã MH." }
+
+[[question.wrong]]
+text = "Chỉ BFD, vì BFD độc lập với các sơ đồ khác"
+reason = "Nhóm dùng 14 lá làm menu và nối lá với 14 màn hình."
+
+[[question.wrong]]
+text = "Mã của mọi nhánh khác, vì phải đánh số lại từ đầu"
+reason = "Thêm nhánh hoặc lá mới dùng mã kế tiếp, không đổi mã cũ."
+
+[[question.wrong]]
+text = "Bảng phân công thành viên, còn sơ đồ khác để giai đoạn sau"
+reason = "Phân công cũng cần, nhưng chưa đủ."
+
+
+[[question]]
+code = "T02-08"
+level = 4
+prompt = """
+"Quản lý giao nhận trẻ" nằm trong nhánh do thành viên 1 chủ trì, nhưng form do thành viên 2 làm. Cách chia này hợp lý vì sao?
+"""
+answer = "Cây chia theo nghiệp vụ, người làm ghi ở cột riêng"
+explanation = """
+Người dùng tìm giao nhận trẻ ở nhóm trẻ và lớp học. Nếu chia cây theo người viết mã, menu sẽ khó hiểu với nhà trường.
+"""
+key_points = [
+  "BFD phục vụ người dùng",
+  "Phân công là thông tin khác, để ở bảng",
+]
+source = { file = "docs/analysis/diagrams/bfd-toan-he-thong.md", contains = "| F1.3 Quản lý trẻ và lớp học | TV1 | Quản lý giao nhận trẻ | MH-08 | TV2 | F1.8.1–F1.8.6 | UC-08, UC-09 |" }
+
+[[question.wrong]]
+text = "Vì thành viên 1 đã đủ số form nên chuyển bớt một form"
+reason = "Lý do phân công không quyết định vị trí trên cây."
+
+[[question.wrong]]
+text = "Vì form giao nhận chỉ đọc dữ liệu của thành viên 1"
+reason = "Form này ghi lượt đón, lượt trả và báo nghỉ của NV08."
+
+[[question.wrong]]
+text = "Vì mỗi nhánh bắt buộc có form của cả hai thành viên"
+reason = "Các nhánh khác chỉ có form của một người."

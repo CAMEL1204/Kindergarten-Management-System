@@ -8,7 +8,7 @@ Ngày 24/12/2026. Nhánh `ui-ux`, gốc `8ed3ff8` cộng thay đổi chưa commi
 
 | Tổng ca | Đạt | Đỏ | Lỗi dựng | Bỏ qua | Thời gian |
 | --- | --- | --- | --- | --- | --- |
-| 1.122 | 1.122 | 0 | 0 | 0 | 6 phút 22 giây (8 tiến trình, chạy cùng lúc với `tests_backend/`) |
+| 1.122 | 1.122 | 0 | 0 | 0 | 5 phút 04 giây (8 tiến trình, chạy một mình) |
 
 Bảng trên là lượt chạy sau khi sửa cả 16 lỗi. Trước khi sửa: 1.081 ca, 35 đỏ. Các mục "Tái hiện" và "Thực tế" bên dưới mô tả hệ thống trước khi sửa.
 
@@ -181,4 +181,4 @@ Cách sửa:
 - Lập bảng thu lần hai cho cùng trẻ, cùng kỳ bị chặn đúng, nhưng câu báo chung chung: "Dữ liệu trùng, thiếu tham chiếu hoặc vi phạm ràng buộc nghiệp vụ."
 - Đăng xuất từ một màn hình rồi người khác đăng nhập: trang nhớ màn hình cũ, người sau có thể thấy câu "không có quyền mở".
 - Trước khi giao diện thật vẽ xong, `mh-NN/index.html` hiện thoáng qua bản mẫu tĩnh (có nút, bảng cũ). Bấm vào lúc đó không có tác dụng.
-- Trong một lượt chạy trung gian, `test_everyone_can_open_the_system_at_the_same_time[13]` đỏ một lần vì một trang vẽ xong sau mốc 10 giây, khi hai bộ test cùng khởi động với 19 tiến trình. Ảnh chụp cho thấy trang vẫn tải xong. Đo lại 10 vòng, mỗi vòng 13 máy: máy chậm nhất 1,9 giây khi rảnh, 2,2 giây khi CPU bận hết, không tệp nào hỏng.
+- `test_everyone_can_open_the_system_at_the_same_time[13]` có thể đỏ khi chạy cùng lúc với `tests_backend/` (đã gặp ở 2 trong 3 lượt chạy đủ gần nhất kiểu này). Đã tái hiện và đo: 13 trang vẽ xong sau 8 đến 16 giây, không tệp nào hỏng, máy chủ xử lý trung vị 4 ms mỗi tệp; phần còn lại là chờ CPU. Khi không có bộ kia, cả 13 trang xong trong khoảng 2 giây và ca này đạt ở mọi lượt. Vì vậy chạy hai bộ lần lượt, giữ nguyên mốc 10 giây.
