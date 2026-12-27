@@ -1,5 +1,4 @@
 % Phần 5 · Kiểm thử (bản rút gọn). Văn bản là nội dung chính, hình bên phải chỉ minh họa.
-% Bản đầy đủ 4 slide lưu ở luu-tru/2026-12-02-ban-day-du/parts/05-kiem-thu.tex.
 % Chạy lại trên nhánh ui-ux ngày 27/12/2026: 303/303 test đạt (165 đơn vị, 126 tích hợp, 12 kiến trúc và ma trận ca),
 % test_constraints ALL PASS, 1.352 dòng dữ liệu demo, UAT 62 ca (23 đủ, 10 một phần, 7 thiếu, 22 chưa kiểm chứng).
 
@@ -10,7 +9,7 @@
 
 % ================= 5.1 =================
 \ContentSlide{5.1 · Chiến lược và kết quả chạy lại}{}
-{python -m unittest discover -s tests -t . · python -I database/test\_constraints.py · docs/UAT-feat-ui-prototype.md}
+{python -m unittest discover -s tests -t . · python -I database/test\_constraints.py · docs/testing/uat.md}
 {\TextFig{%
 \para{Ba mức}{Đơn vị kiểm quy tắc, thay phân hệ kia bằng mock. Tích hợp chạy trên CSDL demo và máy chủ thật. Kiến trúc giữ ranh giới tầng.}
 \para{Kết quả ngày 27/12}{303/303 test đạt. Ràng buộc CSDL đều PASS. Thêm 18.302 ca API và 1.141 ca trình duyệt. UAT 62 ca: 23 đáp ứng đủ, 10 một phần, 7 thiếu, 22 chưa kiểm chứng.}}

@@ -1,6 +1,6 @@
 # Ma trận chức năng theo vai trò
 
-Ma trận phủ đủ **43 mã xử lý khảo sát** thuộc các nhóm `F1.0`–`F1.9`. [BFD](../analysis/diagrams/bfd-toan-he-thong.md) có 7 nhánh cấp 2 và 14 lá cấp 3. Mỗi dòng ma trận gắn mã xử lý, [màn hình tương ứng](screen-map.md) và [ca nghiệm thu](../UAT-feat-ui-prototype.md).
+Ma trận phủ đủ **43 mã xử lý khảo sát** thuộc các nhóm `F1.0`–`F1.9`. [BFD](../analysis/diagrams/bfd-toan-he-thong.md) có 7 nhánh cấp 2 và 14 lá cấp 3. Mỗi dòng ma trận gắn mã xử lý, [màn hình tương ứng](screen-map.md) và [ca nghiệm thu](../testing/uat.md).
 
 Sidebar và Hàng đợi dùng **Phụ lục B** để đối chiếu quyền mở màn hình. Sidebar chỉ hiện nhóm BFD có ít nhất một mục được cấp. Hàng đợi chỉ hiện nhóm có việc chờ xử lý trong phạm vi của vai trò đang dùng. Tiêu đề màn hình và tên mục điều hướng dùng cùng tên lá BFD. `Application.screen_data` kiểm quyền mở màn hình. `Application.run_action` kiểm vai trò đang hiệu lực và quyền chạy lệnh theo **Phụ lục A** trước khi gọi dịch vụ. Dịch vụ kiểm phạm vi lớp, ngày, ca và trạng thái theo nghiệp vụ. `tests/integration/test_tv1_permission_matrix.py` đối chiếu hai phụ lục, tên màn hình và thứ tự BFD với mã.
 

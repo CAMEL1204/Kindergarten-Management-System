@@ -1,4 +1,4 @@
-"""docs/ma-tran-kiem-thu.md phải khớp test đang có: tên test, mã UC, mã quy tắc và số ca tổng kết (tiêu chí 5.1)."""
+"""docs/testing/ma-tran-kiem-thu.md phải khớp test đang có: tên test, mã UC, mã quy tắc và số ca tổng kết (tiêu chí 5.1)."""
 import ast
 import re
 import unittest
@@ -6,10 +6,10 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MATRIX = (ROOT / "docs/ma-tran-kiem-thu.md").read_text(encoding="utf-8")
+MATRIX = (ROOT / "docs/testing/ma-tran-kiem-thu.md").read_text(encoding="utf-8")
 TECHNIQUES = ("Phân vùng tương đương", "Phân tích biên", "Chuyển trạng thái", "Ngoại lệ")
 MEMBERS = ("TV1", "TV2")
-TARGET = re.compile(r"`(test_\w+)` ở \[[\w.]+\]\(\.\./(tests/[\w/]+\.py)\)")
+TARGET = re.compile(r"`(test_\w+)` ở \[[\w.]+\]\(\.\./\.\./(tests/[\w/]+\.py)\)")
 
 
 def cells(line):

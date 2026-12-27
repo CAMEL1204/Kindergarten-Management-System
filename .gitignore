@@ -6,12 +6,24 @@
 # Tệp đăng nhập demo sinh cục bộ (tên đăng nhập, Email/SĐT giả, mật khẩu ban đầu)
 /database/demo-logins.local.md
 
-# Local design skills
-/.agent/skills/
+# Công cụ và ghi chú riêng trên từng máy
+/.agent/
+/.claude/
+/CLAUDE.local.md
+/docs/noi-bo/
+/on-tap/
 
 # Python
 __pycache__/
 *.pyc
 
-# Tep khoa cua Office
+# Tệp khóa của Office
 ~$*
+
+# Tệp LaTeX sinh ra khi dựng slide
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc

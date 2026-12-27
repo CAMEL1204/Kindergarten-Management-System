@@ -1,5 +1,5 @@
 -- Dữ liệu mẫu trọn tháng 9/2026 của lớp C, chạy một lần khi dựng CSDL demo mới (sau seed_demo_rosters.sql).
--- Số liệu tính tay để đối chứng: docs/doi-chung-bao-cao.md. Đổi dữ liệu ở đây thì tính lại bảng đó.
+-- Số liệu tính tay để đối chứng: docs/testing/doi-chung-bao-cao.md. Đổi dữ liệu ở đây thì tính lại bảng đó.
 BEGIN IMMEDIATE;
 
 -- Nghỉ Quốc khánh 01–02/9 nên tháng 9/2026 có 20 ngày học. den_ngay là ngày đầu tiên đi học lại.
