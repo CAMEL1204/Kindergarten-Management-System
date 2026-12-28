@@ -134,11 +134,13 @@ class AdjustmentVoucher(ABC):
 
     kind = ""
     needs_withdrawal = False
+    allows_unpaid_reduction = False
+    allows_direction = False
 
     def validate(self, charge, receipt, direction, unpaid_reduction):
         self.check_links(charge, receipt, direction)
-        rule(unpaid_reduction is None or self.kind == WITHDRAWAL_REFUND, "Chỉ nhập khoản giảm chưa thu khi thôi học.")
-        rule(direction is None or self.kind in (CHARGE_ADJUSTMENT, RECEIPT_CORRECTION),
+        rule(unpaid_reduction is None or self.allows_unpaid_reduction, "Chỉ nhập khoản giảm chưa thu khi thôi học.")
+        rule(direction is None or self.allows_direction,
              "Loại chứng từ này không cần chiều điều chỉnh.")
 
     @abstractmethod
@@ -158,6 +160,7 @@ class AdjustmentVoucher(ABC):
 
 class ChargeAdjustment(AdjustmentVoucher):
     kind = CHARGE_ADJUSTMENT
+    allows_direction = True
 
     def check_links(self, charge, receipt, direction):
         rule(charge and direction and not receipt, "Chọn khoản gốc và chiều điều chỉnh.")
@@ -177,6 +180,7 @@ class ChargeAdjustment(AdjustmentVoucher):
 
 class ReceiptCorrection(AdjustmentVoucher):
     kind = RECEIPT_CORRECTION
+    allows_direction = True
 
     def check_links(self, charge, receipt, direction):
         rule(receipt and direction, "Chọn phiếu gốc và chiều sửa số tiền thu.")
@@ -217,6 +221,7 @@ class CreditRefund(AdjustmentVoucher):
 class WithdrawalRefund(AdjustmentVoucher):
     kind = WITHDRAWAL_REFUND
     needs_withdrawal = True
+    allows_unpaid_reduction = True
 
     def check_links(self, charge, receipt, direction):
         rule(receipt and charge, "Hoàn chênh lệch cần khoản và phiếu gốc.")

@@ -1,9 +1,9 @@
 """TV1 - Unit test F1.0: mật khẩu băm, đăng nhập, phiên, tài khoản, quyền, danh mục, cấu hình."""
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, create_autospec
 
 from tests.unit.fakes import make_actor
-from src.shared.contracts import WorkStatus
+from src.shared.contracts import StaffDirectory, WorkStatus
 from src.shared.errors import AuthenticationError, BusinessRuleViolation, PermissionDenied, ValidationError
 from src.tv1.domain.accounts import Account, PasswordHasher, PermissionGrant
 from src.tv1.domain.catalog import CatalogPolicy, ClassTerm, OperatingConfig, ReportKind, WaiverRequest
@@ -17,7 +17,7 @@ APPROVED_KIND = {"loai": "Loại miễn giảm", "trang_thai": "Đã duyệt"}
 
 
 def working(status="Đang làm"):
-    staffing = Mock()
+    staffing = create_autospec(StaffDirectory, instance=True)
     staffing.work_status.return_value = WorkStatus(status)
     return staffing
 

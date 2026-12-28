@@ -72,23 +72,23 @@ class LayerRules(unittest.TestCase):
         self.assert_no_import("tv2", r"tv1", "TV2 chỉ được biết TV1 qua hợp đồng")
 
     def test_shared_kernel_is_independent(self):
-        self.assert_no_import("shared", r"tv1|tv2|infrastructure|presentation|sqlite3|app", "Lõi chung không phụ thuộc")
+        self.assert_no_import("shared", r"tv1|tv2|infrastructure|presentation|views|sqlite3|app", "Lõi chung không phụ thuộc")
 
     def test_domain_is_pure(self):
         for folder in ("tv1/domain", "tv2/domain"):
-            self.assert_no_import(folder, r"sqlite3|\.data|\.services|presentation|infrastructure|http", "Domain thuần")
+            self.assert_no_import(folder, r"sqlite3|\.data|\.services|presentation|views|infrastructure|http", "Domain thuần")
             for path in modules(folder):
                 self.assertIsNone(SQL.search(path.read_text(encoding="utf-8")), f"Có SQL trong {path.name}")
 
     def test_services_have_no_sql(self):
         for folder in ("tv1/services", "tv2/services"):
-            self.assert_no_import(folder, r"sqlite3|presentation|infrastructure", "Dịch vụ không chạm hạ tầng")
+            self.assert_no_import(folder, r"sqlite3|presentation|views|infrastructure", "Dịch vụ không chạm hạ tầng")
             for path in modules(folder):
                 self.assertIsNone(SQL.search(path.read_text(encoding="utf-8")), f"Có SQL trong {path.name}")
 
     def test_data_layer_does_not_reach_up(self):
         for folder in ("tv1/data", "tv2/data"):
-            self.assert_no_import(folder, r"\.services|presentation", "Data không gọi lên tầng trên")
+            self.assert_no_import(folder, r"\.services|presentation|views", "Data không gọi lên tầng trên")
 
     def test_subsystems_do_not_touch_each_others_tables(self):
         """Hợp đồng dữ liệu: ngoài phương thức trong contracts.py, mỗi bên chỉ đọc view bên kia công bố."""
@@ -142,6 +142,62 @@ class LayerRules(unittest.TestCase):
                         self.assertFalse(len(node.body) == 1 and isinstance(node.body[0], ast.Pass),
                                          "Khối except rỗng")
                         self.assertTrue(body or node.body, "Khối except rỗng")
+
+    def test_no_circular_package_or_module_dependencies(self):
+        """Không có vòng import ở cả mức module lẫn mức gói trong src/, và app không phụ thuộc ngược presentation."""
+        mod_graph, pkg_graph = {}, {}
+        all_mods = {}
+        for path in SRC.rglob("*.py"):
+            rel = path.relative_to(SRC).with_suffix("")
+            parts = rel.parts[:-1] if rel.name == "__init__" else rel.parts
+            mod = ".".join(("src", *parts))
+            all_mods[mod] = path
+            mod_graph[mod] = set()
+        for mod, path in all_mods.items():
+            pkg = mod.split(".")[1] if len(mod.split(".")) > 1 else "src"
+            pkg_graph.setdefault(pkg, set())
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                targets = []
+                if isinstance(node, ast.Import):
+                    targets = [alias.name for alias in node.names if alias.name.startswith("src")]
+                elif isinstance(node, ast.ImportFrom):
+                    if node.level:
+                        base = mod.split(".")[:-node.level] if path.name != "__init__.py" else mod.split(".")[:len(mod.split(".")) - node.level + 1]
+                        prefix = ".".join(base + ([node.module] if node.module else []))
+                        targets = [f"{prefix}.{a.name}" if f"{prefix}.{a.name}" in all_mods else prefix for a in node.names]
+                    elif node.module and node.module.startswith("src"):
+                        targets = [node.module]
+                for target in targets:
+                    if target in all_mods and target != mod:
+                        mod_graph[mod].add(target)
+                        target_pkg = target.split(".")[1] if len(target.split(".")) > 1 else "src"
+                        if target_pkg != pkg:
+                            pkg_graph[pkg].add(target_pkg)
+
+        def find_cycle(graph):
+            state = {}
+            def dfs(u):
+                state[u] = 1
+                for v in graph.get(u, ()):
+                    if state.get(v) == 1:
+                        return (u, v)
+                    if state.get(v, 0) == 0:
+                        found = dfs(v)
+                        if found:
+                            return found
+                state[u] = 2
+                return None
+            for node in graph:
+                if state.get(node, 0) == 0:
+                    found = dfs(node)
+                    if found:
+                        return found
+            return None
+
+        self.assertIsNone(find_cycle(mod_graph), "Có vòng import ở mức module")
+        self.assertIsNone(find_cycle(pkg_graph), "Có vòng import ở mức gói")
+        self.assertNotIn("presentation", pkg_graph.get("app", set()), "app không được import presentation")
 
 
 if __name__ == "__main__":

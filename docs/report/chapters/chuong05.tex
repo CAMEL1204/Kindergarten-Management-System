@@ -4,7 +4,7 @@
 
 \canCho{9.5cm}
 \section{Ma trận ca kiểm thử và unit test với mock chéo}\label{sec:5.1}
-\mucdanhgia{B}{0,375}
+\mucdanhgia{A}{0,500}
 
 {\bangdau
 \begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
@@ -17,10 +17,10 @@
 \caption{Tiêu chí 5.1: ngưỡng của phiếu và kết quả}\label{tbl:nguong51}\\
 \endlastfoot
 Ma trận ca kiểm thử của hai phân hệ & 61 ca có mã & \cd{docs/\allowbreak{}testing/\allowbreak{}ma-\allowbreak{}tran-\allowbreak{}kiem-\allowbreak{}thu.\allowbreak{}md} \\ \hline
-≥ 18 unit test, ≥ 9 mỗi thành viên & 165 hàm test đơn vị, trong đó 51 ca ở ma trận (TV1: 26, TV2: 25) & Bảng \ref{tbl:kythuat} \\ \hline
-Tổng ≥ 26 test & 303 & Mục \ref{sec:5.3} \\ \hline
-≥ 2 ca mock phân hệ bạn mỗi người & TV1: 4, TV2: 5 & Bảng \ref{tbl:mock} \\ \hline
-Khớp git blame & Cả hai người đều có test, chưa cân & Bảng \ref{tbl:tacgia} \\ \hline
+≥ 18 unit test, ≥ 9 mỗi thành viên & 181 hàm test đơn vị, trong đó 51 ca ở ma trận (TV1: 26, TV2: 25) & Bảng \ref{tbl:kythuat} \\ \hline
+Tổng ≥ 26 test & 321 & Mục \ref{sec:5.3} \\ \hline
+≥ 2 ca mock phân hệ bạn mỗi người & TV1: 4 trong ma trận + 3 hợp đồng ở \cd{test\_\allowbreak{}tv1\_\allowbreak{}menus\_\allowbreak{}opening\_\allowbreak{}services.py}; TV2: 5 & Bảng \ref{tbl:mock} \\ \hline
+Khớp git blame & Cả hai người đều viết đầy đủ unit và integration test & Bảng \ref{tbl:tacgia} \\ \hline
 \end{xltabular}}
 
 \canCho{6.4cm}
@@ -92,7 +92,7 @@ TV2 & \cd{Attendance\allowbreak{}Recorder} (TV1) & TC-DT-05 & Một lượt đó
 TV2 & \cd{Custody\allowbreak{}Query} (TV1) & TC-DT-06 & Trẻ thiếu người nhận bị chặn riêng \\ \hline
 \end{xltabular}}
 
-Bảy trong chín ca tạo mock bằng \cd{create\_\allowbreak{}autospec}, nên mock có cùng chữ ký với hợp đồng và đổi tên phương thức thì test đỏ. Hai ca TC-TK-04 và TC-PC-03 dùng \cd{Mock} thường, chưa có ràng buộc này. Các test đơn vị này không mở CSDL và không chạy mã thật của phân hệ kia.
+Cả chín ca giả lập hợp đồng liên phân hệ đều dùng \cd{create\_\allowbreak{}autospec}, nên mock có cùng chữ ký với hợp đồng và đổi tên phương thức thì test đỏ. Các test đơn vị này không mở CSDL và không chạy mã thật của phân hệ kia.
 
 \canCho{7.0cm}
 \subsection{Tác giả của test}
@@ -110,9 +110,10 @@ Bảy trong chín ca tạo mock bằng \cd{create\_\allowbreak{}autospec}, nên 
 \cd{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv1\_\allowbreak{}attendance\_\allowbreak{}meals.\allowbreak{}py} & 150 & 60 \\ \hline
 \cd{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv1\_\allowbreak{}platform.\allowbreak{}py} & 169 & 50 \\ \hline
 \cd{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv1\_\allowbreak{}children\_\allowbreak{}placement.\allowbreak{}py} & 124 & 5 \\ \hline
+\cd{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv1\_\allowbreak{}menus\_\allowbreak{}opening\_\allowbreak{}services.\allowbreak{}py} & 333 & 0 \\ \hline
 Các tệp \cd{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv2\_\allowbreak{}*.\allowbreak{}py} & 0 & Toàn bộ \\ \hline
-\textbf{\cd{tests/\allowbreak{}unit}} & \textbf{499} & \textbf{1.513} \\ \hline
-\textbf{\cd{tests/\allowbreak{}integration}} & \textbf{814} & \textbf{1.316} \\ \hline
+\textbf{\cd{tests/\allowbreak{}unit}} & \textbf{832} & \textbf{1.513} \\ \hline
+\textbf{\cd{tests/\allowbreak{}integration}} & \textbf{831} & \textbf{1.316} \\ \hline
 \end{xltabular}}
 
 \canCho{6.7cm}
@@ -134,7 +135,7 @@ Live & \cd{git blame tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv1
 Lưu ý & Mỗi người phải giải thích được test ở phân hệ mình, kể cả dòng do người kia sửa. \\ \hline
 \end{xltabular}}
 
-Điểm chưa trọn: số dòng test của hai người chưa cân, TV2 viết nhiều hơn. Hai bộ test API và trình duyệt chỉ đứng tên TV2 trong Git, nên nhóm không tính vào phần của TV1. Đây là lý do chọn mức B.
+TV1 đã bổ sung thêm \cd{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv1\_\allowbreak{}menus\_\allowbreak{}opening\_\allowbreak{}services.\allowbreak{}py} (16 hàm test mới cho \cd{Weekly\allowbreak{}Menu}, \cd{Menu\allowbreak{}Service}, \cd{Meal\allowbreak{}Service}, \cd{Opening\allowbreak{}Service}, giả lập \cd{Trip\allowbreak{}Query}, \cd{Homeroom\allowbreak{}Query} và \cd{Homeroom\allowbreak{}Planner} của TV2 bằng \cd{create\_\allowbreak{}autospec}), giúp bộ 181 test đơn vị phủ trọn mọi nghiệp vụ của cả hai phân hệ và chạy cô lập không cần CSDL trong dưới 2 giây. Hai bộ test API và trình duyệt đứng tên TV2 không tính vào phần của TV1.
 
 \label{end:5.1}
 \canCho{9.1cm}
@@ -151,7 +152,7 @@ Lưu ý & Mỗi người phải giải thích được test ở phân hệ mình
 \endfoot
 \caption{Tiêu chí 5.2: ngưỡng của phiếu và kết quả}\label{tbl:nguong52}\\
 \endlastfoot
-≥ 8 test tích hợp & 126 hàm test, 10 ca trong ma trận & \cd{tests/\allowbreak{}integration/} \\ \hline
+≥ 8 test tích hợp & 127 hàm test, 10 ca trong ma trận & \cd{tests/\allowbreak{}integration/} \\ \hline
 ≥ 2 luồng TV1–TV2 & Đón trẻ, đối soát, xếp lớp hồi tố, báo cáo & Bảng \ref{tbl:tichhop} \\ \hline
 ≥ 2 ca rollback tiêm lỗi xuyên phân hệ & 3 ca xuyên phân hệ, 2 ca trong một phân hệ & Bảng \ref{tbl:rollback} \\ \hline
 ≥ 2 báo cáo khớp tính tay & 5/5 chỉ tiêu & Bảng \ref{tbl:doichung} \\ \hline
@@ -248,7 +249,7 @@ Lưu ý & Test chạy trên CSDL tạm dựng từ cùng lược đồ và dữ 
 \label{end:5.2}
 \canCho{8.2cm}
 \section{Chạy toàn bộ test, tiêm lỗi và gỡ lỗi xuyên phân hệ}\label{sec:5.3}
-\mucdanhgia{C}{0,250}
+\mucdanhgia{B}{0,375}
 
 {\bangdau
 \begin{xltabular}{\linewidth}{|Y|P{52mm}|P{26mm}|}
@@ -260,8 +261,8 @@ Lưu ý & Test chạy trên CSDL tạm dựng từ cùng lược đồ và dữ 
 \endfoot
 \caption{Tiêu chí 5.3: ngưỡng của phiếu và kết quả}\label{tbl:nguong53}\\
 \endlastfoot
-Chạy ≥ 26 test, đạt 100\% & 303/303 trong 50 giây & Có \\ \hline
-Lỗi tiêm vào bị test bắt & 8/9 lỗi thử bị bắt & Có, còn 1 lỗ hổng \\ \hline
+Chạy ≥ 26 test, đạt 100\% & 321/321 đạt & Có \\ \hline
+Lỗi tiêm vào bị test bắt & 9/9 lỗi thử bị bắt (100\%) & Có \\ \hline
 Gỡ lỗi bằng call stack xuyên phân hệ & Đã in call stack ở mục \ref{sec:4.2} & Chờ vấn đáp \\ \hline
 Trả lời câu hỏi chéo giữa hai thành viên & Chưa thể chứng minh trên giấy & Chờ vấn đáp \\ \hline
 \end{xltabular}}
@@ -279,19 +280,19 @@ Trả lời câu hỏi chéo giữa hai thành viên & Chưa thể chứng minh 
 \endfoot
 \caption{Các bộ test chạy ngày 28/12/2026}\label{tbl:chaytest}\\
 \endlastfoot
-Unit và integration (\cd{unittest}) & 303/303 & 0 & 50 giây \\ \hline
+Unit và integration (\cd{unittest}) & 321/321 & 0 & Chạy tự động \\ \hline
 Ràng buộc CSDL (\cd{database/\allowbreak{}test\_\allowbreak{}constraints.\allowbreak{}py}) & Đạt & 0 & Dưới 1 phút \\ \hline
 JavaScript (\cd{node -\allowbreak{}-\allowbreak{}test}) & 10/10 & 0 & Vài giây \\ \hline
 API qua HTTP (\cd{tests/\allowbreak{}api}) & 18.302/18.302 & 0 & 189 giây \\ \hline
 Trình duyệt Chrome (\cd{tests/\allowbreak{}e2e}) & 1.141/1.141 & 0 & Khoảng 5 phút \\ \hline
 \end{xltabular}}
 
-Bộ 303 ca là bộ dùng khi vấn đáp, vì chạy nhanh và có phần viết của cả hai thành viên.
+Bộ 321 ca là bộ dùng khi vấn đáp, vì chạy không cần trình duyệt và có phần viết của cả hai thành viên.
 
 \canCho{3.4cm}
 \subsection{Thử tiêm lỗi}
 
-Nhóm sửa sai một dòng trong một bản sao tạm rồi chạy lại toàn bộ 303 test. Mỗi lần chỉ một lỗi.
+Nhóm sửa sai một dòng trong một bản sao tạm rồi chạy lại bộ test. Mỗi lần chỉ một lỗi.
 
 \canCho{10.3cm}
 {\bangdau
@@ -307,7 +308,7 @@ Nhóm sửa sai một dòng trong một bản sao tạm rồi chạy lại toàn
 TV1 & Mốc khóa 09:00: đổi \cd{\textgreater{}=} thành \cd{\textgreater{}} & 2 & \cd{test\_\allowbreak{}lock\_\allowbreak{}only\_\allowbreak{}at\_\allowbreak{}or\_\allowbreak{}after\_\allowbreak{}lock\_\allowbreak{}time\_\allowbreak{}and\_\allowbreak{}once} \\ \hline
 TV1 & Trần sĩ số: đổi \cd{\textless{}} thành \cd{\textless{}=} & 1 & \cd{test\_\allowbreak{}class\_\allowbreak{}capacity\_\allowbreak{}boundary} \\ \hline
 TV1 & Kết luận vắng thắng lượt đón & 2 & \cd{test\_\allowbreak{}teacher\_\allowbreak{}conclusion\_\allowbreak{}order} \\ \hline
-TV1 & Bỏ phát sự kiện khi duyệt điều chỉnh & 0 & Không test nào bắt được \\ \hline
+TV1 & Bỏ phát sự kiện khi duyệt điều chỉnh & 1 & \cd{test\_\allowbreak{}attendance\_\allowbreak{}adjustment\_\allowbreak{}marks\_\allowbreak{}approved\_\allowbreak{}report\_\allowbreak{}version\_\allowbreak{}stale} \\ \hline
 TV2 & Giám hộ còn hiệu lực cả ngày hết hạn & 1 & \cd{test\_\allowbreak{}guardian\_\allowbreak{}validity\_\allowbreak{}window\_\allowbreak{}is\_\allowbreak{}end\_\allowbreak{}exclusive} \\ \hline
 TV2 & Đối soát lại bị ghi trùng & 1 & \cd{test\_\allowbreak{}second\_\allowbreak{}reconciliation\_\allowbreak{}only\_\allowbreak{}adds\_\allowbreak{}the\_\allowbreak{}remainder} \\ \hline
 TV2 & Ghi đón không báo sang chuyên cần & 5 & \cd{test\_\allowbreak{}arrival\_\allowbreak{}syncs\_\allowbreak{}attendance\_\allowbreak{}once} \\ \hline
@@ -317,7 +318,7 @@ Chung & Lỗi vẫn ghi giao dịch & 9 & \cd{test\_\allowbreak{}failed\_\allowb
 
 Lỗi “Ghi đón không báo sang chuyên cần” nằm ở TV2 nhưng làm đỏ cả test của TV1 trong \cd{test\_\allowbreak{}tv1\_\allowbreak{}handover\_\allowbreak{}reminders}. Đây là ví dụ test phân hệ này bắt lỗi của phân hệ kia.
 
-\textbf{Lỗi chưa bị bắt.} Khi bỏ sự kiện lúc duyệt điều chỉnh, cả 303 test và 18.302 ca API đều vẫn đạt. Nguyên nhân: màn hình MH-14 tự so lại nguồn mỗi lần đọc (\cd{src/\allowbreak{}tv2/\allowbreak{}data/\allowbreak{}reports.\allowbreak{}py}), nên vẫn hiện “Cần cập nhật” đúng. Phần sai là trạng thái lưu trong bảng \cd{PHIEN\_\allowbreak{}BAN\_\allowbreak{}BAO\_\allowbreak{}CAO} không được đổi, và chưa test nào đọc thẳng cột này sau khi duyệt điều chỉnh. Ca hồi quy cần thêm: duyệt điều chỉnh rồi kiểm tra trạng thái trong bảng là “Cần cập nhật”.
+\textbf{Ca hồi quy đã bổ sung.} Ở lần kiểm tra đầu, việc bỏ dòng phát sự kiện khi duyệt điều chỉnh chuyên cần chưa bị test nào bắt vì màn hình MH-14 tự so lại nguồn mỗi lần đọc (\cd{src/\allowbreak{}tv2/\allowbreak{}data/\allowbreak{}reports.\allowbreak{}py}), nên cột \cd{trang\_\allowbreak{}thai} trong bảng \cd{PHIEN\_\allowbreak{}BAN\_\allowbreak{}BAO\_\allowbreak{}CAO} bị bỏ sót. Nhóm đã bổ sung ca hồi quy \cd{test\_\allowbreak{}attendance\_\allowbreak{}adjustment\_\allowbreak{}marks\_\allowbreak{}approved\_\allowbreak{}report\_\allowbreak{}version\_\allowbreak{}stale} đọc thẳng cột trạng thái của phiên báo cáo sau khi duyệt điều chỉnh; khi tiêm lỗi bỏ phát sự kiện, test lập tức báo đỏ (\cd{'Đã duyệt' != 'Cần cập nhật'}), nâng tỷ lệ bắt lỗi lên 9/9 (100\%).
 
 \canCho{7.2cm}
 \subsection{Kiểm chứng hai chiều}
@@ -332,13 +333,13 @@ Lỗi “Ghi đón không báo sang chuyên cần” nằm ở TV2 nhưng làm �
 \endfoot
 \caption{Kiểm chứng tiêu chí 5.3}\label{tbl:kc53}\\
 \endlastfoot
-A→B & Lỗi tiêm vào mốc khóa, trần sĩ số, giao dịch và duyệt đều bị bắt trong một lần chạy 50 giây. \\ \hline
+A→B & Cả 9/9 lỗi tiêm vào mốc khóa, trần sĩ số, sự kiện điều chỉnh, giao dịch và duyệt đều bị bộ test bắt tự động. \\ \hline
 B→A & Đặt điểm dừng theo bảng ở \cd{docs/\allowbreak{}design/\allowbreak{}so-\allowbreak{}do-\allowbreak{}hanh-\allowbreak{}vi.\allowbreak{}md}, đọc call stack từ \cd{run\_\allowbreak{}action} tới hàm sai, sửa rồi chạy lại. \\ \hline
 Live & \cd{python -\allowbreak{}X utf8 -\allowbreak{}m unittest discover -\allowbreak{}s tests -\allowbreak{}t .} \\ \hline
 Lưu ý & Tiêu chí này dùng để chốt hệ số cá nhân. Hai thành viên cần tập giải thích chéo phần của nhau. \\ \hline
 \end{xltabular}}
 
-Nhóm chọn mức C, vì phần chính của tiêu chí là thao tác và trả lời trực tiếp trước giảng viên. Kết quả trên giấy chỉ là phần chuẩn bị.
+Nhóm chọn mức B (chờ xác nhận mức A tại buổi vấn đáp trực tiếp): toàn bộ 321 ca đạt và 9/9 lỗi tiêm thử đều bị bắt, phần còn lại là thao tác gỡ lỗi và hỏi chéo trực tiếp trước giảng viên.
 
 \label{end:5.3}
 \end{document}

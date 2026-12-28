@@ -1,8 +1,9 @@
 """TV2 - Unit test NV04 (biến động nhân sự) và NV05 (phân công, đơn nghỉ, dạy thay)."""
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, create_autospec
 
 from tests.unit.fakes import make_actor
+from src.shared.contracts import EnrollmentQuery
 from src.shared.errors import BusinessRuleViolation, PermissionDenied, ValidationError
 from src.tv2.domain.scheduling import AssignmentLine, AssignmentPlan, LeaveRequest
 from src.tv2.domain.staff import StaffChange, TeachingQualification, status_on, teaching_obstacle
@@ -153,7 +154,8 @@ class ScheduleServiceWithMocks(unittest.TestCase):
         self.repo = Mock()
         self.repo.leave_overlap.return_value = False
         self.repo.leaves_of.return_value = []
-        self.staff, self.enrollment = Mock(), Mock()
+        self.staff = Mock()
+        self.enrollment = create_autospec(EnrollmentQuery, instance=True)
         self.staff.teaching_obstacle.return_value = None
         self.service = ScheduleService(self.repo, 5, self.staff, self.enrollment)
 

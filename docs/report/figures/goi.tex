@@ -1,7 +1,8 @@
 \begin{tikzpicture}[p/.style={draw=black!70,align=center,inner sep=3pt,minimum height=.95cm,font=\sffamily\fontsize{7}{8.0}\selectfont},
  d/.style={-{Latex[length=1.7mm]},dashed,line width=.5pt},g/.style={draw=black!50,inner sep=6pt},n/.style={font=\sffamily\fontsize{6.2}{7.1}\selectfont,fill=white,inner sep=1pt}]
-\node[p,fill=nenxam,text width=5.2cm] (pre) at (0,0) {\textbf{presentation}\\http\_server, screen\_view, export\_view, inbox};
-\node[p,fill=nenxam,text width=5.2cm] (app) at (0,-1.75) {\textbf{app, bulk}\\Application, AppScope (gốc ghép nối)};
+\node[p,fill=nenxam,text width=4.6cm] (pre) at (0,0) {\textbf{presentation}\\http\_server};
+\node[p,fill=nenxam,text width=5.2cm] (app) at (0,-1.65) {\textbf{app, bulk}\\Application, AppScope (gốc ghép nối)};
+\node[p,fill=nenxam,text width=3.9cm] (vw) at (5.3,-1.65) {\textbf{views}\\screen\_view, export\_view, inbox};
 \draw[g,fill=tvmot!45] (-7.7,-3.05) rectangle (-1.2,-6.95); \node[font=\sffamily\fontsize{8}{9.2}\selectfont\bfseries,anchor=north west] at (-7.6,-3.1) {tv1};
 \draw[g,fill=tvhai!45] (1.2,-3.05) rectangle (7.7,-6.95); \node[font=\sffamily\fontsize{8}{9.2}\selectfont\bfseries,anchor=north east] at (7.6,-3.1) {tv2};
 \node[p,fill=tvmot,text width=4.6cm] (s1) at (-4.45,-4.05) {\textbf{services}\\Placement, Attendance, Child, Meal, Menu, Catalog, Account};
@@ -12,7 +13,8 @@
 \node[p,fill=tvhai,text width=2.35cm] (r2) at (2.85,-6.15) {\textbf{data}\\SQL, chỉ tiêu};
 \node[p,fill=chung,text width=8.6cm] (sh) at (0,-8.25) {\textbf{shared}\\contracts, events, approval, errors, security, commands, statuses, immutable};
 \node[p,fill=nenxam,text width=1.95cm] (inf) at (0,-5.6) {\textbf{infrastructure}\\SqlGateway, xuất tệp};
-\draw[d] (pre) -- (app); \draw[d] (app.west) -| (s1.north); \draw[d] (app.east) -| (s2.north); \draw[d] (app) -- (inf);
+\draw[d] (pre) -- (app); \draw[d] (app) -- (vw); \draw[d] (vw.east) -- (8.0,-1.65) |- (m2.east);
+\draw[d] (app.south) -- (0,-2.6) -| (s1.north); \draw[d] (0,-2.6) -| (s2.north); \draw[d] (app) -- (inf);
 \draw[d] (s1) -- (m1); \draw[d] (s2) -- (m2);
 \draw[d] (r1) -- (m1); \draw[d] (r2) -- (m2);
 \draw[d] (-4.45,-6.95) -- (-4.25,-7.75) ; \draw[d] (4.45,-6.95) -- (4.25,-7.75); \draw[d] (inf) -- (sh);

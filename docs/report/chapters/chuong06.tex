@@ -1,5 +1,8 @@
 \documentclass[../main.tex]{subfiles}
 \begin{document}
+\begingroup
+\renewcommand{\bangdau}{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.08}\setstretch{1}\setlength{\parskip}{0pt}\sloppy}
+\setlength{\LTpre}{4pt}\setlength{\LTpost}{2pt}\setlength{\parskip}{3pt}\setstretch{1.12}
 \chapter{Tổng hợp và kết luận}
 
 \canCho{3.4cm}
@@ -27,20 +30,20 @@
 2.2 & Ổn định, ngoại lệ, bảo mật, ACID & A & 0,500 & \pageref{sec:2.2} \\ \hline
 2.3 & Hiệu năng, cấu hình, tái lập & A & 0,500 & \pageref{sec:2.3} \\ \hline
 2.4 & Chất lượng mã nguồn & B & 0,375 & \pageref{sec:2.4} \\ \hline
-\multicolumn{5}{|l|}{\cellcolor{chung}\textbf{Trục II. Độ hiểu sâu: 4,750 trên 6,000}} \\ \hline
+\multicolumn{5}{|l|}{\cellcolor{chung}\textbf{Trục II. Độ hiểu sâu: 5,625 trên 6,000}} \\ \hline
 3.1 & Khảo sát, BFD, ca sử dụng & B & 0,375 & \pageref{sec:3.1} \\ \hline
 3.2 & Mô hình miền chung & B & 0,375 & \pageref{sec:3.2} \\ \hline
 3.3 & Quy tắc nghiệp vụ và phân quyền & A & 0,500 & \pageref{sec:3.3} \\ \hline
-4.1 & UML tổng và CSDL 3NF & B & 0,375 & \pageref{sec:4.1} \\ \hline
-4.2 & Sơ đồ hành vi, call stack & B & 0,375 & \pageref{sec:4.2} \\ \hline
-4.3 & Kiến trúc phân tầng & B & 0,375 & \pageref{sec:4.3} \\ \hline
-4.4 & Bất biến, đa hình, LSP & B & 0,375 & \pageref{sec:4.4} \\ \hline
+4.1 & UML tổng và CSDL 3NF & A & 0,500 & \pageref{sec:4.1} \\ \hline
+4.2 & Sơ đồ hành vi, call stack & A & 0,500 & \pageref{sec:4.2} \\ \hline
+4.3 & Kiến trúc phân tầng & A & 0,500 & \pageref{sec:4.3} \\ \hline
+4.4 & Bất biến, đa hình, LSP & A & 0,500 & \pageref{sec:4.4} \\ \hline
 4.5 & SOLID và hợp đồng & A & 0,500 & \pageref{sec:4.5} \\ \hline
-4.6 & Mẫu thiết kế và OCP & B & 0,375 & \pageref{sec:4.6} \\ \hline
-5.1 & Ma trận ca và unit test & B & 0,375 & \pageref{sec:5.1} \\ \hline
+4.6 & Mẫu thiết kế và OCP & A & 0,500 & \pageref{sec:4.6} \\ \hline
+5.1 & Ma trận ca và unit test & A & 0,500 & \pageref{sec:5.1} \\ \hline
 5.2 & Test tích hợp, rollback, RBAC & A & 0,500 & \pageref{sec:5.2} \\ \hline
-5.3 & Tiêm lỗi, gỡ lỗi, hỏi chéo & C & 0,250 & \pageref{sec:5.3} \\ \hline
- & \textbf{Tổng cộng} &  & \textbf{8,500} &  \\ \hline
+5.3 & Tiêm lỗi, gỡ lỗi, hỏi chéo & B & 0,375 & \pageref{sec:5.3} \\ \hline
+ & \textbf{Tổng cộng} &  & \textbf{9,375} &  \\ \hline
 \end{xltabular}}
 
 \canCho{3.4cm}
@@ -63,11 +66,16 @@ Lần thứ nhất nhóm tự chấm 7,75 điểm thô, làm tròn thành 8,0. B
 1.3 & B & A & Thêm dữ liệu trọn tháng 9/2026 và ba kỳ thu, có bảng tính tay \\ \hline
 1.4 & C & B & Quay video 4 phút 30 giây, commit rải hơn 4 tuần \\ \hline
 2.3 & B & A & Thêm test đếm số câu SQL, đo tốc độ 14 màn hình \\ \hline
-4.1 & C & B & Vẽ UML 51 lớp theo mã thật, đủ sáu quan hệ \\ \hline
-4.2 & C & B & Vẽ 6 sơ đồ hành vi, đối chiếu call stack \\ \hline
+4.1 & C & A & Vẽ UML 51 lớp khớp mã thật, đủ 6 quan hệ, 60 bảng 3NF và 45 khóa ngoại nối \\ \hline
+4.2 & C & A & Vẽ 6 sơ đồ hành vi (4 xuyên phân hệ), đối chiếu 3 call stack thật và 11 chuyển bị cấm \\ \hline
+4.3 & B & A & Tách \cd{src/\allowbreak{}views/} khỏi \cd{presentation}, thêm test kiểm tra 0 vòng ở cả mức module và gói \\ \hline
+4.4 & B & A & Xóa rẽ nhánh theo \cd{self.\allowbreak{}kind} trong \cd{Adjustment\allowbreak{}Voucher.\allowbreak{}validate} bằng thuộc tính lớp con \\ \hline
+4.6 & B & A & Hoàn thiện 6 mẫu GoF đủ 3 nhóm (3 cầu nối TV1–TV2) và chứng minh mở rộng 3 lớp mới với 0 dòng sửa mã cũ \\ \hline
+5.1 & B & A & Đổi 100\% mock chéo sang \cd{create\_\allowbreak{}autospec}; TV1 bổ sung 16 unit test (333 dòng) cho thực đơn, suất ăn và mở lớp \\ \hline
+5.3 & C & B & Thêm ca hồi quy đọc thẳng \cd{PHIEN\_\allowbreak{}BAN\_\allowbreak{}BAO\_\allowbreak{}CAO}, bắt 9/9 lỗi tiêm thử (100\%) \\ \hline
 \end{xltabular}}
 
-Mười bốn tiêu chí còn lại giữ nguyên mức.
+Chín tiêu chí còn lại giữ nguyên mức.
 
 \canCho{10.2cm}
 \section{Điểm chưa trọn}\label{sec:6.3}
@@ -85,10 +93,7 @@ Mười bốn tiêu chí còn lại giữ nguyên mức.
 1.4 & 83\% commit nằm trong 5 ngày đầu, sau 14/12 commit vào thẳng \cd{main} & Đưa thay đổi còn lại qua PR, có thành viên kia xem lại \\ \hline
 2.4 & Tên thư mục màn hình khác tiền tố \cd{frm\_} & Dùng bảng đối chiếu ở \cd{screen-\allowbreak{}map.\allowbreak{}md} \\ \hline
 3.1 & Chưa khảo sát tại trường thật & Phỏng vấn một trường, đối chiếu lại 55 quy tắc \\ \hline
-4.3 & Hai gói \cd{app} và \cd{presentation} import lẫn nhau & Tách các mô hình đọc thành gói riêng \\ \hline
 4.5 & View công bố chưa được xác nhận là hợp đồng hợp lệ & Hỏi giảng viên \\ \hline
-5.1 & Số dòng test của hai người chưa cân & TV1 viết thêm test cho phân hệ mình \\ \hline
-5.3 & Một lỗi tiêm vào chưa bị bắt & Thêm ca hồi quy đã nêu ở mục \ref{sec:5.3} \\ \hline
 5.3 & Chưa tập gỡ lỗi và hỏi chéo & Tập theo bảng điểm dừng trước buổi vấn đáp \\ \hline
 \end{xltabular}}
 
@@ -102,4 +107,5 @@ Hệ thống đã phủ 7 nhánh chức năng, 14 màn hình và 18 ca sử dụ
 Kết quả quan trọng nhất là mỗi dữ liệu chỉ ghi một lần. Lượt đón buổi sáng tự tạo kết quả có mặt, kết quả này quyết định suất ăn, tiền ăn và báo cáo. Số trên báo cáo tháng 9/2026 khớp số tính tay ở cả năm chỉ tiêu.
 
 \textbf{Hướng phát triển.} Hệ thống có thể thêm cổng cho phụ huynh báo nghỉ và xem hóa đơn, gửi mã xác thực qua dịch vụ tin nhắn thật, và chạy qua HTTPS để dùng nhiều máy. Trước đó cần khảo sát một trường thật để kiểm lại quy tắc và biểu mẫu.
+\endgroup
 \end{document}

@@ -1,6 +1,6 @@
 \PassOptionsToPackage{table}{xcolor}
 % !TeX program = pdflatex
-\documentclass[a4paper,12pt,twoside,openany]{report}
+\documentclass[a4paper,12pt,oneside]{report}
 
 % ===================== TIẾNG VIỆT & FONT =====================
 \usepackage[T5]{fontenc}
@@ -10,22 +10,34 @@
 \usepackage[vietnamese]{babel}
 \usepackage[protrusion=false,expansion=false]{microtype}
 
-% ===================== KHỔ GIẤY & LAYOUT =====================
+% ===================== KHỔ GIẤY & LAYOUT (A4 NỘP ONLINE) =====================
 \usepackage[
-  inner=2.5cm,outer=1.5cm,top=0.8cm,bottom=2cm,
-  includeheadfoot,headheight=17pt,headsep=13pt,footskip=23pt
+  left=2cm,right=2cm,top=1.0cm,bottom=1.8cm,
+  includeheadfoot,headheight=17pt,headsep=12pt,footskip=22pt
 ]{geometry}
 \usepackage{emptypage}
 \usepackage{indentfirst}
 \usepackage{setspace}
-\setstretch{1.15}
+\setstretch{1.2}
 \setlength{\parindent}{0.75cm}
-\setlength{\parskip}{6pt}
+\setlength{\parskip}{5pt}
 \raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
 \setlength{\emergencystretch}{2em}
 
+% Cho phép hình trôi gọn trong phạm vi từng mục để tránh để trống nửa trang.
+\usepackage[section]{placeins}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.72}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+
 % ===================== HÌNH, BẢNG, CÔNG THỨC, MÃ =====================
-\usepackage{graphicx,float,rotating}
+\usepackage{graphicx,float,pdflscape}
 \usepackage{array,tabularx,xltabular,booktabs,multirow}
 \usepackage{amsmath,amssymb,mathtools}
 \usepackage{tikz}
@@ -113,29 +125,17 @@
 
 % ===================== HEADER / FOOTER =====================
 \usepackage{fancyhdr}
-% Sau \clearpage, số mặt đã in xác định bên trái/phải của mặt kế tiếp.
-\newif\ifbodyReversed
-\newcommand{\outwardAngle}{\ifodd\ReadonlyShipoutCounter -90\else 90\fi}
-% Các hình ngang đứng riêng trên một mặt giấy. Chân hình nằm xa gáy.
-\makeatletter
-\AddToHook{env/sidewaysfigure/before}{\clearpage}
-\AddToHook{env/sidewaysfigure/begin}{%
-  \@rot@twosidefalse
-  \edef\rot@LR{\ifodd\ReadonlyShipoutCounter 0\else 1\fi}}
-\makeatother
 \newcommand{\tenDauTrang}{}
 \newcommand{\datDauTrang}[1]{\gdef\tenDauTrang{#1}}
 \newcommand{\reportHeading}{\small\itshape\tenDauTrang}
-% Chừa đủ chỗ cho khối sắp in, thiếu thì sang trang.
-\newcommand{\canCho}[1]{\par\penalty0\begingroup\dimen0=#1\relax\dimen2=\pagegoal\advance\dimen2 by -\pagetotal
+% Chừa đủ chỗ tối đa 4.6cm cho tiêu đề và phần đầu bảng/khối mã; tránh đẩy cả bảng dài sang trang mới gây khoảng trắng lớn.
+\newcommand{\canCho}[1]{\par\penalty0\begingroup\dimen0=#1\relax
+  \ifdim\dimen0>4.6cm \dimen0=4.6cm\fi
+  \dimen2=\pagegoal\advance\dimen2 by -\pagetotal
   \ifdim\dimen0>\dimen2 \vfil\penalty-10000 \fi\endgroup}
 \fancypagestyle{reportbody}{%
   \fancyhf{}%
-  \ifbodyReversed
-    \fancyhead[LO,RE]{\reportHeading}%
-  \else
-    \fancyhead[LE,RO]{\reportHeading}%
-  \fi
+  \fancyhead[R]{\reportHeading}%
   \fancyfoot[C]{\thepage}%
   \renewcommand{\headrulewidth}{0.5pt}%
   \renewcommand{\footrulewidth}{0pt}%
@@ -188,7 +188,7 @@
 \newcolumntype{Z}[1]{>{\centering\arraybackslash}p{#1}}
 \setlength{\arrayrulewidth}{.5pt}\setlength{\LTpre}{8pt}\setlength{\LTpost}{4pt}
 \newcommand{\mucdanhgia}[2]{\noindent\textbf{Mức nhóm tự đánh giá: #1} (#2 trên 0,500 điểm).\par}
-\newcommand{\hinhtikz}[3]{\begin{figure}[H]\centering\input{figures/#1}\caption{#2}\label{#3}\end{figure}}
+\newcommand{\hinhtikz}[3]{\begin{figure}[!htbp]\centering\input{figures/#1}\caption{#2}\label{#3}\end{figure}}
 \definecolor{tvmot}{RGB}{224,236,250}
 \definecolor{tvhai}{RGB}{226,243,226}
 \definecolor{chung}{RGB}{255,244,214}
@@ -234,12 +234,10 @@
 \begin{document}
 
 \hypersetup{pageanchor=false}
-% Trang 1: phiếu tự đánh giá; trang 2: bảng đối chiếu hai chiều (mặt sau cùng tờ).
+\subfile{frontmatter/cover}
+% Ngay sau trang bìa: phiếu tự đánh giá và bảng đối chiếu hai chiều (không chèn trang trắng vì là bản nộp online).
 \IfFileExists{checklist.pdf}{\includepdf[pages=-,fitpaper=false,pagecommand={\thispagestyle{empty}}]{checklist.pdf}}{%
   \thispagestyle{empty}\null\clearpage\thispagestyle{empty}\null\clearpage}
-\subfile{frontmatter/cover}
-\clearpage
-\thispagestyle{empty}\null\clearpage
 
 \pagestyle{plain}
 \assignpagestyle{\chapter}{plain}
@@ -257,26 +255,23 @@
 \renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
 \phantomsection
 \addcontentsline{toc}{chapter}{DANH MỤC HÌNH VẼ}
-\listoffigures
-\clearpage
+\begingroup
+  \setstretch{1.0}
+  \setlength{\cftbeforefigskip}{0pt}
+  \listoffigures
+  \clearpage
+\endgroup
 
 \renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
 \phantomsection
 \addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
 \begingroup
-  \setstretch{1.04}
+  \setstretch{0.94}
+  \setlength{\cftbeforetabskip}{0pt}
   \listoftables
   \clearpage
 \endgroup
 
-% Khi phần đầu có số trang lẻ, trang 1 của nội dung nằm bên trái.
-\ifodd\ReadonlyShipoutCounter
-  \bodyReversedtrue
-  \newdimen\savedOddMargin
-  \savedOddMargin=\oddsidemargin
-  \oddsidemargin=\evensidemargin
-  \evensidemargin=\savedOddMargin
-\fi
 \pagenumbering{arabic}
 \subfile{frontmatter/loi_gioi_thieu}
 \clearpage

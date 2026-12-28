@@ -209,7 +209,7 @@ Số dòng đếm ngay sau lệnh dựng CSDL. Cột khóa ngoại là số khó
 \begin{Console}
 python prototype/server.py                                 chạy hệ thống, mở http://127.0.0.1:8000/
 python -I database/build_demo_db.py                        dựng lại CSDL mẫu
-python -X utf8 -m unittest discover -s tests -t .          303 test đơn vị và tích hợp
+python -X utf8 -m unittest discover -s tests -t .          321 test đơn vị và tích hợp
 python -I database/test_constraints.py                     kiểm tra ràng buộc CSDL
 python -X utf8 tests/api/run.py -n 11                      18.302 ca API (cần pytest)
 python -X utf8 -m pytest tests/e2e -c tests/e2e/pytest.ini -n 8    1.141 ca trình duyệt (cần Chrome)
@@ -240,27 +240,48 @@ Bếp & \cd{bep.\allowbreak{}thu} & MH-10, MH-11 \\ \hline
 
 \PLstart{F}{Ảnh mười bốn màn hình}
 
-Ảnh chụp ngày 28/12/2026 trên CSDL mẫu vừa dựng, đồng hồ nghiệp vụ 12/10/2026 lúc 16:15.
+Ảnh chụp ngày 28/12/2026 trên CSDL mẫu vừa dựng, đồng hồ nghiệp vụ 12/10/2026 lúc 16:15. Mỗi trang trình bày 2 màn hình cỡ lớn để tiện đọc trực tiếp trên bản nộp trực tuyến.
 
 \begin{figure}[H]\centering\footnotesize
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-01.png}\\[1pt]MH-01 Quản trị tài khoản\end{minipage}\hspace{0.05\linewidth}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-02.png}\\[1pt]MH-02 Cập nhật danh mục dùng chung\end{minipage}\par\vspace{7pt}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-03.png}\\[1pt]MH-03 Thiết lập cấu hình vận hành\end{minipage}\hspace{0.05\linewidth}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-04.png}\\[1pt]MH-04 Quản lý hồ sơ trẻ\end{minipage}\par\vspace{7pt}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-05.png}\\[1pt]MH-05 Quản lý xếp lớp\end{minipage}\hspace{0.05\linewidth}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-09.png}\\[1pt]MH-09 Quản lý chuyên cần\end{minipage}\par\vspace{7pt}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-10.png}\\[1pt]MH-10 Quản lý thực đơn\end{minipage}\hspace{0.05\linewidth}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-11.png}\\[1pt]MH-11 Quản lý suất ăn\end{minipage}\par\vspace{7pt}
-\caption{Tám màn hình của TV1}\label{fig:mh-tv1}\end{figure}
+\includegraphics[width=0.86\linewidth,keepaspectratio]{figures/mh-01.png}\\[2pt]MH-01 Quản trị tài khoản\\[8pt]
+\includegraphics[width=0.86\linewidth,keepaspectratio]{figures/mh-02.png}\\[2pt]MH-02 Cập nhật danh mục dùng chung
+\caption{Tám màn hình của TV1 (1/4): MH-01 và MH-02}\label{fig:mh-tv1}\end{figure}
 
+\clearpage
 \begin{figure}[H]\centering\footnotesize
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-06.png}\\[1pt]MH-06 Quản lý hồ sơ nhân sự\end{minipage}\hspace{0.05\linewidth}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-07.png}\\[1pt]MH-07 Quản lý phân công giảng dạy\end{minipage}\par\vspace{7pt}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-08.png}\\[1pt]MH-08 Quản lý giao nhận trẻ\end{minipage}\hspace{0.05\linewidth}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-12.png}\\[1pt]MH-12 Lập bảng phải thu\end{minipage}\par\vspace{7pt}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-13.png}\\[1pt]MH-13 Quản lý thanh toán học phí\end{minipage}\hspace{0.05\linewidth}
-\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-14.png}\\[1pt]MH-14 Quản lý báo cáo\end{minipage}\par\vspace{7pt}
-\caption{Sáu màn hình của TV2}\label{fig:mh-tv2}\end{figure}
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-03.png}\\[2pt]MH-03 Thiết lập cấu hình vận hành\\[10pt]
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-04.png}\\[2pt]MH-04 Quản lý hồ sơ trẻ
+\caption*{Hình F.1 (tiếp, 2/4): MH-03 và MH-04 (TV1)}\end{figure}
+
+\clearpage
+\begin{figure}[H]\centering\footnotesize
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-05.png}\\[2pt]MH-05 Quản lý xếp lớp\\[10pt]
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-09.png}\\[2pt]MH-09 Quản lý chuyên cần
+\caption*{Hình F.1 (tiếp, 3/4): MH-05 và MH-09 (TV1)}\end{figure}
+
+\clearpage
+\begin{figure}[H]\centering\footnotesize
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-10.png}\\[2pt]MH-10 Quản lý thực đơn\\[10pt]
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-11.png}\\[2pt]MH-11 Quản lý suất ăn
+\caption*{Hình F.1 (tiếp, 4/4): MH-10 và MH-11 (TV1)}\end{figure}
+
+\clearpage
+\begin{figure}[H]\centering\footnotesize
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-06.png}\\[2pt]MH-06 Quản lý hồ sơ nhân sự\\[10pt]
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-07.png}\\[2pt]MH-07 Quản lý phân công giảng dạy
+\caption{Sáu màn hình của TV2 (1/3): MH-06 và MH-07}\label{fig:mh-tv2}\end{figure}
+
+\clearpage
+\begin{figure}[H]\centering\footnotesize
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-08.png}\\[2pt]MH-08 Quản lý giao nhận trẻ\\[10pt]
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-12.png}\\[2pt]MH-12 Lập bảng phải thu
+\caption*{Hình F.2 (tiếp, 2/3): MH-08 và MH-12 (TV2)}\end{figure}
+
+\clearpage
+\begin{figure}[H]\centering\footnotesize
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-13.png}\\[2pt]MH-13 Quản lý thanh toán học phí\\[10pt]
+\includegraphics[width=0.94\linewidth,keepaspectratio]{figures/mh-14.png}\\[2pt]MH-14 Quản lý báo cáo
+\caption*{Hình F.2 (tiếp, 3/3): MH-13 và MH-14 (TV2)}\end{figure}
 
 \endgroup
 \end{document}

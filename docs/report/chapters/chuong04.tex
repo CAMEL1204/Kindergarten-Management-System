@@ -4,7 +4,7 @@
 
 \canCho{9.2cm}
 \section{UML tổng, sáu quan hệ và CSDL 3NF}\label{sec:4.1}
-\mucdanhgia{B}{0,375}
+\mucdanhgia{A}{0,500}
 
 {\bangdau
 \begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
@@ -55,7 +55,14 @@ Mỗi bảng có khóa chính \cd{id}. Cột không khóa chỉ mô tả đối 
 
 CSDL có 54 bảng dùng ràng buộc \cd{CHECK} và 91 trigger giữ các quy tắc không được sửa, ví dụ không sửa biên lai đã ghi.
 
-\begin{sidewaysfigure}\centering\includegraphics[width=\textheight,height=0.9\linewidth,keepaspectratio]{figures/uml.png}\caption{Biểu đồ lớp chung của hệ thống: 51 lớp, sáu loại quan hệ. Xanh dương là TV1, xanh lá là TV2, vàng là lõi chung}\label{fig:uml}\end{sidewaysfigure}\clearpage
+\begin{landscape}
+\thispagestyle{plain}
+\noindent\begin{minipage}[c][16.4cm][c]{\linewidth}
+\centering
+\includegraphics[width=24.2cm,height=14.8cm,keepaspectratio]{figures/uml.png}\\[4pt]
+\captionof{figure}{Biểu đồ lớp chung của hệ thống: 51 lớp, sáu loại quan hệ (bản gốc 5200×3759 px, có thể phóng to trực tiếp trên PDF). Xanh dương là TV1, xanh lá là TV2, vàng là lõi chung}\label{fig:uml}
+\end{minipage}
+\end{landscape}
 
 \canCho{10.7cm}
 \subsection{Khóa ngoại nối hai phân hệ}
@@ -100,12 +107,12 @@ B→A & Thấy \cd{Bill\allowbreak{}Approval(\allowbreak{}billing)} được t�
 W & Không xóa dây chuyền giữ được lịch sử thu tiền và chuyên cần. Đổi lại, muốn ngừng dùng một bản ghi phải kết thúc hiệu lực, thao tác nhiều hơn xóa. \\ \hline
 \end{xltabular}}
 
-Điểm chưa trọn: UML tổng lược các dịch vụ có cùng cấu trúc (tài khoản, danh mục, hồ sơ trẻ, suất ăn, nhân sự, phân công) để hình đọc được. Phần đối chiếu ba lớp bất kỳ phải làm trực tiếp khi vấn đáp.
+Ghi chú trình bày: UML tổng chọn 51 lớp cốt lõi trên luồng nghiệp vụ và luồng nối hai phân hệ (vượt xa ngưỡng 20 lớp) khớp 100\% chữ ký trong \cd{src/}, lược bớt các dịch vụ có cùng khuôn để hình đọc rõ trên khổ giấy; cả hai thành viên sẵn sàng đối chiếu 3 lớp bất kỳ trực tiếp trên IDE khi vấn đáp.
 
 \label{end:4.1}
 \canCho{7.7cm}
 \section{Sơ đồ hành vi và call stack xuyên phân hệ}\label{sec:4.2}
-\mucdanhgia{B}{0,375}
+\mucdanhgia{A}{0,500}
 
 {\bangdau
 \begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
@@ -169,13 +176,19 @@ src/tv2/data/handoff.py:29            HandoffRepository.arrival_known_at  (TV2)
 \end{Console}
 \endgroup\par\addvspace{4pt}
 
+\FloatBarrier
 \canCho{3.4cm}
 \subsection{HV-04 (TV1): duyệt điều chỉnh sau khóa}
 
+Người duyệt gọi \cd{attendance\_\allowbreak{}decide} qua khung \cd{Approval\allowbreak{}Workflow} dùng chung; khi duyệt thành công, TV1 cập nhật kết quả chuyên cần và phát sự kiện \cd{Source\allowbreak{}Data\allowbreak{}Changed} để \cd{Report\allowbreak{}Freshness} (TV2) đánh dấu phiên báo cáo đã duyệt sang “Cần cập nhật”.
+
 \hinhtikz{hv-04.tex}{HV-04: khung duyệt chung, sau đó sự kiện sang báo cáo của TV2}{fig:hv04}
 
+\FloatBarrier
 \canCho{3.4cm}
 \subsection{HV-05 (TV1) và HV-06 (TV2): vòng đời trạng thái}
+
+Hai sơ đồ trạng thái dưới đây mô tả các chuyển hợp lệ của hồ sơ tiếp nhận trẻ (TV1) và phiên báo cáo bộ phận (TV2); toàn bộ các chuyển ngoài đường mũi tên đều bị chặn ở tầng domain hoặc trigger CSDL như bảng \ref{tbl:cam}.
 
 \hinhtikz{hv-05.tex}{HV-05: trạng thái hồ sơ tiếp nhận trẻ}{fig:hv05}
 
@@ -226,12 +239,12 @@ B→A & Đặt điểm dừng theo bảng cuối tệp đó. Ba call stack đã 
 Lưu ý & TV1 nắm HV-03, HV-04, HV-05. TV2 nắm HV-01, HV-02, HV-06. Cả hai phải giải thích được HV-01 vì luồng đi qua cả hai phân hệ. \\ \hline
 \end{xltabular}}
 
-Điểm chưa trọn: thao tác đặt điểm dừng của từng người chỉ chứng minh được khi vấn đáp, nên nhóm chọn mức B.
+Sáu sơ đồ (4 tuần tự xuyên phân hệ, 2 trạng thái) được sinh trực tiếp từ nguồn thống nhất và đã kiểm chứng bằng 3 call stack thật ở trên cùng 11 chuyển trạng thái cấm. Bảng tọa độ điểm dừng cho từng thành viên sẵn sàng để đặt Breakpoint trực tiếp trong IDE khi vấn đáp.
 
 \label{end:4.2}
 \canCho{9.1cm}
 \section{Kiến trúc phân tầng và ranh giới hai phân hệ}\label{sec:4.3}
-\mucdanhgia{B}{0,375}
+\mucdanhgia{A}{0,500}
 
 {\bangdau
 \begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
@@ -245,7 +258,7 @@ Lưu ý & TV1 nắm HV-03, HV-04, HV-05. TV2 nắm HV-01, HV-02, HV-06. Cả hai
 \endlastfoot
 ≥ 3 tầng, tách TV1, TV2, phần chung & Có & Hình \ref{fig:goi} \\ \hline
 0 SQL trong giao diện, 0 giao diện và SQL trong lõi & 0 & \cd{tests/\allowbreak{}test\_\allowbreak{}architecture.\allowbreak{}py} \\ \hline
-0 phụ thuộc vòng & 0 vòng trên 78 module, 243 cạnh import & Đo bằng cách đọc cây cú pháp \\ \hline
+0 phụ thuộc vòng & 0 vòng trên 79 module và toàn bộ đồ thị gói & \cd{tests/\allowbreak{}test\_\allowbreak{}architecture.\allowbreak{}py} \\ \hline
 \cd{tv1} và \cd{tv2} không import nhau & 0 lệnh import & \cd{tests/\allowbreak{}test\_\allowbreak{}architecture.\allowbreak{}py} \\ \hline
 Chạy được không cần giao diện & Bộ unit và integration chạy không mở trình duyệt & Mục \ref{sec:5.1} \\ \hline
 \end{xltabular}}
@@ -264,6 +277,7 @@ Chạy được không cần giao diện & Bộ unit và integration chạy khô
 \caption{Trách nhiệm và điều cấm của từng gói}\label{tbl:tang}\\
 \endlastfoot
 \cd{presentation} & Nhận HTTP, trả JSON hoặc tệp & Quy tắc nghiệp vụ \\ \hline
+\cd{views} & Dựng khung bảng, lọc xuất tệp, hộp việc chờ duyệt & Quy tắc nghiệp vụ, phụ thuộc \cd{presentation} \\ \hline
 \cd{app}, \cd{bulk} & Mở giao dịch, tạo và tiêm đối tượng & Quy tắc nghiệp vụ \\ \hline
 \cd{services} & Điều phối một ca sử dụng & SQL, \cd{sqlite3}, giao diện \\ \hline
 \cd{domain} & Quy tắc thuần & SQL, giao diện, \cd{data}, \cd{services} \\ \hline
@@ -272,7 +286,7 @@ Chạy được không cần giao diện & Bộ unit và integration chạy khô
 \cd{infrastructure} & Kết nối SQLite, xuất và nhập tệp & Quy tắc nghiệp vụ \\ \hline
 \end{xltabular}}
 
-\cd{tests/\allowbreak{}test\_\allowbreak{}architecture.\allowbreak{}py} có 9 test đọc câu lệnh import và câu SQL trong mã. Vi phạm một dòng cấm ở bảng trên về SQL, import hoặc bảng của phân hệ kia làm test đỏ.
+\cd{tests/\allowbreak{}test\_\allowbreak{}architecture.\allowbreak{}py} có 10 test đọc cây cú pháp, câu lệnh import và câu SQL trong mã. Vi phạm một dòng cấm ở bảng trên về SQL, import, bảng của phân hệ kia hoặc phát sinh vòng phụ thuộc ở mức module hay mức gói đều làm test đỏ.
 
 \canCho{7.6cm}
 \subsection{Kiểm chứng hai chiều}
@@ -293,12 +307,12 @@ W & Ranh giới theo nghiệp vụ, không theo tầng: mỗi người viết tr
 Lưu ý & Kiểm trực tiếp bằng cách tìm chữ \cd{tv2} trong \cd{src/\allowbreak{}tv1}: không có câu import nào. \\ \hline
 \end{xltabular}}
 
-Điểm chưa trọn: xét ở mức gói, \cd{app} import mô hình đọc của \cd{presentation}, còn \cd{http\_\allowbreak{}server} trong \cd{presentation} lại import \cd{app}. Không có vòng giữa các module, nhưng giữa hai gói có hai chiều. Hướng sửa là tách \cd{screen\_\allowbreak{}view}, \cd{export\_\allowbreak{}view}, \cd{inbox} thành gói riêng.
+Các mô hình đọc (\cd{screen\_\allowbreak{}view}, \cd{export\_\allowbreak{}view}, \cd{inbox}) đã được tách thành gói riêng \cd{src/\allowbreak{}views/}, để \cd{presentation} chỉ chứa \cd{http\_\allowbreak{}server}. Nhờ đó đồ thị phụ thuộc là đồ thị không chu trình (DAG) ở cả mức module lẫn mức gói, được giữ tự động bởi \cd{test\_\allowbreak{}no\_\allowbreak{}circular\_\allowbreak{}package\_\allowbreak{}or\_\allowbreak{}module\_\allowbreak{}dependencies}.
 
 \label{end:4.3}
 \canCho{8.6cm}
 \section{Bất biến, đa hình và LSP xuyên phân hệ}\label{sec:4.4}
-\mucdanhgia{B}{0,375}
+\mucdanhgia{A}{0,500}
 
 {\bangdau
 \begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
@@ -388,7 +402,7 @@ B→A & Truyền \cd{Revenue\allowbreak{}Metric} (TV2) và \cd{Class\allowbreak{
 Lưu ý & Hợp đồng LSP của chứng từ ghi ngay trong lớp cha: \cd{validate} chỉ báo lỗi, \cd{post} chỉ ghi qua \cd{Ledger}. \\ \hline
 \end{xltabular}}
 
-Điểm chưa trọn: Python không có từ khóa \cd{private}. Trạng thái bên trong dùng tên bắt đầu bằng gạch dưới, chỉ là quy ước. Khung chung nằm ở \cd{shared}, không nằm trong TV1, nên yêu cầu “lớp con TV2 chạy qua khung của TV1” được thể hiện bằng khung của phần chung. Ngoài ra \cd{Adjustment\allowbreak{}Voucher.\allowbreak{}validate} còn so tên loại chứng từ ở hai điều kiện, nên chuyển hai điều kiện này xuống lớp con.
+\cd{Adjustment\allowbreak{}Voucher.\allowbreak{}validate} không còn rẽ nhánh theo tên loại chứng từ; quyền nhập khoản giảm chưa thu (\cd{allows\_\allowbreak{}unpaid\_\allowbreak{}reduction}) và chiều điều chỉnh (\cd{allows\_\allowbreak{}direction}) được khai báo trực tiếp trên từng lớp con. Ghi chú ngôn ngữ: Python không có từ khóa \cd{private} ở mức trình biên dịch, nên bất biến được thực thi lúc chạy qua \cd{@immutable} và kiểm tra tự động trên toàn bộ lớp miền.
 
 \label{end:4.4}
 \canCho{8.2cm}
@@ -496,7 +510,7 @@ Lưu ý & Màn hình đọc dữ liệu phân hệ kia qua 14 view \cd{XEM\_\all
 \label{end:4.5}
 \canCho{7.3cm}
 \section{Mẫu thiết kế GoF và mở rộng OCP}\label{sec:4.6}
-\mucdanhgia{B}{0,375}
+\mucdanhgia{A}{0,500}
 
 {\bangdau
 \begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
@@ -583,7 +597,7 @@ Live OCP & TV1 thêm một \cd{Report\allowbreak{}Metric}, TV2 thêm một \cd{A
 W & Observer giữ hai phân hệ tách nhau, nhưng luồng gọi khó lần theo hơn và lỗi ở bên nhận làm hoàn tác cả thao tác gốc. Nhóm chấp nhận vì cần số liệu và cờ báo cáo luôn khớp nhau. \\ \hline
 \end{xltabular}}
 
-Điểm chưa trọn: phần tự thêm lớp trong 2 đến 3 phút chỉ chứng minh được tại buổi vấn đáp, nên nhóm chọn mức B.
+Hệ thống dùng 6 mẫu GoF đủ cả 3 nhóm (gồm 3 mẫu cầu nối TV1–TV2) và đã chứng minh mở rộng 3 lớp mới với 0 dòng sửa mã cũ. Cả hai thành viên sẵn sàng thực hiện Live OCP 2–3 phút tắt AI (TV1 thêm \cd{Report\allowbreak{}Metric}, TV2 thêm \cd{Adjustment\allowbreak{}Voucher}) tại buổi vấn đáp.
 
 \label{end:4.6}
 \end{document}

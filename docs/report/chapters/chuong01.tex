@@ -62,7 +62,12 @@ MH-13 & Quản lý thanh toán học phí & TV2 & Master-detail & UC-07 \\ \hlin
 MH-14 & Quản lý báo cáo & TV2 & Master-detail & UC-10 \\ \hline
 \end{xltabular}}
 
-\begin{figure}[H]\centering\includegraphics[width=0.49\linewidth]{figures/mh-04.png}\hfill\includegraphics[width=0.49\linewidth]{figures/mh-12.png}\caption{Hai màn hình của hai thành viên trong cùng một khung: MH-04 của TV1 (trái) và MH-12 của TV2 (phải)}\label{fig:hai-man}\end{figure}
+\begin{figure}[!htbp]\centering\footnotesize
+\includegraphics[width=0.95\linewidth,keepaspectratio]{figures/mh-04.png}\\[2pt]
+(a) MH-04 Quản lý hồ sơ trẻ (TV1)\\[8pt]
+\includegraphics[width=0.95\linewidth,keepaspectratio]{figures/mh-12.png}\\[2pt]
+(b) MH-12 Lập bảng phải thu (TV2)
+\caption{Hai màn hình của hai thành viên trong cùng một khung: MH-04 của TV1 (trên) và MH-12 của TV2 (dưới)}\label{fig:hai-man}\end{figure}
 
 \canCho{6.2cm}
 \subsection{Mười tám ca sử dụng}
@@ -216,7 +221,7 @@ MH-13 & TV2 & Biên lai & Phân bổ vào từng khoản & Phần còn dư của
 MH-14 & TV2 & Báo cáo và phiên bản & Dòng số liệu, ghi chú, tệp & Giá trị chỉ tiêu, chênh lệch so với ảnh chụp \\ \hline
 \end{xltabular}}
 
-\begin{figure}[H]\centering\includegraphics[width=0.9\linewidth,keepaspectratio]{figures/mh-13.png}\caption{MH-13: số phải thu, đã thu và công nợ theo kỳ của kế toán}\label{fig:mh13}\end{figure}
+\begin{figure}[!htbp]\centering\includegraphics[width=0.96\linewidth,keepaspectratio]{figures/mh-13.png}\caption{MH-13: số phải thu, đã thu và công nợ theo kỳ của kế toán}\label{fig:mh13}\end{figure}
 
 \canCho{7.8cm}
 \subsection{Lọc dữ liệu}
@@ -262,14 +267,19 @@ THU & Số thu của biên lai trong tháng & TV2 & \cd{Revenue\allowbreak{}Metr
 CONGNO & Còn nợ của kỳ thu tháng 9 & TV2 & \cd{Debt\allowbreak{}Metric} & 3.600.000 & 3.600.000 \\ \hline
 \end{xltabular}}
 
-\begin{figure}[H]\centering\includegraphics[width=0.92\linewidth,keepaspectratio]{figures/tong-hop.png}\caption{MH-14: bảng tổng hợp toàn trường kỳ 09/2026, gộp chỉ tiêu của cả hai phân hệ}\label{fig:tonghop}\end{figure}
+\begin{figure}[!htbp]\centering\includegraphics[width=0.96\linewidth,keepaspectratio]{figures/tong-hop.png}\caption{MH-14: bảng tổng hợp toàn trường kỳ 09/2026, gộp chỉ tiêu của cả hai phân hệ}\label{fig:tonghop}\end{figure}
 
 \canCho{3.4cm}
 \subsection{Xuất Excel và PDF}
 
 \cd{Exporter\allowbreak{}Factory} chọn lớp xuất theo đuôi tệp. \cd{Xlsx\allowbreak{}Exporter} ghi tệp Excel theo chuẩn Office Open XML, số tiền là ô số có định dạng \cd{\#,\allowbreak{}\#\#0}. \cd{Csv\allowbreak{}Exporter} ghi UTF-8 có BOM để Excel đọc đúng tiếng Việt, và chặn chuỗi có thể thành công thức. Bản PDF là trang in dựng riêng (biên lai, thông báo học phí, bảng tổng hợp), người dùng lưu từ hộp thoại in của trình duyệt.
 
-\begin{figure}[H]\centering\includegraphics[width=0.49\linewidth]{figures/xuat-excel.png}\hfill\includegraphics[width=0.49\linewidth]{figures/in-pdf.png}\caption{Tệp Excel xuất từ MH-14 (trái) và bản in PDF của bảng tổng hợp (phải), phông tiếng Việt đầy đủ. Tệp Excel để độ rộng cột mặc định, cột trong hình đã được nới}\label{fig:xuat}\end{figure}
+\begin{figure}[!htbp]\centering\footnotesize
+\includegraphics[width=0.98\linewidth,keepaspectratio]{figures/xuat-excel.png}\\[2pt]
+(a) Tệp Excel xuất từ MH-14 (đã nới độ rộng cột)\\[8pt]
+\includegraphics[width=0.96\linewidth,keepaspectratio]{figures/in-pdf.png}\\[2pt]
+(b) Bản in PDF của bảng tổng hợp toàn trường
+\caption{Tệp Excel xuất từ MH-14 (trên) và bản in PDF của bảng tổng hợp (dưới), phông tiếng Việt đầy đủ}\label{fig:xuat}\end{figure}
 
 \canCho{7.6cm}
 \subsection{Kiểm chứng hai chiều}
@@ -407,7 +417,7 @@ Lưu ý & Số của dữ liệu mẫu tính tay trước ở \cd{docs/\allowbre
 \endlastfoot
 Chạy trên máy sạch ≤ 3 phút & 12,2 giây từ lúc sao chép kho tới trang đăng nhập & Có \\ \hline
 Không cứng đường dẫn máy & Đường dẫn trong cấu hình tính từ gốc kho & Có \\ \hline
-README, slide, .gitignore & Có đủ & Có \\ \hline
+README, slide, .gitignore & README, \cd{.gitignore} (slide nộp kèm buổi thuyết trình) & Có \\ \hline
 Video 3 đến 5 phút & \cd{docs/\allowbreak{}video/\allowbreak{}video-\allowbreak{}demo.\allowbreak{}mp4}, 4 phút 30 giây & Có \\ \hline
 ≥ 24 commit, rải ≥ 3 tuần & 109 commit trên nhánh hiện tại, 14 ngày có commit, từ 26/11 tới 28/12 & Có \\ \hline
 Không dồn > 60\% trong 48 giờ cuối & 5 commit trong hai ngày 27 và 28/12, dưới 5\% & Có \\ \hline

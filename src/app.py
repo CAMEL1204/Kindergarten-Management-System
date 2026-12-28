@@ -11,8 +11,8 @@ from .infrastructure.database import Database
 from .infrastructure.demo_accounts import provision_demo_accounts, write_login_file
 from .infrastructure.exporters import ExporterFactory
 from .infrastructure.schema import prepare_database, check_live
-from .presentation import export_view, inbox
-from .presentation.screen_view import ScreenView
+from .views import export_view, inbox
+from .views.screen_view import ScreenView
 from .shared.commands import DRAFT, PENDING, REJECTED, ActionCatalog
 from .shared.errors import AppError, AuthenticationError, NotFound, PermissionDenied, valid
 from .shared.events import EventBus

@@ -8,11 +8,13 @@ Sơ đồ vẽ theo câu lệnh `import` trong `src/`. Mũi tên A → B nghĩa 
 flowchart TB
     subgraph P["Tầng giao tiếp · src/presentation"]
         HTTP["http_server<br/>HTTP, JSON, tệp tĩnh"]
-        VIEW["screen_view, export_view, inbox<br/>mô hình đọc cho màn hình"]
     end
     subgraph C["Gốc ghép nối"]
         APP["app<br/>Application, AppScope"]
         BULK["bulk<br/>nhập theo lô"]
+    end
+    subgraph V["Mô hình đọc · src/views"]
+        VIEW["screen_view, export_view, inbox<br/>mô hình đọc cho màn hình"]
     end
     subgraph T1["Phân hệ TV1 · src/tv1"]
         S1["services<br/>điều phối nghiệp vụ"]
@@ -63,7 +65,8 @@ flowchart TB
 
 | Gói | Trách nhiệm | Không được chứa |
 | --- | --- | --- |
-| `presentation` | Nhận HTTP, trả JSON hoặc tệp, dựng khung bảng cho màn hình | Quy tắc nghiệp vụ |
+| `presentation` | Nhận HTTP, trả JSON hoặc tệp | Quy tắc nghiệp vụ |
+| `views` | Dựng khung bảng, lọc xuất tệp, tổng hợp hộp việc chờ duyệt | Quy tắc nghiệp vụ, phụ thuộc `http_server` |
 | `app`, `bulk` | Mở giao dịch, tạo đối tượng và tiêm qua hàm khởi tạo | Quy tắc nghiệp vụ |
 | `tv1.services`, `tv2.services` | Điều phối một ca sử dụng, gọi domain, kho và hợp đồng | SQL, `sqlite3`, giao diện |
 | `tv1.domain`, `tv2.domain` | Quy tắc thuần, kiểm tra trong hàm khởi tạo và phương thức | SQL, giao diện, tầng data hoặc services |
@@ -125,18 +128,18 @@ Danh sách này khai báo ở `PUBLISHED_VIEWS` trong [schema.py](../../src/infr
 | Kiểm tra | Kết quả |
 | --- | --- |
 | Import giữa `tv1` và `tv2` | 0 |
-| Vòng import giữa các module | 0 |
-| SQL trong `domain`, `services`, `presentation` | 0 |
+| Vòng import giữa các module và giữa các gói | 0 |
+| SQL trong `domain`, `services`, `presentation`, `views` | 0 |
 | `shared` import gói khác | 0 |
 | Câu SQL của phân hệ này nhắc bảng nội bộ của phân hệ kia | 0 |
 
-Năm dòng trên được dò trên mã nguồn. [tests/test_architecture.py](../../tests/test_architecture.py) kiểm lại, trừ vòng import. Test giữ danh sách bảng của từng phân hệ. Bảng mới chưa có chủ, hoặc view công bố đọc bảng không thuộc bên công bố, cũng làm test đỏ. Domain và services chạy được không cần giao diện: `python -m unittest discover -s tests/unit`.
+Năm dòng trên được dò tự động bằng [tests/test_architecture.py](../../tests/test_architecture.py) (gồm cả kiểm tra 0 vòng ở mức module và mức gói). Test giữ danh sách bảng của từng phân hệ. Bảng mới chưa có chủ, hoặc view công bố đọc bảng không thuộc bên công bố, cũng làm test đỏ. Domain và services chạy được không cần giao diện: `python -m unittest discover -s tests/unit`.
 
 ## 5. Đánh đổi và điểm chưa trọn
 
 | Điểm | Lý do hoặc hướng xử lý |
 | --- | --- |
-| `app` import các mô hình đọc của `presentation`, còn `http_server` lại import `app` | Không có vòng ở mức module, nhưng xét cả gói `presentation` thì có hai chiều. Có thể tách `screen_view`, `export_view`, `inbox` thành gói riêng. |
+| `views` tách riêng khỏi `presentation` | Loại bỏ hoàn toàn cạnh hai chiều giữa `app` và `presentation`; mọi cạnh giữa các gói trong `src/` đều một chiều (DAG). |
 | `bulk` import `tv1.services` và `tv1.domain` | `bulk` nằm ở gốc ghép nối vì nhập lô dùng lại dịch vụ của TV1. |
 | `Application.health` có một câu `SELECT 1 FROM TRE` | Chỉ để kiểm tra CSDL còn đọc được. |
 | Hai phân hệ đọc màn hình qua view chung trong cùng một CSDL | View giữ được một câu truy vấn cho mỗi bảng, còn phương thức hợp đồng sẽ phải hỏi từng trẻ. Đổi lại, phụ thuộc vào tên và cột của view nằm trong câu SQL nên không hiện ở sơ đồ gói. Nhóm cần hỏi giảng viên xem view có được tính là hợp đồng ở mục 4.5 của checklist không. |

@@ -116,6 +116,23 @@ class ObserverRollback(AppTestCase):
         self.assertEqual(self.scalar("SELECT quyet_dinh FROM LICH_SU_XEP_LOP WHERE id=?", movement), "Chờ duyệt")
         self.assertEqual(self.scalar("SELECT group_concat(coalesce(den_ngay,'-')) FROM LICH_SU_XEP_LOP WHERE tre=1"), ends)
 
+    def test_attendance_adjustment_marks_approved_report_version_stale(self):
+        """Duyệt điều chỉnh chuyên cần (TV1) phải phát sự kiện D4 để cột trang_thai của PHIEN_BAN_BAO_CAO (TV2) chuyển Cần cập nhật."""
+        self.act("09", "lock", "gv", "2026-10-14", hour="09:05", lop=1)
+        draft = self.act("14", "report", "gv", "2026-11-06", ma_su_viec="SV-CC-ADJ", su_viec="Kiểm tra sự kiện",
+                         hinh_thuc="Đột xuất", loai="CC", ky="2026-10", pham_vi="A")
+        self.act("14", "report_send", "gv", "2026-11-06", id=draft["id"])
+        self.act("14", "report_decide", "bgh", "2026-11-06", id=draft["id"], quyet_dinh="Đã duyệt")
+        self.assertEqual(self.scalar("SELECT trang_thai FROM PHIEN_BAN_BAO_CAO WHERE id=?", draft["id"]), "Đã duyệt")
+        self.act("08", "trip", "truc", "2026-10-14", hour="09:15", tre=1, loai="Đón", gio="09:10",
+                 ly_do="Bổ sung lượt đón sau mốc khóa")
+        adj_id = self.scalar("""SELECT d.id FROM DE_NGHI_DIEU_CHINH d JOIN CHUYEN_CAN_NGAY c ON c.id=d.chuyenCan
+                                WHERE c.tre=1 AND c.ngay_hoc='2026-10-14' AND d.trang_thai='Chờ duyệt'""")
+        self.assertIsNotNone(adj_id)
+        self.assertEqual(self.scalar("SELECT trang_thai FROM PHIEN_BAN_BAO_CAO WHERE id=?", draft["id"]), "Đã duyệt")
+        self.act("09", "attendance_decide", "bgh", "2026-10-14", hour="09:30", id=adj_id, quyet_dinh="Đã duyệt")
+        self.assertEqual(self.scalar("SELECT trang_thai FROM PHIEN_BAN_BAO_CAO WHERE id=?", draft["id"]), "Cần cập nhật")
+
 
 class TeachingScopeFromSeed(AppTestCase):
     def test_pa02_substitute_and_leave(self):

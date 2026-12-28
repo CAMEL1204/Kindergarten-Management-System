@@ -27,11 +27,13 @@
 
 \textbf{Nền tảng kỹ thuật.} Máy chủ viết bằng Python, chỉ dùng thư viện chuẩn. Dữ liệu lưu trong SQLite. Giao diện là HTML, CSS và JavaScript thuần, gọi máy chủ qua API JSON. Người chấm không cần cài thêm gói nào để chạy hệ thống.
 
-\begin{figure}[H]\centering\includegraphics[width=0.92\linewidth,keepaspectratio]{figures/mh-08-danh-sach.png}\caption{Màn hình Quản lý giao nhận trẻ (MH-08), nơi lượt đón của TV2 tạo kết quả chuyên cần của TV1}\label{fig:mh08}\end{figure}
-
 \textbf{Quy ước trong báo cáo.} \cd{QT-\allowbreak{}DD-\allowbreak{}03} là mã quy tắc nghiệp vụ, \cd{UC-\allowbreak{}08} là mã ca sử dụng, \cd{MH-\allowbreak{}08} là mã màn hình, \cd{F1.\allowbreak{}3} là nhánh chức năng. Đường dẫn tệp tính từ thư mục gốc của kho mã. Trong các hình, màu xanh dương là phần của TV1, xanh lá là phần của TV2, vàng là lõi dùng chung. Mã nguồn in trong báo cáo được trích tự động từ kho, số ở lề trái là số dòng thật trong tệp.
+
+\begin{figure}[H]\centering\includegraphics[width=0.95\linewidth,keepaspectratio]{figures/mh-08-danh-sach.png}\caption{Màn hình Quản lý giao nhận trẻ (MH-08), nơi lượt đón của TV2 tạo kết quả chuyên cần của TV1}\label{fig:mh08}\end{figure}
 
 \textbf{Cách mỗi mục trả lời phiếu.} Mỗi mục mở đầu bằng mức nhóm tự đánh giá và bảng so ngưỡng của phiếu với kết quả thực tế. Phần giữa là minh chứng. Cuối mục là bảng kiểm chứng hai chiều, theo các cột K đến N của phiếu: A→B (từ mô hình sang mã), B→A (từ mã về mô hình), Δ (thử thay đổi), W (đánh đổi) và Live (thao tác trực tiếp).
 
-\textbf{Thời điểm đo.} Mọi số liệu đo lại ngày 28/12/2026 tại commit \cd{768a714}, trên Windows 11, Python 3.11. Kết quả chạy đầy đủ nằm ở chương V.
+\textbf{Điểm nổi bật về kiến trúc và kiểm chứng.} Hai phân hệ không import lẫn nhau mà nối qua 15 hợp đồng giao tiếp, 1 sự kiện dùng chung và 14 view công bố trên 60 bảng 3NF (45 khóa ngoại nối). Mọi thao tác đi qua một giao dịch duy nhất, đồ thị phụ thuộc không có chu trình ở cả mức module (79 module) lẫn mức gói. Toàn bộ 321 ca \cd{unittest} (181 đơn vị, 127 tích hợp, 10 kiến trúc, 3 ma trận) và 9/9 lỗi tiêm thử đều đạt trước khi chốt bản nộp.
+
+\textbf{Thời điểm đo.} Số liệu nền đo ngày 28/12/2026 tại commit \cd{768a714} trên Windows 11, và được kiểm tra lại sau các bản hoàn thiện kiến trúc, đa hình và kiểm thử cuối cùng. Kết quả chạy đầy đủ nằm ở chương V.
 \end{document}

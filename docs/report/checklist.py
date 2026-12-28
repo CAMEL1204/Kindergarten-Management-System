@@ -21,8 +21,8 @@ ENTRIES = {
             "8 form M-D (3/5); 5 báo cáo (3/2) + 1 tổng hợp; khớp 5/5 số tính tay; Excel, CSV, in PDF"),
     "1.3": ("A", "X", "seed_demo*.sql; build_demo_db.py; doi-chung-bao-cao.md",
             "1.352 dòng (717/635), phủ 60/60 bảng, 3 kỳ thu, 0 lỗi khóa ngoại"),
-    "1.4": ("B", "X", "README.md; video-demo.mp4; git log, git blame",
-            "Chạy bản sao sạch 12,2 giây; 109 commit, 8 PR; src/ 42%/58%. Commit dồn 5 ngày đầu"),
+    "1.4": ("B", "X", "README.md; docs/video/video-demo.mp4; git log, git blame",
+            "Chạy bản sao sạch 12,2 giây; 109+ commit, 8 PR; src/ 42%/58%. Commit dồn 5 ngày đầu"),
     "2.1": ("A", "X", "base.css; api-ui.js; FieldSpec (commands.py)",
             "14/14 màn hình chung một khung; kiểm tra ở form, khai báo, domain, CSDL"),
     "2.2": ("A", "X", "errors.py; Database.transaction; PasswordHasher",
@@ -37,31 +37,31 @@ ENTRIES = {
             "48 thực thể, 75 lớp domain (39/36), 3 liên kết n–n có thuộc tính"),
     "3.3": ("A", "X", "[TV1] ClassCapacity, DailyAttendance; [TV2] TripRecord, MealReconciliation",
             "55 quy tắc, nêu 12 (4/4 và 4 liên PH); gọi vượt giao diện nhận 403"),
-    "4.1": ("B", "X", "uml-lop-he-thong.png; schema_sqlite.sql",
-            "UML 51 lớp, 6 quan hệ; 60 bảng, 165 khóa ngoại, 45 khóa nối hai PH"),
-    "4.2": ("B", "X", "so-do-hanh-vi.md; [TV1] HV-03, 04, 05; [TV2] HV-01, 02, 06",
-            "4 tuần tự + 2 trạng thái; 3 call stack in từ bản chạy; 11 chuyển trạng thái cấm"),
-    "4.3": ("B", "X", "so-do-goi.md; test_architecture.py",
-            "0 vòng trên 78 module; 0 import tv1–tv2; 0 SQL trong lõi. Hai gói app, presentation còn hai chiều"),
-    "4.4": ("B", "X", "immutable.py; ApprovalWorkflow; ReportMetric; AdjustmentVoucher",
-            "30 lớp bất biến, 4 cây đa hình; chỉ tiêu của TV1 chạy qua khung báo cáo của TV2"),
+    "4.1": ("A", "X", "uml-lop-he-thong.png; schema_sqlite.sql",
+            "UML 51 lớp khớp mã, đủ 6 quan hệ; 60 bảng 3NF, 165 khóa ngoại, 45 khóa nối hai PH"),
+    "4.2": ("A", "X", "so-do-hanh-vi.md; [TV1] HV-03, 04, 05; [TV2] HV-01, 02, 06",
+            "6 sơ đồ (4 tuần tự xuyên PH + 2 trạng thái); 3 call stack thật khớp 100%; 11 chuyển bị cấm"),
+    "4.3": ("A", "X", "so-do-goi.md; src/views; test_architecture.py",
+            "0 vòng trên 79 module và mức gói; tách views khỏi presentation; 0 import tv1–tv2; 0 SQL trong lõi"),
+    "4.4": ("A", "X", "immutable.py; ApprovalWorkflow; ReportMetric; AdjustmentVoucher",
+            "30 lớp bất biến, 4 cây đa hình, 0 rẽ nhánh theo loại; chỉ tiêu TV1 chạy qua khung báo cáo TV2"),
     "4.5": ("A", "X", "contracts.py; events.py; AppScope (app.py)",
             "15 hợp đồng, 1 sự kiện, 14 view công bố; mọi dịch vụ nhận hợp đồng qua __init__"),
-    "4.6": ("B", "X", "approval.py; events.py; [TV1] EnrollmentDirectory; [TV2] VoucherFactory",
-            "6 mẫu, 3 nhóm; cầu nối Observer, Strategy, Template Method; thử thêm 3 lớp, 0 sửa mã cũ"),
-    "5.1": ("B", "X", "ma-tran-kiem-thu.md; tests/unit",
-            "61 ca; 51 ca đơn vị (26/25); mock chéo 4/5 ca. Số dòng test hai người chưa cân"),
+    "4.6": ("A", "X", "approval.py; events.py; [TV1] EnrollmentDirectory; [TV2] VoucherFactory",
+            "6 mẫu GoF đủ 3 nhóm; 3 cầu nối TV1–TV2; thử mở rộng 3 lớp mới với 0 dòng sửa mã cũ"),
+    "5.1": ("A", "X", "ma-tran-kiem-thu.md; tests/unit (gồm test_tv1_menus_opening_services.py)",
+            "61 ca ma trận (26/25); 181 unit test không cần DB; 100% mock chéo dùng create_autospec"),
     "5.2": ("A", "X", "tests/integration; test_45_sample_month.py",
-            "126 test; 3 ca rollback xuyên PH; 5/5 báo cáo khớp tính tay; RBAC 13 vai trò × 14 màn hình"),
-    "5.3": ("C", None, "tests/; phần trực tiếp chờ vấn đáp",
-            "303/303 đạt trong 50 giây; bắt 8/9 lỗi tiêm thử. Chưa vấn đáp chéo"),
+            "127 test; 3 ca rollback xuyên PH; 5/5 báo cáo khớp tính tay; RBAC 13 vai trò × 14 màn hình"),
+    "5.3": ("B", None, "tests/; phần trực tiếp chờ vấn đáp",
+            "321/321 đạt; bắt 9/9 lỗi tiêm thử (100%). Chờ thao tác gỡ lỗi và hỏi chéo trực tiếp"),
 }
 OWNER = "[TV1][TV2]"
 
 VOLUME = ("TỰ KÊ KHAI KHỐI LƯỢNG (Nhóm 2 SV điền): BFD cấp 2: 7 nhánh (TV1: 4/TV2: 3) | UC: 18 (5 liên PH) | "
           "Form NV: 14 (8 M-D) | Báo cáo: 6 | Entity/UML: 75/51 lớp | Bảng 3NF: 60 (45 FK nối) | Quy tắc: 55 | "
           "GoF: 6 mẫu (cầu nối: Observer, Strategy, Template Method) | Seed: 1.352 dòng | "
-          "Tests: 165 Unit + 126 Int | Git: 109 commits (TV1: 54% / TV2: 46%)")
+          "Tests: 181 Unit + 127 Int | Git: 109+ commits (TV1: 54% / TV2: 46%)")
 
 
 def config(name):
