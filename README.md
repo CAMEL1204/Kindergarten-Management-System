@@ -19,7 +19,7 @@ Hệ thống thông tin quản lý trường mầm non: hồ sơ trẻ, xếp l�
 | Thiết kế màn hình | [docs/design/screen-map.md](docs/design/screen-map.md) |
 | Thiết kế lớp, sơ đồ tuần tự, trạng thái và gói | [UML lớp](docs/design/uml-lop-he-thong.md), [sơ đồ hành vi](docs/design/so-do-hanh-vi.md), [sơ đồ gói](docs/design/so-do-goi.md) |
 | Kiểm thử: ma trận ca, kịch bản nghiệm thu, bảng tính tay | [docs/testing/](docs/testing/), [tests/README.md](tests/README.md) |
-| Slide báo cáo và kịch bản thuyết trình | [docs/slides/](docs/slides/) |
+| Video demo 4 phút 30 giây, có phụ đề | [docs/video/video-demo.mp4](docs/video/video-demo.mp4) |
 | Hướng dẫn xây dựng HTTTQL và checklist chấm bài | `HuongdanXDHTTTQLv1_1 (1).pdf`, `Checklist_BTL_HTTTQL_v2026 (1).xlsx` |
 
 ## Cài đặt và chạy
