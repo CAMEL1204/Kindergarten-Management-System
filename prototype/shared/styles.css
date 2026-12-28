@@ -609,7 +609,7 @@ input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--da
 #api-records td .meta { font-size: 13px; line-height: 1.5; }
 #api-records tbody tr:last-child td { border-bottom: 0; }
 #api-records > .table-scroll { border-radius: 0 0 14px 14px; }
-#api-rows button[data-row], #api-rows button[data-queue-row] {
+#api-rows button[data-row] {
   color: var(--primary-hover); border-color: #c7dedb;
 }
 #api-rows .badge { padding: 4px 10px; }
