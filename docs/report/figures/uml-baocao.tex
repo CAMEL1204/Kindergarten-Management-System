@@ -1,0 +1,115 @@
+% 21f1d6ea2eee3e77
+\begin{tikzpicture}[ubox/.style={draw=black!65,line width=.45pt},uline/.style={draw=black!45,line width=.3pt},
+uname/.style={font=\sffamily\fontsize{7.6}{8.4}\selectfont,inner sep=0pt,align=center},
+ushort/.style={font=\sffamily\fontsize{8.4}{9}\selectfont,inner sep=0pt},
+ustereo/.style={font=\sffamily\fontsize{6.2}{7}\selectfont,inner sep=0pt},
+umember/.style={font=\sffamily\fontsize{7}{8}\selectfont,inner sep=0pt,anchor=base west},
+ulabel/.style={font=\sffamily\fontsize{6.2}{6.8}\selectfont,inner sep=.9pt,fill=white,text=black!85},
+uedge/.style={draw=black!80,line width=.45pt},
+gen/.style={uedge,{Triangle[open,length=2.2mm,width=2.2mm]}-},real/.style={gen,dash pattern=on 2.2pt off 1.4pt},
+assoc/.style={uedge,{Straight Barb[length=1.3mm,width=1.7mm]}-},dep/.style={assoc,dash pattern=on 2.2pt off 1.4pt},
+comp/.style={uedge,{Diamond[length=2.6mm,width=1.5mm]}-},agg/.style={uedge,{Diamond[open,length=2.6mm,width=1.5mm]}-}]
+\draw[assoc] (9.60,8.10) -- (9.60,6.90);
+\draw[gen] (2.70,5.40) -- (2.70,3.30);
+\draw[assoc] (9.60,2.85) -- (9.60,4.05);
+\draw[gen] (23.10,4.20) -- (23.10,1.95);
+\draw[assoc] (7.05,10.20) -- (6.45,10.20) -- (6.45,6.75) -- (7.05,6.75);
+\draw[real] (19.20,9.15) -- (20.70,9.15);
+\draw[dep] (14.55,2.40) -- (12.15,2.40);
+\draw[real] (19.20,7.95) -- (21.00,7.95) -- (21.00,6.45);
+\draw[comp] (7.05,4.20) -- (4.95,4.20) -- (4.95,3.30);
+\draw[agg] (12.15,6.75) -- (14.85,6.75) -- (14.85,7.80);
+\draw[assoc] (5.25,8.40) -- (5.85,8.40) -- (5.85,6.45) -- (7.05,6.45);
+\draw[agg] (11.85,2.85) -- (11.85,3.60) -- (15.15,3.60) -- (15.15,7.80);
+\draw[ubox,fill=tvhai] (0.15,8.25) rectangle (5.25,10.50);
+\node[uname] at (2.70,10.29) {\textbf{ReportRepository}};
+\draw[uline] (0.15,10.08) -- (5.25,10.08);
+\node[umember] at (0.23,9.80) {+sql};
+\draw[uline] (0.15,9.62) -- (5.25,9.62);
+\node[umember] at (0.23,9.34) {+ReportRepository(sql)};
+\node[umember] at (0.23,9.05) {+version(version\_id)};
+\node[umember] at (0.23,8.75) {+add\_snapshot(values)};
+\node[umember] at (0.23,8.46) {+update\_version(version\_id, values)};
+\draw[ubox,fill=chung,dashed] (0.15,5.40) rectangle (5.25,6.30);
+\node[uname] at (2.70,5.85) {\textbf{\itshape ApprovalWorkflow}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-loi}}};
+\draw[ubox,fill=tvhai] (0.15,1.05) rectangle (5.25,3.30);
+\node[uname] at (2.70,3.09) {\textbf{ReportApproval}};
+\draw[uline] (0.15,2.88) -- (5.25,2.88);
+\node[umember] at (0.23,2.60) {+reports};
+\node[umember] at (0.23,2.31) {+freshness};
+\draw[uline] (0.15,2.13) -- (5.25,2.13);
+\node[umember] at (0.23,1.85) {+ReportApproval(reports, freshness)};
+\node[umember] at (0.23,1.56) {+save(actor, record, status, reason)};
+\node[umember] at (0.23,1.26) {+after\_decision(actor, record, approved)};
+\draw[ubox,fill=chung,dashed] (7.05,10.05) rectangle (12.15,10.95);
+\node[uname] at (9.60,10.50) {\textbf{\itshape EnrollmentQuery}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-tvmot}}};
+\draw[ubox,fill=chung,dashed] (7.05,8.10) rectangle (12.15,9.00);
+\node[uname] at (9.60,8.55) {\textbf{\itshape CatalogQuery}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-hocphi}}};
+\draw[ubox,fill=tvhai] (7.05,4.05) rectangle (12.15,6.90);
+\node[uname] at (9.60,6.69) {\textbf{ReportService}};
+\draw[uline] (7.05,6.48) -- (12.15,6.48);
+\node[umember] at (7.13,6.20) {+teaching};
+\node[umember] at (7.13,5.90) {+lines};
+\draw[uline] (7.05,5.73) -- (12.15,5.73);
+\node[umember] at (7.13,5.45) {+ReportService(reports, metrics,};
+\node[umember] at (7.49,5.15) {enrollment, catalog, freshness, teaching)};
+\node[umember] at (7.13,4.86) {+save\_draft(actor, data)};
+\node[umember] at (7.13,4.56) {+send(actor, data)};
+\node[umember] at (7.13,4.27) {+decide(actor, data)};
+\draw[ubox,fill=tvhai] (7.05,0.60) rectangle (12.15,2.85);
+\node[uname] at (9.60,2.64) {\textbf{ReportFreshness}};
+\draw[uline] (7.05,2.43) -- (12.15,2.43);
+\node[umember] at (7.13,2.15) {+reports};
+\draw[uline] (7.05,1.98) -- (12.15,1.98);
+\node[umember] at (7.13,1.70) {+ReportFreshness(reports, metrics)};
+\node[umember] at (7.13,1.40) {+diff(snapshot)};
+\node[umember] at (7.13,1.11) {+refresh(event)};
+\node[umember] at (7.13,0.81) {+subscribe(events)};
+\draw[ubox,fill=chung] (14.55,7.80) rectangle (19.20,9.30);
+\node[ustereo] at (16.88,9.09) {\guillemotleft abstract\guillemotright};
+\node[uname] at (16.88,8.82) {\textbf{\itshape ReportMetric}};
+\draw[uline] (14.55,8.61) -- (19.20,8.61);
+\node[umember] at (14.63,8.33) {\textit{+calculate(start, end, class\_code)}};
+\node[umember] at (14.63,8.03) {+lines(start, end, class\_code)};
+\draw[ubox,fill=chung,dashed] (14.55,2.25) rectangle (19.20,3.15);
+\node[uname] at (16.88,2.70) {\textbf{SourceDataChanged}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-loi}}};
+\draw[ubox,fill=tvhai] (20.70,8.55) rectangle (25.50,10.50);
+\node[uname] at (23.10,10.29) {\textbf{RevenueMetric}};
+\draw[uline] (20.70,10.08) -- (25.50,10.08);
+\node[umember] at (20.78,9.80) {+sql};
+\draw[uline] (20.70,9.62) -- (25.50,9.62);
+\node[umember] at (20.78,9.34) {+RevenueMetric(sql)};
+\node[umember] at (20.78,9.05) {+calculate(start, end, class\_code)};
+\node[umember] at (20.78,8.75) {+lines(start, end, class\_code)};
+\draw[ubox,fill=tvmot] (20.70,4.20) rectangle (25.50,6.45);
+\node[uname] at (23.10,6.24) {\textbf{\_SqlMetric}};
+\draw[uline] (20.70,6.03) -- (25.50,6.03);
+\node[umember] at (20.78,5.75) {+gateway};
+\draw[uline] (20.70,5.58) -- (25.50,5.58);
+\node[umember] at (20.78,5.29) {+\_SqlMetric(sql\_gateway)};
+\node[umember] at (20.78,5.00) {\textit{+criterion(start, end)}};
+\node[umember] at (20.78,4.71) {+calculate(start, end, class\_code)};
+\node[umember] at (20.78,4.41) {+lines(start, end, class\_code)};
+\draw[ubox,fill=tvmot] (20.70,0.90) rectangle (25.50,1.95);
+\node[uname] at (23.10,1.74) {\textbf{ClassSizeMetric}};
+\draw[uline] (20.70,1.53) -- (25.50,1.53);
+\node[umember] at (20.78,1.25) {+criterion(start, end)};
+\node[ulabel] at (9.60,7.50) {catalog};
+\node[ulabel] at (9.60,3.45) {freshness};
+\node[ulabel] at (13.35,2.40) {đăng ký nhận};
+\node[ulabel] at (5.55,4.20) {approval [1]};
+\node[ulabel] at (14.10,6.75) {metrics [1..*]};
+\node[ulabel] at (5.85,7.20) {reports};
+\node[ulabel] at (6.45,8.55) {enrollment};
+\node[ulabel] at (15.15,3.75) {metrics [1..*]};
+\draw[gen] (0.30,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (1.40,-.35) {kế thừa};
+\draw[real] (3.05,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (4.15,-.35) {hiện thực hóa};
+\draw[comp] (5.80,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (6.90,-.35) {hợp thành};
+\draw[agg] (8.55,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (9.65,-.35) {kết tập};
+\draw[assoc] (11.30,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (12.40,-.35) {liên kết};
+\draw[dep] (14.05,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (15.15,-.35) {phụ thuộc};
+\draw[ubox,fill=nenxam] (16.80,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (17.30,-.35) {gốc ghép nối};
+\draw[ubox,fill=chung] (19.30,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (19.80,-.35) {lõi chung};
+\draw[ubox,fill=tvmot] (21.40,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (21.90,-.35) {TV1};
+\draw[ubox,fill=tvhai] (23.50,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (24.00,-.35) {TV2};
+\end{tikzpicture}

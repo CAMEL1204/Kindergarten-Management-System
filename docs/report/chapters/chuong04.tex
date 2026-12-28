@@ -16,7 +16,7 @@
 \endfoot
 \caption{Tiêu chí 4.1: ngưỡng của phiếu và kết quả}\label{tbl:nguong41}\\
 \endlastfoot
-Một UML tổng ≥ 20 lớp & 51 lớp có thật trong \cd{src/} & Hình \ref{fig:uml} \\ \hline
+Một UML tổng ≥ 20 lớp & 51 lớp có thật trong \cd{src/} & Hình \ref{fig:uml} đến \ref{fig:uml-baocao} \\ \hline
 Đủ 6 loại quan hệ & Đủ 6 & Bảng \ref{tbl:quanhe} \\ \hline
 CSDL 3NF ≥ 11 bảng & 60 bảng (TV1: 31, TV2: 29) & Phụ lục D \\ \hline
 ≥ 3 bảng n–n hoặc giao dịch & 3 bảng n–n chính & Bảng \ref{tbl:nn} \\ \hline
@@ -27,7 +27,7 @@ CSDL 3NF ≥ 11 bảng & 60 bảng (TV1: 31, TV2: 29) & Phụ lục D \\ \hline
 \canCho{3.4cm}
 \subsection{Biểu đồ lớp tổng}
 
-Biểu đồ vẽ các lớp trên luồng chính và luồng nối hai phân hệ. Tên lớp, thuộc tính và phương thức lấy từ mã. Bản gốc phóng to được nằm ở \cd{docs/\allowbreak{}design/\allowbreak{}uml-\allowbreak{}lop-\allowbreak{}he-\allowbreak{}thong.\allowbreak{}png}.
+Biểu đồ vẽ các lớp trên luồng chính và luồng nối hai phân hệ. Hình \ref{fig:uml} là biểu đồ tổng, Hình \ref{fig:uml-loi} đến \ref{fig:uml-baocao} ghi thuộc tính và phương thức của từng cụm, tên lấy từ mã.
 
 \canCho{8.3cm}
 {\bangdau
@@ -57,10 +57,40 @@ CSDL có 54 bảng dùng ràng buộc \cd{CHECK} và 91 trigger giữ các quy t
 
 \begin{landscape}
 \thispagestyle{plain}
-\noindent\begin{minipage}[c][16.4cm][c]{\linewidth}
+\noindent\begin{minipage}[c][16.6cm][c]{\linewidth}
 \centering
-\includegraphics[width=24.2cm,height=14.8cm,keepaspectratio]{figures/uml.png}\\[4pt]
-\captionof{figure}{Biểu đồ lớp chung của hệ thống: 51 lớp, sáu loại quan hệ (bản gốc 5200×3759 px, có thể phóng to trực tiếp trên PDF). Xanh dương là TV1, xanh lá là TV2, vàng là lõi chung}\label{fig:uml}
+\input{figures/uml-tong}\\[2pt]
+\captionof{figure}[Biểu đồ lớp chung của hệ thống: 51 lớp, sáu loại quan hệ]{Biểu đồ lớp chung của hệ thống: 51 lớp, 72 quan hệ thuộc sáu loại. Đường cùng loại, cùng đích được nhập chung}\label{fig:uml}
+\end{minipage}
+\clearpage\thispagestyle{plain}
+\noindent\begin{minipage}[c][16.6cm][c]{\linewidth}
+\centering
+\input{figures/uml-loi}\\[2pt]
+\captionof{figure}[Chi tiết 1: gốc ghép nối và lõi chung]{Chi tiết 1: gốc ghép nối và lõi chung. Ô nét đứt là lớp vẽ đủ ở hình khác}\label{fig:uml-loi}
+\end{minipage}
+\clearpage\thispagestyle{plain}
+\noindent\begin{minipage}[c][16.6cm][c]{\linewidth}
+\centering
+\input{figures/uml-tvmot}\\[2pt]
+\captionof{figure}{Chi tiết 2 (TV1): xếp lớp và chuyên cần}\label{fig:uml-tvmot}
+\end{minipage}
+\clearpage\thispagestyle{plain}
+\noindent\begin{minipage}[c][16.6cm][c]{\linewidth}
+\centering
+\input{figures/uml-dontra}\\[2pt]
+\captionof{figure}{Chi tiết 3 (TV2): đón trả và ba hợp đồng nối với TV1}\label{fig:uml-dontra}
+\end{minipage}
+\clearpage\thispagestyle{plain}
+\noindent\begin{minipage}[c][16.6cm][c]{\linewidth}
+\centering
+\input{figures/uml-hocphi}\\[2pt]
+\captionof{figure}{Chi tiết 4 (TV2): học phí và thu tiền}\label{fig:uml-hocphi}
+\end{minipage}
+\clearpage\thispagestyle{plain}
+\noindent\begin{minipage}[c][16.6cm][c]{\linewidth}
+\centering
+\input{figures/uml-baocao}\\[2pt]
+\captionof{figure}[Chi tiết 5 (TV2): báo cáo]{Chi tiết 5 (TV2): báo cáo. Chỉ tiêu sĩ số của TV1 chạy qua khung báo cáo của TV2}\label{fig:uml-baocao}
 \end{minipage}
 \end{landscape}
 

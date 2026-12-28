@@ -238,7 +238,7 @@ classDiagram
             +ensure_recipient(guardian)
         }
         class BillingService {
-            +BillingService(billing, enrollment, attendance, catalog, ledger)
+            +BillingService(billing, enrollment, attendance, catalog, ledger, events)
             +create(actor, data)
             +reconcile(actor, data)
             +submit(actor, data)
@@ -404,6 +404,7 @@ classDiagram
     BillingService --> AttendanceQuery : attendance
     BillingService --> CatalogQuery : catalog
     BillingService --> Ledger : ledger
+    BillingService --> EventBus : events
     PaymentService --> PaymentRepository : payments
     PaymentService --> EventBus : events
     VoucherApproval --> EnrollmentQuery : enrollment

@@ -1,4 +1,4 @@
-"""Dựng báo cáo PDF: trích mã từ kho, vẽ sơ đồ tuần tự, điền phiếu tự đánh giá, dịch LaTeX.
+"""Dựng báo cáo PDF: trích mã từ kho, vẽ sơ đồ tuần tự và biểu đồ lớp, điền phiếu tự đánh giá, dịch LaTeX.
 
     python -X utf8 docs/report/build.py            # dựng đủ
     python -X utf8 docs/report/build.py --draft    # chỉ dịch LaTeX, không mở Excel
@@ -199,6 +199,8 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     snippets()
     sequences()
+    import uml
+    uml.draw(write)
     draft = "--draft" in sys.argv
     out = compile_pdf(1 if "--once" in sys.argv else 2 if draft else 3)
     if not draft:
