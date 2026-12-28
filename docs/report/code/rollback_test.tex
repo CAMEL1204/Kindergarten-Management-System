@@ -1,0 +1,13 @@
+\noindent{\footnotesize\ttfamily tests/integration/test\_tv2\_integration.py, dòng 17--26}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=17,stepnumber=1,numbers=left]
+\PY{k}{def}\PY{+w}{ }\PY{n+nf}{test\PYZus{}trip\PYZus{}rolls\PYZus{}back\PYZus{}when\PYZus{}attendance\PYZus{}contract\PYZus{}fails}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{)}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}TV2 ghi lượt đón, TV1 báo lỗi khi cập nhật chuyên cần: cả lượt đón cũng không được lưu.\PYZdq{}\PYZdq{}\PYZdq{}}
+    \PY{n}{trips} \PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{scalar}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{SELECT count(*) FROM LUOT\PYZus{}GIAO\PYZus{}NHAN}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+    \PY{n}{days} \PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{scalar}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{SELECT count(*) FROM NGAY\PYZus{}LOP}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+    \PY{k}{with} \PY{n}{patch}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{src.tv1.services.attendance.AttendanceService.sync\PYZus{}after\PYZus{}trip}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,}
+               \PY{n}{side\PYZus{}effect}\PY{o}{=}\PY{n}{BusinessRuleViolation}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Lỗi tiêm vào chuyên cần}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{)}\PY{p}{:}
+        \PY{k}{with} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{assertRaises}\PY{p}{(}\PY{n}{BusinessRuleViolation}\PY{p}{)}\PY{p}{:}
+            \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{act}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{08}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{trip}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{gv}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{2026\PYZhy{}10\PYZhy{}14}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{hour}\PY{o}{=}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{08:20}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{tre}\PY{o}{=}\PY{l+m+mi}{1}\PY{p}{,} \PY{n}{loai}\PY{o}{=}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Đón}\PY{l+s+s2}{\PYZdq{}}\PY{p}{,} \PY{n}{gio}\PY{o}{=}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{08:10}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+    \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{assertEqual}\PY{p}{(}\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{scalar}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{SELECT count(*) FROM LUOT\PYZus{}GIAO\PYZus{}NHAN}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{,} \PY{n}{trips}\PY{p}{)}
+    \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{assertEqual}\PY{p}{(}\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{scalar}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{SELECT count(*) FROM NGAY\PYZus{}LOP}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}\PY{p}{,} \PY{n}{days}\PY{p}{)}
+\end{Verbatim}

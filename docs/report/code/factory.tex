@@ -1,0 +1,22 @@
+\noindent{\footnotesize\ttfamily src/tv2/domain/payments.py, dòng 230--248}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=230,stepnumber=1,numbers=left]
+\PY{k}{class}\PY{+w}{ }\PY{n+nc}{VoucherFactory}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Mẫu Factory: chọn lớp chứng từ theo loại. Thêm loại mới chỉ cần đăng ký lớp con.\PYZdq{}\PYZdq{}\PYZdq{}}
+
+    \PY{n}{\PYZus{}types} \PY{o}{=} \PY{p}{\PYZob{}}\PY{p}{\PYZcb{}}
+
+    \PY{n+nd}{@classmethod}
+    \PY{k}{def}\PY{+w}{ }\PY{n+nf}{register}\PY{p}{(}\PY{n+nb+bp}{cls}\PY{p}{,} \PY{n}{voucher\PYZus{}type}\PY{p}{)}\PY{p}{:}
+        \PY{n+nb+bp}{cls}\PY{o}{.}\PY{n}{\PYZus{}types}\PY{p}{[}\PY{n}{voucher\PYZus{}type}\PY{o}{.}\PY{n}{kind}\PY{p}{]} \PY{o}{=} \PY{n}{voucher\PYZus{}type}
+        \PY{k}{return} \PY{n}{voucher\PYZus{}type}
+
+    \PY{n+nd}{@classmethod}
+    \PY{k}{def}\PY{+w}{ }\PY{n+nf}{kinds}\PY{p}{(}\PY{n+nb+bp}{cls}\PY{p}{)}\PY{p}{:}
+        \PY{k}{return} \PY{n+nb}{tuple}\PY{p}{(}\PY{n+nb+bp}{cls}\PY{o}{.}\PY{n}{\PYZus{}types}\PY{p}{)}
+
+    \PY{n+nd}{@classmethod}
+    \PY{k}{def}\PY{+w}{ }\PY{n+nf}{create}\PY{p}{(}\PY{n+nb+bp}{cls}\PY{p}{,} \PY{n}{kind}\PY{p}{)}\PY{p}{:}
+        \PY{n}{voucher\PYZus{}type} \PY{o}{=} \PY{n+nb+bp}{cls}\PY{o}{.}\PY{n}{\PYZus{}types}\PY{o}{.}\PY{n}{get}\PY{p}{(}\PY{n}{kind}\PY{p}{)}
+        \PY{n}{rule}\PY{p}{(}\PY{n}{voucher\PYZus{}type}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Loại chứng từ không hợp lệ.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+        \PY{k}{return} \PY{n}{voucher\PYZus{}type}\PY{p}{(}\PY{p}{)}
+\end{Verbatim}

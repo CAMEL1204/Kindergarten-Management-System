@@ -1,0 +1,13 @@
+\noindent{\footnotesize\ttfamily src/tv1/domain/attendance.py, dòng 141--150}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=141,stepnumber=1,numbers=left]
+\PY{n}{arrived} \PY{o}{=} \PY{n}{trip}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{luc\PYZus{}thuc\PYZus{}te}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{[}\PY{l+m+mi}{11}\PY{p}{:}\PY{l+m+mi}{16}\PY{p}{]} \PY{k}{if} \PY{n}{trip} \PY{k}{else} \PY{k+kc}{None}
+\PY{n}{absent} \PY{o}{=} \PY{n}{EXCUSED} \PY{k}{if} \PY{n}{long\PYZus{}leave} \PY{k}{else} \PY{n}{conclusion} \PY{o+ow}{or} \PY{n}{UNVERIFIED}
+\PY{k}{return} \PY{p}{\PYZob{}}
+    \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ket\PYZus{}qua}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{PRESENT} \PY{k}{if} \PY{n}{trip} \PY{k}{else} \PY{n}{absent}\PY{p}{,}
+    \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{luotDon}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{trip}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{k}{if} \PY{n}{trip} \PY{k}{else} \PY{k+kc}{None}\PY{p}{,}
+    \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{baoNghi}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{notice\PYZus{}id} \PY{k}{if} \PY{n}{notice\PYZus{}id} \PY{o+ow}{and} \PY{o+ow}{not} \PY{n}{trip} \PY{k}{else} \PY{k+kc}{None}\PY{p}{,}
+    \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{den\PYZus{}muon}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n+nb}{int}\PY{p}{(}\PY{n+nb}{bool}\PY{p}{(}\PY{n}{trip} \PY{o+ow}{and} \PY{n}{arrived} \PY{o}{\PYZgt{}}\PY{o}{=} \PY{n}{config}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ban\PYZus{}giao}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)}\PY{p}{)}\PY{p}{,}
+    \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{co\PYZus{}mat\PYZus{}moc\PYZus{}sang}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n+nb}{int}\PY{p}{(}\PY{n+nb}{bool}\PY{p}{(}\PY{n}{trip} \PY{o+ow}{and} \PY{n}{arrived} \PY{o}{\PYZlt{}}\PY{o}{=} \PY{n}{config}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chot\PYZus{}sang}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}
+                                \PY{o+ow}{and} \PY{n}{trip}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{luc\PYZus{}ghi}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{\PYZlt{}}\PY{o}{=} \PY{n}{day} \PY{o}{+} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ }\PY{l+s+s2}{\PYZdq{}} \PY{o}{+} \PY{n}{config}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{chot\PYZus{}sang}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{)}\PY{p}{)}\PY{p}{,}
+\PY{p}{\PYZcb{}}
+\end{Verbatim}

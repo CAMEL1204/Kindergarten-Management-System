@@ -1,0 +1,507 @@
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\chapter{Khối lượng công việc và mức hoàn thiện chức năng}
+
+\canCho{11.8cm}
+\section{Quy mô và chức năng liên phân hệ}\label{sec:1.1}
+\mucdanhgia{A}{0,500}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{26mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 1.1: ngưỡng của phiếu và kết quả}\label{tbl:nguong11}\\
+\endlastfoot
+≥ 6 nhánh BFD cấp 2, ≥ 3 nhánh mỗi thành viên & 7 (TV1: 4, TV2: 3) & Hình \ref{fig:bfd}, menu trái của hệ thống \\ \hline
+≥ 8 ca sử dụng, ≥ 4 mỗi thành viên & 18 (TV1: 11, TV2: 7) & Bảng \ref{tbl:uc} \\ \hline
+≥ 2 luồng liên phân hệ & 7 luồng, đi qua 5 ca sử dụng chính & Bảng \ref{tbl:luong} \\ \hline
+≥ 9 form, ≥ 4 mỗi thành viên, chung một khung & 14 (TV1: 8, TV2: 6) & Bảng \ref{tbl:form} \\ \hline
+≤ 40\% form danh mục đơn & 1 trên 14 (MH-02) là danh mục đơn & Bảng \ref{tbl:form} \\ \hline
+≥ 3 vai trò phân quyền & 6 vai trò cơ bản và 5 quyền cấp thêm & Bảng \ref{tbl:vai} \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{Cây chức năng}
+
+Cây chức năng có ba cấp: 1 hệ thống, 7 nhánh, 14 lá. Mỗi lá là đúng một màn hình và một mục trên menu trái. Tên lá, tên màn hình và nhãn menu trùng nhau từng chữ. Test \cd{test\_\allowbreak{}navigation\_\allowbreak{}metadata\_\allowbreak{}matches\_\allowbreak{}bfd\_\allowbreak{}in\_\allowbreak{}order\_\allowbreak{}for\_\allowbreak{}every\_\allowbreak{}role} so ba nơi này.
+
+\hinhtikz{bfd.tex}{Biểu đồ phân rã chức năng ba cấp}{fig:bfd}
+
+Nhánh F1.3 do TV1 chủ trì nhưng có lá MH-08 của TV2. Đây là chủ ý: đón trả và chuyên cần là hai nửa của cùng một việc trong ngày của giáo viên, nên nằm cạnh nhau trên menu.
+
+\canCho{11.3cm}
+\subsection{Mười bốn màn hình}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{12mm}|Y|P{10mm}|P{25mm}|P{38mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Mã} & \textbf{Tên trên menu} & \textbf{TV} & \textbf{Loại} & \textbf{Ca sử dụng} \\
+\hline
+\endhead
+\multicolumn{5}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Danh sách màn hình, loại và người phụ trách}\label{tbl:form}\\
+\endlastfoot
+MH-01 & Quản trị tài khoản & TV1 & Hệ thống & UC-01 \\ \hline
+MH-02 & Cập nhật danh mục dùng chung & TV1 & Danh mục & UC-02 \\ \hline
+MH-03 & Thiết lập cấu hình vận hành & TV1 & Hệ thống & UC-03 \\ \hline
+MH-04 & Quản lý hồ sơ trẻ & TV1 & Master-detail & UC-11, UC-16 \\ \hline
+MH-05 & Quản lý xếp lớp & TV1 & Nghiệp vụ & UC-12, UC-17 \\ \hline
+MH-06 & Quản lý hồ sơ nhân sự & TV2 & Master-detail & UC-04 \\ \hline
+MH-07 & Quản lý phân công giảng dạy & TV2 & Master-detail & UC-05 \\ \hline
+MH-08 & Quản lý giao nhận trẻ & TV2 & Nghiệp vụ & UC-08, UC-09 \\ \hline
+MH-09 & Quản lý chuyên cần & TV1 & Nghiệp vụ & UC-13, UC-14 \\ \hline
+MH-10 & Quản lý thực đơn & TV1 & Master-detail & UC-18 \\ \hline
+MH-11 & Quản lý suất ăn & TV1 & Master-detail & UC-15 \\ \hline
+MH-12 & Lập bảng phải thu & TV2 & Master-detail & UC-06 \\ \hline
+MH-13 & Quản lý thanh toán học phí & TV2 & Master-detail & UC-07 \\ \hline
+MH-14 & Quản lý báo cáo & TV2 & Master-detail & UC-10 \\ \hline
+\end{xltabular}}
+
+\begin{figure}[H]\centering\includegraphics[width=0.49\linewidth]{figures/mh-04.png}\hfill\includegraphics[width=0.49\linewidth]{figures/mh-12.png}\caption{Hai màn hình của hai thành viên trong cùng một khung: MH-04 của TV1 (trái) và MH-12 của TV2 (phải)}\label{fig:hai-man}\end{figure}
+
+\canCho{6.2cm}
+\subsection{Mười tám ca sử dụng}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{11mm}|Y|P{9mm}|P{20mm}|P{44mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Mã} & \textbf{Tên} & \textbf{TV} & \textbf{Loại} & \textbf{Dịch vụ chính} \\
+\hline
+\endhead
+\multicolumn{5}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Danh sách ca sử dụng và lớp dịch vụ xử lý}\label{tbl:uc}\\
+\endlastfoot
+UC-01 & Quản lý tài khoản và phân quyền trực & TV1 & Giao dịch & \cd{Account\allowbreak{}Service} \\ \hline
+UC-02 & Quản lý danh mục dùng chung & TV1 & Danh mục & \cd{Catalog\allowbreak{}Service} \\ \hline
+UC-03 & Cấu hình khung giờ, bữa ăn và mốc chốt & TV1 & Cấu hình & \cd{Operating\allowbreak{}Service} \\ \hline
+UC-04 & Lập và cập nhật hồ sơ nhân sự & TV2 & Giao dịch & \cd{Staff\allowbreak{}Service} \\ \hline
+UC-05 & Lập phân công giáo viên & TV2 & Liên phân hệ & \cd{Schedule\allowbreak{}Service} \\ \hline
+UC-06 & Lập bảng phải thu theo kỳ & TV2 & Liên phân hệ & \cd{Billing\allowbreak{}Service} \\ \hline
+UC-07 & Ghi thu tiền và in biên lai & TV2 & Giao dịch & \cd{Payment\allowbreak{}Service} \\ \hline
+UC-08 & Đón trẻ theo nhóm & TV2 & Liên phân hệ & \cd{Handoff\allowbreak{}Service} \\ \hline
+UC-09 & Trả trẻ theo nhóm & TV2 & Liên phân hệ & \cd{Handoff\allowbreak{}Service} \\ \hline
+UC-10 & Gửi, phản hồi và duyệt báo cáo & TV2 & Liên phân hệ & \cd{Report\allowbreak{}Service} \\ \hline
+UC-11 & Tiếp nhận hồ sơ trẻ & TV1 & Giao dịch & \cd{Child\allowbreak{}Service} \\ \hline
+UC-12 & Chuyển lớp & TV1 & Giao dịch & \cd{Placement\allowbreak{}Service} \\ \hline
+UC-13 & Chốt chuyên cần theo lớp và ngày & TV1 & Giao dịch & \cd{Attendance\allowbreak{}Service} \\ \hline
+UC-14 & Điều chỉnh chuyên cần sau khóa & TV1 & Giao dịch & \cd{Attendance\allowbreak{}Service} \\ \hline
+UC-15 & Chốt và đối chiếu suất ăn theo bữa & TV1 & Giao dịch & \cd{Meal\allowbreak{}Service} \\ \hline
+UC-16 & Cập nhật hồ sơ, ủy quyền, lưu ý chăm sóc & TV1 & Giao dịch & \cd{Child\allowbreak{}Service} \\ \hline
+UC-17 & Xếp lớp ban đầu và biến động sĩ số & TV1 & Giao dịch & \cd{Placement\allowbreak{}Service} \\ \hline
+UC-18 & Lập, duyệt và thông báo thực đơn tuần & TV1 & Giao dịch & \cd{Menu\allowbreak{}Service} \\ \hline
+\end{xltabular}}
+
+Loại “liên phân hệ” chỉ ghi cho ca có tác nhân thao tác ở phân hệ này mà bước chính phải đọc hoặc ghi dữ liệu của phân hệ kia. Một số ca của TV1 như UC-12 cũng phát sự kiện sang báo cáo của TV2, nhưng không tính vào nhóm này. Ba biểu đồ còn lại ở phụ lục C.
+
+\hinhtikz{uc3.tex}{Ca sử dụng nhóm giao nhận, chuyên cần và suất ăn, nơi hai phân hệ gặp nhau nhiều nhất}{fig:uc3}
+
+\canCho{11.3cm}
+\subsection{Bảy luồng nối hai phân hệ}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{8mm}|P{37mm}|Y|P{42mm}|}
+\hline
+\rowcolor{nenxam}\textbf{STT} & \textbf{Luồng} & \textbf{Dữ liệu đi qua} & \textbf{Xử lý khi nguồn đổi} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Luồng dữ liệu đã chốt giữa hai phân hệ}\label{tbl:luong}\\
+\endlastfoot
+1 & Đón trẻ (TV2) → Chuyên cần (TV1) & Lượt đón chưa hủy, báo nghỉ & Trước 09:00 cập nhật ngay, sau đó tạo đề nghị \\ \hline
+2 & Hồ sơ trẻ (TV1) → Trả trẻ (TV2) & Giám hộ chính, giấy ủy quyền còn hiệu lực & Thu hồi thì dòng trả bị chặn khi lưu \\ \hline
+3 & Xếp lớp (TV1) → Phân công (TV2) & Lớp đang hoạt động, sĩ số & Đánh dấu phân công bị ảnh hưởng \\ \hline
+4 & Phân công (TV2) → Chuyên cần (TV1), Đón trả (TV2) & Giáo viên được giao lớp, ngày, ca & Đơn nghỉ được duyệt thì rút quyền trong ngày nghỉ \\ \hline
+5 & Nhân sự (TV2) → Tài khoản (TV1) & Trạng thái làm việc & Tạm nghỉ thì không đăng nhập được \\ \hline
+6 & Xếp lớp, Chuyên cần (TV1) → Học phí (TV2) & Ngày đi học, ngày có mặt đã khóa & Còn ngày chưa khóa thì treo đối soát \\ \hline
+7 & Mọi phân hệ → Báo cáo (TV2) & Số liệu đã chốt & Báo cáo đã duyệt chuyển “Cần cập nhật” \\ \hline
+\end{xltabular}}
+
+\hinhtikz{luong.tex}{Các tiến trình, kho dữ liệu và luồng chính giữa hai phân hệ}{fig:luong}
+
+\canCho{3.4cm}
+\subsection{Vai trò và quyền mở màn hình}
+
+Bảng dưới là kết quả gọi thật 84 cặp vai trò và màn hình trên bản chạy. Ô “được” là máy chủ trả mã 200, ô trống là mã 403.
+
+\canCho{5.8cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{30mm}|C|C|C|C|C|C|C|C|C|C|C|C|C|C|}
+\hline
+\rowcolor{nenxam}\textbf{Vai trò} & \textbf{01} & \textbf{02} & \textbf{03} & \textbf{04} & \textbf{05} & \textbf{06} & \textbf{07} & \textbf{08} & \textbf{09} & \textbf{10} & \textbf{11} & \textbf{12} & \textbf{13} & \textbf{14} \\
+\hline
+\endhead
+\multicolumn{15}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kết quả mở 14 màn hình bằng 6 vai trò cơ bản}\label{tbl:vai}\\
+\endlastfoot
+Hiệu trưởng & ✓ & ✓ & ✓ & ✓ & ✓ & ✓ & ✓ &  &  & ✓ &  & ✓ & ✓ & ✓ \\ \hline
+Phó hiệu trưởng &  & ✓ & ✓ & ✓ & ✓ & ✓ & ✓ &  &  & ✓ &  & ✓ & ✓ & ✓ \\ \hline
+Văn phòng &  & ✓ &  & ✓ & ✓ & ✓ & ✓ & ✓ &  &  &  &  &  & ✓ \\ \hline
+Giáo viên &  &  &  & ✓ &  &  & ✓ & ✓ & ✓ & ✓ & ✓ &  &  & ✓ \\ \hline
+Kế toán &  & ✓ &  &  &  &  &  &  &  &  &  & ✓ & ✓ & ✓ \\ \hline
+Bếp &  &  &  &  &  &  &  &  &  & ✓ & ✓ &  &  & ✓ \\ \hline
+\end{xltabular}}
+
+Hiệu trưởng xem và duyệt đón trả, chuyên cần qua hàng đợi ở trang Việc hôm nay. Màn hình MH-08, MH-09 chỉ dành cho người thao tác tại lớp và người tra cứu giao nhận.
+
+\canCho{7.6cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 1.1}\label{tbl:kc11}\\
+\endlastfoot
+A→B & 18 ca sử dụng đều có dịch vụ ở bảng \ref{tbl:uc}. Bộ test giao diện chạy từng thao tác từ đúng màn hình của nó trên Chrome, 1.141 ca đạt. \\ \hline
+B→A & Không phải hai bài ghép menu: CSDL có 45 khóa ngoại nối bảng của hai phân hệ, và một lần ghi đón của TV2 đổi kết quả chuyên cần của TV1 trong cùng giao dịch (mục \ref{sec:2.2}). \\ \hline
+Live & Đăng nhập \cd{gv.\allowbreak{}an} ghi đón ở MH-08, mở MH-09 thấy “Có mặt”. Đăng nhập \cd{kt.\allowbreak{}minh} mở MH-09 bị từ chối. Đăng nhập \cd{bgh.\allowbreak{}lan} duyệt báo cáo ở MH-14. \\ \hline
+Lưu ý & Mỗi thành viên sở hữu trọn ít nhất 6 màn hình và 7 ca sử dụng. \\ \hline
+\end{xltabular}}
+
+\label{end:1.1}
+\canCho{10.1cm}
+\section{Master-detail, lọc dữ liệu và báo cáo tổng hợp}\label{sec:1.2}
+\mucdanhgia{A}{0,500}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{34mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 1.2: ngưỡng của phiếu và kết quả}\label{tbl:nguong12}\\
+\endlastfoot
+≥ 4 form master-detail, ≥ 2 mỗi thành viên & 8 (TV1: 3, TV2: 5) & Bảng \ref{tbl:md} \\ \hline
+Lọc đa tiêu chí trên cả hai phân hệ & Có & Bảng \ref{tbl:loc} \\ \hline
+≥ 5 báo cáo, ≥ 2 mỗi thành viên & 5 (TV1: 3, TV2: 2) & Bảng \ref{tbl:bc} \\ \hline
+≥ 1 báo cáo tổng hợp liên phân hệ & 1, gộp cả 5 chỉ tiêu & Hình \ref{fig:tonghop} \\ \hline
+Khớp 100\% nguồn & 5/5 số khớp bảng tính tay & Bảng \ref{tbl:bc}, mục \ref{sec:5.2} \\ \hline
+Xuất Excel, PDF không lỗi phông & Excel, CSV, trang in PDF & Hình \ref{fig:xuat} \\ \hline
+\end{xltabular}}
+
+\canCho{11.0cm}
+\subsection{Form master-detail}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{12mm}|P{9mm}|P{38mm}|P{42mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Mã} & \textbf{TV} & \textbf{Bản ghi chủ} & \textbf{Dòng chi tiết} & \textbf{Số tính động} \\
+\hline
+\endhead
+\multicolumn{5}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Form master-detail, dòng chi tiết và số tính động}\label{tbl:md}\\
+\endlastfoot
+MH-04 & TV1 & Hồ sơ trẻ, đợt tiếp nhận & Giấy tờ, giám hộ, ủy quyền, lưu ý & Số giấy tờ còn thiếu \\ \hline
+MH-10 & TV1 & Thực đơn tuần & Bữa theo ngày, món ăn & Số bữa đã lập, cảnh báo dị ứng \\ \hline
+MH-11 & TV1 & Bảng chốt suất của lớp và bữa & Suất từng trẻ, điều chỉnh & Số cần giao = số chốt + số bếp xác nhận \\ \hline
+MH-06 & TV2 & Hồ sơ nhân sự & Văn bằng, giấy tờ, biến động & Trạng thái làm việc theo ngày \\ \hline
+MH-07 & TV2 & Phương án phân công & Dòng lớp, giáo viên, ca & Lớp chưa đủ giáo viên \\ \hline
+MH-12 & TV2 & Bảng phải thu của trẻ & Học phí, tiền ăn, miễn giảm & Phải thu, đã thu, còn nợ \\ \hline
+MH-13 & TV2 & Biên lai & Phân bổ vào từng khoản & Phần còn dư của biên lai \\ \hline
+MH-14 & TV2 & Báo cáo và phiên bản & Dòng số liệu, ghi chú, tệp & Giá trị chỉ tiêu, chênh lệch so với ảnh chụp \\ \hline
+\end{xltabular}}
+
+\begin{figure}[H]\centering\includegraphics[width=0.9\linewidth,keepaspectratio]{figures/mh-13.png}\caption{MH-13: số phải thu, đã thu và công nợ theo kỳ của kế toán}\label{fig:mh13}\end{figure}
+
+\canCho{7.8cm}
+\subsection{Lọc dữ liệu}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{12mm}|P{9mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Mã} & \textbf{TV} & \textbf{Tiêu chí lọc kết hợp được} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Bộ lọc nhiều tiêu chí trên hai phân hệ}\label{tbl:loc}\\
+\endlastfoot
+MH-04 & TV1 & Lớp, trạng thái hồ sơ, nhóm tra cứu, chuỗi tìm theo tên hoặc mã trẻ \\ \hline
+MH-06 & TV2 & Nhóm tra cứu, trạng thái, giá trị của một cột (chức danh, loại), chuỗi tìm \\ \hline
+MH-08 & TV2 & Lớp, trạng thái giao nhận, chuỗi tìm. Danh sách đón mở sẵn ở “Chưa đón” \\ \hline
+MH-12, MH-13 & TV2 & Kỳ thu, trạng thái, giá trị của một cột, chuỗi tìm \\ \hline
+MH-14 & TV2 & Kỳ, bộ phận, trạng thái, hình thức, chuỗi tìm \\ \hline
+Trang chủ & Chung & Ctrl+K tìm chức năng, tên trẻ, người giám hộ trong phạm vi được xem \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{Năm báo cáo và bảng tổng hợp}
+
+Mỗi báo cáo bộ phận là một chỉ tiêu, có người lập, người duyệt, kỳ và hạn gửi. Bảng tổng hợp toàn trường chỉ lấy phiên đã duyệt mới nhất của từng báo cáo.
+
+\canCho{6.5cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|P{9mm}|P{32mm}|R{24mm}|R{24mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Mã} & \textbf{Chỉ tiêu} & \textbf{TV} & \textbf{Lớp cài đặt} & \textbf{Hệ thống} & \textbf{Tính tay} \\
+\hline
+\endhead
+\multicolumn{6}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Năm chỉ tiêu báo cáo tháng 9/2026, số trên hệ thống và số tính tay}\label{tbl:bc}\\
+\endlastfoot
+SS & Sĩ số ngày 30/9, toàn trường & TV1 & \cd{Class\allowbreak{}Size\allowbreak{}Metric} & 20 & 20 \\ \hline
+CC & Lượt có mặt đã khóa, lớp C & TV1 & \cd{Attendance\allowbreak{}Metric} & 111 & 111 \\ \hline
+SUAT & Suất ăn thực giao & TV1 & \cd{Meal\allowbreak{}Metric} & 222 & 222 \\ \hline
+THU & Số thu của biên lai trong tháng & TV2 & \cd{Revenue\allowbreak{}Metric} & 20.550.000 & 20.550.000 \\ \hline
+CONGNO & Còn nợ của kỳ thu tháng 9 & TV2 & \cd{Debt\allowbreak{}Metric} & 3.600.000 & 3.600.000 \\ \hline
+\end{xltabular}}
+
+\begin{figure}[H]\centering\includegraphics[width=0.92\linewidth,keepaspectratio]{figures/tong-hop.png}\caption{MH-14: bảng tổng hợp toàn trường kỳ 09/2026, gộp chỉ tiêu của cả hai phân hệ}\label{fig:tonghop}\end{figure}
+
+\canCho{3.4cm}
+\subsection{Xuất Excel và PDF}
+
+\cd{Exporter\allowbreak{}Factory} chọn lớp xuất theo đuôi tệp. \cd{Xlsx\allowbreak{}Exporter} ghi tệp Excel theo chuẩn Office Open XML, số tiền là ô số có định dạng \cd{\#,\allowbreak{}\#\#0}. \cd{Csv\allowbreak{}Exporter} ghi UTF-8 có BOM để Excel đọc đúng tiếng Việt, và chặn chuỗi có thể thành công thức. Bản PDF là trang in dựng riêng (biên lai, thông báo học phí, bảng tổng hợp), người dùng lưu từ hộp thoại in của trình duyệt.
+
+\begin{figure}[H]\centering\includegraphics[width=0.49\linewidth]{figures/xuat-excel.png}\hfill\includegraphics[width=0.49\linewidth]{figures/in-pdf.png}\caption{Tệp Excel xuất từ MH-14 (trái) và bản in PDF của bảng tổng hợp (phải), phông tiếng Việt đầy đủ. Tệp Excel để độ rộng cột mặc định, cột trong hình đã được nới}\label{fig:xuat}\end{figure}
+
+\canCho{7.6cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 1.2}\label{tbl:kc12}\\
+\endlastfoot
+A→B & 8 form master-detail ở bảng \ref{tbl:md}. 5 chỉ tiêu xuất được Excel, CSV và in PDF. \\ \hline
+B→A & Ghi hoặc sửa ở TV1 cập nhật ngay báo cáo của TV2. Duyệt một điều chỉnh chuyên cần tháng 9 thì \cd{Report\allowbreak{}Freshness} tính lại chỉ tiêu CC và chuyển phiên đã duyệt sang “Cần cập nhật”. \\ \hline
+Live & Mở MH-14, mục Tổng hợp toàn trường, kỳ 2026-09, đối chiếu với bảng \ref{tbl:bc}. \\ \hline
+Lưu ý & Bảng tổng hợp nối thật hai phân hệ: 3 chỉ tiêu đọc bảng của TV1, 2 chỉ tiêu đọc bảng của TV2. \\ \hline
+\end{xltabular}}
+
+Điểm chưa trọn: hệ thống không có thư viện sinh PDF trực tiếp. Chỉ tiêu CC của kỳ mẫu lập theo lớp C, vì chỉ lớp này có dữ liệu trọn tháng.
+
+\label{end:1.2}
+\canCho{11.5cm}
+\section{Dữ liệu mẫu liên thông hai phân hệ}\label{sec:1.3}
+\mucdanhgia{A}{0,500}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{42mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 1.3: ngưỡng của phiếu và kết quả}\label{tbl:nguong13}\\
+\endlastfoot
+≥ 120 bản ghi & 1.352 (TV1: 717, TV2: 635) & Phụ lục D \\ \hline
+Phủ ≥ 11 bảng 3NF & 60/60 bảng có dữ liệu & Phụ lục D \\ \hline
+Một lệnh khởi tạo & \cd{python -\allowbreak{}I database/\allowbreak{}build\_\allowbreak{}demo\_\allowbreak{}db.\allowbreak{}py}, 0,6 giây & Mục \ref{sec:1.4} \\ \hline
+Trải ≥ 2 đến 3 kỳ & 3 kỳ thu: 9, 10 và 11/2026 & Bảng \cd{KY\_\allowbreak{}THU} \\ \hline
+Đủ ≥ 3 vai trò & 8 tài khoản, 6 vai trò cơ bản & Bảng \cd{TAI\_\allowbreak{}KHOAN} \\ \hline
+Đủ trạng thái, có hủy, quá hạn, công nợ & Có & Bảng \ref{tbl:trangthai} \\ \hline
+Khóa ngoại liên phân hệ đủ & 0 lỗi khi chạy \cd{foreign\_\allowbreak{}key\_\allowbreak{}check} & Bên dưới \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{Bốn tệp, một lệnh}
+
+Lệnh dựng đọc lần lượt lược đồ và ba tệp dữ liệu rồi gộp lược đồ về 60 bảng. Ba tệp nối tiếp nhau trên cùng một CSDL, không chia theo thành viên.
+
+\canCho{5.5cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{52mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Tệp trong \cd{database/}} & \textbf{Nội dung} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Các tệp dựng dữ liệu}\label{tbl:seed}\\
+\endlastfoot
+\cd{schema\_\allowbreak{}sqlite.\allowbreak{}sql} & Bảng, ràng buộc, chỉ mục, trigger và view \\ \hline
+\cd{seed\_\allowbreak{}demo.\allowbreak{}sql} & Tài khoản, danh mục, trẻ, nhân sự và một ca mẫu cho mỗi nghiệp vụ \\ \hline
+\cd{seed\_\allowbreak{}demo\_\allowbreak{}rosters.\allowbreak{}sql} & Danh sách ba lớp A, B, C của năm học 2026–2027 \\ \hline
+\cd{seed\_\allowbreak{}demo\_\allowbreak{}history.\allowbreak{}sql} & Trọn tháng 9/2026 của lớp C: đón trả, chuyên cần, suất ăn, thu tiền, 5 báo cáo đã duyệt \\ \hline
+\end{xltabular}}
+
+\canCho{3.0cm}
+\par\addvspace{6pt}\noindent{\small\textbf{Kết quả chạy.} python -I database/build\_demo\_db.py, sau đó kiểm tra bằng PRAGMA}\par\nopagebreak\vspace{-4pt}
+\begingroup\setstretch{1}\setlength{\parskip}{0pt}
+\begin{Console}
+Built kindergarten_demo.db with 60 tables
+PRAGMA foreign_key_check  -> 0 dòng lỗi
+PRAGMA integrity_check    -> ok
+Tổng số dòng              -> 1352, bảng ít nhất 1 dòng
+\end{Console}
+\endgroup\par\addvspace{4pt}
+
+\canCho{8.4cm}
+\subsection{Trạng thái có trong dữ liệu mẫu}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{40mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Nhóm} & \textbf{Có trong dữ liệu} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Trạng thái và tình huống biên có sẵn trong dữ liệu mẫu}\label{tbl:trangthai}\\
+\endlastfoot
+Hoàn thành & Bảng phải thu đã thu đủ, 5 báo cáo đã duyệt, 22 ngày lớp đã khóa \\ \hline
+Đang xử lý & Bảng phải thu ở Nháp và Chờ duyệt, báo cáo ở Nháp và Đã gửi \\ \hline
+Hủy, cần làm lại & Một lượt giao nhận đã hủy, một báo cáo ở Cần cập nhật \\ \hline
+Quá hạn, công nợ & Hai trẻ còn nợ 1.300.000 và 2.300.000 của kỳ tháng 9, đã có lịch sử nhắc nợ \\ \hline
+Dư có & Một biên lai thu thừa 200.000 \\ \hline
+Điều chỉnh & Một biên lai sửa thêm 300.000, một điều chỉnh suất ăn, một điều chỉnh chuyên cần \\ \hline
+Vắng & 9 lượt vắng của lớp C, có phép và không phép, hai lượt đến muộn \\ \hline
+\end{xltabular}}
+
+\canCho{7.2cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 1.3}\label{tbl:kc13}\\
+\endlastfoot
+A→B & Một lệnh tạo 1.352 dòng, khóa chính và khóa ngoại hợp lệ, kể cả 45 khóa nối hai phân hệ. \\ \hline
+B→A & Test \cd{test\_\allowbreak{}seed\_\allowbreak{}covers\_\allowbreak{}bill\_\allowbreak{}states\_\allowbreak{}and\_\allowbreak{}three\_\allowbreak{}periods} và \cd{test\_\allowbreak{}no\_\allowbreak{}empty\_\allowbreak{}table\_\allowbreak{}except\_\allowbreak{}runtime\_\allowbreak{}ones} giữ độ phủ của dữ liệu mẫu. \\ \hline
+Live & Xóa tệp CSDL, chạy lại máy chủ, đăng nhập \cd{bgh.\allowbreak{}lan} và mở MH-14 xem kỳ 2026-09. \\ \hline
+Lưu ý & Số của dữ liệu mẫu tính tay trước ở \cd{docs/\allowbreak{}testing/\allowbreak{}doi-\allowbreak{}chung-\allowbreak{}bao-\allowbreak{}cao.\allowbreak{}md}, sau đó mới viết vào tệp SQL. \\ \hline
+\end{xltabular}}
+
+\label{end:1.3}
+\canCho{13.0cm}
+\section{Đóng gói, hồ sơ và lịch sử Git}\label{sec:1.4}
+\mucdanhgia{B}{0,375}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|P{14mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Đạt} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 1.4: ngưỡng của phiếu và kết quả}\label{tbl:nguong14}\\
+\endlastfoot
+Chạy trên máy sạch ≤ 3 phút & 12,2 giây từ lúc sao chép kho tới trang đăng nhập & Có \\ \hline
+Không cứng đường dẫn máy & Đường dẫn trong cấu hình tính từ gốc kho & Có \\ \hline
+README, slide, .gitignore & Có đủ & Có \\ \hline
+Video 3 đến 5 phút & \cd{docs/\allowbreak{}slides/\allowbreak{}video-\allowbreak{}demo.\allowbreak{}mp4}, 4 phút 30 giây & Có \\ \hline
+≥ 24 commit, rải ≥ 3 tuần & 109 commit trên nhánh hiện tại, 14 ngày có commit, từ 26/11 tới 28/12 & Có \\ \hline
+Không dồn > 60\% trong 48 giờ cuối & 5 commit trong hai ngày 27 và 28/12, dưới 5\% & Có \\ \hline
+Có ≥ 2 PR được merge & 8 PR & Có \\ \hline
+Đóng góp mã logic 40–60\% mỗi người & \cd{src/}: TV1 42\%, TV2 58\% theo git blame & Có \\ \hline
+Lịch sử Git đều & 91 commit nằm trong 5 ngày đầu & Chưa đều \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{Chạy trên bản sao sạch}
+
+Nhóm sao chép kho sang một thư mục trống rồi đo từng bước. Bản sao không có tệp CSDL, không có thư viện cài thêm.
+
+\canCho{2.7cm}
+\par\addvspace{6pt}\noindent{\small\textbf{Kết quả chạy.} Đo trên bản sao sạch ngày 28/12/2026}\par\nopagebreak\vspace{-4pt}
+\begingroup\setstretch{1}\setlength{\parskip}{0pt}
+\begin{Console}
+git clone                                      9,5 giây
+python prototype/server.py --port 8765         2,1 giây tới HTTP 200 (tự dựng CSDL lần đầu)
+Tổng từ lúc sao chép tới trang đăng nhập      12,2 giây
+\end{Console}
+\endgroup\par\addvspace{4pt}
+
+Người dùng chỉ cần Python 3.10 trở lên và một lệnh. Không có bước \cd{pip install}, vì phần chạy chỉ dùng thư viện chuẩn. Hướng dẫn đầy đủ ở phụ lục E.
+
+\canCho{8.1cm}
+\subsection{Lịch sử Git}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{10mm}|P{22mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{PR} & \textbf{Ngày} & \textbf{Nhánh nguồn} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Các Pull Request đã merge vào nhánh chính}\label{tbl:pr}\\
+\endlastfoot
+1 & 27/11/2026 & \cd{survey/\allowbreak{}member-\allowbreak{}1} \\ \hline
+2 & 27/11/2026 & \cd{survey/\allowbreak{}member-\allowbreak{}2} \\ \hline
+3 & 28/11/2026 & \cd{docs/\allowbreak{}analysis/\allowbreak{}member-\allowbreak{}1} \\ \hline
+4 & 28/11/2026 & \cd{docs/\allowbreak{}analysis/\allowbreak{}member-\allowbreak{}2} \\ \hline
+5 & 29/11/2026 & \cd{docs/\allowbreak{}analysis/\allowbreak{}member-\allowbreak{}2} \\ \hline
+6 & 30/11/2026 & \cd{feat/\allowbreak{}ui-\allowbreak{}prototype} \\ \hline
+7 & 30/11/2026 & \cd{feat/\allowbreak{}ui-\allowbreak{}prototype} \\ \hline
+8 & 14/12/2026 & \cd{ui-\allowbreak{}ux} \\ \hline
+\end{xltabular}}
+
+\canCho{6.7cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|R{22mm}|R{22mm}|R{22mm}|R{22mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Phần} & \textbf{TV1} & \textbf{TV2} & \textbf{TV1 \%} & \textbf{TV2 \%} \\
+\hline
+\endhead
+\multicolumn{5}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Số dòng còn lại theo tác giả (git blame tại 768a714)}\label{tbl:blame}\\
+\endlastfoot
+\cd{src/\allowbreak{}tv1} & 2.546 & 1.820 & 58 & 42 \\ \hline
+\cd{src/\allowbreak{}tv2} & 488 & 2.699 & 15 & 85 \\ \hline
+\cd{src/\allowbreak{}shared}, \cd{infrastructure}, \cd{presentation}, gốc & 1.620 & 1.953 & 45 & 55 \\ \hline
+\textbf{Toàn bộ \cd{src/}} & \textbf{4.654} & \textbf{6.472} & \textbf{42} & \textbf{58} \\ \hline
+\cd{prototype/} (giao diện) & 8.070 & 2.517 & 76 & 24 \\ \hline
+\cd{tests/\allowbreak{}unit}, \cd{tests/\allowbreak{}integration} & 1.313 & 2.829 & 32 & 68 \\ \hline
+\cd{docs/\allowbreak{}survey}, \cd{docs/\allowbreak{}analysis} & 2.910 & 2.615 & 53 & 47 \\ \hline
+\end{xltabular}}
+
+\canCho{6.7cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 1.4}\label{tbl:kc14}\\
+\endlastfoot
+A→B & Dựng và chạy trên bản sao sạch trong 12,2 giây. 8 PR có commit merge trên GitHub. \\ \hline
+B→A & \cd{git shortlog -\allowbreak{}sn HEAD}: TV1 59, TV2 50 commit. \cd{git blame} trên \cd{src/}: 42\% và 58\%, trong khoảng 40–60\%. \\ \hline
+Live & Mở bảng phân công dọc ở phụ lục A, chọn một tệp bất kỳ rồi chạy \cd{git blame}. \\ \hline
+Lưu ý & Cả hai người đều viết mã, tài liệu và test. Không có người chỉ làm slide. \\ \hline
+\end{xltabular}}
+
+Điểm chưa trọn, cũng là lý do nhóm chọn mức B:
+
+\begin{itemize}[leftmargin=1.2cm,itemsep=2pt,topsep=2pt,parsep=0pt]
+\item Commit dồn vào 5 ngày từ 26/11 tới 30/11, chiếm 83\% tổng số.
+\item Sau ngày 14/12, nhóm đẩy commit thẳng vào \cd{main}, không tạo PR mới.
+\item Trong \cd{src/\allowbreak{}tv1} có 42\% số dòng do TV2 sửa, phần lớn ở đợt sửa lỗi sau kiểm thử API. TV1 phải nắm được các đoạn đó khi vấn đáp.
+\end{itemize}
+
+\label{end:1.4}
+\end{document}

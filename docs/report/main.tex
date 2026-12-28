@@ -1,0 +1,300 @@
+\PassOptionsToPackage{table}{xcolor}
+% !TeX program = pdflatex
+\documentclass[a4paper,12pt,twoside,openany]{report}
+
+% ===================== TIẾNG VIỆT & FONT =====================
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{textcomp}
+\usepackage{lmodern}
+\usepackage[vietnamese]{babel}
+\usepackage[protrusion=false,expansion=false]{microtype}
+
+% ===================== KHỔ GIẤY & LAYOUT =====================
+\usepackage[
+  inner=2.5cm,outer=1.5cm,top=0.8cm,bottom=2cm,
+  includeheadfoot,headheight=17pt,headsep=13pt,footskip=23pt
+]{geometry}
+\usepackage{emptypage}
+\usepackage{indentfirst}
+\usepackage{setspace}
+\setstretch{1.15}
+\setlength{\parindent}{0.75cm}
+\setlength{\parskip}{6pt}
+\raggedbottom
+\setlength{\emergencystretch}{2em}
+
+% ===================== HÌNH, BẢNG, CÔNG THỨC, MÃ =====================
+\usepackage{graphicx,float,rotating}
+\usepackage{array,tabularx,xltabular,booktabs,multirow}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{tikz}
+\usetikzlibrary{calc,shapes.geometric,arrows.meta,positioning}
+\usepackage{xcolor}
+\usepackage{fvextra}
+\usepackage{pdfpages}
+\usepackage{algorithm,algpseudocode}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{chngcntr}
+
+\newcommand{\val}[1]{\texttt{#1}}
+\newcommand{\br}[1]{(\texttt{#1})}
+\DeclarePairedDelimiter{\floor}{\lfloor}{\rfloor}
+
+\captionsetup{font=normalsize,labelsep=colon,justification=centering}
+\captionsetup[table]{position=bottom,skip=8pt}
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\renewcommand{\arraystretch}{1.25}
+
+% Mã nguồn do build.py trích thẳng từ kho, số dòng là số dòng thật trong tệp.
+\fvset{fontsize=\fontsize{7.6}{9.3}\selectfont,breaklines,breakanywhere=false,breakindentnchars=4,
+  numbersep=5pt,xleftmargin=16pt,framesep=5pt,frame=single,rulecolor=\color{black!35}}
+\renewcommand{\theFancyVerbLine}{\textcolor{black!55}{\fontsize{6}{7}\selectfont\arabic{FancyVerbLine}}}
+\input{code/style}
+\newcommand{\codeFile}[2]{\par\addvspace{6pt}\noindent{\small\textbf{Mã nguồn.} #2}\par\nopagebreak\vspace{-4pt}%
+  \begingroup\setstretch{1}\setlength{\parskip}{0pt}\input{code/#1}\endgroup\par\addvspace{4pt}}
+\DefineVerbatimEnvironment{Console}{Verbatim}{fontsize=\fontsize{7.2}{9}\selectfont,numbers=none,xleftmargin=0pt,
+  rulecolor=\color{black!35}}
+\newcommand{\cd}[1]{{\ttfamily\small #1}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\leq}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{0394}{\ensuremath{\Delta}}
+\DeclareUnicodeCharacter{2208}{\ensuremath{\in}}
+\DeclareUnicodeCharacter{00B7}{\ensuremath{\cdot}}
+\DeclareUnicodeCharacter{2713}{\ensuremath{\checkmark}}
+
+% ===================== ĐÁNH SỐ CHƯƠNG/MỤC =====================
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+
+\usepackage{titlesec}
+
+% Dùng cùng kiểu đầu trang cho trang mở chương và các trang nội dung.
+\titleformat{\chapter}[hang]
+  {\normalfont\bfseries\Large}{\thechapter.}{0.8em}{}
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\bfseries\Large}{}{0pt}{}
+\titlespacing*{\chapter}{0pt}{-15pt}{10pt}
+
+\titleformat{\section}
+  {\normalfont\bfseries\large}{\thesection}{0.7em}{}
+\titlespacing*{\section}{0pt}{12pt}{6pt}
+
+\titleformat{\subsection}
+  {\normalfont\bfseries\normalsize}{\thesubsection}{0.7em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% ===================== MỤC LỤC =====================
+\usepackage{tocloft}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\renewcommand{\cftchapdotsep}{\cftnodots}
+\setlength{\cftbeforechapskip}{10pt}
+\setlength{\cftchapindent}{0pt}
+\setlength{\cftchapnumwidth}{2.6em}
+\setlength{\cftsecindent}{1.5em}
+\setlength{\cftsecnumwidth}{2.1em}
+\setlength{\cftsubsecindent}{3.6em}
+\setlength{\cftsubsecnumwidth}{3.0em}
+\renewcommand{\cftdotsep}{2}
+
+% ===================== HEADER / FOOTER =====================
+\usepackage{fancyhdr}
+% Sau \clearpage, số mặt đã in xác định bên trái/phải của mặt kế tiếp.
+\newif\ifbodyReversed
+\newcommand{\outwardAngle}{\ifodd\ReadonlyShipoutCounter -90\else 90\fi}
+% Các hình ngang đứng riêng trên một mặt giấy. Chân hình nằm xa gáy.
+\makeatletter
+\AddToHook{env/sidewaysfigure/before}{\clearpage}
+\AddToHook{env/sidewaysfigure/begin}{%
+  \@rot@twosidefalse
+  \edef\rot@LR{\ifodd\ReadonlyShipoutCounter 0\else 1\fi}}
+\makeatother
+\newcommand{\tenDauTrang}{}
+\newcommand{\datDauTrang}[1]{\gdef\tenDauTrang{#1}}
+\newcommand{\reportHeading}{\small\itshape\tenDauTrang}
+% Chừa đủ chỗ cho khối sắp in, thiếu thì sang trang.
+\newcommand{\canCho}[1]{\par\penalty0\begingroup\dimen0=#1\relax\dimen2=\pagegoal\advance\dimen2 by -\pagetotal
+  \ifdim\dimen0>\dimen2 \vfil\penalty-10000 \fi\endgroup}
+\fancypagestyle{reportbody}{%
+  \fancyhf{}%
+  \ifbodyReversed
+    \fancyhead[LO,RE]{\reportHeading}%
+  \else
+    \fancyhead[LE,RO]{\reportHeading}%
+  \fi
+  \fancyfoot[C]{\thepage}%
+  \renewcommand{\headrulewidth}{0.5pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+  \renewcommand{\chaptermark}[1]{%
+    \xdef\tenDauTrang{\thechapter\noexpand\hspace{0.8em}\noexpand\MakeUppercase{\unexpanded{##1}}}}%
+}
+\pagestyle{reportbody}
+\assignpagestyle{\chapter}{reportbody}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+% ===================== HYPERREF & SUBFILES =====================
+\usepackage[unicode,hidelinks,pdfpagelabels,plainpages=false]{hyperref}
+\usepackage{subfiles}
+\input{config}
+\hypersetup{
+  pdftitle={Báo cáo bài tập lớn: Hệ thống thông tin quản lý trường mầm non},
+  pdfauthor={\StudentOne, \StudentTwo}
+}
+
+% ===================== MACRO TIỆN ÍCH =====================
+\newcommand{\todoText}[1]{\textit{\textcolor{gray}{[#1]}}}
+\providecommand{\ident}[1]{\nolinkurl{#1}}
+\urlstyle{tt}
+\DeclareRobustCommand{\dbn}[1]{\nolinkurl{#1}}
+\providecommand{\viet}[1]{\texttt{#1}}
+
+\pdfstringdefDisableCommands{%
+  \def\ident#1{#1}%
+  \def\dbn#1{#1}%
+}
+
+\ExplSyntaxOn
+\newcommand{\reportGridRows}[1]{%
+  \tl_set:Nn \l_tmpa_tl {#1}
+  \tl_replace_all:Nnn \l_tmpa_tl {\\} {\\ \hline}
+  \tl_use:N \l_tmpa_tl
+}
+\ExplSyntaxOff
+
+\newcommand{\dongcot}{\hline}
+\newcommand{\bangdau}{\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.22}\setstretch{1}\setlength{\parskip}{0pt}\sloppy}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{Z}[1]{>{\centering\arraybackslash}p{#1}}
+\setlength{\arrayrulewidth}{.5pt}\setlength{\LTpre}{8pt}\setlength{\LTpost}{4pt}
+\newcommand{\mucdanhgia}[2]{\noindent\textbf{Mức nhóm tự đánh giá: #1} (#2 trên 0,500 điểm).\par}
+\newcommand{\hinhtikz}[3]{\begin{figure}[H]\centering\input{figures/#1}\caption{#2}\label{#3}\end{figure}}
+\definecolor{tvmot}{RGB}{224,236,250}
+\definecolor{tvhai}{RGB}{226,243,226}
+\definecolor{chung}{RGB}{255,244,214}
+\definecolor{nenxam}{RGB}{240,240,240}
+
+\providecommand{\bangdoituong}[1]{%
+  \begin{center}
+  \footnotesize
+  \begin{tabular}{|p{0.36\linewidth}|p{0.54\linewidth}|}
+    \hline
+    \textbf{Đối tượng} & \textbf{Vai trò} \\ \hline
+    \reportGridRows{#1}
+  \end{tabular}
+  \end{center}
+}
+
+\newcommand{\reportfigure}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{\subfix{../figures/#1}}{%
+      \includegraphics[width=0.94\linewidth,height=0.57\textheight,keepaspectratio]{\subfix{../figures/#1}}%
+    }{%
+      \fbox{\parbox[c][3.4cm][c]{0.86\linewidth}{\centering\small\textit{Chèn hình: #2}\\[4pt]\texttt{\detokenize{#1}}}}%
+    }
+    \caption{#2}\label{#3}
+  \end{figure}%
+}
+
+\newcommand{\largeReportFigure}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{\subfix{../figures/#1}}{%
+      \includegraphics[width=0.98\linewidth,height=0.72\textheight,keepaspectratio]{\subfix{../figures/#1}}%
+    }{%
+      \fbox{\parbox[c][4cm][c]{0.9\linewidth}{\centering\small\textit{Chèn hình: #2}\\[4pt]\texttt{\detokenize{#1}}}}%
+    }
+    \caption{#2}\label{#3}
+  \end{figure}%
+}
+
+% ===================== BẮT ĐẦU TÀI LIỆU =====================
+\fancypagestyle{appendixpage}{\fancyhf{}\fancyfoot[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\begin{document}
+
+\hypersetup{pageanchor=false}
+% Trang 1: phiếu tự đánh giá; trang 2: bảng đối chiếu hai chiều (mặt sau cùng tờ).
+\IfFileExists{checklist.pdf}{\includepdf[pages=-,fitpaper=false,pagecommand={\thispagestyle{empty}}]{checklist.pdf}}{%
+  \thispagestyle{empty}\null\clearpage\thispagestyle{empty}\null\clearpage}
+\subfile{frontmatter/cover}
+\clearpage
+\thispagestyle{empty}\null\clearpage
+
+\pagestyle{plain}
+\assignpagestyle{\chapter}{plain}
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+
+\begingroup
+  \setstretch{1}
+  \renewcommand{\contentsname}{Mục lục}
+  \pdfbookmark[0]{Mục lục}{toc}
+  \tableofcontents
+\endgroup
+\clearpage
+
+\renewcommand{\listfigurename}{DANH MỤC HÌNH VẼ}
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC HÌNH VẼ}
+\listoffigures
+\clearpage
+
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+\phantomsection
+\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
+\begingroup
+  \setstretch{1.04}
+  \listoftables
+  \clearpage
+\endgroup
+
+% Khi phần đầu có số trang lẻ, trang 1 của nội dung nằm bên trái.
+\ifodd\ReadonlyShipoutCounter
+  \bodyReversedtrue
+  \newdimen\savedOddMargin
+  \savedOddMargin=\oddsidemargin
+  \oddsidemargin=\evensidemargin
+  \evensidemargin=\savedOddMargin
+\fi
+\pagenumbering{arabic}
+\subfile{frontmatter/loi_gioi_thieu}
+\clearpage
+\subfile{frontmatter/tong_quan}
+\clearpage
+
+\pagestyle{reportbody}
+\assignpagestyle{\chapter}{reportbody}
+
+% Thêm hoặc bớt các chương tại đây.
+\subfile{chapters/chuong01}
+\subfile{chapters/chuong02}
+\subfile{chapters/chuong03}
+\subfile{chapters/chuong04}
+\subfile{chapters/chuong05}
+\subfile{chapters/chuong06}
+
+\subfile{frontmatter/tai_lieu_tham_khao}
+\subfile{chapters/phuluc}
+
+\end{document}

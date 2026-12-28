@@ -1,0 +1,17 @@
+\noindent{\footnotesize\ttfamily src/shared/contracts.py, dòng 131--144}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=131,stepnumber=1,numbers=left]
+\PY{k}{class}\PY{+w}{ }\PY{n+nc}{AttendanceRecorder}\PY{p}{(}\PY{n}{ABC}\PY{p}{)}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}NV03 (TV1): NV08 báo lượt đón mới hoặc bị hủy để chuyên cần cập nhật.\PYZdq{}\PYZdq{}\PYZdq{}}
+
+    \PY{n+nd}{@abstractmethod}
+    \PY{k}{def}\PY{+w}{ }\PY{n+nf}{ensure\PYZus{}class\PYZus{}day}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{group}\PY{p}{,} \PY{n}{day}\PY{p}{)}\PY{p}{:}
+\PY{+w}{        }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Mở ngày lớp (gắn phiên cấu hình đang hiệu lực) nếu chưa có.\PYZdq{}\PYZdq{}\PYZdq{}}
+
+    \PY{n+nd}{@abstractmethod}
+    \PY{k}{def}\PY{+w}{ }\PY{n+nf}{sync\PYZus{}after\PYZus{}trip}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{actor}\PY{p}{,} \PY{n}{placement}\PY{p}{,} \PY{n}{trip\PYZus{}id}\PY{p}{,} \PY{n}{reason}\PY{p}{)}\PY{p}{:}
+\PY{+w}{        }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Cập nhật chuyên cần trước mốc khóa, sau mốc khóa thì lập đề nghị điều chỉnh.\PYZdq{}\PYZdq{}\PYZdq{}}
+
+    \PY{n+nd}{@abstractmethod}
+    \PY{k}{def}\PY{+w}{ }\PY{n+nf}{sync\PYZus{}after\PYZus{}absence\PYZus{}cancel}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{actor}\PY{p}{,} \PY{n}{placement}\PY{p}{,} \PY{n}{notice\PYZus{}id}\PY{p}{)}\PY{p}{:}
+\PY{+w}{        }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Tính lại dòng chuyên cần còn mở đang dùng báo nghỉ vừa hủy.\PYZdq{}\PYZdq{}\PYZdq{}}
+\end{Verbatim}

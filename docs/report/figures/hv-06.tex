@@ -1,0 +1,10 @@
+\begin{tikzpicture}[s/.style={draw=black!70,rounded corners=5pt,fill=#1,align=center,minimum width=2.3cm,minimum height=.75cm,font=\sffamily\fontsize{7.4}{8.5}\selectfont\bfseries},s/.default=tvhai,
+ t/.style={-{Latex[length=1.7mm]},line width=.5pt},n/.style={font=\sffamily\fontsize{6.5}{7.5}\selectfont,align=center,fill=white,inner sep=1pt},i/.style={circle,fill=black,inner sep=2pt},f/.style={circle,draw,double,fill=black,inner sep=1.6pt}]
+\node[i] (i) at (-2.4,0) {}; \node[s] (n) at (0,0) {Nháp}; \node[s] (g) at (4.4,0) {Đã gửi}; \node[s] (d) at (9.4,1.25) {Đã duyệt}; \node[s] (b) at (9.4,-1.25) {Yêu cầu bổ sung}; \node[s] (c) at (9.4,3.5) {Cần cập nhật};
+\draw[t] (i) -- node[n,above]{save\_draft} (n); \draw[t] (n) -- node[n,above=1pt]{send} node[n,below=1pt]{khóa ảnh chụp} (g);
+\draw[t] (g) -- node[n,above=3pt,pos=.42]{decide\\{}[khác người lập]} (d.west); \draw[t] (g) -- node[n,below=3pt,pos=.42]{decide\\{}[khác người lập, có nội dung]} (b.west);
+\draw[t] (d) -- node[n,right=2pt]{SourceDataChanged\\{}[nguồn khác ảnh chụp]} (c);
+\draw[t] (n) to[out=110,in=70,looseness=5] node[n,above]{edit\_draft} (n);
+\node[f] (f) at (13.6,.2) {}; \draw[t] (d.east) -- (f); \draw[t] (b.east) -- (f); \draw[t] (c.east) -| (f);
+\node[n,anchor=west] at (11,-.45) {edit\_draft mở\\phiên mới (Nháp)};
+\end{tikzpicture}

@@ -1,0 +1,18 @@
+\noindent{\footnotesize\ttfamily src/shared/contracts.py, dòng 294--308}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=294,stepnumber=1,numbers=left]
+\PY{k}{class}\PY{+w}{ }\PY{n+nc}{ReportMetric}\PY{p}{(}\PY{n}{ABC}\PY{p}{)}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Mẫu Strategy: mỗi chỉ tiêu báo cáo là một lớp con.}
+
+\PY{l+s+sd}{    Hợp đồng LSP: calculate không ghi dữ liệu, value không âm, sources là}
+\PY{l+s+sd}{    \PYZob{}khóa dòng nguồn: phiên\PYZcb{}, parts là \PYZob{}tên: số\PYZcb{} chụp cùng giá trị chính. Thêm chỉ tiêu mới chỉ cần thêm lớp con và đăng ký.}
+\PY{l+s+sd}{    \PYZdq{}\PYZdq{}\PYZdq{}}
+
+    \PY{n}{code} \PY{o}{=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}
+    \PY{n}{store} \PY{o}{=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}
+    \PY{n}{source\PYZus{}table} \PY{o}{=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}
+    \PY{n}{line\PYZus{}unit} \PY{o}{=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}
+
+    \PY{n+nd}{@abstractmethod}
+    \PY{k}{def}\PY{+w}{ }\PY{n+nf}{calculate}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{start}\PY{p}{,} \PY{n}{end}\PY{p}{,} \PY{n}{class\PYZus{}code}\PY{p}{)}\PY{p}{:}
+\PY{+w}{        }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Tính chỉ tiêu trong [start, end] (tính cả hai đầu), class\PYZus{}code None là toàn trường.\PYZdq{}\PYZdq{}\PYZdq{}}
+\end{Verbatim}

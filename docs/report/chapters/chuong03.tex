@@ -1,0 +1,310 @@
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\chapter{Phân tích gắn với cài đặt}
+
+\canCho{8.3cm}
+\section{Khảo sát, BFD, ca sử dụng và ánh xạ sang mã}\label{sec:3.1}
+\mucdanhgia{B}{0,375}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 3.1: ngưỡng của phiếu và kết quả}\label{tbl:nguong31}\\
+\endlastfoot
+Khảo sát theo 4W+1H & 9 nghiệp vụ, mỗi nghiệp vụ một bảng & \cd{docs/\allowbreak{}survey/\allowbreak{}01} đến \cd{09} \\ \hline
+Biểu mẫu & 8 biểu mẫu mô phỏng & \cd{docs/\allowbreak{}survey/\allowbreak{}forms/} \\ \hline
+≥ 6 nhánh BFD, ≥ 8 ca sử dụng & 7 nhánh, 18 ca & Mục \ref{sec:1.1} \\ \hline
+Ánh xạ thành menu, form, service & 14 lá, 14 màn hình, 43 chức năng chi tiết & Phụ lục C \\ \hline
+Truy vết ngược cột về biểu mẫu & Có & Bảng \ref{tbl:truyvet} \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{Khảo sát}
+
+Khảo sát chia thành 9 nghiệp vụ: hồ sơ trẻ, xếp lớp, điểm danh, nhân sự, phân công, học phí, suất ăn, đón trả và báo cáo. Mỗi tài liệu có 9 mục theo cùng thứ tự: mục đích, người tham gia, quy trình hiện tại, đầu vào, đầu ra, biểu mẫu, quy tắc, hạn chế và yêu cầu. Nhóm rút ra 55 quy tắc nghiệp vụ và 48 yêu cầu.
+
+Bảng dưới là ví dụ 4W+1H của việc đón trẻ và điểm danh, nơi hai phân hệ gặp nhau.
+
+\canCho{6.9cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{22mm}|Y|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Câu hỏi} & \textbf{Đón trẻ (NV08, TV2)} & \textbf{Điểm danh (NV03, TV1)} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Bảng 4W+1H của đón trẻ và điểm danh}\label{tbl:4w1h}\\
+\endlastfoot
+Ai & Giáo viên của lớp, văn phòng nhận báo nghỉ & Giáo viên của lớp \\ \hline
+Việc gì & Nhận trẻ, hỏi sức khỏe, ghi trẻ báo nghỉ & Ghi có mặt, xác minh trẻ vắng, báo số cho bếp \\ \hline
+Khi nào & Khoảng 06:45 đến 08:00 & Khoảng 08:00 đến 08:30, 08:30 là giờ báo bếp \\ \hline
+Ở đâu & Cửa lớp hoặc cổng trường & Tại lớp hoặc qua điện thoại, Zalo \\ \hline
+Như thế nào & Đánh dấu vào sổ đón hoặc nhớ để điểm danh sau & Đếm trẻ trong lớp rồi ghi lại vào sổ điểm danh giấy \\ \hline
+\end{xltabular}}
+
+Hạn chế rút ra: một trẻ được ghi hai lần trên hai sổ. Hệ thống mới lấy 08:30 làm mốc bàn giao, 09:00 làm mốc khóa. Lượt đón tự tạo kết quả “Có mặt”, giáo viên không nhập lại.
+
+\canCho{9.7cm}
+\subsection{Từ khảo sát tới mã}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{24mm}|P{26mm}|P{24mm}|P{28mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Biểu mẫu, quy tắc} & \textbf{Chức năng} & \textbf{Màn hình} & \textbf{Ca sử dụng} & \textbf{Lớp và hàm} \\
+\hline
+\endhead
+\multicolumn{5}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Truy vết hai chiều qua bốn luồng chính}\label{tbl:truyvet}\\
+\endlastfoot
+Mẫu 08 Sổ giao nhận trẻ, QT-DT-01 & F1.8.2 & MH-08 & UC-08 & \cd{Handoff\allowbreak{}Service.\allowbreak{}record\_\allowbreak{}trip} rồi \cd{Attendance\allowbreak{}Service.\allowbreak{}sync\_\allowbreak{}after\_\allowbreak{}trip} \\ \hline
+Mẫu 02 Sổ điểm danh, QT-DD-03 & F1.3.2 & MH-09 & UC-13 & \cd{Attendance\allowbreak{}Service.\allowbreak{}lock} \\ \hline
+Mẫu 04 Thông báo phải thu, QT-HP-05 & F1.6.2 & MH-12 & UC-06 & \cd{Billing\allowbreak{}Service.\allowbreak{}reconcile} \\ \hline
+Mẫu 05 Báo cáo tháng, QT-BC-04 & F1.9.4 & MH-14 & UC-10 & \cd{Report\allowbreak{}Freshness.\allowbreak{}refresh} \\ \hline
+\end{xltabular}}
+
+Mã chức năng trong bảng là mã khảo sát, chữ số giữa là số nghiệp vụ. Phụ lục C có đủ 43 chức năng.
+
+\canCho{4.7cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{26mm}|P{40mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Màn hình} & \textbf{Cột} & \textbf{Nguồn} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Đọc ngược một số cột trên màn hình về nguồn}\label{tbl:cotgrid}\\
+\endlastfoot
+MH-09 & Kết quả bàn giao & Mẫu 02, chụp lúc 08:30 để bếp chuẩn bị suất ăn \\ \hline
+MH-08 & Người nhận & Mẫu 08, phần ký nhận trẻ, QT-DT-03, QT-DT-04 \\ \hline
+MH-12 & Số ngày có mặt & Mẫu 02 đã khóa, QT-HP-05 \\ \hline
+MH-14 & Giá trị lúc gửi & Mẫu 05, khóa khi gửi theo QT-BC-04 \\ \hline
+\end{xltabular}}
+
+\canCho{8.4cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 3.1}\label{tbl:kc31}\\
+\endlastfoot
+A→B & 14/14 lá BFD có màn hình, 18/18 ca sử dụng có dịch vụ. \cd{docs/\allowbreak{}analysis/\allowbreak{}traceability.\allowbreak{}md} giữ bảng đầy đủ. \\ \hline
+B→A & Mỗi màn hình ghi mã \cd{UC} trong tài liệu thiết kế. Mỗi hàm quy tắc trong domain ghi mã \cd{QT} trong chú thích. \\ \hline
+Δ & Thêm một cấp duyệt cho điều chỉnh chuyên cần: sửa danh sách trạng thái, bước \cd{approved\_\allowbreak{}status} của \cd{Adjustment\allowbreak{}Approval} và vai trò ở \cd{ADJUSTMENT\_\allowbreak{}APPROVERS}. Phần học phí của TV2 không đổi, vì chỉ hỏi “ngày này đã chốt chưa” qua \cd{Attendance\allowbreak{}Query}. \\ \hline
+Lưu ý & Hai ca xuyên phân hệ cả hai người cùng phải nắm: UC-08 (đón trẻ) và UC-06 (đối soát tiền ăn). \\ \hline
+\end{xltabular}}
+
+Điểm chưa trọn: kịch bản và biểu mẫu là mô phỏng, nhóm chưa khảo sát tại một trường thật. Giảng viên cho phép cách làm này, nhưng phiếu ghi “biểu mẫu thật” nên nhóm chọn mức B.
+
+\label{end:3.1}
+\canCho{8.6cm}
+\section{Mô hình miền chung và lớp domain}\label{sec:3.2}
+\mucdanhgia{B}{0,375}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{48mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 3.2: ngưỡng của phiếu và kết quả}\label{tbl:nguong32}\\
+\endlastfoot
+ERD hợp nhất, ≥ 3 liên kết n–n có thuộc tính & 48 thực thể, 3 liên kết n–n chính & Hình \ref{fig:erd} \\ \hline
+≥ 13 lớp entity hoặc domain thực chất & 75 lớp domain (TV1: 39, TV2: 36) & Bảng \ref{tbl:domain} \\ \hline
+Dùng chung, không trùng tên & Mỗi bảng một chủ, không có lớp trùng nghĩa & \cd{tests/\allowbreak{}test\_\allowbreak{}architecture.\allowbreak{}py} \\ \hline
+Enum trạng thái & 6 lớp Enum chung và Enum riêng của nghiệp vụ & \cd{src/\allowbreak{}shared/\allowbreak{}statuses.\allowbreak{}py} \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{ERD lõi}
+
+Hình dưới gồm 20 bảng trên các luồng chính. ERD đủ 48 thực thể nằm ở \cd{docs/\allowbreak{}analysis/\allowbreak{}diagrams/\allowbreak{}erd-\allowbreak{}he-\allowbreak{}thong.\allowbreak{}md}.
+
+\hinhtikz{erd.tex}{ERD lõi: 20 bảng, ba liên kết n–n có thuộc tính và các khóa ngoại nối hai phân hệ}{fig:erd}
+
+\canCho{5.0cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{44mm}|P{38mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Hai đầu} & \textbf{Bảng nối} & \textbf{Thuộc tính của liên kết} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Ba liên kết n–n có thuộc tính}\label{tbl:nn}\\
+\endlastfoot
+Trẻ – Người liên hệ & \cd{GIAM\_\allowbreak{}HO} (TV1) & Quan hệ, là giám hộ chính, từ ngày, đến ngày \\ \hline
+Nhân sự – Lớp & \cd{PHAN\_\allowbreak{}CONG} (TV2) & Vai trò, ca, từ ngày, đến ngày \\ \hline
+Biên lai – Khoản phải thu & \cd{PHAN\_\allowbreak{}BO\_\allowbreak{}THANH\_\allowbreak{}TOAN} (TV2) & Số tiền phân bổ, lúc ghi \\ \hline
+\end{xltabular}}
+
+\canCho{6.2cm}
+\subsection{Lớp domain}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{42mm}|P{10mm}|Y|P{38mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Lớp} & \textbf{TV} & \textbf{Quy tắc nằm trong lớp} & \textbf{Tệp trong \cd{src/}} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Một số lớp domain và quy tắc bên trong}\label{tbl:domain}\\
+\endlastfoot
+\cd{Class\allowbreak{}Capacity} & TV1 & Không vượt trần sĩ số & \cd{tv1/\allowbreak{}domain/\allowbreak{}placement.\allowbreak{}py} \\ \hline
+\cd{Placement\allowbreak{}Timeline} & TV1 & Không chồng hai biến động cùng ngày & \cd{tv1/\allowbreak{}domain/\allowbreak{}placement.\allowbreak{}py} \\ \hline
+\cd{Daily\allowbreak{}Attendance} & TV1 & Mốc khóa, sửa trực tiếp hay tạo đề nghị & \cd{tv1/\allowbreak{}domain/\allowbreak{}attendance.\allowbreak{}py} \\ \hline
+\cd{Attendance\allowbreak{}Period} & TV1 & Kỳ tự khóa sau ngày học cuối & \cd{tv1/\allowbreak{}domain/\allowbreak{}attendance.\allowbreak{}py} \\ \hline
+\cd{Intake\allowbreak{}Checklist} & TV1 & Đủ mục bắt buộc mới được trình & \cd{tv1/\allowbreak{}domain/\allowbreak{}children.\allowbreak{}py} \\ \hline
+\cd{Account} & TV1 & Không tự khóa chính mình & \cd{tv1/\allowbreak{}domain/\allowbreak{}accounts.\allowbreak{}py} \\ \hline
+\cd{Trip\allowbreak{}Record} & TV2 & Đúng một căn cứ trả trẻ & \cd{tv2/\allowbreak{}domain/\allowbreak{}handoff.\allowbreak{}py} \\ \hline
+\cd{Trip\allowbreak{}Cancellation} & TV2 & Hủy lượt trả phải chờ duyệt & \cd{tv2/\allowbreak{}domain/\allowbreak{}handoff.\allowbreak{}py} \\ \hline
+\cd{Meal\allowbreak{}Reconciliation} & TV2 & Quyết toán tiền ăn theo ngày có mặt & \cd{tv2/\allowbreak{}domain/\allowbreak{}billing.\allowbreak{}py} \\ \hline
+\cd{Payment\allowbreak{}Allocator} & TV2 & Khoản cũ được trả trước & \cd{tv2/\allowbreak{}domain/\allowbreak{}payments.\allowbreak{}py} \\ \hline
+\cd{Adjustment\allowbreak{}Voucher} & TV2 & Mỗi loại chứng từ tự hạch toán & \cd{tv2/\allowbreak{}domain/\allowbreak{}payments.\allowbreak{}py} \\ \hline
+\cd{Report\allowbreak{}Versioning} & TV2 & Phiên đã gửi không sửa được & \cd{tv2/\allowbreak{}domain/\allowbreak{}reports.\allowbreak{}py} \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{Thuộc tính lịch sử}
+
+\cd{LICH\_\allowbreak{}SU\_\allowbreak{}XEP\_\allowbreak{}LOP} giữ ngày bắt đầu và ngày kết thúc của từng khoảng học, không ghi đè lớp cũ. Nhờ đó một ngày bất kỳ trong quá khứ luôn biết trẻ thuộc lớp nào. \cd{KHOAN\_\allowbreak{}PHAI\_\allowbreak{}THU} lưu đơn giá tại lúc lập, nên đổi biểu phí không làm đổi bảng đã phát hành. Ngày kết thúc là ngày đầu tiên không còn hiệu lực, áp dụng thống nhất ở cả hai phân hệ.
+
+\canCho{8.0cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 3.2}\label{tbl:kc32}\\
+\endlastfoot
+A→B & Một lược đồ, một mô hình miền. Mỗi bảng khai báo đúng một chủ trong \cd{OWNED}, bảng mới chưa có chủ làm test đỏ. \\ \hline
+B→A & \cd{PHAN\_\allowbreak{}CONG.\allowbreak{}tu\_\allowbreak{}ngay} và \cd{den\_\allowbreak{}ngay} cho biết ai có quyền trên lớp ở một ngày. Thay giáo viên thì dòng cũ kết thúc, dòng mới bắt đầu. \\ \hline
+Δ & Cho một lượt đón gắn nhiều dòng chuyên cần (n–n tại biên): phải thêm bảng nối thay cột \cd{CHUYEN\_\allowbreak{}CAN\_\allowbreak{}NGAY.\allowbreak{}luot\allowbreak{}Don}, sửa \cd{Attendance\allowbreak{}Evaluator} và \cd{Trip\allowbreak{}Query}. Học phí không đổi vì chỉ đọc kết quả ngày. \\ \hline
+Lưu ý & TV1 và TV2 không có hai lớp cùng nghĩa. TV2 nhận dữ liệu trẻ qua \cd{Enrollment\allowbreak{}Query} và \cd{Custody\allowbreak{}Query}. \\ \hline
+\end{xltabular}}
+
+Điểm chưa trọn: dòng dữ liệu đọc từ CSDL được truyền dưới dạng bản ghi chỉ đọc, không có một lớp entity cho từng bảng. Quy tắc nằm ở lớp domain, còn bản ghi thuần dữ liệu thì không thành lớp.
+
+\label{end:3.2}
+\canCho{8.2cm}
+\section{Quy tắc nghiệp vụ và phân quyền}\label{sec:3.3}
+\mucdanhgia{A}{0,500}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 3.3: ngưỡng của phiếu và kết quả}\label{tbl:nguong33}\\
+\endlastfoot
+≥ 8 quy tắc, ≥ 4 mỗi thành viên & 55 quy tắc, bảng dưới nêu 12 & Bảng \ref{tbl:quytac} \\ \hline
+≥ 2 quy tắc liên phân hệ & 4 quy tắc trong bảng & Bảng \ref{tbl:quytac} \\ \hline
+≥ 3 vai trò, kiểm ở tầng nghiệp vụ & 6 vai trò, kiểm ở \cd{run\_\allowbreak{}action} và dịch vụ & Bảng \ref{tbl:vai} \\ \hline
+Chống mô hình thiếu hành vi & Quy tắc nằm trong lớp domain & Mã nguồn bên dưới \\ \hline
+\end{xltabular}}
+
+\canCho{14.1cm}
+\subsection{Quy tắc và nơi cài đặt}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{19mm}|P{12mm}|Y|P{52mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Mã} & \textbf{TV} & \textbf{Nội dung} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Mười hai quy tắc tiêu biểu}\label{tbl:quytac}\\
+\endlastfoot
+QT-XL-01 & TV1 & Sĩ số không vượt trần & \cd{Class\allowbreak{}Capacity.\allowbreak{}ensure\_\allowbreak{}room} \\ \hline
+QT-XL-03 & TV1 & Chuyển lớp phải khác lớp nguồn & \cd{Placement\allowbreak{}Change.\allowbreak{}ensure\_\allowbreak{}transfer} \\ \hline
+QT-DD-02 & TV1 & Giáo viên kết luận vắng, báo nghỉ chỉ là căn cứ & \cd{Attendance\allowbreak{}Evaluator.\allowbreak{}evaluate} \\ \hline
+QT-DD-03 & TV1 & Khóa từ 09:00, sau đó phải lập đề nghị & \cd{Daily\allowbreak{}Attendance.\allowbreak{}ensure\_\allowbreak{}lockable} \\ \hline
+QT-DT-03 & TV2 & Trả trẻ cần đúng một căn cứ & \cd{Trip\allowbreak{}Record.\allowbreak{}ensure\_\allowbreak{}basis} \\ \hline
+QT-HP-04 & TV2 & Không sửa biên lai, chỉ lập chứng từ & \cd{Adjustment\allowbreak{}Voucher.\allowbreak{}post} \\ \hline
+QT-HP-07 & TV2 & Dư có trừ vào bảng mới, phiếu cũ trước & \cd{Credit\allowbreak{}Offset.\allowbreak{}apply} \\ \hline
+QT-PC-06 & TV2 & Nghỉ ngắn từ 1 đến 5 ngày làm việc & \cd{Leave\allowbreak{}Request} \\ \hline
+\multicolumn{4}{|l|}{\cellcolor{chung}\textbf{Liên phân hệ}} \\ \hline
+QT-DT-01 & Cả hai & Lượt đón tạo kết quả có mặt & \cd{Attendance\allowbreak{}Service.\allowbreak{}sync\_\allowbreak{}after\_\allowbreak{}trip} \\ \hline
+QT-HS-05 & Cả hai & Người nhận phải còn hiệu lực giám hộ hoặc ủy quyền & \cd{Trip\allowbreak{}Record.\allowbreak{}ensure\_\allowbreak{}guardian}, \cd{Custody\allowbreak{}Query} \\ \hline
+QT-HP-05 & Cả hai & Tiền ăn tính theo ngày có mặt đã khóa & \cd{Meal\allowbreak{}Reconciliation}, \cd{Attendance\allowbreak{}Query} \\ \hline
+QT-BC-04 & Cả hai & Nguồn đổi thì báo cáo đã duyệt cần cập nhật & \cd{Report\allowbreak{}Freshness.\allowbreak{}refresh} \\ \hline
+\end{xltabular}}
+
+\canCho{5.5cm}
+\codeFile{evaluate}{Quy tắc chuyên cần của TV1: lượt đón thắng kết luận, kết luận thắng “Chờ xác minh”}
+
+\canCho{4.3cm}
+\codeFile{basis}{Quy tắc trả trẻ của TV2: đúng một căn cứ}
+
+\canCho{4.3cm}
+\codeFile{meal}{Quy tắc liên phân hệ: tiền ăn quyết toán theo ngày có mặt đã khóa}
+
+\canCho{3.4cm}
+\subsection{Phân quyền}
+
+Quyền được kiểm bốn lần ở máy chủ, không phụ thuộc giao diện:
+
+\begin{enumerate}[leftmargin=1.2cm,itemsep=2pt,topsep=2pt,parsep=0pt]
+\item Tài khoản còn hoạt động và vai trò còn hiệu lực (\cd{actor.\allowbreak{}require\_\allowbreak{}active\_\allowbreak{}role}).
+\item Vai trò được gọi thao tác (\cd{actor.\allowbreak{}require\_\allowbreak{}role(\allowbreak{}spec.\allowbreak{}roles)}).
+\item Phạm vi lớp, ngày và ca (\cd{actor.\allowbreak{}require\_\allowbreak{}group}).
+\item Người lập không được tự duyệt (\cd{Approval\allowbreak{}Workflow.\allowbreak{}decide}).
+\end{enumerate}
+
+\canCho{3.0cm}
+\par\addvspace{6pt}\noindent{\small\textbf{Kết quả chạy.} Gọi thẳng máy chủ, bỏ qua giao diện}\par\nopagebreak\vspace{-4pt}
+\begingroup\setstretch{1}\setlength{\parskip}{0pt}
+\begin{Console}
+Kế toán gọi lệnh khóa điểm danh        -> 403  Vai trò không có quyền thực hiện.
+Giáo viên tự nhận vai trò hiệu trưởng  -> 403  Vai trò không thuộc tài khoản hoặc quyền đã hết hiệu lực.
+Giáo viên chốt trước 09:00             -> 409  Ngày đã khóa hoặc chưa tới mốc khóa.
+Trả trẻ không có căn cứ                -> 409  Chọn đúng một căn cứ trả.
+\end{Console}
+\endgroup\par\addvspace{4pt}
+
+\canCho{8.0cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 3.3}\label{tbl:kc33}\\
+\endlastfoot
+A→B & Mỗi thành viên có 4 quy tắc riêng trong bảng \ref{tbl:quytac}, thêm 4 quy tắc nối hai phân hệ. \\ \hline
+B→A & Hàm \cd{lock}: tiền điều kiện là giáo viên được giao lớp, ngày đang mở, đã tới 09:00. Hậu điều kiện là mọi trẻ của lớp có dòng chuyên cần, ngày chuyển sang “Đã khóa”. \\ \hline
+Δ & Vượt giao diện gọi hàm quản trị thì nhận 403 như kết quả trên. Đổi mốc khóa từ 09:00 sang 09:15 chỉ cần sửa cấu hình ở MH-03. \\ \hline
+Lưu ý & Phần học phí đọc số ngày có mặt qua hợp đồng nên không có bản sao quy tắc chuyên cần. \\ \hline
+\end{xltabular}}
+
+\label{end:3.3}
+\end{document}

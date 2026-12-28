@@ -1,0 +1,16 @@
+\begin{tikzpicture}[c/.style={draw=black!70,align=center,inner sep=3pt,text width=#1,font=\sffamily\fontsize{6.6}{7.6}\selectfont},c/.default=2.7cm,
+ h/.style={-{Triangle[open,length=2.4mm,width=2.4mm]},line width=.5pt},sz/.style={h,dashed},a/.style={-{Straight Barb[length=1.6mm]},line width=.5pt},w/.style={a,dashed},n/.style={font=\sffamily\fontsize{6}{6.9}\selectfont,fill=white,inner sep=.8pt}]
+\node[c=3.4cm,fill=chung] (aw) at (0,0) {\textit{ApprovalWorkflow}\\+ decide()\\\textit{+ load(), save()}};
+\node[c=2.5cm,fill=tvmot] (a1) at (-6.4,-2.1) {PlacementApproval}; \node[c=2.5cm,fill=tvmot] (a2) at (-3.2,-2.1) {AdjustmentApproval};
+\node[c=2.2cm,fill=tvhai] (a3) at (0,-2.1) {PickupApproval}; \node[c=2.2cm,fill=tvhai] (a4) at (3.1,-2.1) {BillApproval}; \node[c=2.2cm,fill=tvhai] (a5) at (6.2,-2.1) {ReportApproval};
+\foreach \i in {1,...,5} \draw[h] (a\i.north) -- ++(0,.45) -| (aw.south);
+\node[c=3.2cm,fill=tvhai] (rf) at (-5.4,-4.6) {ReportFreshness\\+ refresh(event)\\+ diff(snapshot)}; \node[c=3.2cm,fill=chung] (rm) at (.6,-4.6) {\textit{ReportMetric}\\\textit{+ calculate()}\\+ lines()};
+\draw[a] (rf) -- node[n,above]{metrics} node[n,below]{1..*} (rm);
+\node[c=2.5cm,fill=tvmot] (m1) at (-6.4,-7.1) {ClassSizeMetric}; \node[c=2.5cm,fill=tvmot] (m2) at (-3.5,-7.1) {AttendanceMetric}; \node[c=2.2cm,fill=tvmot] (m3) at (-.75,-7.1) {MealMetric}; \node[c=2.2cm,fill=tvhai] (m4) at (1.85,-7.1) {RevenueMetric}; \node[c=1.7cm,fill=tvhai] (m5) at (4.2,-7.1) {DebtMetric};
+\foreach \i in {1,...,5} \draw[dashed,line width=.5pt] (m\i.north) -- ++(0,.5);
+\draw[dashed,line width=.5pt] ([yshift=5mm]m1.north) -- ([yshift=5mm]m5.north); \draw[sz] ([yshift=5mm]m1.north -| rm.south) -- (rm.south);
+\node[c=2.5cm,fill=chung] (eb) at (6.6,-4.6) {EventBus\\+ subscribe()\\+ publish()};
+\node[c=2.5cm,fill=tvmot] (as) at (7.0,-7.1) {AttendanceService};
+\draw[w] (rf.north) -- ++(0,.35) -| node[n,pos=.25]{đăng ký SourceDataChanged} (eb.north);
+\draw[w] ([xshift=-4mm]as.north) -- node[n]{publish(SourceDataChanged)} ([xshift=-4mm]as.north |- eb.south);
+\end{tikzpicture}

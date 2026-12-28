@@ -1,0 +1,344 @@
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\chapter{Kiểm thử và kiểm chứng gắn với mã}
+
+\canCho{9.5cm}
+\section{Ma trận ca kiểm thử và unit test với mock chéo}\label{sec:5.1}
+\mucdanhgia{B}{0,375}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 5.1: ngưỡng của phiếu và kết quả}\label{tbl:nguong51}\\
+\endlastfoot
+Ma trận ca kiểm thử của hai phân hệ & 61 ca có mã & \cd{docs/\allowbreak{}testing/\allowbreak{}ma-\allowbreak{}tran-\allowbreak{}kiem-\allowbreak{}thu.\allowbreak{}md} \\ \hline
+≥ 18 unit test, ≥ 9 mỗi thành viên & 165 hàm test đơn vị, trong đó 51 ca ở ma trận (TV1: 26, TV2: 25) & Bảng \ref{tbl:kythuat} \\ \hline
+Tổng ≥ 26 test & 303 & Mục \ref{sec:5.3} \\ \hline
+≥ 2 ca mock phân hệ bạn mỗi người & TV1: 4, TV2: 5 & Bảng \ref{tbl:mock} \\ \hline
+Khớp git blame & Cả hai người đều có test, chưa cân & Bảng \ref{tbl:tacgia} \\ \hline
+\end{xltabular}}
+
+\canCho{6.4cm}
+\subsection{Ma trận và kỹ thuật chọn ca}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|R{24mm}|R{24mm}|R{24mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Kỹ thuật} & \textbf{TV1} & \textbf{TV2} & \textbf{Tổng} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Số ca đơn vị trong ma trận theo kỹ thuật}\label{tbl:kythuat}\\
+\endlastfoot
+Phân vùng tương đương (EP) & 5 & 5 & 10 \\ \hline
+Phân tích biên (BVA) & 10 & 10 & 20 \\ \hline
+Chuyển trạng thái & 6 & 5 & 11 \\ \hline
+Ngoại lệ & 5 & 5 & 10 \\ \hline
+\textbf{Tổng} & \textbf{26} & \textbf{25} & \textbf{51} \\ \hline
+\end{xltabular}}
+
+Thêm 10 ca tích hợp mã \cd{TC-\allowbreak{}LN} thành 61 ca. \cd{test\_\allowbreak{}test\_\allowbreak{}matrix.\allowbreak{}py} đọc ma trận và báo lỗi khi một test bị đổi tên hoặc tổng số ca sai.
+
+\canCho{9.2cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{19mm}|P{10mm}|P{24mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Mã ca} & \textbf{TV} & \textbf{Kỹ thuật} & \textbf{Đầu vào và kết quả mong đợi} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Một số ca tiêu biểu}\label{tbl:camau}\\
+\endlastfoot
+TC-XL-01 & TV1 & Biên & Trần 35: lớp có 34 trẻ còn nhận được, 35 và 36 thì không \\ \hline
+TC-DD-03 & TV1 & Biên & Mốc khóa 09:00: lúc 08:59 còn sửa trực tiếp, đúng 09:00 thì không \\ \hline
+TC-DD-02 & TV1 & EP & Tám tổ hợp lượt đón, báo nghỉ, nghỉ dài ngày, kết luận \\ \hline
+TC-TK-02 & TV1 & Trạng thái & Khóa rồi mở lại tài khoản. Tự khóa chính mình bị từ chối \\ \hline
+TC-DD-06 & TV1 & Ngoại lệ & Duyệt đề nghị lập trên phiên cũ thì từ chối \\ \hline
+TC-HP-05 & TV2 & Biên & Nợ 100 và 50: thu 150 vừa đủ, thu 151 còn dư 1 \\ \hline
+TC-DT-02 & TV2 & Biên & Giám hộ hết hiệu lực 15/10: ngày 14 được nhận trẻ, ngày 15 thì không \\ \hline
+TC-HP-03 & TV2 & EP & Quyết toán tiền ăn ra số âm, bằng không, dương \\ \hline
+TC-DT-03 & TV2 & Trạng thái & Hủy lượt đón có hiệu lực ngay, hủy lượt trả phải chờ duyệt \\ \hline
+TC-NS-04 & TV2 & Ngoại lệ & Người lập tự xác nhận biến động nhân sự thì từ chối \\ \hline
+\end{xltabular}}
+
+\canCho{10.7cm}
+\subsection{Mock phân hệ bạn}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{10mm}|P{40mm}|P{25mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{TV} & \textbf{Hợp đồng được giả lập} & \textbf{Mã ca} & \textbf{Điều kiểm tra} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Các ca giả lập hợp đồng của phân hệ kia}\label{tbl:mock}\\
+\endlastfoot
+TV1 & \cd{Staff\allowbreak{}Directory} (TV2) & TC-TK-04 & Nhân sự tạm nghỉ không đăng nhập được \\ \hline
+TV1 & \cd{Trip\allowbreak{}Query} (TV2) & TC-DD-07 & Có lượt đón trước mốc khóa thì thành “Có mặt” \\ \hline
+TV1 & \cd{Trip\allowbreak{}Query} (TV2) & TC-DD-08 & Đón sau khóa giữ nguyên bản bàn giao sáng \\ \hline
+TV1 & \cd{Trip\allowbreak{}Query} (TV2) & TC-DD-09 & Dòng chuyên cần thuộc lớp khác thì báo lỗi \\ \hline
+TV2 & \cd{Enrollment\allowbreak{}Query} (TV1) & TC-PC-03 & Lớp không hoạt động thì không phân công được \\ \hline
+TV2 & \cd{Enrollment\allowbreak{}Query}, \cd{Catalog\allowbreak{}Query} (TV1) & TC-HP-07 & Ba ngày học, miễn 50\% \\ \hline
+TV2 & \cd{Enrollment\allowbreak{}Query} (TV1) & TC-HP-08 & Trẻ không có ngày học thì không lập bảng \\ \hline
+TV2 & \cd{Attendance\allowbreak{}Recorder} (TV1) & TC-DT-05 & Một lượt đón gọi cập nhật chuyên cần đúng một lần \\ \hline
+TV2 & \cd{Custody\allowbreak{}Query} (TV1) & TC-DT-06 & Trẻ thiếu người nhận bị chặn riêng \\ \hline
+\end{xltabular}}
+
+Bảy trong chín ca tạo mock bằng \cd{create\_\allowbreak{}autospec}, nên mock có cùng chữ ký với hợp đồng và đổi tên phương thức thì test đỏ. Hai ca TC-TK-04 và TC-PC-03 dùng \cd{Mock} thường, chưa có ràng buộc này. Các test đơn vị này không mở CSDL và không chạy mã thật của phân hệ kia.
+
+\canCho{7.0cm}
+\subsection{Tác giả của test}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|R{28mm}|R{28mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Tệp hoặc thư mục} & \textbf{TV1} & \textbf{TV2} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Số dòng test còn lại theo tác giả (git blame)}\label{tbl:tacgia}\\
+\endlastfoot
+\cd{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv1\_\allowbreak{}attendance\_\allowbreak{}meals.\allowbreak{}py} & 150 & 60 \\ \hline
+\cd{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv1\_\allowbreak{}platform.\allowbreak{}py} & 169 & 50 \\ \hline
+\cd{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv1\_\allowbreak{}children\_\allowbreak{}placement.\allowbreak{}py} & 124 & 5 \\ \hline
+Các tệp \cd{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv2\_\allowbreak{}*.\allowbreak{}py} & 0 & Toàn bộ \\ \hline
+\textbf{\cd{tests/\allowbreak{}unit}} & \textbf{499} & \textbf{1.513} \\ \hline
+\textbf{\cd{tests/\allowbreak{}integration}} & \textbf{814} & \textbf{1.316} \\ \hline
+\end{xltabular}}
+
+\canCho{6.7cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 5.1}\label{tbl:kc51}\\
+\endlastfoot
+A→B & 51 ca đơn vị phủ biên và ngoại lệ của cả hai phân hệ. Không có test bị bỏ qua. \\ \hline
+B→A & Chạy riêng test của TV1 không cần mã thật của TV2: \cd{python -\allowbreak{}m unittest tests.\allowbreak{}unit.\allowbreak{}test\_\allowbreak{}tv1\_\allowbreak{}attendance\_\allowbreak{}meals}. \\ \hline
+Live & \cd{git blame tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}tv1\_\allowbreak{}platform.\allowbreak{}py} cho thấy phần viết của TV1. \\ \hline
+Lưu ý & Mỗi người phải giải thích được test ở phân hệ mình, kể cả dòng do người kia sửa. \\ \hline
+\end{xltabular}}
+
+Điểm chưa trọn: số dòng test của hai người chưa cân, TV2 viết nhiều hơn. Hai bộ test API và trình duyệt chỉ đứng tên TV2 trong Git, nên nhóm không tính vào phần của TV1. Đây là lý do chọn mức B.
+
+\label{end:5.1}
+\canCho{9.1cm}
+\section{Kiểm thử tích hợp, rollback và RBAC}\label{sec:5.2}
+\mucdanhgia{A}{0,500}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 5.2: ngưỡng của phiếu và kết quả}\label{tbl:nguong52}\\
+\endlastfoot
+≥ 8 test tích hợp & 126 hàm test, 10 ca trong ma trận & \cd{tests/\allowbreak{}integration/} \\ \hline
+≥ 2 luồng TV1–TV2 & Đón trẻ, đối soát, xếp lớp hồi tố, báo cáo & Bảng \ref{tbl:tichhop} \\ \hline
+≥ 2 ca rollback tiêm lỗi xuyên phân hệ & 3 ca xuyên phân hệ, 2 ca trong một phân hệ & Bảng \ref{tbl:rollback} \\ \hline
+≥ 2 báo cáo khớp tính tay & 5/5 chỉ tiêu & Bảng \ref{tbl:doichung} \\ \hline
+≥ 2 ca RBAC, ≥ 3 vai trò & 13 vai trò, kể cả quyền cấp thêm, × 14 màn hình & Bảng \ref{tbl:tichhop} \\ \hline
+\end{xltabular}}
+
+\canCho{9.3cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{30mm}|Y|P{72mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Nhóm} & \textbf{Nội dung} & \textbf{Test} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Bốn nhóm ca tích hợp}\label{tbl:tichhop}\\
+\endlastfoot
+Luồng TV1–TV2 & Xếp lớp hồi tố giữ lượt đón, chuyển dòng chuyên cần sang lớp đúng & \cd{test\_\allowbreak{}retro\_\allowbreak{}placement\_\allowbreak{}retains\_\allowbreak{}arrival\_\allowbreak{}and\_\allowbreak{}replaces\_\allowbreak{}attendance} \\ \hline
+Luồng TV1–TV2 & Đón sau khóa và ủy quyền hết hạn & \cd{test\_\allowbreak{}attendance\_\allowbreak{}after\_\allowbreak{}lock\_\allowbreak{}and\_\allowbreak{}authorization\_\allowbreak{}expiry} \\ \hline
+Báo cáo & Sĩ số trong báo cáo bằng số đếm thẳng & \cd{test\_\allowbreak{}class\_\allowbreak{}size\_\allowbreak{}report\_\allowbreak{}equals\_\allowbreak{}direct\_\allowbreak{}count} \\ \hline
+Báo cáo & Số thu bằng tổng biên lai sau điều chỉnh & \cd{test\_\allowbreak{}revenue\_\allowbreak{}report\_\allowbreak{}equals\_\allowbreak{}sum\_\allowbreak{}of\_\allowbreak{}effective\_\allowbreak{}receipts} \\ \hline
+RBAC & Mọi vai trò trên mọi màn hình & \cd{test\_\allowbreak{}every\_\allowbreak{}role\_\allowbreak{}on\_\allowbreak{}every\_\allowbreak{}screen} \\ \hline
+RBAC & Vai trò và phạm vi lớp khi gọi thao tác & \cd{test\_\allowbreak{}action\_\allowbreak{}role\_\allowbreak{}and\_\allowbreak{}class\_\allowbreak{}scope} \\ \hline
+RBAC & Thu hồi quyền thì mất vai trò được cấp & \cd{test\_\allowbreak{}revoked\_\allowbreak{}grant\_\allowbreak{}disables\_\allowbreak{}granted\_\allowbreak{}role} \\ \hline
+\end{xltabular}}
+
+\canCho{6.4cm}
+\subsection{Rollback khi có lỗi giữa chừng}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{42mm}|P{42mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Bước bị tiêm lỗi} & \textbf{Thao tác gốc} & \textbf{Dữ liệu không còn sau lỗi} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Các ca tiêm lỗi và dữ liệu được hoàn tác}\label{tbl:rollback}\\
+\endlastfoot
+Chuyên cần (TV1) & Ghi lượt đón (TV2) & Lượt đón, ngày lớp \\ \hline
+Báo cáo (TV2) & Duyệt xếp lớp (TV1) & Quyết định xếp lớp \\ \hline
+Báo cáo (TV2) & Thu tiền (TV2) & Biên lai, phân bổ, dư có \\ \hline
+Một trẻ trong nhóm & Đón theo nhóm (TV2) & Chỉ dòng lỗi, hai trẻ kia vẫn được đón \\ \hline
+Bước trình hồ sơ & Trình hồ sơ trẻ (TV1) & Mọi thay đổi của lần trình \\ \hline
+\end{xltabular}}
+
+\canCho{5.5cm}
+\codeFile{rollback_test}{Test tiêm lỗi vào TV1 khi TV2 đang ghi lượt đón}
+
+\canCho{3.4cm}
+\subsection{Đối chiếu báo cáo với số tính tay}
+
+Số tính tay lập trước từ dữ liệu mẫu tháng 9/2026, ghi ở \cd{docs/\allowbreak{}testing/\allowbreak{}doi-\allowbreak{}chung-\allowbreak{}bao-\allowbreak{}cao.\allowbreak{}md}.
+
+\canCho{5.7cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{20mm}|Y|R{30mm}|P{18mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Chỉ tiêu} & \textbf{Cách tính} & \textbf{Kết quả} & \textbf{Khớp} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Cách tính tay năm chỉ tiêu}\label{tbl:doichung}\\
+\endlastfoot
+SS & Lớp A 8 + lớp B 6 + lớp C 6 & 20 & Có \\ \hline
+CC & 6 trẻ × 20 ngày − 9 lượt vắng & 111 & Có \\ \hline
+SUAT & 111 suất trưa + 111 suất xế & 222 & Có \\ \hline
+THU & 4.300.000 + 4.500.000 + 3.000.000 + 4.300.000 + 2.450.000 + 2.000.000 & 20.550.000 & Có \\ \hline
+CONGNO & 1.300.000 + 2.300.000 & 3.600.000 & Có \\ \hline
+\end{xltabular}}
+
+Kiểm tra chéo: phải thu 23.950.000 − còn nợ 3.600.000 + dư có 200.000 = số thu 20.550.000. Test \cd{tests/\allowbreak{}api/\allowbreak{}test\_\allowbreak{}45\_\allowbreak{}sample\_\allowbreak{}month.\allowbreak{}py} so năm số này với số do hệ thống tính. Lượt giao nhận đã hủy không được tính vào chỉ tiêu nào.
+
+\canCho{7.6cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 5.2}\label{tbl:kc52}\\
+\endlastfoot
+A→B & Đủ bốn nhóm: luồng liên phân hệ, rollback, báo cáo, RBAC. Tất cả đạt ngày 28/12/2026. \\ \hline
+B→A & Lỗi ở phân hệ sau làm mất dữ liệu của phân hệ trước: test so số dòng trước và sau lỗi. \\ \hline
+Live & Mở \cd{test\_\allowbreak{}action\_\allowbreak{}role\_\allowbreak{}and\_\allowbreak{}class\_\allowbreak{}scope}, đổi \cd{vp} thành \cd{kt} ở lời gọi lập biên lai: test đỏ, vì kế toán được phép thu tiền. \\ \hline
+Lưu ý & Test chạy trên CSDL tạm dựng từ cùng lược đồ và dữ liệu mẫu, không đụng CSDL demo. \\ \hline
+\end{xltabular}}
+
+\label{end:5.2}
+\canCho{8.2cm}
+\section{Chạy toàn bộ test, tiêm lỗi và gỡ lỗi xuyên phân hệ}\label{sec:5.3}
+\mucdanhgia{C}{0,250}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{52mm}|P{26mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Trạng thái} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 5.3: ngưỡng của phiếu và kết quả}\label{tbl:nguong53}\\
+\endlastfoot
+Chạy ≥ 26 test, đạt 100\% & 303/303 trong 50 giây & Có \\ \hline
+Lỗi tiêm vào bị test bắt & 8/9 lỗi thử bị bắt & Có, còn 1 lỗ hổng \\ \hline
+Gỡ lỗi bằng call stack xuyên phân hệ & Đã in call stack ở mục \ref{sec:4.2} & Chờ vấn đáp \\ \hline
+Trả lời câu hỏi chéo giữa hai thành viên & Chưa thể chứng minh trên giấy & Chờ vấn đáp \\ \hline
+\end{xltabular}}
+
+\canCho{7.3cm}
+\subsection{Kết quả chạy toàn bộ}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|R{30mm}|R{24mm}|R{24mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Bộ test} & \textbf{Số ca đạt} & \textbf{Số ca đỏ} & \textbf{Thời gian} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Các bộ test chạy ngày 28/12/2026}\label{tbl:chaytest}\\
+\endlastfoot
+Unit và integration (\cd{unittest}) & 303/303 & 0 & 50 giây \\ \hline
+Ràng buộc CSDL (\cd{database/\allowbreak{}test\_\allowbreak{}constraints.\allowbreak{}py}) & Đạt & 0 & Dưới 1 phút \\ \hline
+JavaScript (\cd{node -\allowbreak{}-\allowbreak{}test}) & 10/10 & 0 & Vài giây \\ \hline
+API qua HTTP (\cd{tests/\allowbreak{}api}) & 18.302/18.302 & 0 & 189 giây \\ \hline
+Trình duyệt Chrome (\cd{tests/\allowbreak{}e2e}) & 1.141/1.141 & 0 & Khoảng 5 phút \\ \hline
+\end{xltabular}}
+
+Bộ 303 ca là bộ dùng khi vấn đáp, vì chạy nhanh và có phần viết của cả hai thành viên.
+
+\canCho{3.4cm}
+\subsection{Thử tiêm lỗi}
+
+Nhóm sửa sai một dòng trong một bản sao tạm rồi chạy lại toàn bộ 303 test. Mỗi lần chỉ một lỗi.
+
+\canCho{10.3cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{12mm}|Y|P{13mm}|P{62mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Phần} & \textbf{Lỗi tiêm vào} & \textbf{Số test đỏ} & \textbf{Test tiêu biểu} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Chín lỗi tiêm vào và test bắt được}\label{tbl:tiemloi}\\
+\endlastfoot
+TV1 & Mốc khóa 09:00: đổi \cd{\textgreater{}=} thành \cd{\textgreater{}} & 2 & \cd{test\_\allowbreak{}lock\_\allowbreak{}only\_\allowbreak{}at\_\allowbreak{}or\_\allowbreak{}after\_\allowbreak{}lock\_\allowbreak{}time\_\allowbreak{}and\_\allowbreak{}once} \\ \hline
+TV1 & Trần sĩ số: đổi \cd{\textless{}} thành \cd{\textless{}=} & 1 & \cd{test\_\allowbreak{}class\_\allowbreak{}capacity\_\allowbreak{}boundary} \\ \hline
+TV1 & Kết luận vắng thắng lượt đón & 2 & \cd{test\_\allowbreak{}teacher\_\allowbreak{}conclusion\_\allowbreak{}order} \\ \hline
+TV1 & Bỏ phát sự kiện khi duyệt điều chỉnh & 0 & Không test nào bắt được \\ \hline
+TV2 & Giám hộ còn hiệu lực cả ngày hết hạn & 1 & \cd{test\_\allowbreak{}guardian\_\allowbreak{}validity\_\allowbreak{}window\_\allowbreak{}is\_\allowbreak{}end\_\allowbreak{}exclusive} \\ \hline
+TV2 & Đối soát lại bị ghi trùng & 1 & \cd{test\_\allowbreak{}second\_\allowbreak{}reconciliation\_\allowbreak{}only\_\allowbreak{}adds\_\allowbreak{}the\_\allowbreak{}remainder} \\ \hline
+TV2 & Ghi đón không báo sang chuyên cần & 5 & \cd{test\_\allowbreak{}arrival\_\allowbreak{}syncs\_\allowbreak{}attendance\_\allowbreak{}once} \\ \hline
+Chung & Cho người lập tự duyệt & 2 & \cd{test\_\allowbreak{}guards} \\ \hline
+Chung & Lỗi vẫn ghi giao dịch & 9 & \cd{test\_\allowbreak{}failed\_\allowbreak{}submit\_\allowbreak{}keeps\_\allowbreak{}nothing} \\ \hline
+\end{xltabular}}
+
+Lỗi “Ghi đón không báo sang chuyên cần” nằm ở TV2 nhưng làm đỏ cả test của TV1 trong \cd{test\_\allowbreak{}tv1\_\allowbreak{}handover\_\allowbreak{}reminders}. Đây là ví dụ test phân hệ này bắt lỗi của phân hệ kia.
+
+\textbf{Lỗi chưa bị bắt.} Khi bỏ sự kiện lúc duyệt điều chỉnh, cả 303 test và 18.302 ca API đều vẫn đạt. Nguyên nhân: màn hình MH-14 tự so lại nguồn mỗi lần đọc (\cd{src/\allowbreak{}tv2/\allowbreak{}data/\allowbreak{}reports.\allowbreak{}py}), nên vẫn hiện “Cần cập nhật” đúng. Phần sai là trạng thái lưu trong bảng \cd{PHIEN\_\allowbreak{}BAN\_\allowbreak{}BAO\_\allowbreak{}CAO} không được đổi, và chưa test nào đọc thẳng cột này sau khi duyệt điều chỉnh. Ca hồi quy cần thêm: duyệt điều chỉnh rồi kiểm tra trạng thái trong bảng là “Cần cập nhật”.
+
+\canCho{7.2cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 5.3}\label{tbl:kc53}\\
+\endlastfoot
+A→B & Lỗi tiêm vào mốc khóa, trần sĩ số, giao dịch và duyệt đều bị bắt trong một lần chạy 50 giây. \\ \hline
+B→A & Đặt điểm dừng theo bảng ở \cd{docs/\allowbreak{}design/\allowbreak{}so-\allowbreak{}do-\allowbreak{}hanh-\allowbreak{}vi.\allowbreak{}md}, đọc call stack từ \cd{run\_\allowbreak{}action} tới hàm sai, sửa rồi chạy lại. \\ \hline
+Live & \cd{python -\allowbreak{}X utf8 -\allowbreak{}m unittest discover -\allowbreak{}s tests -\allowbreak{}t .} \\ \hline
+Lưu ý & Tiêu chí này dùng để chốt hệ số cá nhân. Hai thành viên cần tập giải thích chéo phần của nhau. \\ \hline
+\end{xltabular}}
+
+Nhóm chọn mức C, vì phần chính của tiêu chí là thao tác và trả lời trực tiếp trước giảng viên. Kết quả trên giấy chỉ là phần chuẩn bị.
+
+\label{end:5.3}
+\end{document}

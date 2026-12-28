@@ -1,0 +1,92 @@
+\begin{tikzpicture}[seqtext/.style={font=\sffamily\fontsize{5.8}{6.4}\selectfont,inner sep=.8pt,fill=white,fill opacity=.88,text opacity=1},
+seqcall/.style={-{Latex[length=1.5mm,width=1.1mm]},line width=.4pt},seqreply/.style={seqcall,dashed},
+seqlife/.style={black!45,line width=.3pt,dash pattern=on 1.6pt off 1.4pt},seqframe/.style={black!60,line width=.4pt},
+seqtag/.style={draw=black!60,fill=nenxam,font=\sffamily\bfseries\fontsize{5.6}{6}\selectfont,inner sep=1.3pt},
+seqguard/.style={font=\sffamily\itshape\fontsize{5.8}{6.4}\selectfont,inner sep=.8pt,fill=white},
+seqnote/.style={draw=black!40,fill=chung,font=\sffamily\fontsize{5.6}{6.2}\selectfont,inner sep=1.6pt},
+seqhead/.style={draw=black!70,align=center,font=\sffamily\bfseries\fontsize{5.6}{6.3}\selectfont,inner sep=1.6pt,minimum height=.62cm}]
+\draw[seqlife] (0.83,-.05) -- (0.83,-16.37);
+\node[seqhead,fill=nenxam,text width=1.50cm] at (0.83,.32) {Người\\duyệt};
+\draw[seqlife] (2.49,-.05) -- (2.49,-16.37);
+\node[seqhead,fill=chung,text width=1.50cm] at (2.49,.32) {Application};
+\draw[seqlife] (4.15,-.05) -- (4.15,-16.37);
+\node[seqhead,fill=tvmot,text width=1.50cm] at (4.15,.32) {Attendance\\Service};
+\draw[seqlife] (5.81,-.05) -- (5.81,-16.37);
+\node[seqhead,fill=tvmot,text width=1.50cm] at (5.81,.32) {Adjustment\\Approval};
+\draw[seqlife] (7.47,-.05) -- (7.47,-16.37);
+\node[seqhead,fill=tvmot,text width=1.50cm] at (7.47,.32) {Attendance\\Repository};
+\draw[seqlife] (9.13,-.05) -- (9.13,-16.37);
+\node[seqhead,fill=tvmot,text width=1.50cm] at (9.13,.32) {Attendance\\Metric};
+\draw[seqlife] (10.79,-.05) -- (10.79,-16.37);
+\node[seqhead,fill=chung,text width=1.50cm] at (10.79,.32) {EventBus};
+\draw[seqlife] (12.45,-.05) -- (12.45,-16.37);
+\node[seqhead,fill=tvhai,text width=1.50cm] at (12.45,.32) {Handoff\\Repository};
+\draw[seqlife] (14.11,-.05) -- (14.11,-16.37);
+\node[seqhead,fill=tvhai,text width=1.50cm] at (14.11,.32) {Report\\Freshness};
+\draw[seqlife] (15.77,-.05) -- (15.77,-16.37);
+\node[seqhead,fill=tvhai,text width=1.50cm] at (15.77,.32) {Report\\Repository};
+\draw[seqcall] (0.83,-0.50) -- (2.49,-0.50);
+\node[seqtext,anchor=south west] at (0.89,-0.48) {\textbf{1}~run\_action("09", "attendance\_decide", role, context, data)};
+\draw[seqcall] (2.49,-1.00) -- (4.15,-1.00);
+\node[seqtext,anchor=south west] at (2.55,-0.98) {\textbf{2}~decide(actor, data)};
+\draw[seqcall] (4.15,-1.50) -- (5.81,-1.50);
+\node[seqtext,anchor=south west] at (4.21,-1.49) {\textbf{3}~decide(actor, record\_id, decision, reason)};
+\draw[seqcall] (5.81,-1.94) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (6.15,-2.02) {\textbf{4}~load(record\_id)};
+\draw[seqcall] (5.81,-2.50) -- (7.47,-2.50);
+\node[seqtext,anchor=south west] at (5.87,-2.48) {\textbf{5}~adjustment(adjustment\_id)};
+\draw[seqcall] (5.81,-2.94) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (6.15,-3.02) {\textbf{6}~check\_scope(actor, request)};
+\draw[seqcall] (5.81,-3.44) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (6.15,-3.52) {\textbf{7}~creators(request)};
+\node[seqnote,anchor=west] at (5.01,-4.00) {Người đề nghị tự duyệt: 403. Từ chối thiếu lý do hoặc đã quyết định: 409};
+\node[seqtag,anchor=north west] at (0.08,-4.20) {alt};
+\node[seqguard,anchor=west] at (0.70,-4.36) {[Duyệt]};
+\draw[seqcall] (5.81,-4.94) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (6.15,-5.02) {\textbf{8}~before\_approve(actor, request)};
+\draw[seqcall] (5.81,-5.44) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (6.15,-5.52) {\textbf{9}~AdjustmentReview.ensure\_applicable(record, request, day\_row)};
+\draw[seqcall] (5.81,-5.94) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (6.15,-6.02) {\textbf{10}~save(actor, request, "Đã duyệt", reason)};
+\draw[seqcall] (5.81,-6.50) -- (7.47,-6.50);
+\node[seqtext,anchor=south west] at (5.87,-6.49) {\textbf{11}~decide\_adjustment(adjustment\_id, trang\_thai)};
+\draw[seqcall] (5.81,-6.94) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (6.15,-7.02) {\textbf{12}~after\_decision(actor, request, approved)};
+\draw[seqcall] (5.81,-7.50) -- (4.15,-7.50);
+\node[seqtext,anchor=south west] at (4.21,-7.49) {\textbf{13}~evaluate(placement, day\_row)};
+\draw[seqcall] (4.15,-8.00) -- (12.45,-8.00);
+\node[seqtext,anchor=south west] at (4.21,-7.99) {\textbf{14}~latest\_trip(child, day, "Đón")};
+\draw[seqcall] (5.81,-8.44) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (6.15,-8.52) {\textbf{15}~AdjustmentReview.ensure\_same\_result(current, requested)};
+\draw[seqcall] (5.81,-9.00) -- (7.47,-9.00);
+\node[seqtext,anchor=south west] at (5.87,-8.98) {\textbf{16}~update\_record(record\_id, ket\_qua, phien + 1)};
+\draw[seqframe,dashed] (0.08,-9.18) -- (16.52,-9.18);
+\node[seqguard,anchor=west] at (0.70,-9.36) {[Từ chối]};
+\draw[seqcall] (5.81,-9.91) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (6.15,-9.99) {\textbf{17}~save(actor, request, "Từ chối", reason)};
+\draw[seqcall] (5.81,-10.47) -- (7.47,-10.47);
+\node[seqtext,anchor=south west] at (5.87,-10.46) {\textbf{18}~decide\_adjustment(adjustment\_id, trang\_thai)};
+\draw[seqframe] (0.08,-4.20) rectangle (16.52,-10.67);
+\draw[seqcall] (4.15,-11.17) -- (10.79,-11.17);
+\node[seqtext,anchor=south west] at (4.21,-11.16) {\textbf{19}~publish(SourceDataChanged)};
+\draw[seqcall] (10.79,-11.67) -- (14.11,-11.67);
+\node[seqtext,anchor=south east] at (14.05,-11.66) {\textbf{20}~refresh(event)};
+\draw[seqcall] (14.11,-12.17) -- (15.77,-12.17);
+\node[seqtext,anchor=south east] at (15.71,-12.16) {\textbf{21}~snapshots()};
+\node[seqtag,anchor=north west] at (0.08,-12.38) {loop};
+\node[seqguard,anchor=west] at (0.70,-12.54) {[Mỗi ảnh chụp của phiên Đã duyệt]};
+\draw[seqcall] (14.11,-13.11) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=east] at (14.03,-13.19) {\textbf{22}~diff(snapshot)};
+\draw[seqcall] (14.11,-13.67) -- (9.13,-13.67);
+\node[seqtext,anchor=south east] at (14.05,-13.66) {\textbf{23}~calculate(start, end, class\_code)};
+\node[seqtag,anchor=north west] at (0.16,-13.88) {opt};
+\node[seqguard,anchor=west] at (0.78,-14.04) {[Giá trị hoặc dòng nguồn đã đổi]};
+\draw[seqcall] (14.11,-14.67) -- (15.77,-14.67);
+\node[seqtext,anchor=south east] at (15.71,-14.66) {\textbf{24}~update\_version(version\_id, "Cần cập nhật")};
+\draw[seqframe] (0.16,-13.88) rectangle (16.44,-14.87);
+\draw[seqframe] (0.08,-12.38) rectangle (16.52,-15.07);
+\draw[seqreply] (4.15,-15.57) -- (2.49,-15.57);
+\node[seqtext,anchor=south west] at (2.55,-15.56) {\textbf{25}~ID đề nghị};
+\draw[seqreply] (2.49,-16.07) -- (0.83,-16.07);
+\node[seqtext,anchor=south west] at (0.89,-16.06) {\textbf{26}~Kết quả};
+\end{tikzpicture}

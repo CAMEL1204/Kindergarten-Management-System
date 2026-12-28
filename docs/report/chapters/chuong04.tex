@@ -1,0 +1,589 @@
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\chapter{Thiết kế, UML, SOLID và mẫu thiết kế gắn với mã}
+
+\canCho{9.2cm}
+\section{UML tổng, sáu quan hệ và CSDL 3NF}\label{sec:4.1}
+\mucdanhgia{B}{0,375}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 4.1: ngưỡng của phiếu và kết quả}\label{tbl:nguong41}\\
+\endlastfoot
+Một UML tổng ≥ 20 lớp & 51 lớp có thật trong \cd{src/} & Hình \ref{fig:uml} \\ \hline
+Đủ 6 loại quan hệ & Đủ 6 & Bảng \ref{tbl:quanhe} \\ \hline
+CSDL 3NF ≥ 11 bảng & 60 bảng (TV1: 31, TV2: 29) & Phụ lục D \\ \hline
+≥ 3 bảng n–n hoặc giao dịch & 3 bảng n–n chính & Bảng \ref{tbl:nn} \\ \hline
+≥ 2 khóa ngoại nối hai phân hệ & 45 trong 165 khóa ngoại & Bảng \ref{tbl:fk} \\ \hline
+≤ 40\% bảng danh mục đơn & Danh mục dùng chung gộp trong một bảng \cd{DANH\_\allowbreak{}MUC} & \cd{database/\allowbreak{}schema\_\allowbreak{}sqlite.\allowbreak{}sql} \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{Biểu đồ lớp tổng}
+
+Biểu đồ vẽ các lớp trên luồng chính và luồng nối hai phân hệ. Tên lớp, thuộc tính và phương thức lấy từ mã. Bản gốc phóng to được nằm ở \cd{docs/\allowbreak{}design/\allowbreak{}uml-\allowbreak{}lop-\allowbreak{}he-\allowbreak{}thong.\allowbreak{}png}.
+
+\canCho{8.3cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{25mm}|P{52mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Quan hệ} & \textbf{Ví dụ} & \textbf{Dấu hiệu trong mã} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Sáu loại quan hệ và dấu hiệu trong mã}\label{tbl:quanhe}\\
+\endlastfoot
+Kế thừa & \cd{Adjustment\allowbreak{}Approval} kế thừa \cd{Approval\allowbreak{}Workflow} & Khai báo lớp, lớp cha có sẵn phần cài đặt \\ \hline
+Hiện thực hóa & \cd{Handoff\allowbreak{}Repository} cài \cd{Trip\allowbreak{}Query} & Lớp cha chỉ có phương thức trừu tượng \\ \hline
+Hợp thành & \cd{Billing\allowbreak{}Service} chứa \cd{Bill\allowbreak{}Approval} & Tự tạo trong \cd{\_\allowbreak{}\_\allowbreak{}init\_\allowbreak{}\_}: \cd{self.\allowbreak{}approval =\allowbreak{} Bill\allowbreak{}Approval(\allowbreak{}billing)} \\ \hline
+Kết tập & \cd{Report\allowbreak{}Service} giữ các \cd{Report\allowbreak{}Metric} & Nhận từ điển \cd{metrics} đã tạo sẵn ở \cd{App\allowbreak{}Scope} \\ \hline
+Liên kết & \cd{Handoff\allowbreak{}Service} tới \cd{Attendance\allowbreak{}Recorder} & Giữ tham chiếu nhận qua tham số \cd{attendance} \\ \hline
+Phụ thuộc & \cd{Handoff\allowbreak{}Service} dùng \cd{Trip\allowbreak{}Record} & Biến cục bộ \cd{record} trong \cd{record\_\allowbreak{}trip} \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{Chuẩn 3NF}
+
+Mỗi bảng có khóa chính \cd{id}. Cột không khóa chỉ mô tả đối tượng của bảng đó. Tên lớp, tên trẻ không lặp lại ở bảng con mà đọc qua khóa ngoại. Số tiền còn nợ không lưu thành cột mà tính bằng view, nên không có số liệu suy ra bị lệch. Hai trường hợp lưu lặp có chủ ý là ảnh chụp báo cáo và đơn giá tại lúc lập khoản thu, vì cần giữ giá trị lịch sử.
+
+CSDL có 54 bảng dùng ràng buộc \cd{CHECK} và 91 trigger giữ các quy tắc không được sửa, ví dụ không sửa biên lai đã ghi.
+
+\begin{sidewaysfigure}\centering\includegraphics[width=\textheight,height=0.9\linewidth,keepaspectratio]{figures/uml.png}\caption{Biểu đồ lớp chung của hệ thống: 51 lớp, sáu loại quan hệ. Xanh dương là TV1, xanh lá là TV2, vàng là lõi chung}\label{fig:uml}\end{sidewaysfigure}\clearpage
+
+\canCho{10.7cm}
+\subsection{Khóa ngoại nối hai phân hệ}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{52mm}|Y|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Bảng con} & \textbf{Khóa ngoại} & \textbf{Bảng cha} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Các khóa ngoại nghiệp vụ nối hai phân hệ}\label{tbl:fk}\\
+\endlastfoot
+\multicolumn{3}{|l|}{\cellcolor{chung}\textbf{TV2 trỏ sang TV1 (38 khóa, gồm 25 khóa ghi người thao tác)}} \\ \hline
+\cd{LUOT\_\allowbreak{}GIAO\_\allowbreak{}NHAN} & \cd{xep\allowbreak{}Lop}, \cd{nguoi}, \cd{giam\allowbreak{}Ho}, \cd{uy\allowbreak{}Quyen} & \cd{LICH\_\allowbreak{}SU\_\allowbreak{}XEP\_\allowbreak{}LOP}, \cd{NGUOI\_\allowbreak{}LIEN\_\allowbreak{}HE}, \cd{GIAM\_\allowbreak{}HO}, \cd{GIAY\_\allowbreak{}UY\_\allowbreak{}QUYEN} \\ \hline
+\cd{BAO\_\allowbreak{}NGHI}, \cd{BANG\_\allowbreak{}PHAI\_\allowbreak{}THU}, \cd{PHIEU\_\allowbreak{}THU}, \cd{CHUNG\_\allowbreak{}TU\_\allowbreak{}DIEU\_\allowbreak{}CHINH}, \cd{DOI\_\allowbreak{}SOAT\_\allowbreak{}TIEN\_\allowbreak{}AN} & \cd{tre} & \cd{TRE} \\ \hline
+\cd{CAN\_\allowbreak{}CU\_\allowbreak{}NGAY} & \cd{chuyen\allowbreak{}Can} & \cd{CHUYEN\_\allowbreak{}CAN\_\allowbreak{}NGAY} \\ \hline
+\cd{PHAN\_\allowbreak{}CONG} & \cd{lop} & \cd{LOP} \\ \hline
+\multicolumn{3}{|l|}{\cellcolor{chung}\textbf{TV1 trỏ sang TV2 (7 khóa)}} \\ \hline
+\cd{CHUYEN\_\allowbreak{}CAN\_\allowbreak{}NGAY} & \cd{luot\allowbreak{}Don}, \cd{bao\allowbreak{}Nghi} & \cd{LUOT\_\allowbreak{}GIAO\_\allowbreak{}NHAN}, \cd{BAO\_\allowbreak{}NGHI} \\ \hline
+\cd{TAI\_\allowbreak{}KHOAN} & \cd{nhan\allowbreak{}Su} & \cd{NHAN\_\allowbreak{}SU} \\ \hline
+\cd{MO\_\allowbreak{}LOP} & \cd{gvcn}, \cd{phuong\allowbreak{}An} & \cd{NHAN\_\allowbreak{}SU}, \cd{PHUONG\_\allowbreak{}AN\_\allowbreak{}PHAN\_\allowbreak{}CONG} \\ \hline
+\end{xltabular}}
+
+\canCho{7.6cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 4.1}\label{tbl:kc41}\\
+\endlastfoot
+A→B & Ba lớp mẫu để đối chiếu: \cd{Attendance\allowbreak{}Service} (TV1), \cd{Handoff\allowbreak{}Service} (TV2), \cd{Event\allowbreak{}Bus} (chung). Tên thuộc tính trên đường nối trùng tên trong \cd{\_\allowbreak{}\_\allowbreak{}init\_\allowbreak{}\_}. \\ \hline
+B→A & Thấy \cd{Bill\allowbreak{}Approval(\allowbreak{}billing)} được tạo trong \cd{Billing\allowbreak{}Service.\allowbreak{}\_\allowbreak{}\_\allowbreak{}init\_\allowbreak{}\_} thì suy ra hợp thành. Thấy \cd{metrics} được truyền vào thì suy ra kết tập. \\ \hline
+Δ & Xóa một trẻ đã có bảng phải thu: CSDL từ chối vì khóa ngoại \cd{tre}. Không khóa nào khai báo xóa dây chuyền. \\ \hline
+W & Không xóa dây chuyền giữ được lịch sử thu tiền và chuyên cần. Đổi lại, muốn ngừng dùng một bản ghi phải kết thúc hiệu lực, thao tác nhiều hơn xóa. \\ \hline
+\end{xltabular}}
+
+Điểm chưa trọn: UML tổng lược các dịch vụ có cùng cấu trúc (tài khoản, danh mục, hồ sơ trẻ, suất ăn, nhân sự, phân công) để hình đọc được. Phần đối chiếu ba lớp bất kỳ phải làm trực tiếp khi vấn đáp.
+
+\label{end:4.1}
+\canCho{7.7cm}
+\section{Sơ đồ hành vi và call stack xuyên phân hệ}\label{sec:4.2}
+\mucdanhgia{B}{0,375}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 4.2: ngưỡng của phiếu và kết quả}\label{tbl:nguong42}\\
+\endlastfoot
+≥ 4 sơ đồ, ≥ 2 mỗi thành viên & 6 (4 tuần tự, 2 trạng thái), mỗi người 3 & Hình \ref{fig:hv01} đến \ref{fig:hv06} \\ \hline
+≥ 1 sơ đồ xuyên phân hệ & 4 sơ đồ tuần tự đều xuyên phân hệ & Như trên \\ \hline
+Call stack khớp sơ đồ & Khớp ở các điểm đã đo & Bảng kết quả bên dưới \\ \hline
+Chuyển trạng thái cấm bị chặn & 11 trường hợp đã liệt kê & Bảng \ref{tbl:cam} \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{HV-01 (TV2): ghi lượt đón và cập nhật chuyên cần}
+
+\hinhtikz{hv-01.tex}{HV-01: TV2 ghi lượt đón, TV1 cập nhật chuyên cần trong cùng giao dịch}{fig:hv01}
+
+Call stack thật, in từ bản chạy khi giáo viên ghi đón, thứ tự từ ngoài vào trong:
+
+\canCho{4.5cm}
+\par\addvspace{6pt}\noindent{\small\textbf{Kết quả chạy.} Dừng tại AttendanceService.sync\_after\_trip và ReportFreshness.refresh}\par\nopagebreak\vspace{-4pt}
+\begingroup\setstretch{1}\setlength{\parskip}{0pt}
+\begin{Console}
+src/app.py:164                        Application.run_action
+src/tv2/services/handoff.py:158       HandoffService.record_trip          (TV2)
+src/tv1/services/attendance.py:97     AttendanceService.sync_after_trip   (TV1)
+
+src/app.py:164                        Application.run_action
+src/tv2/services/handoff.py:158       HandoffService.record_trip          (TV2)
+src/tv1/services/attendance.py:111    AttendanceService.sync_after_trip   (TV1)
+src/shared/events.py:46               EventBus.publish
+src/tv2/services/reports.py:35        ReportFreshness.refresh             (TV2)
+\end{Console}
+\endgroup\par\addvspace{4pt}
+
+Lời gọi đi từ TV2 sang TV1 qua \cd{Attendance\allowbreak{}Recorder}, rồi về TV2 qua \cd{Event\allowbreak{}Bus}.
+
+\canCho{3.4cm}
+\subsection{HV-02 (TV2): đối soát tiền ăn}
+
+\hinhtikz{hv-02.tex}{HV-02: học phí của TV2 đọc ngày chuyên cần đã khóa của TV1}{fig:hv02}
+
+\canCho{3.4cm}
+\subsection{HV-03 (TV1): chốt điểm danh ngày}
+
+\hinhtikz{hv-03.tex}{HV-03: giáo viên chốt điểm danh, TV1 hỏi TV2 trẻ nào đã đến}{fig:hv03}
+
+\canCho{3.0cm}
+\par\addvspace{6pt}\noindent{\small\textbf{Kết quả chạy.} Dừng tại HandoffRepository.arrival\_known\_at}\par\nopagebreak\vspace{-4pt}
+\begingroup\setstretch{1}\setlength{\parskip}{0pt}
+\begin{Console}
+src/app.py:164                        Application.run_action
+src/tv1/services/attendance.py:160    AttendanceService.lock              (TV1)
+src/tv1/services/attendance.py:65     AttendanceService.capture_handover  (TV1)
+src/tv2/data/handoff.py:29            HandoffRepository.arrival_known_at  (TV2)
+\end{Console}
+\endgroup\par\addvspace{4pt}
+
+\canCho{3.4cm}
+\subsection{HV-04 (TV1): duyệt điều chỉnh sau khóa}
+
+\hinhtikz{hv-04.tex}{HV-04: khung duyệt chung, sau đó sự kiện sang báo cáo của TV2}{fig:hv04}
+
+\canCho{3.4cm}
+\subsection{HV-05 (TV1) và HV-06 (TV2): vòng đời trạng thái}
+
+\hinhtikz{hv-05.tex}{HV-05: trạng thái hồ sơ tiếp nhận trẻ}{fig:hv05}
+
+\hinhtikz{hv-06.tex}{HV-06: trạng thái một phiên báo cáo bộ phận}{fig:hv06}
+
+\canCho{10.8cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{52mm}|Y|P{42mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Chuyển bị cấm} & \textbf{Nơi chặn} & \textbf{Kết quả} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Các chuyển trạng thái bị cấm và nơi chặn}\label{tbl:cam}\\
+\endlastfoot
+\multicolumn{3}{|l|}{\cellcolor{chung}\textbf{Hồ sơ tiếp nhận trẻ (TV1)}} \\ \hline
+Quyết định hồ sơ còn Nháp & \cd{Approval\allowbreak{}Workflow.\allowbreak{}decide} & 409, trạng thái đã đổi \\ \hline
+Trình khi thiếu giấy tờ & \cd{Intake\allowbreak{}Checklist.\allowbreak{}complete} & 409, nêu mục còn thiếu \\ \hline
+Sửa khi đang Chờ duyệt & \cd{Child\allowbreak{}Service.\allowbreak{}\_\allowbreak{}draft} & 409 \\ \hline
+Từ chối không ghi lý do & \cd{Approval\allowbreak{}Workflow.\allowbreak{}reject\_\allowbreak{}needs\_\allowbreak{}reason} & 409 \\ \hline
+Tự duyệt hồ sơ mình lập & \cd{Intake\allowbreak{}Approval.\allowbreak{}creators} & 403 \\ \hline
+Quyết định lần hai & \cd{Approval\allowbreak{}Workflow.\allowbreak{}decide} & 409 \\ \hline
+\multicolumn{3}{|l|}{\cellcolor{chung}\textbf{Phiên báo cáo (TV2)}} \\ \hline
+Duyệt phiên chưa gửi & \cd{Report\allowbreak{}Approval.\allowbreak{}pending\_\allowbreak{}status} & 409 \\ \hline
+Sửa khi Đã gửi & \cd{Report\allowbreak{}Versioning.\allowbreak{}next\_\allowbreak{}step} & 409 \\ \hline
+Gửi lại phiên Đã gửi & \cd{Report\allowbreak{}Versioning.\allowbreak{}ensure\_\allowbreak{}sendable} & 409 \\ \hline
+Yêu cầu bổ sung không có nội dung & \cd{Approval\allowbreak{}Workflow.\allowbreak{}reject\_\allowbreak{}needs\_\allowbreak{}reason} & 409 \\ \hline
+Sửa ảnh chụp đã lưu & Trigger \cd{giu\_\allowbreak{}ANH\_\allowbreak{}CHUP\_\allowbreak{}UPDATE} & CSDL hủy câu lệnh \\ \hline
+\end{xltabular}}
+
+\canCho{7.6cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 4.2}\label{tbl:kc42}\\
+\endlastfoot
+A→B & Tên hàm trên mũi tên là tên hàm trong mã. Sơ đồ được vẽ tự động từ tệp \cd{docs/\allowbreak{}design/\allowbreak{}so-\allowbreak{}do-\allowbreak{}hanh-\allowbreak{}vi.\allowbreak{}md}. \\ \hline
+B→A & Đặt điểm dừng theo bảng cuối tệp đó. Ba call stack đã in ở trên khớp HV-01 và HV-03. \\ \hline
+Δ & Chốt lúc 08:59 bị chặn, 09:00 thành công, chốt lần hai bị chặn: “Ngày đã khóa hoặc chưa tới mốc khóa.” \\ \hline
+Lưu ý & TV1 nắm HV-03, HV-04, HV-05. TV2 nắm HV-01, HV-02, HV-06. Cả hai phải giải thích được HV-01 vì luồng đi qua cả hai phân hệ. \\ \hline
+\end{xltabular}}
+
+Điểm chưa trọn: thao tác đặt điểm dừng của từng người chỉ chứng minh được khi vấn đáp, nên nhóm chọn mức B.
+
+\label{end:4.2}
+\canCho{9.1cm}
+\section{Kiến trúc phân tầng và ranh giới hai phân hệ}\label{sec:4.3}
+\mucdanhgia{B}{0,375}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 4.3: ngưỡng của phiếu và kết quả}\label{tbl:nguong43}\\
+\endlastfoot
+≥ 3 tầng, tách TV1, TV2, phần chung & Có & Hình \ref{fig:goi} \\ \hline
+0 SQL trong giao diện, 0 giao diện và SQL trong lõi & 0 & \cd{tests/\allowbreak{}test\_\allowbreak{}architecture.\allowbreak{}py} \\ \hline
+0 phụ thuộc vòng & 0 vòng trên 78 module, 243 cạnh import & Đo bằng cách đọc cây cú pháp \\ \hline
+\cd{tv1} và \cd{tv2} không import nhau & 0 lệnh import & \cd{tests/\allowbreak{}test\_\allowbreak{}architecture.\allowbreak{}py} \\ \hline
+Chạy được không cần giao diện & Bộ unit và integration chạy không mở trình duyệt & Mục \ref{sec:5.1} \\ \hline
+\end{xltabular}}
+
+\hinhtikz{goi.tex}{Sơ đồ gói theo câu lệnh import. Các mũi tên phụ tới \cd{shared} được lược cho dễ đọc}{fig:goi}
+
+\canCho{8.0cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{44mm}|Y|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Gói} & \textbf{Trách nhiệm} & \textbf{Không được chứa} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Trách nhiệm và điều cấm của từng gói}\label{tbl:tang}\\
+\endlastfoot
+\cd{presentation} & Nhận HTTP, trả JSON hoặc tệp & Quy tắc nghiệp vụ \\ \hline
+\cd{app}, \cd{bulk} & Mở giao dịch, tạo và tiêm đối tượng & Quy tắc nghiệp vụ \\ \hline
+\cd{services} & Điều phối một ca sử dụng & SQL, \cd{sqlite3}, giao diện \\ \hline
+\cd{domain} & Quy tắc thuần & SQL, giao diện, \cd{data}, \cd{services} \\ \hline
+\cd{data} & SQL và mô hình đọc màn hình & Bảng nội bộ của phân hệ kia \\ \hline
+\cd{shared} & Hợp đồng, sự kiện, khung duyệt, lỗi & Import gói khác \\ \hline
+\cd{infrastructure} & Kết nối SQLite, xuất và nhập tệp & Quy tắc nghiệp vụ \\ \hline
+\end{xltabular}}
+
+\cd{tests/\allowbreak{}test\_\allowbreak{}architecture.\allowbreak{}py} có 9 test đọc câu lệnh import và câu SQL trong mã. Vi phạm một dòng cấm ở bảng trên về SQL, import hoặc bảng của phân hệ kia làm test đỏ.
+
+\canCho{7.6cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 4.3}\label{tbl:kc43}\\
+\endlastfoot
+A→B & \cd{domain} và \cd{services} không có câu SQL. Câu SQL chỉ ở \cd{data} và \cd{infrastructure}. Ngoại lệ duy nhất là câu kiểm tra sức khỏe trong \cd{Application.\allowbreak{}health}. \\ \hline
+B→A & Mở đầu tệp \cd{src/\allowbreak{}tv2/\allowbreak{}services/\allowbreak{}handoff.\allowbreak{}py}: chỉ import \cd{shared} và \cd{domain} của TV2. \\ \hline
+W & Ranh giới theo nghiệp vụ, không theo tầng: mỗi người viết trọn từ SQL tới dịch vụ. Đổi lại phải duy trì hợp đồng và view công bố. Nếu chia theo tầng thì mọi thay đổi đều cần cả hai người. \\ \hline
+Lưu ý & Kiểm trực tiếp bằng cách tìm chữ \cd{tv2} trong \cd{src/\allowbreak{}tv1}: không có câu import nào. \\ \hline
+\end{xltabular}}
+
+Điểm chưa trọn: xét ở mức gói, \cd{app} import mô hình đọc của \cd{presentation}, còn \cd{http\_\allowbreak{}server} trong \cd{presentation} lại import \cd{app}. Không có vòng giữa các module, nhưng giữa hai gói có hai chiều. Hướng sửa là tách \cd{screen\_\allowbreak{}view}, \cd{export\_\allowbreak{}view}, \cd{inbox} thành gói riêng.
+
+\label{end:4.3}
+\canCho{8.6cm}
+\section{Bất biến, đa hình và LSP xuyên phân hệ}\label{sec:4.4}
+\mucdanhgia{B}{0,375}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 4.4: ngưỡng của phiếu và kết quả}\label{tbl:nguong44}\\
+\endlastfoot
+Bảo toàn bất biến trên domain & 30 lớp \cd{@immutable}, danh sách lưu bằng tuple & \cd{tests/\allowbreak{}unit/\allowbreak{}test\_\allowbreak{}domain\_\allowbreak{}guards.\allowbreak{}py} \\ \hline
+≥ 2 cây kế thừa hoặc đa hình & 4 cây chính. 21 lớp trừu tượng, gồm 15 hợp đồng & Bảng \ref{tbl:cay} \\ \hline
+Lớp con TV2 chạy qua khung kiểu cha, và ngược lại & Có hai khung & Bên dưới \\ \hline
+Không dùng kiểm tra kiểu thay đa hình & Bên gọi chỉ gọi phương thức của lớp cha & \cd{src/\allowbreak{}tv2/\allowbreak{}services/\allowbreak{}reports.\allowbreak{}py} \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{Bất biến}
+
+Lớp miền kiểm tra dữ liệu trong \cd{\_\allowbreak{}\_\allowbreak{}init\_\allowbreak{}\_}, sau đó không cho gán lại. Vì vậy đối tượng hợp lệ lúc tạo thì hợp lệ mãi.
+
+\canCho{5.5cm}
+\codeFile{immutable}{Bộ trang trí chặn gán lại và chặn xóa thuộc tính}
+
+\canCho{4.9cm}
+\codeFile{capacity}{Lớp miền ngắn gọn dùng bất biến đó}
+
+\canCho{2.7cm}
+\par\addvspace{6pt}\noindent{\small\textbf{Kết quả chạy.} Thử ba thao tác với ClassCapacity(35)}\par\nopagebreak\vspace{-4pt}
+\begingroup\setstretch{1}\setlength{\parskip}{0pt}
+\begin{Console}
+ensure_room(34)   -> được
+ensure_room(35)   -> BusinessRuleViolation: Lớp sẽ vượt trần 35 trẻ.
+capacity.cap = 99 -> AttributeError: ClassCapacity.cap không được gán lại.
+\end{Console}
+\endgroup\par\addvspace{4pt}
+
+\canCho{8.4cm}
+\subsection{Bốn cây đa hình}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{40mm}|Y|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Lớp cha} & \textbf{Lớp con TV1} & \textbf{Lớp con TV2} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Các cây kế thừa chính}\label{tbl:cay}\\
+\endlastfoot
+\cd{Approval\allowbreak{}Workflow} & \cd{Placement\allowbreak{}Approval}, \cd{Adjustment\allowbreak{}Approval}, \cd{Intake\allowbreak{}Approval} và 5 lớp khác, tổng 8 & \cd{Pickup\allowbreak{}Approval}, \cd{Bill\allowbreak{}Approval}, \cd{Voucher\allowbreak{}Approval}, \cd{Report\allowbreak{}Approval} và 4 lớp khác, tổng 8 \\ \hline
+\cd{Report\allowbreak{}Metric} & \cd{Class\allowbreak{}Size\allowbreak{}Metric}, \cd{Attendance\allowbreak{}Metric}, \cd{Meal\allowbreak{}Metric} & \cd{Revenue\allowbreak{}Metric}, \cd{Debt\allowbreak{}Metric} \\ \hline
+\cd{Adjustment\allowbreak{}Voucher} &  & \cd{Charge\allowbreak{}Adjustment}, \cd{Receipt\allowbreak{}Correction}, \cd{Credit\allowbreak{}Refund}, \cd{Withdrawal\allowbreak{}Refund} \\ \hline
+\cd{Table\allowbreak{}Exporter} & \cd{Csv\allowbreak{}Exporter}, \cd{Xlsx\allowbreak{}Exporter} (dùng chung) &  \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{LSP xuyên phân hệ}
+
+\cd{Report\allowbreak{}Freshness} của TV2 giữ một từ điển \cd{Report\allowbreak{}Metric} và gọi \cd{calculate}. Đối tượng thật có thể là lớp của TV1. Bên gọi không kiểm tra kiểu và không ép kiểu.
+
+\canCho{6.9cm}
+\codeFile{metric}{Hợp đồng chỉ tiêu báo cáo mà lớp của cả hai phân hệ phải giữ}
+
+\canCho{4.6cm}
+\codeFile{refresh}{TV2 gọi chỉ tiêu qua kiểu cha}
+
+Chiều còn lại: khung duyệt chung chạy \cd{Report\allowbreak{}Approval} của TV2 và \cd{Placement\allowbreak{}Approval} của TV1 bằng cùng một hàm \cd{decide}. Test \cd{test\_\allowbreak{}guards} chạy khung này với một lớp con giả.
+
+\canCho{7.6cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 4.4}\label{tbl:kc44}\\
+\endlastfoot
+A→B & Test \cd{test\_\allowbreak{}domain\_\allowbreak{}guards.\allowbreak{}py} quét mọi lớp miền: có thuộc tính công khai gán trong \cd{\_\allowbreak{}\_\allowbreak{}init\_\allowbreak{}\_} thì phải là lớp bất biến. \\ \hline
+B→A & Truyền \cd{Revenue\allowbreak{}Metric} (TV2) và \cd{Class\allowbreak{}Size\allowbreak{}Metric} (TV1) vào cùng \cd{Report\allowbreak{}Freshness.\allowbreak{}diff}, cả hai trả \cd{Metric\allowbreak{}Result}. \\ \hline
+Δ & Dữ liệu sai từ TV2 không phá bất biến của TV1: \cd{Attendance\allowbreak{}Evaluator} chỉ đọc lượt đón. Lượt đón của trẻ không thuộc lớp trong ngày bị chặn trước khi ghi. \\ \hline
+Lưu ý & Hợp đồng LSP của chứng từ ghi ngay trong lớp cha: \cd{validate} chỉ báo lỗi, \cd{post} chỉ ghi qua \cd{Ledger}. \\ \hline
+\end{xltabular}}
+
+Điểm chưa trọn: Python không có từ khóa \cd{private}. Trạng thái bên trong dùng tên bắt đầu bằng gạch dưới, chỉ là quy ước. Khung chung nằm ở \cd{shared}, không nằm trong TV1, nên yêu cầu “lớp con TV2 chạy qua khung của TV1” được thể hiện bằng khung của phần chung. Ngoài ra \cd{Adjustment\allowbreak{}Voucher.\allowbreak{}validate} còn so tên loại chứng từ ở hai điều kiện, nên chuyển hai điều kiện này xuống lớp con.
+
+\label{end:4.4}
+\canCho{8.2cm}
+\section{SOLID và hợp đồng giữa hai phân hệ}\label{sec:4.5}
+\mucdanhgia{A}{0,500}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 4.5: ngưỡng của phiếu và kết quả}\label{tbl:nguong45}\\
+\endlastfoot
+Giao tiếp 100\% qua interface hoặc event & 15 hợp đồng, 1 loại sự kiện & \cd{src/\allowbreak{}shared/\allowbreak{}contracts.\allowbreak{}py}, \cd{events.\allowbreak{}py} \\ \hline
+Tiêm qua hàm khởi tạo & Mọi dịch vụ & \cd{src/\allowbreak{}app.\allowbreak{}py} \\ \hline
+Không truy vấn bảng nội bộ của bạn & 0 câu, 14 view công bố thay thế & \cd{tests/\allowbreak{}test\_\allowbreak{}architecture.\allowbreak{}py} \\ \hline
+Không có lớp quá lớn, interface quá rộng & Lớp dịch vụ lớn nhất 355 dòng. Hợp đồng chia nhỏ & Bảng \ref{tbl:hopdong} \\ \hline
+\end{xltabular}}
+
+\canCho{12.4cm}
+\subsection{Hợp đồng}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{44mm}|P{14mm}|Y|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Hợp đồng} & \textbf{Bên cài} & \textbf{Lớp cài đặt} & \textbf{Bên dùng} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Các hợp đồng giữa hai phân hệ}\label{tbl:hopdong}\\
+\endlastfoot
+\cd{Account\allowbreak{}Directory}, \cd{Grant\allowbreak{}Query} & TV1 & \cd{Account\allowbreak{}Repository} & Ngữ cảnh người dùng \\ \hline
+\cd{Enrollment\allowbreak{}Query} & TV1 & \cd{Enrollment\allowbreak{}Directory} & Đón trả, phân công, học phí, báo cáo \\ \hline
+\cd{Attendance\allowbreak{}Recorder} & TV1 & \cd{Attendance\allowbreak{}Service} & Đón trả \\ \hline
+\cd{Attendance\allowbreak{}Query} & TV1 & \cd{Attendance\allowbreak{}Service} & Học phí, đón trả \\ \hline
+\cd{Custody\allowbreak{}Query} & TV1 & \cd{Child\allowbreak{}Repository} & Đón trả \\ \hline
+\cd{Catalog\allowbreak{}Query} & TV1 & \cd{Catalog\allowbreak{}Repository} & Học phí, báo cáo \\ \hline
+\cd{Class\allowbreak{}Opening\allowbreak{}Recorder} & TV1 & \cd{Opening\allowbreak{}Service} & Phân công \\ \hline
+\cd{Trip\allowbreak{}Query} & TV2 & \cd{Handoff\allowbreak{}Repository} & Chuyên cần, suất ăn, hồ sơ trẻ \\ \hline
+\cd{Staff\allowbreak{}Directory} & TV2 & \cd{Staff\allowbreak{}Repository} & Tài khoản, đăng nhập \\ \hline
+\cd{Teaching\allowbreak{}Scope}, \cd{Homeroom\allowbreak{}Query} & TV2 & \cd{Schedule\allowbreak{}Repository} & Ngữ cảnh người dùng, mở lớp \\ \hline
+\cd{Homeroom\allowbreak{}Planner} & TV2 & \cd{Schedule\allowbreak{}Service} & Mở lớp \\ \hline
+\cd{Fee\allowbreak{}Usage\allowbreak{}Query} & TV2 & \cd{Billing\allowbreak{}Repository} & Danh mục, cấu hình mốc giờ \\ \hline
+\cd{Report\allowbreak{}Metric} & Cả hai & Năm lớp chỉ tiêu & Báo cáo \\ \hline
+\end{xltabular}}
+
+\cd{Attendance\allowbreak{}Service} cài hai hợp đồng hẹp thay vì một hợp đồng rộng. Đón trả chỉ thấy phần ghi, học phí chỉ thấy phần đọc. Đây là ISP.
+
+\canCho{6.6cm}
+\codeFile{recorder}{Hợp đồng hẹp mà đón trả của TV2 dùng để báo sang chuyên cần của TV1}
+
+\canCho{3.4cm}
+\subsection{Gốc ghép nối}
+
+\cd{App\allowbreak{}Scope} là nơi duy nhất biết lớp cụ thể của cả hai phân hệ. Mỗi dịch vụ nhận hợp đồng qua tham số.
+
+\canCho{6.6cm}
+\codeFile{scope}{Trích \cd{App\allowbreak{}Scope}: tạo dịch vụ TV2 và tiêm hợp đồng của TV1}
+
+\canCho{7.7cm}
+\subsection{Nguyên lý SOLID trong dự án}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{14mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Nguyên lý} & \textbf{Nơi thể hiện} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Năm nguyên lý và nơi thể hiện}\label{tbl:solid}\\
+\endlastfoot
+SRP & Domain giữ quy tắc, services điều phối, data giữ SQL. \cd{Payment\allowbreak{}Allocator} chỉ phân bổ tiền, \cd{Credit\allowbreak{}Keeper} chỉ lo dư có \\ \hline
+OCP & Thêm loại chứng từ, loại tệp xuất hoặc chỉ tiêu bằng lớp mới, xem mục \ref{sec:4.6} \\ \hline
+LSP & Năm lớp chỉ tiêu thay nhau được trong \cd{Report\allowbreak{}Freshness} \\ \hline
+ISP & 15 hợp đồng nhỏ, mỗi bên chỉ nhận phần cần \\ \hline
+DIP & Dịch vụ phụ thuộc lớp trừu tượng. \cd{Ledger} khai báo trong domain, \cd{Payment\allowbreak{}Repository} cài \\ \hline
+\end{xltabular}}
+
+\canCho{8.0cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 4.5}\label{tbl:kc45}\\
+\endlastfoot
+A→B & Trong \cd{src/\allowbreak{}tv1} không có lệnh tạo đối tượng của lớp TV2, và ngược lại. Lớp cụ thể chỉ được tạo ở \cd{src/\allowbreak{}app.\allowbreak{}py}. \\ \hline
+B→A & Hàm khởi tạo \cd{Handoff\allowbreak{}Service} nhận \cd{enrollment}, \cd{custody}, \cd{attendance}. Unit test truyền \cd{create\_\allowbreak{}autospec} của các hợp đồng này. \\ \hline
+Δ & Đổi cách lưu lượt đón trong \cd{Handoff\allowbreak{}Repository}: TV1 không phải sửa, miễn \cd{Trip\allowbreak{}Query} giữ nguyên. \cd{test\_\allowbreak{}cross\_\allowbreak{}contracts.\allowbreak{}py} có 8 test kiểm hợp đồng trên CSDL thật. \\ \hline
+Lưu ý & Màn hình đọc dữ liệu phân hệ kia qua 14 view \cd{XEM\_\allowbreak{}.\allowbreak{}.\allowbreak{}.} do bên sở hữu công bố, không đọc bảng nội bộ. \\ \hline
+\end{xltabular}}
+
+Điểm cần giảng viên xác nhận: view công bố là hợp đồng ở mức CSDL, không phải interface trong mã. Nhóm chọn cách này để mỗi bảng trên màn hình chỉ cần một câu truy vấn. Nếu giảng viên chỉ chấp nhận interface, mức của tiêu chí này cần hạ xuống B.
+
+\label{end:4.5}
+\canCho{7.3cm}
+\section{Mẫu thiết kế GoF và mở rộng OCP}\label{sec:4.6}
+\mucdanhgia{B}{0,375}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 4.6: ngưỡng của phiếu và kết quả}\label{tbl:nguong46}\\
+\endlastfoot
+≥ 3 mẫu GoF, ≥ 2 nhóm & 6 mẫu ở ba nhóm & Bảng \ref{tbl:gof} \\ \hline
+Mỗi thành viên ≥ 1 mẫu & Có & Bảng \ref{tbl:gof} \\ \hline
+≥ 1 mẫu nối hai phân hệ & Observer, Strategy, Template Method & Hình \ref{fig:mau} \\ \hline
+Thêm lớp mới không sửa mã cũ & Đã thử với 3 lớp & Bên dưới \\ \hline
+\end{xltabular}}
+
+\hinhtikz{mau.tex}{Ba mẫu thiết kế nối hai phân hệ: khung duyệt, chỉ tiêu báo cáo và sự kiện nguồn đổi}{fig:mau}
+
+\canCho{10.0cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{27mm}|P{20mm}|Y|P{32mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Mẫu} & \textbf{Nhóm} & \textbf{Vai trò và lớp} & \textbf{Dùng ở} \\
+\hline
+\endhead
+\multicolumn{4}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Các mẫu GoF, vai trò và nơi dùng}\label{tbl:gof}\\
+\endlastfoot
+Template Method & Hành vi & AbstractClass: \cd{Approval\allowbreak{}Workflow}. ConcreteClass: 16 lớp duyệt & TV1, TV2 \\ \hline
+Observer & Hành vi & Subject: \cd{Event\allowbreak{}Bus}. Observer: \cd{Report\allowbreak{}Freshness}. Bên phát: \cd{Attendance\allowbreak{}Service}, \cd{Placement\allowbreak{}Service}, \cd{Payment\allowbreak{}Service} và các dịch vụ khác & Cầu nối TV1–TV2 \\ \hline
+Strategy & Hành vi & Strategy: \cd{Report\allowbreak{}Metric}. Context: \cd{Report\allowbreak{}Service}, \cd{Report\allowbreak{}Freshness} & Cầu nối TV1–TV2 \\ \hline
+Command & Hành vi & Command: \cd{Action\allowbreak{}Spec}. Invoker: \cd{Application.\allowbreak{}run\_\allowbreak{}action}. Receiver: các dịch vụ & Chung \\ \hline
+Factory Method, biến thể đăng ký & Tạo dựng & Creator: \cd{Voucher\allowbreak{}Factory}, \cd{Exporter\allowbreak{}Factory}. Product: \cd{Adjustment\allowbreak{}Voucher}, \cd{Table\allowbreak{}Exporter} & TV2, chung \\ \hline
+Adapter & Cấu trúc & Target: \cd{Enrollment\allowbreak{}Query}. Adapter: \cd{Enrollment\allowbreak{}Directory}. Adaptee: kho xếp lớp và lịch nghỉ & TV1 cài, TV2 dùng \\ \hline
+\end{xltabular}}
+
+\cd{Voucher\allowbreak{}Factory} chọn lớp theo bảng đăng ký, không phải Factory Method nguyên bản với lớp Creator con. Nhóm ghi rõ để không gọi sai tên mẫu.
+
+\canCho{6.0cm}
+\codeFile{approval}{Template Method: thứ tự duyệt cố định, lớp con chỉ cài bước móc}
+
+\canCho{4.9cm}
+\codeFile{publish}{Observer: phát sự kiện trong cùng giao dịch}
+
+\canCho{8.1cm}
+\codeFile{factory}{Đăng ký loại chứng từ mới mà không sửa lớp cũ}
+
+\canCho{3.4cm}
+\subsection{Thử mở rộng}
+
+Nhóm viết ba lớp mới trong một tệp ngoài \cd{src/}, không sửa dòng nào của mã cũ, rồi chạy:
+
+\canCho{3.0cm}
+\par\addvspace{6pt}\noindent{\small\textbf{Kết quả chạy.} Ba lớp mới: JsonExporter, RoundingWaiver, AbsentMetric}\par\nopagebreak\vspace{-4pt}
+\begingroup\setstretch{1}\setlength{\parskip}{0pt}
+\begin{Console}
+ExporterFactory.create("json")  -> [{"Mã": "HS-01", "Họ tên": "Bé Ngân"}]
+VoucherFactory.kinds()          -> ('Điều chỉnh khoản', 'Sửa biên lai', 'Hoàn số dư có',
+                                    'Hoàn chênh lệch thôi học', 'Xóa nợ lẻ')
+ReportFreshness.diff(...)       -> chỉ tiêu VANG: giá trị cũ 8, giá trị hiện tại 9
+\end{Console}
+\endgroup\par\addvspace{4pt}
+
+Khi vấn đáp, TV1 có thể thêm một chỉ tiêu báo cáo, TV2 thêm một loại chứng từ. Lưu ý một giới hạn: muốn chỉ tiêu mới hiện trên giao diện thì phải đăng ký thêm ở \cd{App\allowbreak{}Scope} và danh sách loại báo cáo. Đây là phần ghép nối, không phải sửa lớp cũ.
+
+\canCho{7.6cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 4.6}\label{tbl:kc46}\\
+\endlastfoot
+A→B & Đổi hành vi lúc chạy: cùng một nút duyệt, \cd{before\_\allowbreak{}approve} và \cd{after\_\allowbreak{}decision} khác nhau theo loại bản ghi. \\ \hline
+B→A & TV1 gọi được vai trò trong mẫu của TV2 và ngược lại, theo bảng \ref{tbl:gof}. \\ \hline
+Live OCP & TV1 thêm một \cd{Report\allowbreak{}Metric}, TV2 thêm một \cd{Adjustment\allowbreak{}Voucher} rồi gọi \cd{register}. \\ \hline
+W & Observer giữ hai phân hệ tách nhau, nhưng luồng gọi khó lần theo hơn và lỗi ở bên nhận làm hoàn tác cả thao tác gốc. Nhóm chấp nhận vì cần số liệu và cờ báo cáo luôn khớp nhau. \\ \hline
+\end{xltabular}}
+
+Điểm chưa trọn: phần tự thêm lớp trong 2 đến 3 phút chỉ chứng minh được tại buổi vấn đáp, nên nhóm chọn mức B.
+
+\label{end:4.6}
+\end{document}

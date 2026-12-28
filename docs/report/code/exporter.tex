@@ -1,0 +1,17 @@
+\noindent{\footnotesize\ttfamily src/infrastructure/exporters.py, dòng 33--46}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=33,stepnumber=1,numbers=left]
+\PY{k}{class}\PY{+w}{ }\PY{n+nc}{TableExporter}\PY{p}{(}\PY{n}{ABC}\PY{p}{)}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Hợp đồng: nhận tiêu đề, danh sách cột (khóa, nhãn) và các dòng dict; trả về bytes.\PYZdq{}\PYZdq{}\PYZdq{}}
+
+    \PY{n}{extension} \PY{o}{=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}
+    \PY{n}{content\PYZus{}type} \PY{o}{=} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{\PYZdq{}}
+
+    \PY{k}{def}\PY{+w}{ }\PY{n+nf}{export}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{title}\PY{p}{,} \PY{n}{columns}\PY{p}{,} \PY{n}{rows}\PY{p}{)}\PY{p}{:}
+        \PY{k}{if} \PY{o+ow}{not} \PY{n}{columns}\PY{p}{:}
+            \PY{k}{raise} \PY{n}{ValidationError}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Bảng không có cột để xuất.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+        \PY{k}{return} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{render}\PY{p}{(}\PY{n}{title}\PY{p}{,} \PY{n}{columns}\PY{p}{,} \PY{n}{rows}\PY{p}{)}
+
+    \PY{n+nd}{@abstractmethod}
+    \PY{k}{def}\PY{+w}{ }\PY{n+nf}{render}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{title}\PY{p}{,} \PY{n}{columns}\PY{p}{,} \PY{n}{rows}\PY{p}{)}\PY{p}{:}
+\PY{+w}{        }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Sinh nội dung tệp.\PYZdq{}\PYZdq{}\PYZdq{}}
+\end{Verbatim}

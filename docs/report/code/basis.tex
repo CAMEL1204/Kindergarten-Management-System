@@ -1,0 +1,9 @@
+\noindent{\footnotesize\ttfamily src/tv2/domain/handoff.py, dòng 40--45}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=40,stepnumber=1,numbers=left]
+\PY{k}{def}\PY{+w}{ }\PY{n+nf}{ensure\PYZus{}basis}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{arrival}\PY{p}{,} \PY{n}{guardian}\PY{p}{,} \PY{n}{authorization}\PY{p}{,} \PY{n}{request}\PY{p}{)}\PY{p}{:}
+    \PY{k}{if} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{kind} \PY{o}{==} \PY{n}{DEPARTURE}\PY{p}{:}
+        \PY{n}{rule}\PY{p}{(}\PY{n}{arrival} \PY{o+ow}{and} \PY{n}{arrival}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{luc\PYZus{}thuc\PYZus{}te}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{\PYZlt{}} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{stamp}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Cần lượt đón trước giờ trả.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+        \PY{n}{rule}\PY{p}{(}\PY{n+nb}{sum}\PY{p}{(}\PY{n+nb}{bool}\PY{p}{(}\PY{n}{k}\PY{p}{)} \PY{k}{for} \PY{n}{k} \PY{o+ow}{in} \PY{p}{(}\PY{n}{guardian}\PY{p}{,} \PY{n}{authorization}\PY{p}{,} \PY{n}{request}\PY{p}{)}\PY{p}{)} \PY{o}{==} \PY{l+m+mi}{1}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Chọn đúng một căn cứ trả.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+    \PY{k}{else}\PY{p}{:}
+        \PY{n}{rule}\PY{p}{(}\PY{o+ow}{not} \PY{n}{authorization} \PY{o+ow}{and} \PY{o+ow}{not} \PY{n}{request}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Lượt đón chỉ chọn giám hộ nếu có.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+\end{Verbatim}

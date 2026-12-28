@@ -1,0 +1,11 @@
+\noindent{\footnotesize\ttfamily src/shared/events.py, dòng 39--46}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=39,stepnumber=1,numbers=left]
+\PY{k}{def}\PY{+w}{ }\PY{n+nf}{publish}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{event}\PY{p}{)}\PY{p}{:}
+    \PY{k}{if} \PY{o+ow}{not} \PY{n+nb}{isinstance}\PY{p}{(}\PY{n}{event}\PY{p}{,} \PY{n}{DomainEvent}\PY{p}{)}\PY{p}{:}
+        \PY{k}{raise} \PY{n+ne}{TypeError}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Chỉ phát đối tượng DomainEvent.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+    \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{published}\PY{o}{.}\PY{n}{append}\PY{p}{(}\PY{n}{event}\PY{p}{)}
+    \PY{k}{for} \PY{n}{event\PYZus{}type}\PY{p}{,} \PY{n}{handlers} \PY{o+ow}{in} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{\PYZus{}handlers}\PY{o}{.}\PY{n}{items}\PY{p}{(}\PY{p}{)}\PY{p}{:}
+        \PY{k}{if} \PY{n+nb}{isinstance}\PY{p}{(}\PY{n}{event}\PY{p}{,} \PY{n}{event\PYZus{}type}\PY{p}{)}\PY{p}{:}
+            \PY{k}{for} \PY{n}{handler} \PY{o+ow}{in} \PY{n+nb}{list}\PY{p}{(}\PY{n}{handlers}\PY{p}{)}\PY{p}{:}
+                \PY{n}{handler}\PY{p}{(}\PY{n}{event}\PY{p}{)}
+\end{Verbatim}

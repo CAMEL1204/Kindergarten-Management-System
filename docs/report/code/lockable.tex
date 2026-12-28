@@ -1,0 +1,6 @@
+\noindent{\footnotesize\ttfamily src/tv1/domain/attendance.py, dòng 181--183}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=181,stepnumber=1,numbers=left]
+\PY{k}{def}\PY{+w}{ }\PY{n+nf}{ensure\PYZus{}lockable}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{)}\PY{p}{:}
+    \PY{n}{rule}\PY{p}{(}\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{hour} \PY{o}{\PYZgt{}}\PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{config}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{khoa\PYZus{}ngay}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o+ow}{and} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{day\PYZus{}row}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{trang\PYZus{}thai}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{==} \PY{n}{OPEN}\PY{p}{,}
+         \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Ngày đã khóa hoặc chưa tới mốc khóa.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+\end{Verbatim}

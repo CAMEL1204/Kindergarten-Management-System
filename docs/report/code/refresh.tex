@@ -1,0 +1,10 @@
+\noindent{\footnotesize\ttfamily src/tv2/services/reports.py, dòng 35--41}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=35,stepnumber=1,numbers=left]
+\PY{k}{def}\PY{+w}{ }\PY{n+nf}{refresh}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{event}\PY{o}{=}\PY{k+kc}{None}\PY{p}{)}\PY{p}{:}
+    \PY{k}{for} \PY{n}{snapshot} \PY{o+ow}{in} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{reports}\PY{o}{.}\PY{n}{snapshots}\PY{p}{(}\PY{p}{)}\PY{p}{:}
+        \PY{k}{if} \PY{n}{snapshot}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{trang\PYZus{}thai}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{==} \PY{n}{APPROVED} \PY{o+ow}{and} \PY{n}{SnapshotDiff}\PY{o}{.}\PY{n}{is\PYZus{}stale}\PY{p}{(}\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{diff}\PY{p}{(}\PY{n}{snapshot}\PY{p}{)}\PY{p}{)}\PY{p}{:}
+            \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{reports}\PY{o}{.}\PY{n}{update\PYZus{}version}\PY{p}{(}\PY{n}{snapshot}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{phien}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{,} \PY{n}{trang\PYZus{}thai}\PY{o}{=}\PY{n}{NEEDS\PYZus{}UPDATE}\PY{p}{)}
+
+\PY{k}{def}\PY{+w}{ }\PY{n+nf}{subscribe}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{events}\PY{p}{)}\PY{p}{:}
+    \PY{n}{events}\PY{o}{.}\PY{n}{subscribe}\PY{p}{(}\PY{n}{SourceDataChanged}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{refresh}\PY{p}{)}
+\end{Verbatim}

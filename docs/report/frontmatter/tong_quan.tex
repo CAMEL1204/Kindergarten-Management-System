@@ -1,0 +1,37 @@
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\chapter*{Tổng quan đề tài và cách đọc báo cáo}
+\phantomsection\addcontentsline{toc}{chapter}{TỔNG QUAN ĐỀ TÀI VÀ CÁCH ĐỌC BÁO CÁO}
+\markboth{Tổng quan đề tài}{}
+
+\textbf{Bài toán.} Hệ thống phục vụ một trường mầm non giả định, tên Trường Mầm non Hoa Hướng Dương, có 5 lớp và 135 trẻ trong kịch bản khảo sát. Quy trình, biểu mẫu và số liệu là mô phỏng. Nhóm chưa khảo sát trực tiếp tại một trường thật. Giảng viên cho phép dùng biểu mẫu mô phỏng thay biểu mẫu thu tại cơ sở.
+
+\textbf{Người dùng.} Hiệu trưởng, phó hiệu trưởng chuyên môn, văn phòng, giáo viên, kế toán và bộ phận bếp. Ngoài ra có năm quyền cấp thêm theo lớp và thời hạn: trực đón trả, duyệt nhận trẻ hộ, duyệt hủy lượt trả, duyệt chuyên cần, duyệt thực đơn.
+
+\textbf{Phân chia hai phân hệ.} Mỗi thành viên phụ trách trọn một phân hệ, từ khảo sát tới kiểm thử.
+
+\canCho{5.3cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{27mm}|Y|P{42mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Thành viên} & \textbf{Nghiệp vụ phụ trách} & \textbf{Màn hình} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Phạm vi của hai thành viên}\label{tbl:phan-he}\\
+\endlastfoot
+\textbf{TV1} Mai Đức Hiếu\newline 202418896 & Nền tảng tài khoản, danh mục, cấu hình. Hồ sơ trẻ, xếp lớp, điểm danh, thực đơn và suất ăn & MH-01, 02, 03, 04, 05, 09, 10, 11 \\ \hline
+\textbf{TV2} Phạm Anh Phú\newline 202418960 & Nhân sự, phân công giáo viên, học phí, đón trả trẻ, báo cáo & MH-06, 07, 08, 12, 13, 14 \\ \hline
+\end{xltabular}}
+
+\textbf{Nền tảng kỹ thuật.} Máy chủ viết bằng Python, chỉ dùng thư viện chuẩn. Dữ liệu lưu trong SQLite. Giao diện là HTML, CSS và JavaScript thuần, gọi máy chủ qua API JSON. Người chấm không cần cài thêm gói nào để chạy hệ thống.
+
+\begin{figure}[H]\centering\includegraphics[width=0.92\linewidth,keepaspectratio]{figures/mh-08-danh-sach.png}\caption{Màn hình Quản lý giao nhận trẻ (MH-08), nơi lượt đón của TV2 tạo kết quả chuyên cần của TV1}\label{fig:mh08}\end{figure}
+
+\textbf{Quy ước trong báo cáo.} \cd{QT-\allowbreak{}DD-\allowbreak{}03} là mã quy tắc nghiệp vụ, \cd{UC-\allowbreak{}08} là mã ca sử dụng, \cd{MH-\allowbreak{}08} là mã màn hình, \cd{F1.\allowbreak{}3} là nhánh chức năng. Đường dẫn tệp tính từ thư mục gốc của kho mã. Trong các hình, màu xanh dương là phần của TV1, xanh lá là phần của TV2, vàng là lõi dùng chung. Mã nguồn in trong báo cáo được trích tự động từ kho, số ở lề trái là số dòng thật trong tệp.
+
+\textbf{Cách mỗi mục trả lời phiếu.} Mỗi mục mở đầu bằng mức nhóm tự đánh giá và bảng so ngưỡng của phiếu với kết quả thực tế. Phần giữa là minh chứng. Cuối mục là bảng kiểm chứng hai chiều, theo các cột K đến N của phiếu: A→B (từ mô hình sang mã), B→A (từ mã về mô hình), Δ (thử thay đổi), W (đánh đổi) và Live (thao tác trực tiếp).
+
+\textbf{Thời điểm đo.} Mọi số liệu đo lại ngày 28/12/2026 tại commit \cd{768a714}, trên Windows 11, Python 3.11. Kết quả chạy đầy đủ nằm ở chương V.
+\end{document}

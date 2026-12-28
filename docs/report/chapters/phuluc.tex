@@ -1,0 +1,266 @@
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\begingroup
+\newcommand{\PLstart}[2]{%
+  \clearpage
+  \chapter*{Phụ lục #1. #2}%
+  \phantomsection
+  \addcontentsline{toc}{chapter}{Phụ lục #1. #2}%
+  \datDauTrang{Phụ lục #1. #2}%
+  \setcounter{table}{0}%
+  \setcounter{figure}{0}%
+  \renewcommand{\thetable}{#1.\arabic{table}}%
+  \renewcommand{\thefigure}{#1.\arabic{figure}}%
+  \renewcommand{\theHtable}{appendix.#1.\arabic{table}}%
+  \renewcommand{\theHfigure}{appendix.#1.\arabic{figure}}}
+
+\PLstart{A}{Phân công công việc}
+
+Mỗi thành viên phụ trách trọn một phân hệ, từ khảo sát tới kiểm thử. Không chia theo kiểu một người viết mã, một người viết tài liệu.
+
+\canCho{8.5cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{30mm}|Y|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Phần việc} & \textbf{TV1 Mai Đức Hiếu} & \textbf{TV2 Phạm Anh Phú} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Phân công công việc của nhóm}\label{tab:assignment}\\
+\endlastfoot
+Khảo sát & NV01 hồ sơ trẻ, NV02 xếp lớp, NV03 điểm danh, NV07 suất ăn & NV04 nhân sự, NV05 phân công, NV06 học phí, NV08 đón trả, NV09 báo cáo \\ \hline
+Ca sử dụng & UC-01 đến UC-03, UC-11 đến UC-18 & UC-04 đến UC-10 \\ \hline
+Màn hình & MH-01, 02, 03, 04, 05, 09, 10, 11 & MH-06, 07, 08, 12, 13, 14 \\ \hline
+CSDL & 31 bảng & 29 bảng \\ \hline
+Mã nguồn chính & \cd{src/\allowbreak{}tv1}, khung giao diện \cd{prototype/\allowbreak{}shared} & \cd{src/\allowbreak{}tv2}, sửa lỗi và kiểm thử toàn hệ thống \\ \hline
+Sơ đồ hành vi & HV-03, HV-04, HV-05 & HV-01, HV-02, HV-06 \\ \hline
+Ca kiểm thử trong ma trận & 26 ca đơn vị, 4 ca tích hợp & 25 ca đơn vị, 4 ca tích hợp \\ \hline
+Tỷ lệ dòng \cd{src/} theo git blame & 42\% & 58\% \\ \hline
+\end{xltabular}}
+
+Hai ca tích hợp TC-LN-09 và TC-LN-10 do cả hai người cùng phụ trách.
+
+\PLstart{B}{Thuật ngữ và từ viết tắt}
+
+\canCho{5.0cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{28mm}|P{50mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Viết tắt} & \textbf{Đầy đủ} & \textbf{Nghĩa} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Danh mục thuật ngữ và từ viết tắt}\label{tab:pl-terms}\\
+\endlastfoot
+ACID & Atomicity, Consistency, Isolation, Durability & Bốn tính chất của giao dịch CSDL \\ \hline
+API & Application Programming Interface & Giao diện để giao diện web gọi máy chủ \\ \hline
+BFD & Business Function Diagram & Biểu đồ phân rã chức năng \\ \hline
+BVA, EP & Boundary Value Analysis, Equivalence Partitioning & Phân tích biên, phân vùng tương đương \\ \hline
+DIP, ISP & Dependency Inversion, Interface Segregation & Hai nguyên lý trong SOLID \\ \hline
+ERD & Entity Relationship Diagram & Sơ đồ thực thể liên kết \\ \hline
+GoF & Gang of Four & Nhóm tác giả sách mẫu thiết kế \\ \hline
+HV &  & Mã sơ đồ hành vi trong báo cáo \\ \hline
+LSP, OCP, SRP & Liskov Substitution, Open/Closed, Single Responsibility & Ba nguyên lý trong SOLID \\ \hline
+MH, NV, UC &  & Mã màn hình, mã nghiệp vụ, mã ca sử dụng \\ \hline
+QT, YC &  & Mã quy tắc nghiệp vụ, mã yêu cầu \\ \hline
+RBAC & Role-Based Access Control & Phân quyền theo vai trò \\ \hline
+Lượt đón &  & Lần nhận trẻ vào buổi sáng, chỉ dùng cho buổi sáng \\ \hline
+Bàn giao &  & Ảnh chụp số trẻ có mặt lúc 08:30, dùng để báo bếp \\ \hline
+Khóa ngày &  & Mốc 09:00, sau đó đổi kết quả phải lập đề nghị \\ \hline
+Báo nghỉ &  & Phụ huynh báo trẻ vắng, là căn cứ để giáo viên kết luận \\ \hline
+Dư có &  & Tiền phụ huynh nộp thừa, trừ vào bảng phải thu sau \\ \hline
+Phiên &  & Một phiên bản của báo cáo, không sửa được sau khi gửi \\ \hline
+\end{xltabular}}
+
+\PLstart{C}{Truy vết chức năng và ca sử dụng}
+
+\canCho{5.0cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{14mm}|Y|P{14mm}|P{24mm}|P{10mm}|P{34mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Mã khảo sát} & \textbf{Chức năng} & \textbf{Màn hình} & \textbf{Ca sử dụng} & \textbf{TV} & \textbf{Dịch vụ} \\
+\hline
+\endhead
+\multicolumn{6}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Bốn mươi ba chức năng chi tiết, màn hình, ca sử dụng và dịch vụ}\label{tab:truyvet43}\\
+\endlastfoot
+F1.0.1 & Quản lý tài khoản, vai trò và phân quyền trực & MH-01 & UC-01 & TV1 & \cd{Account\allowbreak{}Service} \\ \hline
+F1.0.2 & Quản lý danh mục dùng chung & MH-02 & UC-02 & TV1 & \cd{Catalog\allowbreak{}Service} \\ \hline
+F1.0.3 & Cấu hình khung giờ vận hành, bữa ăn và mốc chốt & MH-03 & UC-03 & TV1 & \cd{Operating\allowbreak{}Service} \\ \hline
+F1.1.1 & Tiếp nhận, đối chiếu trùng và duyệt hồ sơ trẻ & MH-04 & UC-11 & TV1 & \cd{Child\allowbreak{}Service} \\ \hline
+F1.1.2 & Theo dõi bổ sung giấy tờ và bàn giao danh sách chờ xếp lớp & MH-04 & UC-11 & TV1 & \cd{Child\allowbreak{}Service} \\ \hline
+F1.1.3 & Cập nhật thông tin nhân thân, giám hộ chính và lịch sử hồ sơ & MH-04 & UC-16 & TV1 & \cd{Child\allowbreak{}Service} \\ \hline
+F1.1.4 & Quản lý ủy quyền cố định nhận trẻ & MH-04 & UC-16 & TV1 & \cd{Child\allowbreak{}Service} \\ \hline
+F1.1.5 & Đề nghị, ghi nhận và xác nhận lưu ý chăm sóc & MH-04 & UC-16 & TV1 & \cd{Child\allowbreak{}Service} \\ \hline
+F1.2.1 & Xếp lớp ban đầu và quản lý danh sách chờ & MH-05 & UC-17 & TV1 & \cd{Placement\allowbreak{}Service} \\ \hline
+F1.2.2 & Chuyển lớp và giữ lịch sử hai đầu & MH-05 & UC-12 & TV1 & \cd{Placement\allowbreak{}Service} \\ \hline
+F1.2.3 & Quản lý nghỉ dài ngày, bảo lưu, thôi học và quay lại & MH-05 & UC-17 & TV1 & \cd{Placement\allowbreak{}Service} \\ \hline
+F1.2.4 & Tra cứu danh sách theo ngày, đối chiếu hồi tố và tổng hợp sĩ số & MH-05 & UC-12, UC-17 & TV1 & \cd{Placement\allowbreak{}Service} \\ \hline
+F1.3.1 & Tạo bảng điểm danh và tự động ghi nhận nghỉ dài ngày & MH-09 & UC-13 & TV1 & \cd{Attendance\allowbreak{}Service} \\ \hline
+F1.3.2 & Tiếp nhận lượt đón/trả, xác minh vắng và chốt theo các mốc có hiệu lực (mặc định 07:30, 08:30, 09:00) & MH-09 & UC-13 & TV1 & \cd{Attendance\allowbreak{}Service} \\ \hline
+F1.3.3 & Đề nghị và duyệt điều chỉnh chuyên cần sau khóa & MH-09 & UC-14 & TV1 & \cd{Attendance\allowbreak{}Service} \\ \hline
+F1.3.4 & Tổng hợp, khóa kỳ và xuất chuyên cần & MH-09 & UC-13 & TV1 & \cd{Attendance\allowbreak{}Service} \\ \hline
+F1.4.1 & Lập hồ sơ nhân sự & MH-06 & UC-04 & TV2 & \cd{Staff\allowbreak{}Service} \\ \hline
+F1.4.2 & Quản lý bằng cấp, chứng chỉ, giấy tờ & MH-06 & UC-04 & TV2 & \cd{Staff\allowbreak{}Service} \\ \hline
+F1.4.3 & Ghi nhận biến động nhân sự & MH-06 & UC-04 & TV2 & \cd{Staff\allowbreak{}Service} \\ \hline
+F1.4.4 & Tra cứu và xuất danh sách nhân sự & MH-06 & UC-04 & TV2 & \cd{Staff\allowbreak{}Service} \\ \hline
+F1.5.1 & Lập phương án phân công & MH-07 & UC-05 & TV2 & \cd{Schedule\allowbreak{}Service} \\ \hline
+F1.5.2 & Duyệt phân công & MH-07 & UC-05 & TV2 & \cd{Schedule\allowbreak{}Service} \\ \hline
+F1.5.3 & Xử lý đơn nghỉ ngắn ngày và phân công dạy thay & MH-07 & UC-05 & TV2 & \cd{Schedule\allowbreak{}Service} \\ \hline
+F1.5.4 & Tra cứu lịch sử và tổng hợp ca & MH-07 & UC-05 & TV2 & \cd{Schedule\allowbreak{}Service} \\ \hline
+F1.6.1 & Quản lý biểu phí và miễn giảm & MH-02 & UC-02 & TV1 & \cd{Catalog\allowbreak{}Service} \\ \hline
+F1.6.2 & Lập bảng phải thu & MH-12 & UC-06 & TV2 & \cd{Billing\allowbreak{}Service} \\ \hline
+F1.6.3 & Thu tiền và in biên lai & MH-13 & UC-07 & TV2 & \cd{Payment\allowbreak{}Service} \\ \hline
+F1.6.4 & Điều chỉnh và hoàn tiền & MH-13 & UC-07 & TV2 & \cd{Payment\allowbreak{}Service} \\ \hline
+F1.6.5 & Theo dõi công nợ & MH-13 & UC-07 & TV2 & \cd{Payment\allowbreak{}Service} \\ \hline
+F1.7.1 & Lập và duyệt thực đơn theo ngày, bữa & MH-10 & UC-18 & TV1 & \cd{Menu\allowbreak{}Service} \\ \hline
+F1.7.2 & Thông báo thực đơn tuần, đối chiếu dị ứng và ghi lịch về sớm & MH-10 & UC-18 & TV1 & \cd{Menu\allowbreak{}Service} \\ \hline
+F1.7.3 & Chốt danh sách và số suất ăn theo bữa & MH-11 & UC-15 & TV1 & \cd{Meal\allowbreak{}Service} \\ \hline
+F1.7.4 & Điều chỉnh suất sau chốt và đối chiếu giao nhận & MH-11 & UC-15 & TV1 & \cd{Meal\allowbreak{}Service} \\ \hline
+F1.8.1 & Ghi nhận báo nghỉ & MH-08 & UC-08 & TV2 & \cd{Handoff\allowbreak{}Service} \\ \hline
+F1.8.2 & Đón trẻ và chuyển lượt đón sang NV03 & MH-08 & UC-08 & TV2 & \cd{Handoff\allowbreak{}Service} \\ \hline
+F1.8.3 & Xác minh và duyệt nhận trẻ hộ & MH-08 & UC-09 & TV2 & \cd{Handoff\allowbreak{}Service} \\ \hline
+F1.8.4 & Trả trẻ & MH-08 & UC-09 & TV2 & \cd{Handoff\allowbreak{}Service} \\ \hline
+F1.8.5 & Tra cứu đón trả & MH-08 & UC-08, UC-09 & TV2 & \cd{Handoff\allowbreak{}Service} \\ \hline
+F1.8.6 & Hủy lượt giao nhận ghi nhầm & MH-08 & UC-08, UC-09 & TV2 & \cd{Handoff\allowbreak{}Service} \\ \hline
+F1.9.1 & Lập và ghi chú báo cáo & MH-14 & UC-10 & TV2 & \cd{Report\allowbreak{}Service} \\ \hline
+F1.9.2 & Gửi báo cáo & MH-14 & UC-10 & TV2 & \cd{Report\allowbreak{}Service} \\ \hline
+F1.9.3 & Xem, phản hồi, duyệt & MH-14 & UC-10 & TV2 & \cd{Report\allowbreak{}Service} \\ \hline
+F1.9.4 & Tổng hợp toàn trường & MH-14 & UC-10 & TV2 & \cd{Report\allowbreak{}Service} \\ \hline
+\end{xltabular}}
+
+\hinhtikz{uc1.tex}{Ca sử dụng nhóm quản trị và danh mục}{fig:uc1}
+
+\hinhtikz{uc2.tex}{Ca sử dụng nhóm hồ sơ trẻ và xếp lớp}{fig:uc2}
+
+\hinhtikz{uc4.tex}{Ca sử dụng nhóm nhân sự, học phí và báo cáo}{fig:uc4}
+
+\PLstart{D}{Danh sách bảng và dữ liệu mẫu}
+
+Số dòng đếm ngay sau lệnh dựng CSDL. Cột khóa ngoại là số khóa ngoại khai báo trên bảng đó.
+
+\canCho{11.6cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|R{14mm}|R{14mm}|Y|R{14mm}|R{14mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Bảng} & \textbf{Số dòng} & \textbf{Khóa ngoại} & \textbf{Bảng} & \textbf{Số dòng} & \textbf{Khóa ngoại} \\
+\hline
+\endhead
+\multicolumn{6}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Ba mươi mốt bảng của TV1, tổng 717 dòng}\label{tab:bangtv1}\\
+\endlastfoot
+\cd{TAI\_\allowbreak{}KHOAN} & 8 & 1 & \cd{LUU\_\allowbreak{}Y} & 1 & 2 \\ \hline
+\cd{CAP\_\allowbreak{}QUYEN} & 9 & 3 & \cd{MIEN\_\allowbreak{}GIAM\_\allowbreak{}TRE} & 2 & 5 \\ \hline
+\cd{NHAT\_\allowbreak{}KY\_\allowbreak{}TAI\_\allowbreak{}KHOAN} & 1 & 2 & \cd{LICH\_\allowbreak{}SU\_\allowbreak{}XEP\_\allowbreak{}LOP} & 30 & 3 \\ \hline
+\cd{CAP\_\allowbreak{}HE\_\allowbreak{}THONG\_\allowbreak{}CON} & 1 & 3 & \cd{MO\_\allowbreak{}LOP} & 1 & 7 \\ \hline
+\cd{DANH\_\allowbreak{}MUC} & 17 & 0 & \cd{DONG\_\allowbreak{}MO\_\allowbreak{}LOP} & 6 & 5 \\ \hline
+\cd{CAU\_\allowbreak{}HINH} & 1 & 1 & \cd{NGAY\_\allowbreak{}LOP} & 22 & 2 \\ \hline
+\cd{LOP} & 4 & 2 & \cd{CHUYEN\_\allowbreak{}CAN\_\allowbreak{}NGAY} & 124 & 7 \\ \hline
+\cd{HIEU\_\allowbreak{}LUC\_\allowbreak{}LOP} & 4 & 1 & \cd{DE\_\allowbreak{}NGHI\_\allowbreak{}DIEU\_\allowbreak{}CHINH} & 1 & 7 \\ \hline
+\cd{TRE} & 26 & 0 & \cd{THUC\_\allowbreak{}DON} & 7 & 2 \\ \hline
+\cd{DOT\_\allowbreak{}TIEP\_\allowbreak{}NHAN} & 3 & 4 & \cd{THONG\_\allowbreak{}BAO\_\allowbreak{}THUC\_\allowbreak{}DON} & 5 & 3 \\ \hline
+\cd{GIAY\_\allowbreak{}TO\_\allowbreak{}TIEP\_\allowbreak{}NHAN} & 3 & 1 & \cd{BUA\_\allowbreak{}AN} & 98 & 1 \\ \hline
+\cd{LICH\_\allowbreak{}SU\_\allowbreak{}HO\_\allowbreak{}SO} & 2 & 4 & \cd{PHAN\_\allowbreak{}HOI\_\allowbreak{}BUA\_\allowbreak{}AN} & 1 & 3 \\ \hline
+\cd{NGUOI\_\allowbreak{}LIEN\_\allowbreak{}HE} & 28 & 0 & \cd{CHOT\_\allowbreak{}SUAT} & 41 & 5 \\ \hline
+\cd{LICH\_\allowbreak{}SU\_\allowbreak{}LIEN\_\allowbreak{}HE} & 1 & 2 & \cd{CHI\_\allowbreak{}TIET\_\allowbreak{}SUAT} & 242 & 3 \\ \hline
+\cd{GIAM\_\allowbreak{}HO} & 26 & 2 & \cd{DIEU\_\allowbreak{}CHINH\_\allowbreak{}SUAT} & 1 & 4 \\ \hline
+\cd{GIAY\_\allowbreak{}UY\_\allowbreak{}QUYEN} & 1 & 2 &  &  &  \\ \hline
+\end{xltabular}}
+
+\canCho{11.1cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|R{14mm}|R{14mm}|Y|R{14mm}|R{14mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Bảng} & \textbf{Số dòng} & \textbf{Khóa ngoại} & \textbf{Bảng} & \textbf{Số dòng} & \textbf{Khóa ngoại} \\
+\hline
+\endhead
+\multicolumn{6}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Hai mươi chín bảng của TV2, tổng 635 dòng}\label{tab:bangtv2}\\
+\endlastfoot
+\cd{NHAN\_\allowbreak{}SU} & 9 & 0 & \cd{DOI\_\allowbreak{}SOAT\_\allowbreak{}TIEN\_\allowbreak{}AN} & 4 & 2 \\ \hline
+\cd{VAN\_\allowbreak{}BANG} & 5 & 1 & \cd{CAN\_\allowbreak{}CU\_\allowbreak{}NGAY} & 62 & 2 \\ \hline
+\cd{GIAY\_\allowbreak{}TO\_\allowbreak{}NHAN\_\allowbreak{}SU} & 9 & 1 & \cd{PHIEU\_\allowbreak{}THU} & 8 & 2 \\ \hline
+\cd{BIEN\_\allowbreak{}DONG\_\allowbreak{}NHAN\_\allowbreak{}SU} & 9 & 3 & \cd{PHAN\_\allowbreak{}BO\_\allowbreak{}THANH\_\allowbreak{}TOAN} & 12 & 2 \\ \hline
+\cd{LICH\_\allowbreak{}SU\_\allowbreak{}NHAN\_\allowbreak{}SU} & 1 & 2 & \cd{SU\_\allowbreak{}DUNG\_\allowbreak{}SO\_\allowbreak{}DU\_\allowbreak{}CO} & 2 & 3 \\ \hline
+\cd{PHUONG\_\allowbreak{}AN\_\allowbreak{}PHAN\_\allowbreak{}CONG} & 2 & 3 & \cd{CHUNG\_\allowbreak{}TU\_\allowbreak{}DIEU\_\allowbreak{}CHINH} & 2 & 6 \\ \hline
+\cd{PHAN\_\allowbreak{}CONG} & 6 & 9 & \cd{BUT\_\allowbreak{}TOAN\_\allowbreak{}PHAN\_\allowbreak{}BO} & 1 & 3 \\ \hline
+\cd{DON\_\allowbreak{}NGHI} & 1 & 1 & \cd{LICH\_\allowbreak{}SU\_\allowbreak{}NHAC\_\allowbreak{}NO} & 3 & 2 \\ \hline
+\cd{LUOT\_\allowbreak{}GIAO\_\allowbreak{}NHAN} & 227 & 8 & \cd{BAO\_\allowbreak{}CAO} & 8 & 0 \\ \hline
+\cd{BAO\_\allowbreak{}NGHI} & 4 & 3 & \cd{PHIEN\_\allowbreak{}BAN\_\allowbreak{}BAO\_\allowbreak{}CAO} & 9 & 3 \\ \hline
+\cd{YEU\_\allowbreak{}CAU\_\allowbreak{}NHAN\_\allowbreak{}HO} & 1 & 4 & \cd{ANH\_\allowbreak{}CHUP} & 10 & 1 \\ \hline
+\cd{THEO\_\allowbreak{}DOI\_\allowbreak{}TRA\_\allowbreak{}MUON} & 1 & 3 & \cd{NGUON\_\allowbreak{}ANH\_\allowbreak{}CHUP} & 197 & 1 \\ \hline
+\cd{KY\_\allowbreak{}THU} & 3 & 0 & \cd{GHI\_\allowbreak{}CHU\_\allowbreak{}DONG\_\allowbreak{}BAO\_\allowbreak{}CAO} & 1 & 1 \\ \hline
+\cd{BANG\_\allowbreak{}PHAI\_\allowbreak{}THU} & 12 & 4 & \cd{TEP\_\allowbreak{}BAO\_\allowbreak{}CAO} & 1 & 2 \\ \hline
+\cd{KHOAN\_\allowbreak{}PHAI\_\allowbreak{}THU} & 25 & 6 &  &  &  \\ \hline
+\end{xltabular}}
+
+\PLstart{E}{Hướng dẫn chạy và kiểm tra lại}
+
+\textbf{Yêu cầu.} Python 3.10 trở lên. Không cần cài thêm gói để chạy hệ thống.
+
+\canCho{3.9cm}
+\par\addvspace{6pt}\noindent{\small\textbf{Lệnh.} Chạy từ thư mục gốc của kho}\par\nopagebreak\vspace{-4pt}
+\begingroup\setstretch{1}\setlength{\parskip}{0pt}
+\begin{Console}
+python prototype/server.py                                 chạy hệ thống, mở http://127.0.0.1:8000/
+python -I database/build_demo_db.py                        dựng lại CSDL mẫu
+python -X utf8 -m unittest discover -s tests -t .          303 test đơn vị và tích hợp
+python -I database/test_constraints.py                     kiểm tra ràng buộc CSDL
+python -X utf8 tests/api/run.py -n 11                      18.302 ca API (cần pytest)
+python -X utf8 -m pytest tests/e2e -c tests/e2e/pytest.ini -n 8    1.141 ca trình duyệt (cần Chrome)
+python -X utf8 docs/report/build.py                        dựng lại báo cáo này
+\end{Console}
+\endgroup\par\addvspace{4pt}
+
+Lần chạy đầu, máy chủ tự dựng CSDL và ghi danh sách tài khoản vào \cd{database/\allowbreak{}demo-\allowbreak{}logins.\allowbreak{}local.\allowbreak{}md} trên máy đó. Tệp này không nằm trong kho mã.
+
+\canCho{6.2cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{42mm}|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Vai trò} & \textbf{Tên đăng nhập} & \textbf{Nên mở} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tài khoản mẫu theo vai trò}\label{tab:taikhoan}\\
+\endlastfoot
+Hiệu trưởng & \cd{bgh.\allowbreak{}lan} & MH-14, hàng đợi duyệt ở trang Việc hôm nay \\ \hline
+Phó hiệu trưởng & \cd{bgh.\allowbreak{}huong} & MH-10, MH-04 \\ \hline
+Văn phòng & \cd{vp.\allowbreak{}ngoc} & MH-04, MH-05, MH-06, MH-07 \\ \hline
+Giáo viên lớp A, B, C & \cd{gv.\allowbreak{}an}, \cd{gv.\allowbreak{}ha}, \cd{gv.\allowbreak{}mai} & MH-08, MH-09, MH-11 \\ \hline
+Kế toán & \cd{kt.\allowbreak{}minh} & MH-12, MH-13 \\ \hline
+Bếp & \cd{bep.\allowbreak{}thu} & MH-10, MH-11 \\ \hline
+\end{xltabular}}
+
+\PLstart{F}{Ảnh mười bốn màn hình}
+
+Ảnh chụp ngày 28/12/2026 trên CSDL mẫu vừa dựng, đồng hồ nghiệp vụ 12/10/2026 lúc 16:15.
+
+\begin{figure}[H]\centering\footnotesize
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-01.png}\\[1pt]MH-01 Quản trị tài khoản\end{minipage}\hspace{0.05\linewidth}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-02.png}\\[1pt]MH-02 Cập nhật danh mục dùng chung\end{minipage}\par\vspace{7pt}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-03.png}\\[1pt]MH-03 Thiết lập cấu hình vận hành\end{minipage}\hspace{0.05\linewidth}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-04.png}\\[1pt]MH-04 Quản lý hồ sơ trẻ\end{minipage}\par\vspace{7pt}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-05.png}\\[1pt]MH-05 Quản lý xếp lớp\end{minipage}\hspace{0.05\linewidth}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-09.png}\\[1pt]MH-09 Quản lý chuyên cần\end{minipage}\par\vspace{7pt}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-10.png}\\[1pt]MH-10 Quản lý thực đơn\end{minipage}\hspace{0.05\linewidth}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-11.png}\\[1pt]MH-11 Quản lý suất ăn\end{minipage}\par\vspace{7pt}
+\caption{Tám màn hình của TV1}\label{fig:mh-tv1}\end{figure}
+
+\begin{figure}[H]\centering\footnotesize
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-06.png}\\[1pt]MH-06 Quản lý hồ sơ nhân sự\end{minipage}\hspace{0.05\linewidth}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-07.png}\\[1pt]MH-07 Quản lý phân công giảng dạy\end{minipage}\par\vspace{7pt}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-08.png}\\[1pt]MH-08 Quản lý giao nhận trẻ\end{minipage}\hspace{0.05\linewidth}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-12.png}\\[1pt]MH-12 Lập bảng phải thu\end{minipage}\par\vspace{7pt}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-13.png}\\[1pt]MH-13 Quản lý thanh toán học phí\end{minipage}\hspace{0.05\linewidth}
+\begin{minipage}[t]{0.385\linewidth}\centering\includegraphics[width=\linewidth]{figures/mh-14.png}\\[1pt]MH-14 Quản lý báo cáo\end{minipage}\par\vspace{7pt}
+\caption{Sáu màn hình của TV2}\label{fig:mh-tv2}\end{figure}
+
+\endgroup
+\end{document}

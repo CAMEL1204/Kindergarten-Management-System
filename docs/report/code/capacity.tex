@@ -1,0 +1,11 @@
+\noindent{\footnotesize\ttfamily src/tv1/domain/placement.py, dòng 39--46}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=39,stepnumber=1,numbers=left]
+\PY{k}{class}\PY{+w}{ }\PY{n+nc}{ClassCapacity}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Trần sĩ số (QT\PYZhy{}XL\PYZhy{}01): sau khi thêm trẻ, lớp không được vượt cap.\PYZdq{}\PYZdq{}\PYZdq{}}
+
+    \PY{k}{def}\PY{+w}{ }\PY{n+nf+fm}{\PYZus{}\PYZus{}init\PYZus{}\PYZus{}}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{cap}\PY{p}{)}\PY{p}{:}
+        \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{cap} \PY{o}{=} \PY{n}{cap}
+
+    \PY{k}{def}\PY{+w}{ }\PY{n+nf}{ensure\PYZus{}room}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{others\PYZus{}in\PYZus{}class}\PY{p}{)}\PY{p}{:}
+        \PY{n}{rule}\PY{p}{(}\PY{n}{others\PYZus{}in\PYZus{}class} \PY{o}{\PYZlt{}} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{cap}\PY{p}{,} \PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Lớp sẽ vượt trần }\PY{l+s+si}{\PYZob{}}\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{cap}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{ trẻ.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+\end{Verbatim}

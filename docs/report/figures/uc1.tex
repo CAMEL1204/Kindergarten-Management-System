@@ -1,0 +1,20 @@
+\begin{tikzpicture}[u/.style={draw=black!70,ellipse,align=center,text width=4.6cm,inner sep=.5pt,minimum height=.78cm,font=\sffamily\fontsize{6.8}{7.8}\selectfont},
+a/.style={align=center,text width=2.6cm,font=\sffamily\fontsize{7}{8.0}\selectfont},k/.style={black!55,line width=.4pt}]
+\draw[black!50] (-3.35,0.35) rectangle (3.35,-3.30);
+\node[anchor=north west,font=\sffamily\fontsize{6.6}{7.6}\selectfont\bfseries] at (-3.3,0.33) {F1.0 · Quản trị hệ thống};
+\draw (-6.1,-0.09) circle (.11); \draw (-6.1,-0.20) -- (-6.1,-0.51) (-6.26,-0.31) -- (-5.9399999999999995,-0.31) (-6.1,-0.51) -- (-6.2299999999999995,-0.71) (-6.1,-0.51) -- (-5.97,-0.71);
+\node[a,anchor=north] at (-6.1,-0.74) {Văn phòng};
+\draw (-6.1,-1.72) circle (.11); \draw (-6.1,-1.83) -- (-6.1,-2.14) (-6.26,-1.94) -- (-5.9399999999999995,-1.94) (-6.1,-2.14) -- (-6.2299999999999995,-2.34) (-6.1,-2.14) -- (-5.97,-2.34);
+\node[a,anchor=north] at (-6.1,-2.37) {Kế toán};
+\draw (6.1,-0.90) circle (.11); \draw (6.1,-1.01) -- (6.1,-1.32) (5.9399999999999995,-1.12) -- (6.26,-1.12) (6.1,-1.32) -- (5.97,-1.52) (6.1,-1.32) -- (6.2299999999999995,-1.52);
+\node[a,anchor=north] at (6.1,-1.55) {Ban giám hiệu};
+\node[u,fill=tvmot] (U01) at (0,-0.75) {UC-01 · Quản lý tài khoản và phân quyền trực};
+\node[u,fill=tvmot] (U02) at (0,-1.75) {UC-02 · Quản lý danh mục dùng chung};
+\node[u,fill=tvmot] (U03) at (0,-2.75) {UC-03 · Cấu hình khung giờ vận hành, bữa ăn và mốc chốt};
+\draw[k] (-5.85,-0.41) -- (U01.west);
+\draw[k] (-5.85,-0.41) -- (U02.west);
+\draw[k] (-5.85,-2.04) -- (U02.west);
+\draw[k] (5.85,-1.22) -- (U01.east);
+\draw[k] (5.85,-1.22) -- (U02.east);
+\draw[k] (5.85,-1.22) -- (U03.east);
+\end{tikzpicture}

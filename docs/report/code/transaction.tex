@@ -1,0 +1,20 @@
+\noindent{\footnotesize\ttfamily src/infrastructure/database.py, dòng 38--54}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=38,stepnumber=1,numbers=left]
+\PY{n+nd}{@contextmanager}
+\PY{k}{def}\PY{+w}{ }\PY{n+nf}{transaction}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{write}\PY{o}{=}\PY{k+kc}{True}\PY{p}{)}\PY{p}{:}
+\PY{+w}{    }\PY{l+s+sd}{\PYZdq{}\PYZdq{}\PYZdq{}Một đơn vị công việc: commit khi xong, rollback khi có lỗi bất kỳ.\PYZdq{}\PYZdq{}\PYZdq{}}
+    \PY{n}{connection} \PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{connect}\PY{p}{(}\PY{p}{)}
+    \PY{k}{try}\PY{p}{:}
+        \PY{n}{gateway} \PY{o}{=} \PY{n}{SqlGateway}\PY{p}{(}\PY{n}{connection}\PY{p}{)}
+        \PY{n}{gateway}\PY{o}{.}\PY{n}{execute}\PY{p}{(}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{BEGIN IMMEDIATE}\PY{l+s+s2}{\PYZdq{}} \PY{k}{if} \PY{n}{write} \PY{k}{else} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{BEGIN}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+        \PY{k}{yield} \PY{n}{gateway}
+        \PY{k}{if} \PY{n}{write}\PY{p}{:}
+            \PY{n}{connection}\PY{o}{.}\PY{n}{commit}\PY{p}{(}\PY{p}{)}
+        \PY{k}{else}\PY{p}{:}
+            \PY{n}{connection}\PY{o}{.}\PY{n}{rollback}\PY{p}{(}\PY{p}{)}
+    \PY{k}{except} \PY{n+ne}{BaseException}\PY{p}{:}
+        \PY{n}{connection}\PY{o}{.}\PY{n}{rollback}\PY{p}{(}\PY{p}{)}
+        \PY{k}{raise}
+    \PY{k}{finally}\PY{p}{:}
+        \PY{n}{connection}\PY{o}{.}\PY{n}{close}\PY{p}{(}\PY{p}{)}
+\end{Verbatim}

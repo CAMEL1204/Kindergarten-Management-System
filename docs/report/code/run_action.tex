@@ -1,0 +1,14 @@
+\noindent{\footnotesize\ttfamily src/app.py, dòng 154--164}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=154,stepnumber=1,numbers=left]
+\PY{k}{def}\PY{+w}{ }\PY{n+nf}{run\PYZus{}action}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{screen}\PY{p}{,} \PY{n}{name}\PY{p}{,} \PY{n}{role}\PY{p}{,} \PY{n}{context}\PY{p}{,} \PY{n}{data}\PY{p}{,} \PY{n}{token}\PY{o}{=}\PY{k+kc}{None}\PY{p}{)}\PY{p}{:}
+    \PY{n}{valid}\PY{p}{(}\PY{n+nb}{isinstance}\PY{p}{(}\PY{n}{data}\PY{p}{,} \PY{n+nb}{dict}\PY{p}{)}\PY{p}{,} \PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Dữ liệu yêu cầu không hợp lệ.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+    \PY{n}{spec} \PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{actions}\PY{o}{.}\PY{n}{find}\PY{p}{(}\PY{n}{screen}\PY{p}{,} \PY{n}{name}\PY{p}{)}
+    \PY{k}{with} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{database}\PY{o}{.}\PY{n}{transaction}\PY{p}{(}\PY{p}{)} \PY{k}{as} \PY{n}{sql}\PY{p}{:}
+        \PY{n}{scope} \PY{o}{=} \PY{n}{AppScope}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{sql}\PY{p}{)}
+        \PY{n}{actor} \PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{\PYZus{}actor}\PY{p}{(}\PY{n}{scope}\PY{p}{,} \PY{n}{role}\PY{p}{,} \PY{n}{context}\PY{p}{,} \PY{n}{token}\PY{p}{)}
+        \PY{c+c1}{\PYZsh{} Quyền thực hiện lệnh theo Phụ lục A độc lập với quyền mở màn hình.}
+        \PY{n}{actor}\PY{o}{.}\PY{n}{require\PYZus{}active\PYZus{}role}\PY{p}{(}\PY{p}{)}
+        \PY{n}{actor}\PY{o}{.}\PY{n}{require\PYZus{}role}\PY{p}{(}\PY{n}{spec}\PY{o}{.}\PY{n}{roles}\PY{p}{)}
+        \PY{n}{handler} \PY{o}{=} \PY{n+nb}{getattr}\PY{p}{(}\PY{n+nb}{getattr}\PY{p}{(}\PY{n}{scope}\PY{p}{,} \PY{n}{spec}\PY{o}{.}\PY{n}{service}\PY{p}{)}\PY{p}{,} \PY{n}{spec}\PY{o}{.}\PY{n}{method}\PY{p}{)}
+        \PY{n}{result} \PY{o}{=} \PY{n}{handler}\PY{p}{(}\PY{n}{actor}\PY{p}{,} \PY{n}{spec}\PY{o}{.}\PY{n}{clean}\PY{p}{(}\PY{n}{data}\PY{p}{)}\PY{p}{)}
+\end{Verbatim}

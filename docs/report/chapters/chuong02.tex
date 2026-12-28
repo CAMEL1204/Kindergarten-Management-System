@@ -1,0 +1,362 @@
+\documentclass[../main.tex]{subfiles}
+\begin{document}
+\chapter{Chất lượng sản phẩm, trải nghiệm và độ tin cậy}
+
+\canCho{9.1cm}
+\section{Giao diện đồng nhất và kiểm tra dữ liệu hai lớp}\label{sec:2.1}
+\mucdanhgia{A}{0,500}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{44mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 2.1: ngưỡng của phiếu và kết quả}\label{tbl:nguong21}\\
+\endlastfoot
+Một khung chung cho hai phân hệ & 14/14 màn hình do một tệp vẽ & \cd{prototype/\allowbreak{}shared/\allowbreak{}api-\allowbreak{}ui.\allowbreak{}js} \\ \hline
+Chung phông, màu, bố cục & Một bộ biến CSS & \cd{prototype/\allowbreak{}shared/\allowbreak{}base.\allowbreak{}css} \\ \hline
+Tiền có dấu ngăn nghìn, ngày dd/MM/yyyy & Có trên màn hình và bản in & Hình \ref{fig:tonghop}, \ref{fig:xuat} \\ \hline
+Tách form danh mục và form nghiệp vụ & Có & Bảng \ref{tbl:form} \\ \hline
+Kiểm tra ở form và ở domain, service & Có, cả tại biên TV1–TV2 & Bảng \ref{tbl:hailop} \\ \hline
+\end{xltabular}}
+
+\canCho{3.4cm}
+\subsection{Một khung chung}
+
+Mọi màn hình dùng chung thanh bên, thẻ tài khoản, đồng hồ nghiệp vụ, bảng, bộ lọc, ngăn chi tiết và hộp xác nhận. Màu, khoảng cách và cỡ chữ là biến CSS trong \cd{base.\allowbreak{}css}. Phông chữ đặt sẵn trong kho nên không phụ thuộc mạng. Lý do chọn từng giá trị ghi ở \cd{docs/\allowbreak{}design/\allowbreak{}design-\allowbreak{}system.\allowbreak{}md}.
+
+Ảnh đủ mười bốn màn hình nằm ở phụ lục F.
+
+\begin{figure}[H]\centering\includegraphics[width=0.49\linewidth]{figures/mh-09.png}\hfill\includegraphics[width=0.49\linewidth]{figures/mh-07.png}\caption{Màn hình của TV1 (MH-09, trái) và của TV2 (MH-07, phải) dùng cùng khung, cùng kiểu bảng và nút}\label{fig:khung}\end{figure}
+
+Sau khi đăng nhập, mọi vai trò tới trang Việc hôm nay. Trang này liệt kê việc cần làm, lối tắt và hàng đợi duyệt của cả hai phân hệ.
+
+\begin{figure}[H]\centering\includegraphics[width=0.86\linewidth,keepaspectratio]{figures/trang-chu.png}\caption{Trang Việc hôm nay của hiệu trưởng}\label{fig:hub}\end{figure}
+
+\canCho{3.4cm}
+\subsection{Kiểm tra dữ liệu hai lớp}
+
+Mỗi thao tác khai báo trường nhập một lần ở máy chủ bằng \cd{Field\allowbreak{}Spec}. Giao diện đọc khai báo đó để vẽ ô nhập và đánh dấu ô bắt buộc. Khi gửi lên, máy chủ kiểm lại cùng khai báo, sau đó domain kiểm quy tắc nghiệp vụ.
+
+\canCho{6.9cm}
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{34mm}|Y|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Lớp} & \textbf{Kiểm tra gì} & \textbf{Ví dụ} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Các lớp kiểm tra của một yêu cầu}\label{tbl:hailop}\\
+\endlastfoot
+Giao diện & Ô bắt buộc, kiểu ngày, giờ, số & Bỏ trống mã trẻ thì ô được tô viền và có dòng nhắc \\ \hline
+Khai báo (\cd{Field\allowbreak{}Spec.\allowbreak{}clean}) & Thiếu, sai kiểu, quá dài, ngoài danh sách chọn. Trả 400 kèm tên ô & Gửi số tiền thu bằng 0 thì bị từ chối \\ \hline
+Domain & Quy tắc nghiệp vụ. Trả 409 & Lớp đã đủ 35 trẻ thì từ chối thêm \\ \hline
+Hợp đồng TV1–TV2 & Dữ liệu của phân hệ kia còn hợp lệ không & Ghi đón trẻ không thuộc lớp trong ngày thì bị từ chối \\ \hline
+CSDL & \cd{CHECK}, khóa ngoại, duy nhất, 91 trigger & Sửa ảnh chụp báo cáo đã gửi thì câu lệnh bị hủy \\ \hline
+\end{xltabular}}
+
+Khi máy chủ trả lỗi có tên ô, giao diện đặt dòng lỗi ngay dưới ô đó và giữ nguyên dữ liệu đã nhập.
+
+\canCho{7.2cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 2.1}\label{tbl:kc21}\\
+\endlastfoot
+A→B & 14 màn hình dùng chung một hàm vẽ bảng, một hàm vẽ biểu mẫu và một bộ biến CSS. \\ \hline
+B→A & Dữ liệu sai ở TV1 không sang được TV2: học phí chỉ đọc ngày chuyên cần đã khóa qua \cd{Attendance\allowbreak{}Query.\allowbreak{}settled\_\allowbreak{}record}. Ngày chưa khóa thì đối soát ở trạng thái “Treo”. \\ \hline
+Live & MH-05 (TV1): lập biến động mà bỏ trống lý do. MH-08 (TV2): trả trẻ mà không chọn người nhận. Cả hai đều báo lỗi trong biểu mẫu và không ghi gì. \\ \hline
+Lưu ý & Hai phân hệ không có tệp CSS hay hàm định dạng riêng. \\ \hline
+\end{xltabular}}
+
+\label{end:2.1}
+\canCho{9.5cm}
+\section{Ổn định, ngoại lệ, bảo mật và ACID xuyên phân hệ}\label{sec:2.2}
+\mucdanhgia{A}{0,500}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{48mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 2.2: ngưỡng của phiếu và kết quả}\label{tbl:nguong22}\\
+\endlastfoot
+0 lỗi dừng, 0 treo & 513 yêu cầu đo thử, 0 lỗi máy chủ & \cd{GET /\allowbreak{}api/\allowbreak{}metrics} \\ \hline
+Cây ngoại lệ thống nhất, 0 khối bắt lỗi rỗng & 1 cây, 34 khối \cd{except}, 0 khối rỗng & \cd{src/\allowbreak{}shared/\allowbreak{}errors.\allowbreak{}py} \\ \hline
+Mật khẩu lưu dạng băm & scrypt có muối riêng từng tài khoản & \cd{src/\allowbreak{}tv1/\allowbreak{}domain/\allowbreak{}accounts.\allowbreak{}py} \\ \hline
+100\% SQL có tham số & Giá trị luôn đi bằng dấu \cd{?} & \cd{src/\allowbreak{}infrastructure/\allowbreak{}database.\allowbreak{}py} \\ \hline
+Rollback sạch qua bảng của hai phân hệ & 5 test tiêm lỗi & Mục \ref{sec:5.2} \\ \hline
+\end{xltabular}}
+
+\canCho{8.6cm}
+\subsection{Cây ngoại lệ}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{52mm}|P{14mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Lớp (kế thừa \cd{App\allowbreak{}Error})} & \textbf{Mã HTTP} & \textbf{Khi nào} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Cây ngoại lệ dùng chung}\label{tbl:ngoaile}\\
+\endlastfoot
+\cd{Validation\allowbreak{}Error} & 400 & Dữ liệu nhập thiếu, sai kiểu, ngoài miền \\ \hline
+\cd{Authentication\allowbreak{}Error} & 401 & Sai mật khẩu, phiên hết hạn \\ \hline
+\cd{Permission\allowbreak{}Denied} & 403 & Sai vai trò, ngoài phạm vi lớp, tự duyệt \\ \hline
+\cd{Not\allowbreak{}Found} & 404 & Không có bản ghi, màn hình hoặc thao tác \\ \hline
+\cd{Business\allowbreak{}Rule\allowbreak{}Violation} & 409 & Vi phạm quy tắc \cd{QT-\allowbreak{}*} \\ \hline
+\cd{Stale\allowbreak{}State} & 409 & Con của lớp trên: trạng thái đã đổi \\ \hline
+\cd{Data\allowbreak{}Integrity\allowbreak{}Error} & 409 & Con của \cd{Business\allowbreak{}Rule\allowbreak{}Violation}: CSDL từ chối ghi \\ \hline
+\cd{Unsupported\allowbreak{}Media} & 415 & Sai kiểu nội dung gửi lên \\ \hline
+\cd{Infrastructure\allowbreak{}Error} & 503 & Không mở được CSDL \\ \hline
+\end{xltabular}}
+
+Tầng HTTP chỉ có một chỗ bắt \cd{App\allowbreak{}Error} rồi trả mã của nó. Hai phân hệ không tự định nghĩa kiểu báo lỗi riêng.
+
+\canCho{3.4cm}
+\subsection{Một giao dịch cho một thao tác}
+
+Giao dịch được mở ở \cd{Application.\allowbreak{}run\_\allowbreak{}action}, trước khi tạo các dịch vụ. Mọi kho dữ liệu của TV1 và TV2 trong lần gọi đó dùng chung một kết nối. Lỗi ở bất kỳ bước nào làm hoàn tác tất cả.
+
+\canCho{7.5cm}
+\codeFile{transaction}{Giao dịch: ghi khi xong, hoàn tác khi có lỗi bất kỳ}
+
+\canCho{5.8cm}
+\codeFile{run_action}{Mọi thao tác của hai phân hệ đi qua một hàm}
+
+Luồng ghi đón cho thấy điểm này. Lượt đón thuộc bảng của TV2, kết quả chuyên cần thuộc bảng của TV1. Nếu bước chuyên cần lỗi thì lượt đón cũng không còn. Test ở mục \ref{sec:5.2} tiêm lỗi vào đúng bước đó.
+
+\canCho{4.6cm}
+\codeFile{trip}{Ghi lượt đón của TV2, dòng gọi sang chuyên cần của TV1 nằm trong cùng giao dịch}
+
+\canCho{3.4cm}
+\subsection{Mật khẩu và SQL}
+
+Mật khẩu được băm bằng scrypt với muối 16 byte ngẫu nhiên. So sánh dùng \cd{hmac.\allowbreak{}compare\_\allowbreak{}digest}. Trích cột mật khẩu của ba tài khoản trong CSDL mẫu:
+
+\canCho{2.7cm}
+\par\addvspace{6pt}\noindent{\small\textbf{Kết quả chạy.} SELECT ten\_dang\_nhap, substr(mat\_khau\_bam, 1, 31) FROM TAI\_KHOAN}\par\nopagebreak\vspace{-4pt}
+\begingroup\setstretch{1}\setlength{\parskip}{0pt}
+\begin{Console}
+gv.an     scrypt$ba3f163f89a7f982e531ab2...
+bgh.lan   scrypt$4fb0a9bbac78eea7d663570...
+gv.ha     scrypt$18464c48467efcf2cf92efa...
+\end{Console}
+\endgroup\par\addvspace{4pt}
+
+Giá trị do người dùng nhập luôn truyền bằng tham số. Khi phải ghép tên bảng hoặc tên cột, tên đó đi qua hàm \cd{\_\allowbreak{}identifier}, chỉ nhận chữ, số và gạch dưới.
+
+\canCho{3.7cm}
+\codeFile{identifier}{Chặn chèn SQL qua tên bảng và tên cột}
+
+\canCho{7.2cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 2.2}\label{tbl:kc22}\\
+\endlastfoot
+A→B & 0 lỗi máy chủ trong 513 yêu cầu, 45 yêu cầu cố ý sai đều nhận mã 4xx. \\ \hline
+B→A & Lỗi ở bước sau làm mất cả bước trước: \cd{test\_\allowbreak{}trip\_\allowbreak{}rolls\_\allowbreak{}back\_\allowbreak{}when\_\allowbreak{}attendance\_\allowbreak{}contract\_\allowbreak{}fails} và \cd{test\_\allowbreak{}payment\_\allowbreak{}rolls\_\allowbreak{}back\_\allowbreak{}when\_\allowbreak{}report\_\allowbreak{}listener\_\allowbreak{}fails}. \\ \hline
+Live & Mở tệp CSDL, xem cột \cd{mat\_\allowbreak{}khau\_\allowbreak{}bam}. Ghi đón lần hai cho cùng một trẻ, máy chủ trả 409 và số dòng không đổi. \\ \hline
+Lưu ý & Không phân hệ nào tự mở giao dịch. Test kiến trúc cấm \cd{services} dùng \cd{sqlite3}. \\ \hline
+\end{xltabular}}
+
+\label{end:2.2}
+\canCho{8.2cm}
+\section{Hiệu năng, cấu hình thống nhất và tái lập}\label{sec:2.3}
+\mucdanhgia{A}{0,500}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{46mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Nơi kiểm tra} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 2.3: ngưỡng của phiếu và kết quả}\label{tbl:nguong23}\\
+\endlastfoot
+Lọc và tổng hợp phản hồi mượt trên ≥ 120 bản ghi & Trung vị 6 đến 26 ms trên 1.352 dòng & Bảng \ref{tbl:tocdo} \\ \hline
+0 truy vấn N+1 & Số câu SQL không tăng theo số trẻ & \cd{tests/\allowbreak{}integration/\allowbreak{}test\_\allowbreak{}query\_\allowbreak{}count.\allowbreak{}py} \\ \hline
+Một tệp cấu hình ngoài & \cd{config/\allowbreak{}appsettings.\allowbreak{}json} & Bên dưới \\ \hline
+Tái lập CSDL bằng một lệnh & 0,6 giây & Mục \ref{sec:1.3} \\ \hline
+\end{xltabular}}
+
+\canCho{11.7cm}
+\subsection{Tốc độ phản hồi}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{16mm}|Y|R{22mm}|R{22mm}|R{24mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Mã} & \textbf{Vai trò gọi} & \textbf{Trung vị (ms)} & \textbf{Lớn nhất (ms)} & \textbf{Kích thước (byte)} \\
+\hline
+\endhead
+\multicolumn{5}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Thời gian phản hồi API của 14 màn hình, 30 lần gọi mỗi màn hình}\label{tbl:tocdo}\\
+\endlastfoot
+MH-01 & Hiệu trưởng & 11,1 & 31,5 & 9.237 \\ \hline
+MH-02 & Hiệu trưởng & 17,1 & 32,6 & 11.664 \\ \hline
+MH-03 & Hiệu trưởng & 6,4 & 28,4 & 5.661 \\ \hline
+MH-04 & Văn phòng & 7,6 & 33,2 & 31.848 \\ \hline
+MH-05 & Văn phòng & 6,9 & 31,6 & 20.765 \\ \hline
+MH-06 & Văn phòng & 7,0 & 27,5 & 14.683 \\ \hline
+MH-07 & Văn phòng & 15,6 & 31,8 & 7.967 \\ \hline
+MH-08 & Giáo viên & 10,4 & 34,7 & 11.585 \\ \hline
+MH-09 & Giáo viên & 8,4 & 33,9 & 5.958 \\ \hline
+MH-10 & Bếp & 7,4 & 31,8 & 20.143 \\ \hline
+MH-11 & Bếp & 7,2 & 28,8 & 4.391 \\ \hline
+MH-12 & Kế toán & 18,2 & 32,9 & 29.177 \\ \hline
+MH-13 & Kế toán & 23,8 & 35,9 & 22.801 \\ \hline
+MH-14 & Hiệu trưởng & 25,5 & 34,6 & 51.043 \\ \hline
+\end{xltabular}}
+
+Số đo gồm cả thời gian HTTP trên cùng một máy. MH-14 chậm nhất vì phải tính lại chỉ tiêu để so với ảnh chụp.
+
+\canCho{3.4cm}
+\subsection{Không có truy vấn N+1}
+
+Test đếm số câu SQL khi dựng màn hình với hai cỡ dữ liệu rồi so sánh. MH-04 với 2 trẻ và với 122 trẻ đều dùng 15 câu SQL. CSDL có 174 chỉ mục. Màn hình cần dữ liệu của phân hệ kia đọc qua view công bố bằng một câu nối bảng, không hỏi từng trẻ.
+
+\canCho{3.4cm}
+\subsection{Một tệp cấu hình}
+
+\cd{config/\allowbreak{}appsettings.\allowbreak{}json} là nơi duy nhất chứa đường dẫn CSDL, cổng, ngày giờ nghiệp vụ, tham số băm và các ngưỡng như trần sĩ số 35. Hai phân hệ nhận cấu hình qua \cd{App\allowbreak{}Scope}, không tự đọc tệp. Biến môi trường \cd{KMS\_\allowbreak{}CONFIG} trỏ sang tệp khác. \cd{config/\allowbreak{}production.\allowbreak{}json} là cấu hình cho chế độ vận hành thật, dùng CSDL riêng và đồng hồ thật.
+
+\canCho{6.3cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 2.3}\label{tbl:kc23}\\
+\endlastfoot
+A→B & 14 màn hình đều phản hồi dưới 40 ms ở lần chậm nhất trong 30 lần. \\ \hline
+B→A & Đổi \cd{database.\allowbreak{}path} ở một chỗ là cả hai phân hệ dùng CSDL mới. \\ \hline
+Live & Đổi \cd{rules.\allowbreak{}class\_\allowbreak{}size\_\allowbreak{}cap} thành 6 rồi mở lại máy chủ. Duyệt chuyển thêm trẻ vào lớp C đang có 6 trẻ thì nhận “Lớp sẽ vượt trần 6 trẻ.” \\ \hline
+Lưu ý & Đường dẫn trong cấu hình là đường dẫn tương đối tính từ gốc kho. \\ \hline
+\end{xltabular}}
+
+\label{end:2.3}
+\canCho{9.0cm}
+\section{Chất lượng mã nguồn và quy ước chung}\label{sec:2.4}
+\mucdanhgia{B}{0,375}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|P{52mm}|P{14mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Yêu cầu của phiếu} & \textbf{Kết quả} & \textbf{Đạt} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Tiêu chí 2.4: ngưỡng của phiếu và kết quả}\label{tbl:nguong24}\\
+\endlastfoot
+Cấu trúc và cách đặt tên thống nhất & \cd{tv1}, \cd{tv2} cùng ba thư mục con, tệp trùng tên theo nghiệp vụ & Có \\ \hline
+Tiền tố \cd{frm\_\allowbreak{}dm\_}, \cd{frm\_\allowbreak{}nv\_} theo hướng dẫn & Dùng mã \cd{mh-\allowbreak{}NN}, có bảng đối chiếu & Một phần \\ \hline
+DRY, không mã chết & Khung duyệt, lỗi, cổng SQL dùng chung & Có \\ \hline
+Có xem lại qua PR & 8 PR đã merge & Một phần \\ \hline
+\end{xltabular}}
+
+\canCho{7.2cm}
+\subsection{Hai phân hệ cùng một khuôn}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{30mm}|Y|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Thư mục} & \textbf{TV1} & \textbf{TV2} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Cấu trúc đối xứng của hai phân hệ}\label{tbl:doi-xung}\\
+\endlastfoot
+\cd{services} & \cd{attendance}, \cd{placement}, \cd{children}, \cd{meals}, \cd{catalog}, \cd{accounts}, \cd{opening} & \cd{handoff}, \cd{billing}, \cd{payments}, \cd{reports}, \cd{scheduling}, \cd{staff} \\ \hline
+\cd{domain} & Cùng tên nghiệp vụ, 39 lớp & Cùng tên nghiệp vụ, 36 lớp \\ \hline
+\cd{data} & Kho SQL và mô hình đọc màn hình & Kho SQL và mô hình đọc màn hình \\ \hline
+Đặt tên lớp & \cd{.\allowbreak{}.\allowbreak{}.\allowbreak{}Service}, \cd{.\allowbreak{}.\allowbreak{}.\allowbreak{}Repository}, \cd{.\allowbreak{}.\allowbreak{}.\allowbreak{}Screen}, \cd{.\allowbreak{}.\allowbreak{}.\allowbreak{}Approval} & Giống TV1 \\ \hline
+\end{xltabular}}
+
+\canCho{6.4cm}
+\subsection{Số đo mã nguồn}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|Y|R{30mm}|R{30mm}|}
+\hline
+\rowcolor{nenxam}\textbf{Gói} & \textbf{Số dòng} & \textbf{Số lớp} \\
+\hline
+\endhead
+\multicolumn{3}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Quy mô \cd{src/}}\label{tbl:somacode}\\
+\endlastfoot
+\cd{src/\allowbreak{}tv1} & 4.366 & 81 \\ \hline
+\cd{src/\allowbreak{}tv2} & 3.187 & 69 \\ \hline
+\cd{src/\allowbreak{}shared} & 1.299 & 51 \\ \hline
+\cd{src/\allowbreak{}infrastructure}, \cd{presentation}, gốc & 2.274 & 18 \\ \hline
+\textbf{Tổng} & \textbf{11.126} & \textbf{219} \\ \hline
+\end{xltabular}}
+
+Dự án có 1.153 hàm. Độ dài trung vị là 3 dòng, trung bình 6,2 dòng. Có 9 hàm dài hơn 50 dòng, chủ yếu là hàm dựng màn hình và hàm phân tích cấu hình.
+
+\canCho{3.4cm}
+\subsection{Đối chiếu tên form với hướng dẫn}
+
+Hướng dẫn xây dựng HTTTQL đặt tên form theo tiền tố \cd{frm\_\allowbreak{}dm\_} và \cd{frm\_\allowbreak{}nv\_}, dành cho ứng dụng trên máy tính. Hệ thống này là ứng dụng web nên thư mục đặt theo mã \cd{mh-\allowbreak{}NN}. Bảng đối chiếu ở \cd{docs/\allowbreak{}design/\allowbreak{}screen-\allowbreak{}map.\allowbreak{}md}, ví dụ \cd{mh-\allowbreak{}14} ứng với \cd{frm014\_\allowbreak{}nv\_\allowbreak{}bao\_\allowbreak{}cao}.
+
+\canCho{7.2cm}
+\subsection{Kiểm chứng hai chiều}
+
+{\bangdau
+\begin{xltabular}{\linewidth}{|P{17mm}|Y|}
+\hline
+\rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
+\hline
+\endhead
+\multicolumn{2}{r}{\scriptsize\itshape Xem tiếp trang sau}\\
+\endfoot
+\caption{Kiểm chứng tiêu chí 2.4}\label{tbl:kc24}\\
+\endlastfoot
+A→B & Mở \cd{src/\allowbreak{}tv1/\allowbreak{}services/\allowbreak{}attendance.\allowbreak{}py} cạnh \cd{src/\allowbreak{}tv2/\allowbreak{}services/\allowbreak{}reports.\allowbreak{}py}: cùng thứ tự khung duyệt, dịch vụ, danh sách \cd{ACTIONS}. \\ \hline
+B→A & Hàm dùng ở cả hai phân hệ nằm ở \cd{src/\allowbreak{}shared}. \cd{test\_\allowbreak{}architecture.\allowbreak{}py} và \cd{test\_\allowbreak{}domain\_\allowbreak{}guards.\allowbreak{}py} cấm viết trạng thái bằng chuỗi rời trong mã. \\ \hline
+Live & Chọn một tệp của mỗi người rồi so cách đặt tên, chú thích và báo lỗi. \\ \hline
+Lưu ý & Chú thích và thông báo lỗi viết bằng tiếng Việt, tên lớp và hàm bằng tiếng Anh, tên bảng bằng tiếng Việt không dấu. \\ \hline
+\end{xltabular}}
+
+Điểm chưa trọn, cũng là lý do chọn mức B:
+
+\begin{itemize}[leftmargin=1.2cm,itemsep=2pt,topsep=2pt,parsep=0pt]
+\item Tên thư mục màn hình khác tiền tố trong hướng dẫn, dù đã có bảng đối chiếu.
+\item Các PR ít có nhận xét xem lại. Từ 14/12 nhóm chưa tạo PR mới.
+\item \cd{Child\allowbreak{}Service} dài 355 dòng, \cd{Application} dài 282 dòng, nên tách thêm.
+\end{itemize}
+
+\label{end:2.4}
+\end{document}

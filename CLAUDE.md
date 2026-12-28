@@ -22,6 +22,8 @@ Browser testing: `tests/e2e/` drives real Chrome with pytest-playwright and Page
 
 Test matrix: `docs/testing/ma-tran-kiem-thu.md` maps case codes (`TC-<group>-<n>`) to an owner, use case, rule, technique and one test in `tests/unit/` or `tests/integration/`. `tests/test_test_matrix.py` fails when a listed test is renamed or a total is wrong, so change both together. The owner column is the subsystem, not the author of the code.
 
+Graded report: `docs/report/bao-cao.pdf` is the submitted report. Its first page is the filled self-assessment sheet, then one section per checklist criterion (section number = criterion code, chapters I to V). Edit the `.tex` files in `frontmatter/` and `chapters/`, the cover data (class code, group number, lecturer) in `config.tex`, and grades and evidence in `ENTRIES` of `checklist.py`, then run `python -X utf8 docs/report/build.py` (about 45 s; `--draft` skips the sheet). The build needs pdfLaTeX and Excel. It cuts the code listings from `src/` and `tests/` by anchor, redraws HV-01 to HV-04 from `docs/design/so-do-hanh-vi.md`, and writes the real page numbers into column H, so never type page numbers, `code/*.tex` or `figures/hv-0[1-4].tex` by hand. Screenshots `figures/mh-NN.png` are taken from the running system and go stale when a screen changes. Counts, timings and test results in the text were measured on 2026-12-28 at `768a714`: measure again before changing them.
+
 ## Team and branches
 
 - TV1 owns NV 01 (hồ sơ trẻ), 02 (xếp lớp), 03 (điểm danh), 07 (suất ăn) and writes the shared platform `F1.0` (UC-01–UC-03). Branches: `survey/member-1`, now `docs/analysis/member-1`.

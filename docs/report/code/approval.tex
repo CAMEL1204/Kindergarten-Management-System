@@ -1,0 +1,15 @@
+\noindent{\footnotesize\ttfamily src/shared/approval.py, dòng 21--32}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=21,stepnumber=1,numbers=left]
+\PY{k}{def}\PY{+w}{ }\PY{n+nf}{decide}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{actor}\PY{p}{,} \PY{n}{record\PYZus{}id}\PY{p}{,} \PY{n}{decision}\PY{p}{,} \PY{n}{reason}\PY{o}{=}\PY{k+kc}{None}\PY{p}{)}\PY{p}{:}
+    \PY{n}{record} \PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{load}\PY{p}{(}\PY{n}{record\PYZus{}id}\PY{p}{)}
+    \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{check\PYZus{}scope}\PY{p}{(}\PY{n}{actor}\PY{p}{,} \PY{n}{record}\PY{p}{)}
+    \PY{n}{allowed}\PY{p}{(}\PY{n}{actor}\PY{o}{.}\PY{n}{id} \PY{o+ow}{not} \PY{o+ow}{in} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{creators}\PY{p}{(}\PY{n}{record}\PY{p}{)}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{self\PYZus{}approval\PYZus{}message}\PY{p}{)}
+    \PY{n}{approve} \PY{o}{=} \PY{n}{decision} \PY{o}{==} \PY{n}{APPROVED}
+    \PY{n}{rule}\PY{p}{(}\PY{n}{approve} \PY{o+ow}{or} \PY{o+ow}{not} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{reject\PYZus{}needs\PYZus{}reason} \PY{o+ow}{or} \PY{n}{reason}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{reason\PYZus{}message}\PY{p}{)}
+    \PY{n}{rule}\PY{p}{(}\PY{n}{record}\PY{p}{[}\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{status\PYZus{}field}\PY{p}{]} \PY{o}{==} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{pending\PYZus{}status}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{stale\PYZus{}message}\PY{p}{)}
+    \PY{k}{if} \PY{n}{approve}\PY{p}{:}
+        \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{before\PYZus{}approve}\PY{p}{(}\PY{n}{actor}\PY{p}{,} \PY{n}{record}\PY{p}{)}
+    \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{save}\PY{p}{(}\PY{n}{actor}\PY{p}{,} \PY{n}{record}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{approved\PYZus{}status}\PY{p}{(}\PY{p}{)} \PY{k}{if} \PY{n}{approve} \PY{k}{else} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{rejected\PYZus{}status}\PY{p}{(}\PY{p}{)}\PY{p}{,} \PY{n}{reason}\PY{p}{)}
+    \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{after\PYZus{}decision}\PY{p}{(}\PY{n}{actor}\PY{p}{,} \PY{n}{record}\PY{p}{,} \PY{n}{approve}\PY{p}{)}
+    \PY{k}{return} \PY{p}{\PYZob{}}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{:} \PY{n}{record}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{id}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]}\PY{p}{\PYZcb{}}
+\end{Verbatim}

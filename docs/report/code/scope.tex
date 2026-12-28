@@ -1,0 +1,17 @@
+\noindent{\footnotesize\ttfamily src/app.py, dòng 79--92}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=79,stepnumber=1,numbers=left]
+\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{handoff} \PY{o}{=} \PY{n}{handoff}\PY{o}{.}\PY{n}{HandoffService}\PY{p}{(}\PY{n}{handoff\PYZus{}repo}\PY{p}{,} \PY{n}{enrollment}\PY{p}{,} \PY{n}{child\PYZus{}repo}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{attendance}\PY{p}{,}
+                                      \PY{n}{rules}\PY{o}{.}\PY{n}{group\PYZus{}arrival\PYZus{}max}\PY{p}{)}
+\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{billing} \PY{o}{=} \PY{n}{billing}\PY{o}{.}\PY{n}{BillingService}\PY{p}{(}\PY{n}{billing\PYZus{}repo}\PY{p}{,} \PY{n}{enrollment}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{attendance}\PY{p}{,} \PY{n}{catalog\PYZus{}repo}\PY{p}{,} \PY{n}{payment\PYZus{}repo}\PY{p}{,}
+                                      \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{events}\PY{p}{)}
+\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{payments} \PY{o}{=} \PY{n}{payments}\PY{o}{.}\PY{n}{PaymentService}\PY{p}{(}\PY{n}{payment\PYZus{}repo}\PY{p}{,} \PY{n}{enrollment}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{events}\PY{p}{)}
+\PY{c+c1}{\PYZsh{} \PYZhy{}\PYZhy{}\PYZhy{}\PYZhy{} mở lớp năm học: TV1 dùng HomeroomQuery/HomeroomPlanner của TV2, TV2 báo lại qua ClassOpeningRecorder \PYZhy{}\PYZhy{}\PYZhy{}\PYZhy{}}
+\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{openings} \PY{o}{=} \PY{n}{opening}\PY{o}{.}\PY{n}{OpeningService}\PY{p}{(}\PY{n}{OpeningRepository}\PY{p}{(}\PY{n}{sql}\PY{p}{)}\PY{p}{,} \PY{n}{placement\PYZus{}repo}\PY{p}{,} \PY{n}{catalog\PYZus{}repo}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{catalog}\PY{p}{,}
+                                       \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{placement}\PY{p}{,} \PY{n}{schedule\PYZus{}repo}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{schedule}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{events}\PY{p}{,}
+                                       \PY{n}{rules}\PY{o}{.}\PY{n}{class\PYZus{}size\PYZus{}cap}\PY{p}{)}
+\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{schedule}\PY{o}{.}\PY{n}{bind\PYZus{}openings}\PY{p}{(}\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{openings}\PY{p}{)}
+\PY{n}{metrics} \PY{o}{=} \PY{p}{\PYZob{}}\PY{n}{metric}\PY{o}{.}\PY{n}{code}\PY{p}{:} \PY{n}{metric} \PY{k}{for} \PY{n}{metric} \PY{o+ow}{in} \PY{p}{(}\PY{n}{ClassSizeMetric}\PY{p}{(}\PY{n}{sql}\PY{p}{)}\PY{p}{,} \PY{n}{AttendanceMetric}\PY{p}{(}\PY{n}{sql}\PY{p}{)}\PY{p}{,}
+                                              \PY{n}{RevenueMetric}\PY{p}{(}\PY{n}{sql}\PY{p}{)}\PY{p}{,} \PY{n}{DebtMetric}\PY{p}{(}\PY{n}{sql}\PY{p}{)}\PY{p}{,} \PY{n}{MealMetric}\PY{p}{(}\PY{n}{sql}\PY{p}{)}\PY{p}{)}\PY{p}{\PYZcb{}}
+\PY{n}{freshness} \PY{o}{=} \PY{n}{reports}\PY{o}{.}\PY{n}{ReportFreshness}\PY{p}{(}\PY{n}{report\PYZus{}repo}\PY{p}{,} \PY{n}{metrics}\PY{p}{)}
+\PY{n}{freshness}\PY{o}{.}\PY{n}{subscribe}\PY{p}{(}\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{events}\PY{p}{)}
+\end{Verbatim}

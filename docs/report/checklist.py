@@ -1,0 +1,208 @@
+"""Điền phiếu tự đánh giá (trang tính Nhóm 02 người) và in ra checklist.pdf.
+
+Số trang minh chứng lấy từ nhãn sec:<mã> và end:<mã> của báo cáo vừa dịch. Phiếu gốc ở thư mục gốc của
+kho được giữ nguyên, bản đã điền là phieu-tu-danh-gia.xlsx. Mức chữ và minh chứng sửa tại ENTRIES.
+"""
+import re
+import shutil
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE.parents[1] / "Checklist_BTL_HTTTQL_v2026 (1).xlsx"
+FILLED = HERE / "phieu-tu-danh-gia.xlsx"
+SHEET = "Nhóm 02 người"
+
+# mã: (mức, đã tự kiểm, tệp hoặc lớp, chỉ số). Dòng của mỗi tiêu chí là 10 trở đi, theo đúng thứ tự.
+ENTRIES = {
+    "1.1": ("A", "X", "bfd-toan-he-thong.md; api-ui.js; http_server.py",
+            "BFD 7 nhánh (4/3); 18 UC (11/7), 5 liên PH; 14 form (8/6); 6 vai trò, 84 cặp vai trò–màn hình đã gọi thử"),
+    "1.2": ("A", "X", "[TV1] tv1/data/metrics.py; [TV2] tv2/data/reports.py; exporters.py",
+            "8 form M-D (3/5); 5 báo cáo (3/2) + 1 tổng hợp; khớp 5/5 số tính tay; Excel, CSV, in PDF"),
+    "1.3": ("A", "X", "seed_demo*.sql; build_demo_db.py; doi-chung-bao-cao.md",
+            "1.352 dòng (717/635), phủ 60/60 bảng, 3 kỳ thu, 0 lỗi khóa ngoại"),
+    "1.4": ("B", "X", "README.md; video-demo.mp4; git log, git blame",
+            "Chạy bản sao sạch 12,2 giây; 109 commit, 8 PR; src/ 42%/58%. Commit dồn 5 ngày đầu"),
+    "2.1": ("A", "X", "base.css; api-ui.js; FieldSpec (commands.py)",
+            "14/14 màn hình chung một khung; kiểm tra ở form, khai báo, domain, CSDL"),
+    "2.2": ("A", "X", "errors.py; Database.transaction; PasswordHasher",
+            "1 cây ngoại lệ, 0 except rỗng; scrypt; 0 lỗi máy chủ trên 513 yêu cầu; 5 test rollback"),
+    "2.3": ("A", "X", "appsettings.json; test_query_count.py",
+            "Trung vị 6–26 ms mỗi màn hình; số câu SQL không tăng theo số trẻ; dựng CSDL 0,6 giây"),
+    "2.4": ("B", "X", "src/tv1, src/tv2, src/shared; screen-map.md",
+            "219 lớp, 1.153 hàm, trung vị 3 dòng/hàm. Tên màn hình dùng mh-NN thay frm_"),
+    "3.1": ("B", "X", "docs/survey; traceability.md",
+            "9 nghiệp vụ 4W+1H, 8 biểu mẫu, 43 chức năng ánh xạ đủ. Biểu mẫu là mô phỏng"),
+    "3.2": ("B", "X", "tv1/domain, tv2/domain; erd-he-thong.md",
+            "48 thực thể, 75 lớp domain (39/36), 3 liên kết n–n có thuộc tính"),
+    "3.3": ("A", "X", "[TV1] ClassCapacity, DailyAttendance; [TV2] TripRecord, MealReconciliation",
+            "55 quy tắc, nêu 12 (4/4 và 4 liên PH); gọi vượt giao diện nhận 403"),
+    "4.1": ("B", "X", "uml-lop-he-thong.png; schema_sqlite.sql",
+            "UML 51 lớp, 6 quan hệ; 60 bảng, 165 khóa ngoại, 45 khóa nối hai PH"),
+    "4.2": ("B", "X", "so-do-hanh-vi.md; [TV1] HV-03, 04, 05; [TV2] HV-01, 02, 06",
+            "4 tuần tự + 2 trạng thái; 3 call stack in từ bản chạy; 11 chuyển trạng thái cấm"),
+    "4.3": ("B", "X", "so-do-goi.md; test_architecture.py",
+            "0 vòng trên 78 module; 0 import tv1–tv2; 0 SQL trong lõi. Hai gói app, presentation còn hai chiều"),
+    "4.4": ("B", "X", "immutable.py; ApprovalWorkflow; ReportMetric; AdjustmentVoucher",
+            "30 lớp bất biến, 4 cây đa hình; chỉ tiêu của TV1 chạy qua khung báo cáo của TV2"),
+    "4.5": ("A", "X", "contracts.py; events.py; AppScope (app.py)",
+            "15 hợp đồng, 1 sự kiện, 14 view công bố; mọi dịch vụ nhận hợp đồng qua __init__"),
+    "4.6": ("B", "X", "approval.py; events.py; [TV1] EnrollmentDirectory; [TV2] VoucherFactory",
+            "6 mẫu, 3 nhóm; cầu nối Observer, Strategy, Template Method; thử thêm 3 lớp, 0 sửa mã cũ"),
+    "5.1": ("B", "X", "ma-tran-kiem-thu.md; tests/unit",
+            "61 ca; 51 ca đơn vị (26/25); mock chéo 4/5 ca. Số dòng test hai người chưa cân"),
+    "5.2": ("A", "X", "tests/integration; test_45_sample_month.py",
+            "126 test; 3 ca rollback xuyên PH; 5/5 báo cáo khớp tính tay; RBAC 13 vai trò × 14 màn hình"),
+    "5.3": ("C", None, "tests/; phần trực tiếp chờ vấn đáp",
+            "303/303 đạt trong 50 giây; bắt 8/9 lỗi tiêm thử. Chưa vấn đáp chéo"),
+}
+OWNER = "[TV1][TV2]"
+
+VOLUME = ("TỰ KÊ KHAI KHỐI LƯỢNG (Nhóm 2 SV điền): BFD cấp 2: 7 nhánh (TV1: 4/TV2: 3) | UC: 18 (5 liên PH) | "
+          "Form NV: 14 (8 M-D) | Báo cáo: 6 | Entity/UML: 75/51 lớp | Bảng 3NF: 60 (45 FK nối) | Quy tắc: 55 | "
+          "GoF: 6 mẫu (cầu nối: Observer, Strategy, Template Method) | Seed: 1.352 dòng | "
+          "Tests: 165 Unit + 126 Int | Git: 109 commits (TV1: 54% / TV2: 46%)")
+
+
+def config(name):
+    text = (HERE / "config.tex").read_text(encoding="utf-8")
+    return re.search(r"\\newcommand\{\\" + name + r"\}\{(.*)\}", text)[1]
+
+
+def evidence(code, labels):
+    _, _, files, numbers = ENTRIES[code]
+    first, last = labels["sec:" + code], labels["end:" + code]
+    pages = f"Tr.{first}" if first == last else f"Tr.{first}–{last}"
+    return f"{OWNER} {pages} | {files} | {numbers}"
+
+
+def write_cells(sheet, labels):
+    sheet.Range("A4").Value = (
+        f"Mã nhóm: {config('ReportGroup')}   Tên đề tài: Hệ thống thông tin quản lý trường mầm non   "
+        f"TV1 (MSSV – Họ tên): {config('StudentOneID')} – {config('StudentOne')}   "
+        f"TV2 (MSSV – Họ tên): {config('StudentTwoID')} – {config('StudentTwo')}   "
+        "Git: github.com/CAMEL1204/Kindergarten-Management-System")
+    sheet.Range("A5").Value = VOLUME
+    for row, code in enumerate(ENTRIES, 10):
+        if str(sheet.Range(f"A{row}").Text) != code:
+            raise SystemExit(f"Dòng {row} của phiếu không phải tiêu chí {code}.")
+        grade, checked, *_ = ENTRIES[code]
+        sheet.Range(f"E{row}").Value = grade
+        sheet.Range(f"G{row}").Value = checked
+        sheet.Range(f"H{row}").Value = evidence(code, labels)
+
+
+def page(sheet, area, orientation):
+    setup = sheet.PageSetup
+    setup.PrintArea, setup.Orientation, setup.PaperSize = area, orientation, 9
+    setup.Zoom = False
+    setup.FitToPagesWide = setup.FitToPagesTall = 1
+    setup.LeftMargin = setup.RightMargin = 20
+    setup.TopMargin = setup.BottomMargin = 18
+    setup.HeaderMargin = setup.FooterMargin = 8
+    setup.CenterHorizontally = True
+    setup.CenterFooter = setup.CenterHeader = setup.LeftFooter = setup.RightFooter = ""
+
+
+def lines(text, width):
+    """Số dòng ước lượng khi ngắt chữ cỡ 11 trong cột rộng width."""
+    return -(-len(str(text or "")) // int(width * .98))
+
+
+def print_front(sheet):
+    """Trang 1: cột A đến H, chia lại cột và dòng để chữ lớn nhất có thể trên một trang A4."""
+    for row, height in ((4, 34), (5, 50)):
+        sheet.Range(f"A{row}:N{row}").UnMerge()
+        sheet.Range(f"A{row}:H{row}").Merge()
+        sheet.Range(f"A{row}").WrapText = True
+        sheet.Rows(row).RowHeight = height
+        sheet.Range(f"A{row}").Font.Size = 11.5
+    widths = dict(zip("ABCDEFGH", (5, 11, 14, 80, 7.5, 7.5, 6.5, 58)))
+    for column, width in widths.items():
+        sheet.Columns(column).ColumnWidth = width
+    sheet.Range("A9:H36").Font.Size = 11
+    for row in range(10, 30):
+        cell = sheet.Range(f"H{row}")
+        cell.WrapText, cell.HorizontalAlignment, cell.VerticalAlignment = True, -4131, -4108
+        count = max(lines(sheet.Range(f"D{row}").Value, widths["D"]), lines(cell.Value, widths["H"]))
+        sheet.Rows(row).RowHeight = max(count, 4) * 14.2 + 5
+    for row in range(6, 9):
+        sheet.Rows(row).RowHeight = 3
+    sheet.Rows(9).RowHeight = 46
+    for row in range(30, 37):
+        sheet.Rows(row).RowHeight = 24
+    sheet.Rows(33).RowHeight = 32
+    if sheet.Range("A30").Value == "9r":  # Chữ gõ nhầm trong phiếu gốc.
+        sheet.Range("A30").Value = "TỔNG ĐIỂM THỰC TÍNH (Chưa áp cổng) / 10.00"
+    page(sheet, "$A$2:$H$36", 1)
+
+
+def print_back(sheet):
+    """Trang 2: bảng đối chiếu hai chiều và bảng tổng hợp điểm."""
+    sheet.Range("A4:N5").UnMerge()
+    sheet.Range("A4:A5").ClearContents()
+    for row in (4, 5, 6, 7, 8):
+        sheet.Rows(row).Hidden = True
+    widths = dict(zip("JKLMN", (9, 38, 44, 62, 38)))
+    for column, width in widths.items():
+        sheet.Columns(column).ColumnWidth = width
+    sheet.Range("J9:N44").Font.Size = 11
+    for row in range(10, 30):
+        count = max(lines(sheet.Range(f"{column}{row}").Value, widths[column]) for column in "KLMN")
+        sheet.Rows(row).RowHeight = max(count, 3) * 14.2 + 5
+    for row in range(30, 45):
+        sheet.Rows(row).RowHeight = 32
+    page(sheet, "$J$2:$N$44", 1)
+
+
+def fill(labels):
+    try:
+        import win32com.client
+        excel = win32com.client.DispatchEx("Excel.Application")
+    except Exception as error:  # Máy không có Excel: giữ phiếu đã in lần trước.
+        print("Bỏ qua bước điền phiếu, không mở được Excel:", error)
+        return
+    excel.Visible = excel.DisplayAlerts = False
+    resize, excel.MapPaperSize = excel.MapPaperSize, False  # giữ đúng khổ A4
+    folder = Path(tempfile.mkdtemp(prefix="kms-phieu-"))
+    parts = []
+    try:
+        work = folder / "phieu.xlsx"
+        shutil.copyfile(SOURCE, work)
+        book = excel.Workbooks.Open(str(work))
+        sheet = book.Worksheets(SHEET)
+        write_cells(sheet, labels)
+        sheet.Activate()
+        excel.Calculate()
+        total, final = sheet.Range("F30").Value, sheet.Range("F34").Value
+        gates = sheet.Range("E31").Value, sheet.Range("E32").Value
+        book.Save()
+        book.Close(False)
+        shutil.copyfile(work, FILLED)
+        for name, layout in (("truoc", print_front), ("sau", print_back)):
+            copy = folder / f"{name}.xlsx"
+            shutil.copyfile(work, copy)
+            book = excel.Workbooks.Open(str(copy))
+            sheet = book.Worksheets(SHEET)
+            layout(sheet)
+            target = folder / f"{name}.pdf"
+            sheet.ExportAsFixedFormat(0, str(target))
+            book.Close(False)
+            parts.append(target)
+    finally:
+        excel.MapPaperSize = resize
+        excel.Quit()
+    merge(parts, HERE / "checklist.pdf", folder)
+    shutil.rmtree(folder, ignore_errors=True)
+    print(f"Phiếu: {total} điểm thô, chốt {final}, cổng {gates}.")
+
+
+def merge(parts, target, folder):
+    """Ghép hai trang bằng pdfLaTeX để không cần thêm thư viện PDF."""
+    import subprocess
+    body = "".join(rf"\includepdf[pages=-,fitpaper=true]{{{part.name}}}" for part in parts)
+    (folder / "ghep.tex").write_text(r"\documentclass[a4paper]{article}\usepackage{pdfpages}\begin{document}" + body
+                                     + r"\end{document}", encoding="ascii")
+    subprocess.run(["pdflatex", "-interaction=batchmode", "-halt-on-error", "ghep.tex"], cwd=folder, check=True,
+                   capture_output=True)
+    target.write_bytes((folder / "ghep.pdf").read_bytes())

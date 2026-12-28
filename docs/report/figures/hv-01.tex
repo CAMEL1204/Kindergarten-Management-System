@@ -1,0 +1,88 @@
+\begin{tikzpicture}[seqtext/.style={font=\sffamily\fontsize{5.8}{6.4}\selectfont,inner sep=.8pt,fill=white,fill opacity=.88,text opacity=1},
+seqcall/.style={-{Latex[length=1.5mm,width=1.1mm]},line width=.4pt},seqreply/.style={seqcall,dashed},
+seqlife/.style={black!45,line width=.3pt,dash pattern=on 1.6pt off 1.4pt},seqframe/.style={black!60,line width=.4pt},
+seqtag/.style={draw=black!60,fill=nenxam,font=\sffamily\bfseries\fontsize{5.6}{6}\selectfont,inner sep=1.3pt},
+seqguard/.style={font=\sffamily\itshape\fontsize{5.8}{6.4}\selectfont,inner sep=.8pt,fill=white},
+seqnote/.style={draw=black!40,fill=chung,font=\sffamily\fontsize{5.6}{6.2}\selectfont,inner sep=1.6pt},
+seqhead/.style={draw=black!70,align=center,font=\sffamily\bfseries\fontsize{5.6}{6.3}\selectfont,inner sep=1.6pt,minimum height=.62cm}]
+\draw[seqlife] (0.83,-.05) -- (0.83,-15.65);
+\node[seqhead,fill=nenxam,text width=1.50cm] at (0.83,.32) {Giáo viên hoặc\\người trực};
+\draw[seqlife] (2.49,-.05) -- (2.49,-15.65);
+\node[seqhead,fill=chung,text width=1.50cm] at (2.49,.32) {Application};
+\draw[seqlife] (4.15,-.05) -- (4.15,-15.65);
+\node[seqhead,fill=tvhai,text width=1.50cm] at (4.15,.32) {Handoff\\Service};
+\draw[seqlife] (5.81,-.05) -- (5.81,-15.65);
+\node[seqhead,fill=tvhai,text width=1.50cm] at (5.81,.32) {Handoff\\Repository};
+\draw[seqlife] (7.47,-.05) -- (7.47,-15.65);
+\node[seqhead,fill=tvhai,text width=1.50cm] at (7.47,.32) {Report\\Freshness};
+\draw[seqlife] (9.13,-.05) -- (9.13,-15.65);
+\node[seqhead,fill=tvmot,text width=1.50cm] at (9.13,.32) {Enrollment\\Directory};
+\draw[seqlife] (10.79,-.05) -- (10.79,-15.65);
+\node[seqhead,fill=tvmot,text width=1.50cm] at (10.79,.32) {Child\\Repository};
+\draw[seqlife] (12.45,-.05) -- (12.45,-15.65);
+\node[seqhead,fill=tvmot,text width=1.50cm] at (12.45,.32) {Attendance\\Service};
+\draw[seqlife] (14.11,-.05) -- (14.11,-15.65);
+\node[seqhead,fill=tvmot,text width=1.50cm] at (14.11,.32) {Attendance\\Repository};
+\draw[seqlife] (15.77,-.05) -- (15.77,-15.65);
+\node[seqhead,fill=chung,text width=1.50cm] at (15.77,.32) {EventBus};
+\draw[seqcall] (0.83,-0.50) -- (2.49,-0.50);
+\node[seqtext,anchor=south west] at (0.89,-0.48) {\textbf{1}~run\_action("08", "trip", role, context, data)};
+\node[seqnote,anchor=west] at (1.69,-1.00) {Mở giao dịch, kiểm tra vai trò};
+\draw[seqcall] (2.49,-1.50) -- (4.15,-1.50);
+\node[seqtext,anchor=south west] at (2.55,-1.49) {\textbf{2}~record\_trip(actor, data)};
+\draw[seqcall] (4.15,-2.00) -- (9.13,-2.00);
+\node[seqtext,anchor=south west] at (4.21,-1.99) {\textbf{3}~active\_placement(child, day)};
+\draw[seqcall] (4.15,-2.50) -- (9.13,-2.50);
+\node[seqtext,anchor=south west] at (4.21,-2.48) {\textbf{4}~school\_days(child, day, next\_day)};
+\draw[seqcall] (4.15,-3.00) -- (5.81,-3.00);
+\node[seqtext,anchor=south west] at (4.21,-2.98) {\textbf{5}~latest\_trip(child, day, "Đón")};
+\draw[seqcall] (4.15,-3.44) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (4.49,-3.52) {\textbf{6}~TripRecord.ensure\_first\_of\_kind(existing)};
+\draw[seqcall] (4.15,-3.94) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (4.49,-4.02) {\textbf{7}~TripRecord.ensure\_basis(arrival, guardian, authorization, request)};
+\node[seqtag,anchor=north west] at (0.08,-4.20) {opt};
+\node[seqguard,anchor=west] at (0.70,-4.36) {[Có chọn giám hộ]};
+\draw[seqcall] (4.15,-5.00) -- (10.79,-5.00);
+\node[seqtext,anchor=south west] at (4.21,-4.99) {\textbf{8}~guardian(guardian\_id)};
+\draw[seqcall] (4.15,-5.44) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=west] at (4.49,-5.52) {\textbf{9}~TripRecord.ensure\_guardian(row, child, day)};
+\draw[seqframe] (0.08,-4.20) rectangle (16.52,-5.70);
+\draw[seqcall] (4.15,-6.20) -- (12.45,-6.20);
+\node[seqtext,anchor=south west] at (4.21,-6.19) {\textbf{10}~ensure\_class\_day(group, day)};
+\draw[seqcall] (4.15,-6.70) -- (5.81,-6.70);
+\node[seqtext,anchor=south west] at (4.21,-6.69) {\textbf{11}~add\_trip(xepLop, loai, luc\_thuc\_te, ...)};
+\draw[seqreply] (5.81,-7.20) -- (4.15,-7.20);
+\node[seqtext,anchor=south west] at (4.21,-7.19) {\textbf{12}~ID lượt đón};
+\draw[seqcall] (4.15,-7.70) -- (12.45,-7.70);
+\node[seqtext,anchor=south west] at (4.21,-7.69) {\textbf{13}~sync\_after\_trip(actor, placement, trip\_id, reason)};
+\draw[seqcall] (12.45,-8.20) -- (5.81,-8.20);
+\node[seqtext,anchor=south west] at (5.87,-8.18) {\textbf{14}~latest\_trip(child, day, "Đón")};
+\draw[seqcall] (12.45,-8.70) -- (5.81,-8.70);
+\node[seqtext,anchor=south west] at (5.87,-8.68) {\textbf{15}~absence\_notice(child, day)};
+\draw[seqcall] (12.45,-9.14) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=east] at (12.37,-9.22) {\textbf{16}~AttendanceEvaluator.evaluate(day, trip, notice\_id, config)};
+\node[seqtag,anchor=north west] at (0.08,-9.40) {alt};
+\node[seqguard,anchor=west] at (0.70,-9.56) {[Ngày còn mở và chưa tới mốc khóa]};
+\draw[seqcall] (12.45,-10.20) -- (14.11,-10.20);
+\node[seqtext,anchor=south east] at (14.05,-10.18) {\textbf{17}~update\_record(record\_id, ket\_qua, phien + 1)};
+\draw[seqframe,dashed] (0.08,-10.38) -- (16.52,-10.38);
+\node[seqguard,anchor=west] at (0.70,-10.55) {[Đã tới mốc khóa, giáo viên tự ghi lượt này]};
+\draw[seqcall] (12.45,-11.11) -- ++(.28,0) -- ++(0,-.16) -- ++(-.28,0);
+\node[seqtext,anchor=east] at (12.37,-11.19) {\textbf{18}~AdjustmentReview.keep\_morning\_flag(current, record)};
+\draw[seqcall] (12.45,-11.67) -- (14.11,-11.67);
+\node[seqtext,anchor=south east] at (14.05,-11.66) {\textbf{19}~update\_record(record\_id, ket\_qua, phien + 1)};
+\draw[seqframe,dashed] (0.08,-11.85) -- (16.52,-11.85);
+\node[seqguard,anchor=west] at (0.70,-12.03) {[Đã tới mốc khóa, người trực ghi và kết quả đổi]};
+\draw[seqcall] (12.45,-12.65) -- (14.11,-12.65);
+\node[seqtext,anchor=south east] at (14.05,-12.63) {\textbf{20}~add\_adjustment(chuyenCan, truoc, sau, "Chờ duyệt")};
+\draw[seqframe] (0.08,-9.40) rectangle (16.52,-12.85);
+\draw[seqcall] (12.45,-13.35) -- (15.77,-13.35);
+\node[seqtext,anchor=south east] at (15.71,-13.33) {\textbf{21}~publish(SourceDataChanged)};
+\draw[seqcall] (15.77,-13.85) -- (7.47,-13.85);
+\node[seqtext,anchor=south east] at (15.71,-13.83) {\textbf{22}~refresh(event)};
+\draw[seqreply] (4.15,-14.35) -- (2.49,-14.35);
+\node[seqtext,anchor=south west] at (2.55,-14.33) {\textbf{23}~ID lượt đón};
+\node[seqnote,anchor=west] at (1.69,-14.85) {Ghi giao dịch, có lỗi thì hoàn tác cả lượt đón và chuyên cần};
+\draw[seqreply] (2.49,-15.35) -- (0.83,-15.35);
+\node[seqtext,anchor=south west] at (0.89,-15.33) {\textbf{24}~Kết quả};
+\end{tikzpicture}

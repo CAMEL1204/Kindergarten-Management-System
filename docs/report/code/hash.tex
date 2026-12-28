@@ -1,0 +1,9 @@
+\noindent{\footnotesize\ttfamily src/tv1/domain/accounts.py, dòng 72--77}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=72,stepnumber=1,numbers=left]
+\PY{k}{def}\PY{+w}{ }\PY{n+nf}{hash}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{password}\PY{p}{)}\PY{p}{:}
+    \PY{n}{valid}\PY{p}{(}\PY{n+nb}{isinstance}\PY{p}{(}\PY{n}{password}\PY{p}{,} \PY{n+nb}{str}\PY{p}{)} \PY{o+ow}{and} \PY{n+nb}{len}\PY{p}{(}\PY{n}{password}\PY{p}{)} \PY{o}{\PYZgt{}}\PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{min\PYZus{}length}\PY{p}{,}
+          \PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{Mật khẩu cần ít nhất }\PY{l+s+si}{\PYZob{}}\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{min\PYZus{}length}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{ ký tự.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+    \PY{n}{salt} \PY{o}{=} \PY{n}{secrets}\PY{o}{.}\PY{n}{token\PYZus{}bytes}\PY{p}{(}\PY{l+m+mi}{16}\PY{p}{)}
+    \PY{n}{digest} \PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{\PYZus{}digest}\PY{p}{(}\PY{n}{password}\PY{p}{,} \PY{n}{salt}\PY{p}{)}
+    \PY{k}{return} \PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+si}{\PYZob{}}\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{PREFIX}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdl{}}\PY{l+s+si}{\PYZob{}}\PY{n}{salt}\PY{o}{.}\PY{n}{hex}\PY{p}{(}\PY{p}{)}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdl{}}\PY{l+s+si}{\PYZob{}}\PY{n}{digest}\PY{o}{.}\PY{n}{hex}\PY{p}{(}\PY{p}{)}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{\PYZdq{}}
+\end{Verbatim}

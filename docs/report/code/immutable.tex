@@ -1,0 +1,13 @@
+\noindent{\footnotesize\ttfamily src/shared/immutable.py, dòng 10--19}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=10,stepnumber=1,numbers=left]
+\PY{k}{def}\PY{+w}{ }\PY{n+nf+fm}{\PYZus{}\PYZus{}setattr\PYZus{}\PYZus{}}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{name}\PY{p}{,} \PY{n}{value}\PY{p}{)}\PY{p}{:}
+    \PY{k}{if} \PY{n+nb}{hasattr}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{name}\PY{p}{)}\PY{p}{:}
+        \PY{k}{raise} \PY{n+ne}{AttributeError}\PY{p}{(}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+si}{\PYZob{}}\PY{n+nb+bp}{cls}\PY{o}{.}\PY{n+nv+vm}{\PYZus{}\PYZus{}name\PYZus{}\PYZus{}}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{.}\PY{l+s+si}{\PYZob{}}\PY{n}{name}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{ không được gán lại.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+    \PY{n+nb}{object}\PY{o}{.}\PY{n+nf+fm}{\PYZus{}\PYZus{}setattr\PYZus{}\PYZus{}}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{name}\PY{p}{,} \PY{n}{value}\PY{p}{)}
+
+\PY{k}{def}\PY{+w}{ }\PY{n+nf+fm}{\PYZus{}\PYZus{}delattr\PYZus{}\PYZus{}}\PY{p}{(}\PY{n+nb+bp}{self}\PY{p}{,} \PY{n}{name}\PY{p}{)}\PY{p}{:}
+    \PY{k}{raise} \PY{n+ne}{AttributeError}\PY{p}{(}\PY{l+s+sa}{f}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+si}{\PYZob{}}\PY{n+nb+bp}{cls}\PY{o}{.}\PY{n+nv+vm}{\PYZus{}\PYZus{}name\PYZus{}\PYZus{}}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{.}\PY{l+s+si}{\PYZob{}}\PY{n}{name}\PY{l+s+si}{\PYZcb{}}\PY{l+s+s2}{ không được xóa.}\PY{l+s+s2}{\PYZdq{}}\PY{p}{)}
+
+\PY{n+nb+bp}{cls}\PY{o}{.}\PY{n+nf+fm}{\PYZus{}\PYZus{}setattr\PYZus{}\PYZus{}}\PY{p}{,} \PY{n+nb+bp}{cls}\PY{o}{.}\PY{n+nf+fm}{\PYZus{}\PYZus{}delattr\PYZus{}\PYZus{}} \PY{o}{=} \PY{n+nf+fm}{\PYZus{}\PYZus{}setattr\PYZus{}\PYZus{}}\PY{p}{,} \PY{n+nf+fm}{\PYZus{}\PYZus{}delattr\PYZus{}\PYZus{}}
+\PY{k}{return} \PY{n+nb+bp}{cls}
+\end{Verbatim}

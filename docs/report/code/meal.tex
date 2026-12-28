@@ -1,0 +1,9 @@
+\noindent{\footnotesize\ttfamily src/tv2/domain/billing.py, dòng 87--92}\par\nopagebreak
+\begin{Verbatim}[commandchars=\\\{\},numbers=left,firstnumber=87,stepnumber=1,numbers=left]
+\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{planned\PYZus{}days} \PY{o}{=} \PY{n}{planned\PYZus{}days}
+\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{present\PYZus{}days} \PY{o}{=} \PY{n+nb}{sum}\PY{p}{(}\PY{n}{record}\PY{p}{[}\PY{l+s+s2}{\PYZdq{}}\PY{l+s+s2}{ket\PYZus{}qua}\PY{l+s+s2}{\PYZdq{}}\PY{p}{]} \PY{o}{==} \PY{n}{AttendanceResult}\PY{o}{.}\PY{n}{PRESENT} \PY{k}{for} \PY{n}{record} \PY{o+ow}{in} \PY{n}{settled\PYZus{}records}\PY{p}{)}
+\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{pending} \PY{o}{=} \PY{n+nb}{len}\PY{p}{(}\PY{n}{settled\PYZus{}records}\PY{p}{)} \PY{o}{\PYZlt{}} \PY{n}{planned\PYZus{}days}
+\PY{n}{actual} \PY{o}{=} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{present\PYZus{}days} \PY{o}{*} \PY{n}{unit\PYZus{}price}
+\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{total} \PY{o}{=} \PY{n}{actual} \PY{o}{\PYZhy{}} \PY{n+nb}{sum}\PY{p}{(}\PY{n}{value} \PY{k}{for} \PY{n}{\PYZus{}}\PY{p}{,} \PY{n}{value} \PY{o+ow}{in} \PY{n}{WaiverCalculator}\PY{o}{.}\PY{n}{apply}\PY{p}{(}\PY{n}{actual}\PY{p}{,} \PY{n}{waivers}\PY{p}{)}\PY{p}{)}
+\PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{estimate}\PY{p}{,} \PY{n+nb+bp}{self}\PY{o}{.}\PY{n}{settled} \PY{o}{=} \PY{n}{estimate}\PY{p}{,} \PY{n}{settled}
+\end{Verbatim}

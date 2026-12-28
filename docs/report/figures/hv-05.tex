@@ -1,0 +1,8 @@
+\begin{tikzpicture}[s/.style={draw=black!70,rounded corners=5pt,fill=#1,align=center,minimum width=2.3cm,minimum height=.75cm,font=\sffamily\fontsize{7.4}{8.5}\selectfont\bfseries},s/.default=tvmot,
+ t/.style={-{Latex[length=1.7mm]},line width=.5pt},n/.style={font=\sffamily\fontsize{6.5}{7.5}\selectfont,align=center,fill=white,inner sep=1pt},i/.style={circle,fill=black,inner sep=2pt},f/.style={circle,draw,double,fill=black,inner sep=1.6pt}]
+\node[i] (i) at (-2.6,0) {}; \node[s] (n) at (0,0) {Nháp}; \node[s] (c) at (5.6,0) {Chờ duyệt}; \node[s] (d) at (11,1.1) {Đã duyệt}; \node[s] (x) at (11,-1.1) {Từ chối}; \node[f] (f) at (13.6,0) {};
+\draw[t] (i) -- node[n,above]{save\_intake} (n); \draw[t] (n) -- node[n,above=1pt]{submit\_intake} node[n,below=1pt]{[đủ mục bắt buộc]} (c);
+\draw[t] (i) to[bend right=35] node[n,below=2pt]{submit\_intake [đủ mục bắt buộc]} (c.south west);
+\draw[t] (c) -- node[n,above=3pt,pos=.42]{decide\_intake\\{}[khác người lập, đủ mục]} (d.west); \draw[t] (c) -- node[n,below=3pt,pos=.42]{decide\_intake\\{}[khác người lập, có lý do]} (x.west);
+\draw[t] (d) -- (f); \draw[t] (x) -- (f); \draw[t] (n) to[out=110,in=70,looseness=5] node[n,above]{save\_intake} (n);
+\end{tikzpicture}

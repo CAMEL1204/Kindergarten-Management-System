@@ -1,0 +1,22 @@
+\begin{tikzpicture}[u/.style={draw=black!70,ellipse,align=center,text width=4.6cm,inner sep=.5pt,minimum height=.78cm,font=\sffamily\fontsize{6.8}{7.8}\selectfont},
+a/.style={align=center,text width=2.6cm,font=\sffamily\fontsize{7}{8.0}\selectfont},k/.style={black!55,line width=.4pt}]
+\draw[black!50] (-3.35,0.35) rectangle (3.35,-2.30);
+\node[anchor=north west,font=\sffamily\fontsize{6.6}{7.6}\selectfont\bfseries] at (-3.3,0.33) {NV06 · Học phí};
+\draw[black!50] (-3.35,-2.40) rectangle (3.35,-4.05);
+\node[anchor=north west,font=\sffamily\fontsize{6.6}{7.6}\selectfont\bfseries] at (-3.3,-2.42) {NV09 · Báo cáo};
+\draw (-6.1,-0.28) circle (.11); \draw (-6.1,-0.39) -- (-6.1,-0.70) (-6.26,-0.50) -- (-5.9399999999999995,-0.50) (-6.1,-0.70) -- (-6.2299999999999995,-0.90) (-6.1,-0.70) -- (-5.97,-0.90);
+\node[a,anchor=north] at (-6.1,-0.93) {Kế toán};
+\draw (-6.1,-2.28) circle (.11); \draw (-6.1,-2.39) -- (-6.1,-2.70) (-6.26,-2.50) -- (-5.9399999999999995,-2.50) (-6.1,-2.70) -- (-6.2299999999999995,-2.90) (-6.1,-2.70) -- (-5.97,-2.90);
+\node[a,anchor=north] at (-6.1,-2.93) {Người lập báo cáo của bộ phận};
+\draw (6.1,-1.28) circle (.11); \draw (6.1,-1.39) -- (6.1,-1.70) (5.9399999999999995,-1.50) -- (6.26,-1.50) (6.1,-1.70) -- (5.97,-1.90) (6.1,-1.70) -- (6.2299999999999995,-1.90);
+\node[a,anchor=north] at (6.1,-1.93) {Ban giám hiệu};
+\node[u,fill=tvhai] (U06) at (0,-0.75) {UC-06 · Lập bảng phải thu theo kỳ};
+\node[u,fill=tvhai] (U07) at (0,-1.75) {UC-07 · Ghi thu tiền và in biên lai};
+\node[u,fill=tvhai] (U10) at (0,-3.50) {UC-10 · Gửi, phản hồi và duyệt báo cáo};
+\draw[k] (-5.85,-0.60) -- (U06.west);
+\draw[k] (-5.85,-0.60) -- (U07.west);
+\draw[k] (-5.85,-2.60) -- (U10.west);
+\draw[k] (5.85,-1.60) -- (U06.east);
+\draw[k] (5.85,-1.60) -- (U07.east);
+\draw[k] (5.85,-1.60) -- (U10.east);
+\end{tikzpicture}
