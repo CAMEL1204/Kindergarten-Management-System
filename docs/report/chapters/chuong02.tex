@@ -291,9 +291,10 @@ Có xem lại qua PR & 8 PR đã merge & Một phần \\ \hline
 \end{xltabular}}
 
 \canCho{7.2cm}
+\begingroup\setlength{\LTpre}{3pt}\setlength{\LTpost}{2pt}
 \subsection{Hai phân hệ cùng một khuôn}
 
-{\bangdau
+{\bangdau\renewcommand{\arraystretch}{1.14}
 \begin{xltabular}{\linewidth}{|P{30mm}|Y|Y|}
 \hline
 \rowcolor{nenxam}\textbf{Thư mục} & \textbf{TV1} & \textbf{TV2} \\
@@ -310,9 +311,10 @@ Có xem lại qua PR & 8 PR đã merge & Một phần \\ \hline
 \end{xltabular}}
 
 \canCho{6.4cm}
+\vspace{-4pt}
 \subsection{Số đo mã nguồn}
 
-{\bangdau
+{\bangdau\renewcommand{\arraystretch}{1.14}
 \begin{xltabular}{\linewidth}{|Y|R{30mm}|R{30mm}|}
 \hline
 \rowcolor{nenxam}\textbf{Gói} & \textbf{Số dòng} & \textbf{Số lớp} \\
@@ -332,14 +334,16 @@ Có xem lại qua PR & 8 PR đã merge & Một phần \\ \hline
 Dự án có 1.153 hàm. Độ dài trung vị là 3 dòng, trung bình 6,2 dòng. Có 9 hàm dài hơn 50 dòng, chủ yếu là hàm dựng màn hình và hàm phân tích cấu hình.
 
 \canCho{3.4cm}
+\vspace{-4pt}
 \subsection{Đối chiếu tên form với hướng dẫn}
 
 Hướng dẫn xây dựng HTTTQL đặt tên form theo tiền tố \cd{frm\_\allowbreak{}dm\_} và \cd{frm\_\allowbreak{}nv\_}, dành cho ứng dụng trên máy tính. Hệ thống này là ứng dụng web nên thư mục đặt theo mã \cd{mh-\allowbreak{}NN}. Bảng đối chiếu ở \cd{docs/\allowbreak{}design/\allowbreak{}screen-\allowbreak{}map.\allowbreak{}md}, ví dụ \cd{mh-\allowbreak{}14} ứng với \cd{frm014\_\allowbreak{}nv\_\allowbreak{}bao\_\allowbreak{}cao}.
 
 \canCho{7.2cm}
+\vspace{-4pt}
 \subsection{Kiểm chứng hai chiều}
 
-{\bangdau
+{\bangdau\renewcommand{\arraystretch}{1.14}
 \begin{xltabular}{\linewidth}{|P{17mm}|Y|}
 \hline
 \rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
@@ -355,13 +359,15 @@ Live & Chọn một tệp của mỗi người rồi so cách đặt tên, chú 
 Lưu ý & Chú thích và thông báo lỗi viết bằng tiếng Việt, tên lớp và hàm bằng tiếng Anh, tên bảng bằng tiếng Việt không dấu. \\ \hline
 \end{xltabular}}
 
+\vspace{-2pt}
 Điểm chưa trọn, cũng là lý do chọn mức B:
 
-\begin{itemize}[leftmargin=1.2cm,itemsep=2pt,topsep=2pt,parsep=0pt]
+\begin{itemize}[leftmargin=1.2cm,itemsep=1pt,topsep=1pt,parsep=0pt]
 \item Tên thư mục màn hình khác tiền tố trong hướng dẫn, dù đã có bảng đối chiếu.
 \item Các PR ít có nhận xét xem lại. Từ 14/12 nhóm chưa tạo PR mới.
 \item \cd{Child\allowbreak{}Service} dài 355 dòng, \cd{Application} dài 282 dòng, nên tách thêm.
 \end{itemize}
+\endgroup
 
 \label{end:2.4}
 \end{document}

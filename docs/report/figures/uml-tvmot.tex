@@ -1,185 +1,239 @@
-% 21f1d6ea2eee3e77
-\begin{tikzpicture}[ubox/.style={draw=black!65,line width=.45pt},uline/.style={draw=black!45,line width=.3pt},
-uname/.style={font=\sffamily\fontsize{7.6}{8.4}\selectfont,inner sep=0pt,align=center},
-ushort/.style={font=\sffamily\fontsize{8.4}{9}\selectfont,inner sep=0pt},
-ustereo/.style={font=\sffamily\fontsize{6.2}{7}\selectfont,inner sep=0pt},
-umember/.style={font=\sffamily\fontsize{7}{8}\selectfont,inner sep=0pt,anchor=base west},
-ulabel/.style={font=\sffamily\fontsize{6.2}{6.8}\selectfont,inner sep=.9pt,fill=white,text=black!85},
-uedge/.style={draw=black!80,line width=.45pt},
-gen/.style={uedge,{Triangle[open,length=2.2mm,width=2.2mm]}-},real/.style={gen,dash pattern=on 2.2pt off 1.4pt},
-assoc/.style={uedge,{Straight Barb[length=1.3mm,width=1.7mm]}-},dep/.style={assoc,dash pattern=on 2.2pt off 1.4pt},
-comp/.style={uedge,{Diamond[length=2.6mm,width=1.5mm]}-},agg/.style={uedge,{Diamond[open,length=2.6mm,width=1.5mm]}-}]
-\draw[gen] (5.10,4.20) -- (5.70,4.20) -- (5.70,3.30) -- (5.10,3.30);
-\draw[assoc] (5.10,12.75) -- (5.70,12.75) -- (5.70,12.00) -- (5.10,12.00);
-\draw[dep] (9.30,5.55) -- (9.30,6.45);
-\draw[real] (22.80,12.90) -- (22.80,10.95);
-\draw[comp] (5.10,8.25) -- (5.70,8.25) -- (5.70,9.15) -- (5.10,9.15);
-\draw[assoc] (22.80,9.00) -- (22.80,7.05);
-\draw[real] (22.80,3.00) -- (22.80,4.95);
-\draw[dep] (9.30,11.10) -- (9.30,10.05);
-\draw[dep] (7.20,3.30) -- (7.20,3.90) -- (6.45,3.90) -- (6.45,6.60) -- (6.90,6.60);
-\draw[gen] (5.10,4.80) -- (5.85,4.80) -- (5.85,9.45) -- (5.10,9.45);
-\draw[assoc] (13.65,8.25) -- (11.85,8.25);
-\draw[assoc] (11.85,1.20) -- (12.45,1.20) -- (12.45,6.60) -- (11.85,6.60);
-\draw[assoc] (6.90,9.90) -- (5.10,9.90);
-\draw[assoc] (13.95,6.60) -- (13.95,7.20) -- (11.85,7.20);
-\draw[real] (13.95,10.50) -- (13.95,9.60) -- (11.85,9.60);
-\draw[assoc] (18.75,2.85) -- (19.35,2.85) -- (19.35,5.10) -- (20.40,5.10);
-\draw[real] (13.65,13.20) -- (13.05,13.20) -- (13.05,9.90) -- (11.85,9.90);
-\draw[comp] (6.90,6.90) -- (6.15,6.90) -- (6.15,3.00) -- (5.10,3.00);
-\draw[assoc] (13.65,2.85) -- (13.05,2.85) -- (13.05,6.90) -- (11.85,6.90);
-\draw[ubox,fill=tvmot] (0.15,12.60) rectangle (5.10,14.40);
-\node[uname] at (2.62,14.19) {\textbf{ClassCapacity}};
-\draw[uline] (0.15,13.98) -- (5.10,13.98);
-\node[umember] at (0.23,13.70) {+cap};
-\draw[uline] (0.15,13.52) -- (5.10,13.52);
-\node[umember] at (0.23,13.24) {+ClassCapacity(cap)};
-\node[umember] at (0.23,12.95) {+ensure\_room(others\_in\_class)};
-\draw[ubox,fill=tvmot] (0.15,9.00) rectangle (5.10,12.15);
-\node[uname] at (2.62,11.94) {\textbf{PlacementApproval}};
-\draw[uline] (0.15,11.73) -- (5.10,11.73);
-\node[umember] at (0.23,11.45) {+placements};
-\node[umember] at (0.23,11.15) {+children};
-\draw[uline] (0.15,10.98) -- (5.10,10.98);
-\node[umember] at (0.23,10.70) {+PlacementApproval(placements,};
-\node[umember] at (0.59,10.40) {children, attendance, capacity)};
-\node[umember] at (0.23,10.11) {+before\_approve(actor, row)};
-\node[umember] at (0.23,9.81) {+save(actor, record, status, reason)};
-\node[umember] at (0.23,9.52) {+check\_capacity(group, child, start, end,};
-\node[umember] at (0.59,9.22) {include\_pending)};
-\draw[ubox,fill=tvmot] (0.15,5.55) rectangle (5.10,8.40);
-\node[uname] at (2.62,8.19) {\textbf{PlacementService}};
-\draw[uline] (0.15,7.98) -- (5.10,7.98);
-\node[umember] at (0.23,7.70) {+placements};
-\node[umember] at (0.23,7.40) {+events};
-\draw[uline] (0.15,7.23) -- (5.10,7.23);
-\node[umember] at (0.23,6.95) {+PlacementService(placements,};
-\node[umember] at (0.59,6.65) {children, attendance, events,};
-\node[umember] at (0.59,6.36) {class\_cap)};
-\node[umember] at (0.23,6.06) {+submit(actor, data)};
-\node[umember] at (0.23,5.77) {+decide(actor, data)};
-\draw[ubox,fill=chung,dashed] (0.15,4.05) rectangle (5.10,4.95);
-\node[uname] at (2.62,4.50) {\textbf{\itshape ApprovalWorkflow}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-loi}}};
-\draw[ubox,fill=tvmot] (0.15,0.30) rectangle (5.10,3.45);
-\node[uname] at (2.62,3.24) {\textbf{AdjustmentApproval}};
-\draw[uline] (0.15,3.03) -- (5.10,3.03);
-\node[umember] at (0.23,2.75) {+service};
-\node[umember] at (0.23,2.46) {+attendance};
-\draw[uline] (0.15,2.28) -- (5.10,2.28);
-\node[umember] at (0.23,2.00) {+AdjustmentApproval(service)};
-\node[umember] at (0.23,1.71) {+load(record\_id)};
-\node[umember] at (0.23,1.41) {+before\_approve(actor, request)};
-\node[umember] at (0.23,1.12) {+after\_decision(actor, request,};
-\node[umember] at (0.59,0.82) {approved)};
-\node[umember] at (0.23,0.53) {+save(actor, request, status, reason)};
-\draw[ubox,fill=tvmot] (6.90,11.10) rectangle (11.85,14.25);
-\node[uname] at (9.38,14.04) {\textbf{DailyAttendance}};
-\draw[uline] (6.90,13.83) -- (11.85,13.83);
-\node[umember] at (6.98,13.55) {+day\_row};
-\node[umember] at (6.98,13.25) {+config};
-\node[umember] at (6.98,12.96) {+hour};
-\node[umember] at (6.98,12.66) {+editable};
-\draw[uline] (6.90,12.49) -- (11.85,12.49);
-\node[umember] at (6.98,12.21) {+DailyAttendance(day\_row, config,};
-\node[umember] at (7.34,11.91) {hour)};
-\node[umember] at (6.98,11.62) {+direct\_update(evaluated)};
-\node[umember] at (6.98,11.32) {+ensure\_lockable()};
-\draw[ubox,fill=tvmot] (6.90,6.45) rectangle (11.85,10.05);
-\node[uname] at (9.38,9.84) {\textbf{AttendanceService}};
-\draw[uline] (6.90,9.63) -- (11.85,9.63);
-\node[umember] at (6.98,9.35) {+AttendanceService(attendance,};
-\node[umember] at (7.34,9.05) {placements, trips, events)};
-\node[umember] at (6.98,8.76) {+evaluate(placement, day\_row,};
-\node[umember] at (7.34,8.46) {with\_notice)};
-\node[umember] at (6.98,8.17) {+sync\_after\_trip(actor, placement,};
-\node[umember] at (7.34,7.87) {trip\_id, reason)};
-\node[umember] at (6.98,7.58) {+settled\_record(child, day, group)};
-\node[umember] at (6.98,7.28) {+lock(actor, data)};
-\node[umember] at (6.98,6.99) {+request\_adjustment(actor, data)};
-\node[umember] at (6.98,6.69) {+decide(actor, data)};
-\draw[ubox,fill=tvmot] (6.90,4.35) rectangle (11.85,5.55);
-\node[uname] at (9.38,5.34) {\textbf{AttendanceEvaluator}};
-\draw[uline] (6.90,5.13) -- (11.85,5.13);
-\node[umember] at (6.98,4.85) {\underline{+evaluate(day, trip, notice\_id, config,}};
-\node[umember] at (7.34,4.55) {\underline{long\_leave, ...)}};
-\draw[ubox,fill=chung,dashed] (6.90,2.40) rectangle (11.85,3.30);
-\node[uname] at (9.38,2.85) {\textbf{SourceDataChanged}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-loi}}};
-\draw[ubox,fill=chung,dashed] (6.90,0.45) rectangle (11.85,1.35);
-\node[uname] at (9.38,0.90) {\textbf{EventBus}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-loi}}};
-\draw[ubox,fill=chung,dashed] (13.65,13.05) rectangle (18.75,13.95);
-\node[uname] at (16.20,13.50) {\textbf{\itshape AttendanceRecorder}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-dontra}}};
-\draw[ubox,fill=chung] (13.65,10.50) rectangle (18.75,11.70);
-\node[ustereo] at (16.20,11.49) {\guillemotleft interface\guillemotright};
-\node[uname] at (16.20,11.22) {\textbf{\itshape AttendanceQuery}};
-\draw[uline] (13.65,11.01) -- (18.75,11.01);
-\node[umember] at (13.73,10.73) {\textit{+settled\_record(child, day, group)}};
-\draw[ubox,fill=chung,dashed] (13.65,8.10) rectangle (18.75,9.00);
-\node[uname] at (16.20,8.55) {\textbf{\itshape TripQuery}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-dontra}}};
-\draw[ubox,fill=tvmot] (13.65,4.35) rectangle (18.75,6.60);
-\node[uname] at (16.20,6.39) {\textbf{AttendanceRepository}};
-\draw[uline] (13.65,6.18) -- (18.75,6.18);
-\node[umember] at (13.73,5.90) {+sql};
-\draw[uline] (13.65,5.72) -- (18.75,5.72);
-\node[umember] at (13.73,5.44) {+AttendanceRepository(sql)};
-\node[umember] at (13.73,5.15) {+record\_for(child, day)};
-\node[umember] at (13.73,4.85) {+update\_record(record\_id, values)};
-\node[umember] at (13.73,4.56) {+lock\_day(day\_id, stamp)};
-\draw[ubox,fill=tvmot] (13.65,0.75) rectangle (18.75,3.00);
-\node[uname] at (16.20,2.79) {\textbf{PlacementRepository}};
-\draw[uline] (13.65,2.58) -- (18.75,2.58);
-\node[umember] at (13.73,2.30) {+sql};
-\draw[uline] (13.65,2.13) -- (18.75,2.13);
-\node[umember] at (13.73,1.85) {+PlacementRepository(sql)};
-\node[umember] at (13.73,1.55) {+active\_placement(child, day)};
-\node[umember] at (13.73,1.26) {+roster(group, day)};
-\node[umember] at (13.73,0.96) {+on\_long\_leave(child, day)};
-\draw[ubox,fill=chung,dashed] (20.40,12.90) rectangle (25.35,13.80);
-\node[uname] at (22.88,13.35) {\textbf{\itshape CatalogQuery}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-hocphi}}};
-\draw[ubox,fill=tvmot] (20.40,9.00) rectangle (25.35,10.95);
-\node[uname] at (22.88,10.74) {\textbf{CatalogRepository}};
-\draw[uline] (20.40,10.53) -- (25.35,10.53);
-\node[umember] at (20.48,10.25) {+sql};
-\draw[uline] (20.40,10.07) -- (25.35,10.07);
-\node[umember] at (20.48,9.79) {+CatalogRepository(sql)};
-\node[umember] at (20.48,9.50) {+fee(code, day)};
-\node[umember] at (20.48,9.20) {+holidays()};
-\draw[ubox,fill=tvmot] (20.40,4.95) rectangle (25.35,7.05);
-\node[uname] at (22.88,6.84) {\textbf{EnrollmentDirectory}};
-\draw[uline] (20.40,6.63) -- (25.35,6.63);
-\node[umember] at (20.48,6.35) {+EnrollmentDirectory(placements,};
-\node[umember] at (20.84,6.05) {catalog)};
-\node[umember] at (20.48,5.76) {+active\_placement(child, day)};
-\node[umember] at (20.48,5.46) {+school\_days(child, start,};
-\node[umember] at (20.84,5.17) {end\_exclusive)};
-\draw[ubox,fill=chung] (20.40,0.90) rectangle (25.35,3.00);
-\node[ustereo] at (22.88,2.79) {\guillemotleft interface\guillemotright};
-\node[uname] at (22.88,2.52) {\textbf{\itshape EnrollmentQuery}};
-\draw[uline] (20.40,2.31) -- (25.35,2.31);
-\node[umember] at (20.48,2.03) {\textit{+active\_placement(child, day)}};
-\node[umember] at (20.48,1.74) {\textit{+school\_days(child, start,}};
-\node[umember] at (20.84,1.44) {\textit{end\_exclusive)}};
-\node[umember] at (20.48,1.15) {\textit{+has\_withdrawal(child, day)}};
-\node[ulabel] at (9.30,6.00) {gọi};
-\node[ulabel] at (9.30,10.65) {tạo};
-\node[ulabel] at (12.75,8.25) {trips};
-\node[ulabel] at (6.00,9.90) {attendance};
-\node[ulabel] at (5.70,12.45) {capacity};
-\node[ulabel] at (22.80,8.10) {catalog};
-\node[ulabel] at (5.70,8.70) {approval [1]};
-\node[ulabel] at (13.20,7.20) {attendance};
-\node[ulabel] at (19.35,4.20) {placements};
-\node[ulabel] at (6.45,4.80) {phát};
-\node[ulabel] at (6.15,3.75) {adjustments [1]};
-\node[ulabel] at (13.05,6.75) {placements};
-\node[ulabel] at (12.45,3.90) {events};
-\draw[gen] (0.30,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (1.40,-.35) {kế thừa};
-\draw[real] (3.05,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (4.15,-.35) {hiện thực hóa};
-\draw[comp] (5.80,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (6.90,-.35) {hợp thành};
-\draw[agg] (8.55,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (9.65,-.35) {kết tập};
-\draw[assoc] (11.30,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (12.40,-.35) {liên kết};
-\draw[dep] (14.05,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (15.15,-.35) {phụ thuộc};
-\draw[ubox,fill=nenxam] (16.80,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (17.30,-.35) {gốc ghép nối};
-\draw[ubox,fill=chung] (19.30,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (19.80,-.35) {lõi chung};
-\draw[ubox,fill=tvmot] (21.40,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (21.90,-.35) {TV1};
-\draw[ubox,fill=tvhai] (23.50,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (24.00,-.35) {TV2};
+% 271580e6b23c5a83
+\begin{tikzpicture}[
+uname/.style={font=\sffamily\fontsize{7.8}{8.6}\selectfont,inner sep=0pt,align=center,text=umlink},
+ustub/.style={font=\sffamily\fontsize{7.4}{8.2}\selectfont,inner sep=0pt,align=center,text=umlink!85},
+ushort/.style={font=\sffamily\fontsize{7.6}{8.4}\selectfont,inner sep=0pt,text=umlink},
+ustereo/.style={font=\sffamily\fontsize{6.0}{6.8}\selectfont,inner sep=0pt},
+umember/.style={font=\sffamily\fontsize{6.9}{7.8}\selectfont,inner sep=0pt,anchor=base west,text=black!86},
+ulabel/.style={font=\sffamily\fontsize{6.2}{6.8}\selectfont,inner sep=1.2pt,rounded corners=1.2pt,fill=white,fill opacity=.94,text opacity=1,text=umlink!85},
+uzone/.style={font=\sffamily\bfseries\fontsize{6.9}{7.6}\selectfont,inner sep=1pt},
+uleg/.style={font=\sffamily\fontsize{6.7}{7.4}\selectfont,inner sep=0pt,text=black!80},
+uedge/.style={line width=.52pt,rounded corners=2.8pt},
+gen/.style={uedge,draw=umlink!85,line width=.58pt,{Triangle[open,fill=white,length=2.3mm,width=2.1mm]}-},
+real/.style={gen,dash pattern=on 2.5pt off 1.6pt},
+assoc/.style={uedge,draw=umledge,{Straight Barb[length=1.5mm,width=1.8mm]}-},
+dep/.style={uedge,draw=umldep,dash pattern=on 2.5pt off 1.6pt,{Straight Barb[length=1.5mm,width=1.8mm]}-},
+comp/.style={uedge,draw=umlink,line width=.58pt,{Diamond[length=2.7mm,width=1.55mm]}-},
+agg/.style={uedge,draw=umlink,line width=.58pt,{Diamond[open,fill=white,length=2.7mm,width=1.55mm]}-}]
+\draw[gen] (2.55,3.60) -- (2.55,3.15);
+\draw[real] (22.50,13.35) -- (22.50,11.85);
+\draw[assoc] (2.55,12.60) -- (2.55,11.85);
+\draw[dep] (9.30,3.60) -- (9.30,4.80);
+\draw[assoc] (22.50,9.75) -- (22.50,8.25);
+\draw[dep] (9.30,9.60) -- (9.30,8.40);
+\draw[comp] (2.55,7.80) -- (2.55,8.70);
+\draw[real] (22.50,4.20) -- (22.50,6.00);
+\draw[assoc] (6.75,1.65) -- (6.45,1.65) -- (6.45,4.95) -- (6.75,4.95);
+\draw[gen] (5.10,4.35) -- (5.40,4.35) -- (5.40,8.85) -- (5.10,8.85);
+\draw[dep] (6.75,11.70) -- (6.45,11.70) -- (6.45,8.25) -- (6.75,8.25);
+\draw[assoc] (13.65,6.60) -- (11.85,6.60);
+\draw[assoc] (13.95,8.85) -- (13.95,7.95) -- (11.85,7.95);
+\draw[assoc] (6.75,7.95) -- (6.15,7.95) -- (6.15,9.15) -- (5.10,9.15);
+\draw[assoc] (13.95,3.75) -- (13.95,4.95) -- (11.85,4.95);
+\draw[assoc] (18.45,3.60) -- (18.90,3.60) -- (18.90,6.15) -- (20.10,6.15);
+\draw[comp] (6.75,5.25) -- (5.70,5.25) -- (5.70,3.00) -- (5.10,3.00);
+\draw[real] (13.65,11.10) -- (13.20,11.10) -- (13.20,7.65) -- (11.85,7.65);
+\draw[real] (13.65,13.50) -- (12.90,13.50) -- (12.90,8.25) -- (11.85,8.25);
+\fill[black!6,rounded corners=2.4pt] (0.20,12.55) rectangle (5.14,14.35);
+\fill[white,rounded corners=2.4pt] (0.15,12.60) rectangle (5.10,14.40);
+\begin{scope}\clip[rounded corners=2.4pt] (0.15,12.60) rectangle (5.10,14.40);\fill[umltv1H] (0.15,13.92) rectangle (5.10,14.40);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (0.15,12.60) rectangle (5.10,14.40);
+\draw[draw=umltv1B!55,line width=.38pt] (0.15,13.92) -- (5.10,13.92);
+\node[uname] at (2.62,14.16) {\textbf{ClassCapacity}};
+\node[umember] at (0.29,13.64) {\textcolor{black!48}{+}cap};
+\draw[draw=umltv1B!30,line width=.32pt] (0.15,13.47) -- (5.10,13.47);
+\node[umember] at (0.29,13.20) {\textcolor{black!48}{+}ClassCapacity(cap)};
+\node[umember] at (0.29,12.91) {\textcolor{black!48}{+}ensure\_room(others\_in\_class)};
+\fill[black!6,rounded corners=2.4pt] (0.20,8.65) rectangle (5.14,11.80);
+\fill[white,rounded corners=2.4pt] (0.15,8.70) rectangle (5.10,11.85);
+\begin{scope}\clip[rounded corners=2.4pt] (0.15,8.70) rectangle (5.10,11.85);\fill[umltv1H] (0.15,11.37) rectangle (5.10,11.85);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (0.15,8.70) rectangle (5.10,11.85);
+\draw[draw=umltv1B!55,line width=.38pt] (0.15,11.37) -- (5.10,11.37);
+\node[uname] at (2.62,11.61) {\textbf{PlacementApproval}};
+\node[umember] at (0.29,11.09) {\textcolor{black!48}{+}placements};
+\node[umember] at (0.29,10.81) {\textcolor{black!48}{+}children};
+\draw[draw=umltv1B!30,line width=.32pt] (0.15,10.64) -- (5.10,10.64);
+\node[umember] at (0.29,10.36) {\textcolor{black!48}{+}PlacementApproval(placements,};
+\node[umember] at (0.63,10.08) {children, attendance, capacity)};
+\node[umember] at (0.29,9.79) {\textcolor{black!48}{+}before\_approve(actor, row)};
+\node[umember] at (0.29,9.51) {\textcolor{black!48}{+}save(actor, record, status, reason)};
+\node[umember] at (0.29,9.22) {\textcolor{black!48}{+}check\_capacity(group, child, start,};
+\node[umember] at (0.63,8.94) {end, include\_pending)};
+\fill[black!6,rounded corners=2.4pt] (0.20,4.91) rectangle (5.14,7.75);
+\fill[white,rounded corners=2.4pt] (0.15,4.95) rectangle (5.10,7.80);
+\begin{scope}\clip[rounded corners=2.4pt] (0.15,4.95) rectangle (5.10,7.80);\fill[umltv1H] (0.15,7.32) rectangle (5.10,7.80);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (0.15,4.95) rectangle (5.10,7.80);
+\draw[draw=umltv1B!55,line width=.38pt] (0.15,7.32) -- (5.10,7.32);
+\node[uname] at (2.62,7.56) {\textbf{PlacementService}};
+\node[umember] at (0.29,7.04) {\textcolor{black!48}{+}placements};
+\node[umember] at (0.29,6.76) {\textcolor{black!48}{+}events};
+\draw[draw=umltv1B!30,line width=.32pt] (0.15,6.59) -- (5.10,6.59);
+\node[umember] at (0.29,6.31) {\textcolor{black!48}{+}PlacementService(placements,};
+\node[umember] at (0.63,6.03) {children, attendance, events,};
+\node[umember] at (0.63,5.74) {class\_cap)};
+\node[umember] at (0.29,5.46) {\textcolor{black!48}{+}submit(actor, data)};
+\node[umember] at (0.29,5.17) {\textcolor{black!48}{+}decide(actor, data)};
+\fill[umlcoreS,rounded corners=2.2pt] (0.15,3.60) rectangle (5.10,4.50);
+\draw[draw=umlcoreB!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (0.15,3.60) rectangle (5.10,4.50);
+\node[ustub] at (2.62,4.05) {\textbf{\itshape ApprovalWorkflow}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-loi}}};
+\fill[black!6,rounded corners=2.4pt] (0.20,-0.04) rectangle (5.14,3.10);
+\fill[white,rounded corners=2.4pt] (0.15,0.00) rectangle (5.10,3.15);
+\begin{scope}\clip[rounded corners=2.4pt] (0.15,0.00) rectangle (5.10,3.15);\fill[umltv1H] (0.15,2.67) rectangle (5.10,3.15);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (0.15,0.00) rectangle (5.10,3.15);
+\draw[draw=umltv1B!55,line width=.38pt] (0.15,2.67) -- (5.10,2.67);
+\node[uname] at (2.62,2.91) {\textbf{AdjustmentApproval}};
+\node[umember] at (0.29,2.40) {\textcolor{black!48}{+}service};
+\node[umember] at (0.29,2.11) {\textcolor{black!48}{+}attendance};
+\draw[draw=umltv1B!30,line width=.32pt] (0.15,1.94) -- (5.10,1.94);
+\node[umember] at (0.29,1.66) {\textcolor{black!48}{+}AdjustmentApproval(service)};
+\node[umember] at (0.29,1.38) {\textcolor{black!48}{+}load(record\_id)};
+\node[umember] at (0.29,1.09) {\textcolor{black!48}{+}before\_approve(actor, request)};
+\node[umember] at (0.29,0.81) {\textcolor{black!48}{+}after\_decision(actor, request,};
+\node[umember] at (0.63,0.53) {approved)};
+\node[umember] at (0.29,0.24) {\textcolor{black!48}{+}save(actor, request, status, reason)};
+\fill[black!6,rounded corners=2.4pt] (6.79,11.50) rectangle (11.89,14.35);
+\fill[white,rounded corners=2.4pt] (6.75,11.55) rectangle (11.85,14.40);
+\begin{scope}\clip[rounded corners=2.4pt] (6.75,11.55) rectangle (11.85,14.40);\fill[umltv1H] (6.75,13.92) rectangle (11.85,14.40);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (6.75,11.55) rectangle (11.85,14.40);
+\draw[draw=umltv1B!55,line width=.38pt] (6.75,13.92) -- (11.85,13.92);
+\node[uname] at (9.30,14.16) {\textbf{DailyAttendance}};
+\node[umember] at (6.89,13.64) {\textcolor{black!48}{+}day\_row};
+\node[umember] at (6.89,13.36) {\textcolor{black!48}{+}config};
+\node[umember] at (6.89,13.07) {\textcolor{black!48}{+}hour};
+\node[umember] at (6.89,12.79) {\textcolor{black!48}{+}editable};
+\draw[draw=umltv1B!30,line width=.32pt] (6.75,12.62) -- (11.85,12.62);
+\node[umember] at (6.89,12.34) {\textcolor{black!48}{+}DailyAttendance(day\_row, config, hour)};
+\node[umember] at (6.89,12.06) {\textcolor{black!48}{+}direct\_update(evaluated)};
+\node[umember] at (6.89,11.77) {\textcolor{black!48}{+}ensure\_lockable()};
+\fill[black!6,rounded corners=2.4pt] (6.79,9.55) rectangle (11.89,10.90);
+\fill[white,rounded corners=2.4pt] (6.75,9.60) rectangle (11.85,10.95);
+\begin{scope}\clip[rounded corners=2.4pt] (6.75,9.60) rectangle (11.85,10.95);\fill[umltv1H] (6.75,10.47) rectangle (11.85,10.95);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (6.75,9.60) rectangle (11.85,10.95);
+\draw[draw=umltv1B!55,line width=.38pt] (6.75,10.47) -- (11.85,10.47);
+\node[uname] at (9.30,10.71) {\textbf{AttendanceEvaluator}};
+\node[umember] at (6.89,10.19) {\underline{\textcolor{black!48}{+}evaluate(day, trip, notice\_id, config,}};
+\node[umember] at (7.23,9.91) {\underline{long\_leave, ...)}};
+\fill[black!6,rounded corners=2.4pt] (6.79,4.75) rectangle (11.89,8.36);
+\fill[white,rounded corners=2.4pt] (6.75,4.80) rectangle (11.85,8.40);
+\begin{scope}\clip[rounded corners=2.4pt] (6.75,4.80) rectangle (11.85,8.40);\fill[umltv1H] (6.75,7.92) rectangle (11.85,8.40);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (6.75,4.80) rectangle (11.85,8.40);
+\draw[draw=umltv1B!55,line width=.38pt] (6.75,7.92) -- (11.85,7.92);
+\node[uname] at (9.30,8.16) {\textbf{AttendanceService}};
+\node[umember] at (6.89,7.64) {\textcolor{black!48}{+}AttendanceService(attendance,};
+\node[umember] at (7.23,7.36) {placements, trips, events)};
+\node[umember] at (6.89,7.07) {\textcolor{black!48}{+}evaluate(placement, day\_row,};
+\node[umember] at (7.23,6.79) {with\_notice)};
+\node[umember] at (6.89,6.50) {\textcolor{black!48}{+}sync\_after\_trip(actor, placement,};
+\node[umember] at (7.23,6.22) {trip\_id, reason)};
+\node[umember] at (6.89,5.93) {\textcolor{black!48}{+}settled\_record(child, day, group)};
+\node[umember] at (6.89,5.65) {\textcolor{black!48}{+}lock(actor, data)};
+\node[umember] at (6.89,5.36) {\textcolor{black!48}{+}request\_adjustment(actor, data)};
+\node[umember] at (6.89,5.08) {\textcolor{black!48}{+}decide(actor, data)};
+\fill[umlcoreS,rounded corners=2.2pt] (6.75,2.70) rectangle (11.85,3.60);
+\draw[draw=umlcoreB!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (6.75,2.70) rectangle (11.85,3.60);
+\node[ustub] at (9.30,3.15) {\textbf{SourceDataChanged}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-loi}}};
+\fill[umlcoreS,rounded corners=2.2pt] (6.75,0.90) rectangle (11.85,1.80);
+\draw[draw=umlcoreB!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (6.75,0.90) rectangle (11.85,1.80);
+\node[ustub] at (9.30,1.35) {\textbf{EventBus}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-loi}}};
+\fill[umlcoreS,rounded corners=2.2pt] (13.65,13.35) rectangle (18.45,14.25);
+\draw[draw=umlcoreB!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (13.65,13.35) rectangle (18.45,14.25);
+\node[ustub] at (16.05,13.80) {\textbf{\itshape AttendanceRecorder}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-dontra}}};
+\fill[black!6,rounded corners=2.4pt] (13.70,10.90) rectangle (18.50,12.25);
+\fill[white,rounded corners=2.4pt] (13.65,10.95) rectangle (18.45,12.30);
+\begin{scope}\clip[rounded corners=2.4pt] (13.65,10.95) rectangle (18.45,12.30);\fill[umlcoreH] (13.65,11.58) rectangle (18.45,12.30);\end{scope}
+\draw[draw=umlcoreB,line width=.55pt,rounded corners=2.4pt] (13.65,10.95) rectangle (18.45,12.30);
+\draw[draw=umlcoreB!55,line width=.38pt] (13.65,11.58) -- (18.45,11.58);
+\node[ustereo,text=umlcoreB!85!black] at (16.05,12.11) {\guillemotleft interface\guillemotright};
+\node[uname] at (16.05,11.81) {\textbf{\itshape AttendanceQuery}};
+\node[umember] at (13.79,11.30) {\textit{\textcolor{black!48}{+}settled\_record(child, day, group)}};
+\fill[umlcoreS,rounded corners=2.2pt] (13.65,8.85) rectangle (18.45,9.75);
+\draw[draw=umlcoreB!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (13.65,8.85) rectangle (18.45,9.75);
+\node[ustub] at (16.05,9.30) {\textbf{\itshape TripQuery}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-dontra}}};
+\fill[black!6,rounded corners=2.4pt] (13.70,5.21) rectangle (18.50,7.60);
+\fill[white,rounded corners=2.4pt] (13.65,5.25) rectangle (18.45,7.65);
+\begin{scope}\clip[rounded corners=2.4pt] (13.65,5.25) rectangle (18.45,7.65);\fill[umltv1H] (13.65,7.17) rectangle (18.45,7.65);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (13.65,5.25) rectangle (18.45,7.65);
+\draw[draw=umltv1B!55,line width=.38pt] (13.65,7.17) -- (18.45,7.17);
+\node[uname] at (16.05,7.41) {\textbf{AttendanceRepository}};
+\node[umember] at (13.79,6.89) {\textcolor{black!48}{+}sql};
+\draw[draw=umltv1B!30,line width=.32pt] (13.65,6.72) -- (18.45,6.72);
+\node[umember] at (13.79,6.45) {\textcolor{black!48}{+}AttendanceRepository(sql)};
+\node[umember] at (13.79,6.16) {\textcolor{black!48}{+}record\_for(child, day)};
+\node[umember] at (13.79,5.88) {\textcolor{black!48}{+}update\_record(record\_id, values)};
+\node[umember] at (13.79,5.59) {\textcolor{black!48}{+}lock\_day(day\_id, stamp)};
+\fill[black!6,rounded corners=2.4pt] (13.70,1.30) rectangle (18.50,3.71);
+\fill[white,rounded corners=2.4pt] (13.65,1.35) rectangle (18.45,3.75);
+\begin{scope}\clip[rounded corners=2.4pt] (13.65,1.35) rectangle (18.45,3.75);\fill[umltv1H] (13.65,3.27) rectangle (18.45,3.75);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (13.65,1.35) rectangle (18.45,3.75);
+\draw[draw=umltv1B!55,line width=.38pt] (13.65,3.27) -- (18.45,3.27);
+\node[uname] at (16.05,3.51) {\textbf{PlacementRepository}};
+\node[umember] at (13.79,3.00) {\textcolor{black!48}{+}sql};
+\draw[draw=umltv1B!30,line width=.32pt] (13.65,2.83) -- (18.45,2.83);
+\node[umember] at (13.79,2.55) {\textcolor{black!48}{+}PlacementRepository(sql)};
+\node[umember] at (13.79,2.27) {\textcolor{black!48}{+}active\_placement(child, day)};
+\node[umember] at (13.79,1.98) {\textcolor{black!48}{+}roster(group, day)};
+\node[umember] at (13.79,1.70) {\textcolor{black!48}{+}on\_long\_leave(child, day)};
+\fill[umlcoreS,rounded corners=2.2pt] (20.10,13.35) rectangle (25.05,14.25);
+\draw[draw=umlcoreB!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (20.10,13.35) rectangle (25.05,14.25);
+\node[ustub] at (22.57,13.80) {\textbf{\itshape CatalogQuery}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-hocphi}}};
+\fill[black!6,rounded corners=2.4pt] (20.14,9.71) rectangle (25.10,11.80);
+\fill[white,rounded corners=2.4pt] (20.10,9.75) rectangle (25.05,11.85);
+\begin{scope}\clip[rounded corners=2.4pt] (20.10,9.75) rectangle (25.05,11.85);\fill[umltv1H] (20.10,11.37) rectangle (25.05,11.85);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (20.10,9.75) rectangle (25.05,11.85);
+\draw[draw=umltv1B!55,line width=.38pt] (20.10,11.37) -- (25.05,11.37);
+\node[uname] at (22.57,11.61) {\textbf{CatalogRepository}};
+\node[umember] at (20.24,11.09) {\textcolor{black!48}{+}sql};
+\draw[draw=umltv1B!30,line width=.32pt] (20.10,10.92) -- (25.05,10.92);
+\node[umember] at (20.24,10.65) {\textcolor{black!48}{+}CatalogRepository(sql)};
+\node[umember] at (20.24,10.36) {\textcolor{black!48}{+}fee(code, day)};
+\node[umember] at (20.24,10.08) {\textcolor{black!48}{+}holidays()};
+\fill[black!6,rounded corners=2.4pt] (20.14,5.96) rectangle (25.10,8.21);
+\fill[white,rounded corners=2.4pt] (20.10,6.00) rectangle (25.05,8.25);
+\begin{scope}\clip[rounded corners=2.4pt] (20.10,6.00) rectangle (25.05,8.25);\fill[umltv1H] (20.10,7.77) rectangle (25.05,8.25);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (20.10,6.00) rectangle (25.05,8.25);
+\draw[draw=umltv1B!55,line width=.38pt] (20.10,7.77) -- (25.05,7.77);
+\node[uname] at (22.57,8.01) {\textbf{EnrollmentDirectory}};
+\node[umember] at (20.24,7.49) {\textcolor{black!48}{+}EnrollmentDirectory(placements,};
+\node[umember] at (20.58,7.21) {catalog)};
+\node[umember] at (20.24,6.92) {\textcolor{black!48}{+}active\_placement(child, day)};
+\node[umember] at (20.24,6.64) {\textcolor{black!48}{+}school\_days(child, start,};
+\node[umember] at (20.58,6.35) {end\_exclusive)};
+\fill[black!6,rounded corners=2.4pt] (20.14,2.06) rectangle (25.10,4.16);
+\fill[white,rounded corners=2.4pt] (20.10,2.10) rectangle (25.05,4.20);
+\begin{scope}\clip[rounded corners=2.4pt] (20.10,2.10) rectangle (25.05,4.20);\fill[umlcoreH] (20.10,3.48) rectangle (25.05,4.20);\end{scope}
+\draw[draw=umlcoreB,line width=.55pt,rounded corners=2.4pt] (20.10,2.10) rectangle (25.05,4.20);
+\draw[draw=umlcoreB!55,line width=.38pt] (20.10,3.48) -- (25.05,3.48);
+\node[ustereo,text=umlcoreB!85!black] at (22.57,4.01) {\guillemotleft interface\guillemotright};
+\node[uname] at (22.57,3.71) {\textbf{\itshape EnrollmentQuery}};
+\node[umember] at (20.24,3.21) {\textit{\textcolor{black!48}{+}active\_placement(child, day)}};
+\node[umember] at (20.24,2.92) {\textit{\textcolor{black!48}{+}school\_days(child, start,}};
+\node[umember] at (20.58,2.64) {\textit{end\_exclusive)}};
+\node[umember] at (20.24,2.35) {\textit{\textcolor{black!48}{+}has\_withdrawal(child, day)}};
+\node[ulabel] at (2.55,12.30) {capacity};
+\node[ulabel] at (2.55,8.40) {approval [1]};
+\node[ulabel] at (9.30,4.20) {phát};
+\node[ulabel] at (9.30,9.00) {gọi};
+\node[ulabel] at (22.50,9.00) {catalog};
+\node[ulabel] at (12.90,6.60) {attendance};
+\node[ulabel] at (6.15,8.70) {attendance};
+\node[ulabel] at (13.65,7.95) {trips};
+\node[ulabel] at (13.50,4.95) {placements};
+\node[ulabel] at (6.66,4.35) {adjustments [1]};
+\node[ulabel] at (6.45,3.90) {events};
+\node[ulabel] at (6.45,10.05) {tạo};
+\node[ulabel] at (18.90,4.95) {placements};
+\fill[black!2,rounded corners=3pt] (0.39,-0.70) rectangle (24.81,-0.18);
+\draw[draw=black!16,line width=.4pt,rounded corners=3pt] (0.39,-0.70) rectangle (24.81,-0.18);
+\draw[gen] (0.74,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (1.66,-0.44) {kế thừa};
+\draw[real] (2.89,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (3.81,-0.44) {hiện thực hóa};
+\draw[comp] (5.61,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (6.53,-0.44) {hợp thành};
+\draw[agg] (8.01,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (8.93,-0.44) {kết tập};
+\draw[assoc] (10.06,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (10.98,-0.44) {liên kết};
+\draw[dep] (12.11,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (13.03,-0.44) {phụ thuộc};
+\draw[draw=black!18,line width=.4pt] (14.51,-0.60) -- (14.51,-0.28);
+\fill[umlrootH,rounded corners=1.2pt] (14.91,-0.56) rectangle ++(.40,.24);\draw[draw=umlrootB,line width=.45pt,rounded corners=1.2pt] (14.91,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (15.41,-0.44) {Gốc ghép nối};
+\fill[umlcoreH,rounded corners=1.2pt] (17.26,-0.56) rectangle ++(.40,.24);\draw[draw=umlcoreB,line width=.45pt,rounded corners=1.2pt] (17.26,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (17.76,-0.44) {Lõi chung};
+\fill[umltv1H,rounded corners=1.2pt] (19.21,-0.56) rectangle ++(.40,.24);\draw[draw=umltv1B,line width=.45pt,rounded corners=1.2pt] (19.21,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (19.71,-0.44) {TV1};
+\fill[umltv2H,rounded corners=1.2pt] (20.46,-0.56) rectangle ++(.40,.24);\draw[draw=umltv2B,line width=.45pt,rounded corners=1.2pt] (20.46,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (20.96,-0.44) {TV2};
+\fill[umlrootS,rounded corners=1.2pt] (21.71,-0.56) rectangle ++(.40,.24);\draw[draw=umlrootB,line width=.45pt,dash pattern=on 2pt off 1.3pt,rounded corners=1.2pt] (21.71,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (22.21,-0.44) {Vẽ đủ ở hình khác};
 \end{tikzpicture}

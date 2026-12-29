@@ -154,9 +154,10 @@ Biên lai – Khoản phải thu & \cd{PHAN\_\allowbreak{}BO\_\allowbreak{}THANH
 \end{xltabular}}
 
 \canCho{6.2cm}
+\begingroup\setlength{\LTpre}{4pt}\setlength{\LTpost}{2pt}
 \subsection{Lớp domain}
 
-{\bangdau
+{\bangdau\renewcommand{\arraystretch}{1.15}
 \begin{xltabular}{\linewidth}{|P{42mm}|P{10mm}|Y|P{38mm}|}
 \hline
 \rowcolor{nenxam}\textbf{Lớp} & \textbf{TV} & \textbf{Quy tắc nằm trong lớp} & \textbf{Tệp trong \cd{src/}} \\
@@ -186,9 +187,10 @@ Biên lai – Khoản phải thu & \cd{PHAN\_\allowbreak{}BO\_\allowbreak{}THANH
 \cd{LICH\_\allowbreak{}SU\_\allowbreak{}XEP\_\allowbreak{}LOP} giữ ngày bắt đầu và ngày kết thúc của từng khoảng học, không ghi đè lớp cũ. Nhờ đó một ngày bất kỳ trong quá khứ luôn biết trẻ thuộc lớp nào. \cd{KHOAN\_\allowbreak{}PHAI\_\allowbreak{}THU} lưu đơn giá tại lúc lập, nên đổi biểu phí không làm đổi bảng đã phát hành. Ngày kết thúc là ngày đầu tiên không còn hiệu lực, áp dụng thống nhất ở cả hai phân hệ.
 
 \canCho{8.0cm}
+\vspace{-3pt}
 \subsection{Kiểm chứng hai chiều}
 
-{\bangdau
+{\bangdau\renewcommand{\arraystretch}{1.15}
 \begin{xltabular}{\linewidth}{|P{17mm}|Y|}
 \hline
 \rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
@@ -203,6 +205,7 @@ B→A & \cd{PHAN\_\allowbreak{}CONG.\allowbreak{}tu\_\allowbreak{}ngay} và \cd{
 Δ & Cho một lượt đón gắn nhiều dòng chuyên cần (n–n tại biên): phải thêm bảng nối thay cột \cd{CHUYEN\_\allowbreak{}CAN\_\allowbreak{}NGAY.\allowbreak{}luot\allowbreak{}Don}, sửa \cd{Attendance\allowbreak{}Evaluator} và \cd{Trip\allowbreak{}Query}. Học phí không đổi vì chỉ đọc kết quả ngày. \\ \hline
 Lưu ý & TV1 và TV2 không có hai lớp cùng nghĩa. TV2 nhận dữ liệu trẻ qua \cd{Enrollment\allowbreak{}Query} và \cd{Custody\allowbreak{}Query}. \\ \hline
 \end{xltabular}}
+\endgroup
 
 Điểm chưa trọn: dòng dữ liệu đọc từ CSDL được truyền dưới dạng bản ghi chỉ đọc, không có một lớp entity cho từng bảng. Quy tắc nằm ở lớp domain, còn bản ghi thuần dữ liệu thì không thành lớp.
 

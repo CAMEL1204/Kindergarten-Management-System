@@ -1,183 +1,238 @@
-% 21f1d6ea2eee3e77
-\begin{tikzpicture}[ubox/.style={draw=black!65,line width=.45pt},uline/.style={draw=black!45,line width=.3pt},
-uname/.style={font=\sffamily\fontsize{7.6}{8.4}\selectfont,inner sep=0pt,align=center},
-ushort/.style={font=\sffamily\fontsize{8.4}{9}\selectfont,inner sep=0pt},
-ustereo/.style={font=\sffamily\fontsize{6.2}{7}\selectfont,inner sep=0pt},
-umember/.style={font=\sffamily\fontsize{7}{8}\selectfont,inner sep=0pt,anchor=base west},
-ulabel/.style={font=\sffamily\fontsize{6.2}{6.8}\selectfont,inner sep=.9pt,fill=white,text=black!85},
-uedge/.style={draw=black!80,line width=.45pt},
-gen/.style={uedge,{Triangle[open,length=2.2mm,width=2.2mm]}-},real/.style={gen,dash pattern=on 2.2pt off 1.4pt},
-assoc/.style={uedge,{Straight Barb[length=1.3mm,width=1.7mm]}-},dep/.style={assoc,dash pattern=on 2.2pt off 1.4pt},
-comp/.style={uedge,{Diamond[length=2.6mm,width=1.5mm]}-},agg/.style={uedge,{Diamond[open,length=2.6mm,width=1.5mm]}-}]
-\draw[assoc] (9.30,5.40) -- (9.30,6.30);
-\draw[gen] (2.70,1.50) -- (2.70,2.70);
-\draw[assoc] (9.30,10.20) -- (9.30,9.00);
-\draw[assoc] (16.20,4.50) -- (16.20,3.15);
-\draw[assoc] (9.30,4.50) -- (9.30,3.30);
-\draw[dep] (22.80,4.50) -- (22.80,2.40);
-\draw[gen] (22.80,6.60) -- (22.80,8.85);
-\draw[real] (16.20,11.55) -- (16.20,10.20);
-\draw[assoc] (6.90,12.15) -- (6.30,12.15) -- (6.30,8.85) -- (6.90,8.85);
-\draw[assoc] (18.45,6.75) -- (18.45,6.00) -- (19.20,6.00) -- (19.20,3.00) -- (18.75,3.00);
-\draw[dep] (20.40,1.95) -- (18.75,1.95);
-\draw[comp] (13.65,1.95) -- (11.85,1.95);
-\draw[assoc] (5.25,7.65) -- (6.90,7.65);
-\draw[gen] (20.40,6.45) -- (19.80,6.45) -- (19.80,12.45) -- (20.40,12.45);
-\draw[gen] (5.25,1.35) -- (6.90,1.35);
-\draw[assoc] (13.65,5.25) -- (13.05,5.25) -- (13.05,6.45) -- (11.85,6.45);
-\draw[comp] (6.90,6.45) -- (5.85,6.45) -- (5.85,4.80) -- (5.25,4.80);
-\draw[dep] (5.25,9.60) -- (5.85,9.60) -- (5.85,8.55) -- (6.90,8.55);
-\draw[assoc] (13.65,11.70) -- (13.05,11.70) -- (13.05,8.85) -- (11.85,8.85);
-\draw[dep] (18.75,11.70) -- (19.35,11.70) -- (19.35,6.15) -- (20.40,6.15);
-\draw[ubox,fill=tvhai] (0.15,9.45) rectangle (5.25,14.10);
-\node[uname] at (2.70,13.89) {\textbf{MealReconciliation}};
-\draw[uline] (0.15,13.68) -- (5.25,13.68);
-\node[umember] at (0.23,13.40) {+planned\_days};
-\node[umember] at (0.23,13.10) {+present\_days};
-\node[umember] at (0.23,12.81) {+pending};
-\node[umember] at (0.23,12.51) {+total};
-\node[umember] at (0.23,12.22) {+estimate};
-\node[umember] at (0.23,11.92) {+settled};
-\node[umember] at (0.23,11.63) {+status};
-\node[umember] at (0.23,11.33) {+settlement};
-\draw[uline] (0.15,11.16) -- (5.25,11.16);
-\node[umember] at (0.23,10.88) {+MealReconciliation(planned\_days,};
-\node[umember] at (0.59,10.58) {settled\_records, unit\_price, estimate,};
-\node[umember] at (0.59,10.29) {waivers, settled)};
-\node[umember] at (0.23,9.99) {\underline{+ensure\_target(bill, prior, period,}};
-\node[umember] at (0.59,9.70) {\underline{first\_draft\_id, ...)}};
-\draw[ubox,fill=tvhai] (0.15,6.15) rectangle (5.25,8.40);
-\node[uname] at (2.70,8.19) {\textbf{BillingRepository}};
-\draw[uline] (0.15,7.98) -- (5.25,7.98);
-\node[umember] at (0.23,7.70) {+sql};
-\draw[uline] (0.15,7.52) -- (5.25,7.52);
-\node[umember] at (0.23,7.24) {+BillingRepository(sql)};
-\node[umember] at (0.23,6.95) {+bill(bill\_id)};
-\node[umember] at (0.23,6.65) {+add\_charge(values)};
-\node[umember] at (0.23,6.36) {+add\_reconciliation(values)};
-\draw[ubox,fill=tvhai] (0.15,2.70) rectangle (5.25,4.95);
-\node[uname] at (2.70,4.74) {\textbf{BillApproval}};
-\draw[uline] (0.15,4.53) -- (5.25,4.53);
-\node[umember] at (0.23,4.25) {+billing};
-\draw[uline] (0.15,4.08) -- (5.25,4.08);
-\node[umember] at (0.23,3.79) {+BillApproval(billing)};
-\node[umember] at (0.23,3.50) {+load(record\_id)};
-\node[umember] at (0.23,3.21) {+save(actor, record, status, reason)};
-\node[umember] at (0.23,2.91) {+rejected\_status()};
-\draw[ubox,fill=chung,dashed] (0.15,0.60) rectangle (5.25,1.50);
-\node[uname] at (2.70,1.05) {\textbf{\itshape ApprovalWorkflow}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-loi}}};
-\draw[ubox,fill=chung] (6.90,12.00) rectangle (11.85,14.10);
-\node[ustereo] at (9.38,13.89) {\guillemotleft interface\guillemotright};
-\node[uname] at (9.38,13.62) {\textbf{\itshape CatalogQuery}};
-\draw[uline] (6.90,13.41) -- (11.85,13.41);
-\node[umember] at (6.98,13.13) {\textit{+fee(code, day)}};
-\node[umember] at (6.98,12.83) {\textit{+holidays()}};
-\node[umember] at (6.98,12.54) {\textit{+approved\_waivers(child, charge\_kind,}};
-\node[umember] at (7.34,12.24) {\textit{period\_code)}};
-\draw[ubox,fill=chung,dashed] (6.90,10.20) rectangle (11.85,11.10);
-\node[uname] at (9.38,10.65) {\textbf{\itshape AttendanceQuery}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-tvmot}}};
-\draw[ubox,fill=tvhai] (6.90,6.30) rectangle (11.85,9.00);
-\node[uname] at (9.38,8.79) {\textbf{BillingService}};
-\draw[uline] (6.90,8.58) -- (11.85,8.58);
-\node[umember] at (6.98,8.30) {+BillingService(billing, enrollment,};
-\node[umember] at (7.34,8.00) {attendance, catalog, ledger, events)};
-\node[umember] at (6.98,7.71) {+create(actor, data)};
-\node[umember] at (6.98,7.41) {+reconcile(actor, data)};
-\node[umember] at (6.98,7.12) {+submit(actor, data)};
-\node[umember] at (6.98,6.82) {+decide(actor, data)};
-\node[umember] at (6.98,6.53) {+publish(actor, data)};
-\draw[ubox,fill=chung,dashed] (6.90,4.50) rectangle (11.85,5.40);
-\node[uname] at (9.38,4.95) {\textbf{\itshape EnrollmentQuery}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-tvmot}}};
-\draw[ubox,fill=tvhai] (6.90,0.45) rectangle (11.85,3.30);
-\node[uname] at (9.38,3.09) {\textbf{VoucherApproval}};
-\draw[uline] (6.90,2.88) -- (11.85,2.88);
-\node[umember] at (6.98,2.60) {+payments};
-\draw[uline] (6.90,2.43) -- (11.85,2.43);
-\node[umember] at (6.98,2.15) {+VoucherApproval(payments,};
-\node[umember] at (7.34,1.85) {enrollment)};
-\node[umember] at (6.98,1.56) {+before\_approve(actor, voucher)};
-\node[umember] at (6.98,1.26) {+save(actor, voucher, status, reason)};
-\node[umember] at (6.98,0.97) {+after\_decision(actor, voucher,};
-\node[umember] at (7.34,0.67) {approved)};
-\draw[ubox,fill=tvhai] (13.65,11.55) rectangle (18.75,13.95);
-\node[ustereo] at (16.20,13.74) {\guillemotleft abstract\guillemotright};
-\node[uname] at (16.20,13.47) {\textbf{\itshape Ledger}};
-\draw[uline] (13.65,13.26) -- (18.75,13.26);
-\node[umember] at (13.73,12.98) {\textit{+open\_charges(child, stamp, bill)}};
-\node[umember] at (13.73,12.68) {\textit{+post(voucher\_id, receipt\_id, charge\_id,}};
-\node[umember] at (14.09,12.39) {\textit{value)}};
-\node[umember] at (13.73,12.09) {\textit{+use\_credit(credit\_id, kind, amount,}};
-\node[umember] at (14.09,11.80) {\textit{stamp, ...)}};
-\draw[ubox,fill=tvhai] (13.65,6.75) rectangle (18.75,10.20);
-\node[uname] at (16.20,9.99) {\textbf{PaymentRepository}};
-\draw[uline] (13.65,9.78) -- (18.75,9.78);
-\node[umember] at (13.73,9.50) {+sql};
-\draw[uline] (13.65,9.32) -- (18.75,9.32);
-\node[umember] at (13.73,9.04) {+PaymentRepository(sql)};
-\node[umember] at (13.73,8.75) {+open\_charges(child, stamp, bill)};
-\node[umember] at (13.73,8.45) {+allocate(receipt\_id, charge\_id, value,};
-\node[umember] at (14.09,8.16) {stamp)};
-\node[umember] at (13.73,7.86) {+post(voucher\_id, receipt\_id, charge\_id,};
-\node[umember] at (14.09,7.57) {value)};
-\node[umember] at (13.73,7.27) {+use\_credit(credit\_id, kind, amount,};
-\node[umember] at (14.09,6.98) {stamp, ...)};
-\draw[ubox,fill=chung,dashed] (13.65,4.50) rectangle (18.75,5.40);
-\node[uname] at (16.20,4.95) {\textbf{EventBus}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-loi}}};
-\draw[ubox,fill=tvhai] (13.65,0.75) rectangle (18.75,3.15);
-\node[uname] at (16.20,2.94) {\textbf{PaymentService}};
-\draw[uline] (13.65,2.73) -- (18.75,2.73);
-\node[umember] at (13.73,2.45) {+PaymentService(payments, enrollment,};
-\node[umember] at (14.09,2.16) {events)};
-\node[umember] at (13.73,1.86) {+receive(actor, data)};
-\node[umember] at (13.73,1.57) {+use\_credit(actor, data)};
-\node[umember] at (13.73,1.27) {+submit\_voucher(actor, data)};
-\node[umember] at (13.73,0.98) {+decide\_voucher(actor, data)};
-\draw[ubox,fill=tvhai] (20.40,12.30) rectangle (25.35,13.50);
-\node[uname] at (22.88,13.29) {\textbf{ChargeAdjustment}};
-\draw[uline] (20.40,13.08) -- (25.35,13.08);
-\node[umember] at (20.48,12.80) {+check\_links(charge, receipt, direction)};
-\node[umember] at (20.48,12.50) {+post(ledger, voucher, child, stamp)};
-\draw[ubox,fill=tvhai] (20.40,8.85) rectangle (25.35,10.05);
-\node[uname] at (22.88,9.84) {\textbf{CreditRefund}};
-\draw[uline] (20.40,9.63) -- (25.35,9.63);
-\node[umember] at (20.48,9.35) {+check\_links(charge, receipt, direction)};
-\node[umember] at (20.48,9.05) {+post(ledger, voucher, child, stamp)};
-\draw[ubox,fill=tvhai] (20.40,4.50) rectangle (25.35,6.60);
-\node[ustereo] at (22.88,6.39) {\guillemotleft abstract\guillemotright};
-\node[uname] at (22.88,6.12) {\textbf{\itshape AdjustmentVoucher}};
-\draw[uline] (20.40,5.91) -- (25.35,5.91);
-\node[umember] at (20.48,5.63) {+validate(charge, receipt, direction,};
-\node[umember] at (20.84,5.33) {unpaid\_reduction)};
-\node[umember] at (20.48,5.04) {\textit{+check\_links(charge, receipt, direction)}};
-\node[umember] at (20.48,4.74) {\textit{+post(ledger, voucher, child, stamp)}};
-\draw[ubox,fill=tvhai] (20.40,1.20) rectangle (25.35,2.40);
-\node[uname] at (22.88,2.19) {\textbf{VoucherFactory}};
-\draw[uline] (20.40,1.98) -- (25.35,1.98);
-\node[umember] at (20.48,1.70) {\underline{+register(voucher\_type)}};
-\node[umember] at (20.48,1.41) {\underline{+create(kind)}};
-\node[ulabel] at (9.30,5.85) {enrollment};
-\node[ulabel] at (9.30,9.60) {attendance};
+% 271580e6b23c5a83
+\begin{tikzpicture}[
+uname/.style={font=\sffamily\fontsize{7.8}{8.6}\selectfont,inner sep=0pt,align=center,text=umlink},
+ustub/.style={font=\sffamily\fontsize{7.4}{8.2}\selectfont,inner sep=0pt,align=center,text=umlink!85},
+ushort/.style={font=\sffamily\fontsize{7.6}{8.4}\selectfont,inner sep=0pt,text=umlink},
+ustereo/.style={font=\sffamily\fontsize{6.0}{6.8}\selectfont,inner sep=0pt},
+umember/.style={font=\sffamily\fontsize{6.9}{7.8}\selectfont,inner sep=0pt,anchor=base west,text=black!86},
+ulabel/.style={font=\sffamily\fontsize{6.2}{6.8}\selectfont,inner sep=1.2pt,rounded corners=1.2pt,fill=white,fill opacity=.94,text opacity=1,text=umlink!85},
+uzone/.style={font=\sffamily\bfseries\fontsize{6.9}{7.6}\selectfont,inner sep=1pt},
+uleg/.style={font=\sffamily\fontsize{6.7}{7.4}\selectfont,inner sep=0pt,text=black!80},
+uedge/.style={line width=.52pt,rounded corners=2.8pt},
+gen/.style={uedge,draw=umlink!85,line width=.58pt,{Triangle[open,fill=white,length=2.3mm,width=2.1mm]}-},
+real/.style={gen,dash pattern=on 2.5pt off 1.6pt},
+assoc/.style={uedge,draw=umledge,{Straight Barb[length=1.5mm,width=1.8mm]}-},
+dep/.style={uedge,draw=umldep,dash pattern=on 2.5pt off 1.6pt,{Straight Barb[length=1.5mm,width=1.8mm]}-},
+comp/.style={uedge,draw=umlink,line width=.58pt,{Diamond[length=2.7mm,width=1.55mm]}-},
+agg/.style={uedge,draw=umlink,line width=.58pt,{Diamond[open,fill=white,length=2.7mm,width=1.55mm]}-}]
+\draw[assoc] (9.30,4.20) -- (9.30,3.30);
+\draw[assoc] (16.05,5.25) -- (16.05,4.20);
+\draw[gen] (2.70,1.80) -- (2.70,3.30);
+\draw[assoc] (9.30,5.10) -- (9.30,6.45);
+\draw[gen] (22.65,11.40) -- (22.65,12.60);
+\draw[gen] (22.65,9.00) -- (22.65,7.80);
+\draw[assoc] (9.30,10.20) -- (9.30,9.15);
+\draw[real] (16.05,11.85) -- (16.05,10.65);
+\draw[assoc] (18.45,7.35) -- (18.75,7.35) -- (18.75,4.05) -- (18.45,4.05);
+\draw[assoc] (6.75,13.50) -- (6.45,13.50) -- (6.45,9.00) -- (6.75,9.00);
+\draw[dep] (20.40,9.15) -- (20.10,9.15) -- (20.10,4.05) -- (20.40,4.05);
+\draw[assoc] (5.25,7.80) -- (6.75,7.80);
+\draw[dep] (20.40,3.15) -- (18.45,3.15);
+\draw[gen] (5.25,1.65) -- (6.75,1.65);
+\draw[comp] (13.65,3.00) -- (11.85,3.00);
+\draw[assoc] (13.65,6.00) -- (11.55,6.00) -- (11.55,6.45);
+\draw[dep] (18.45,12.00) -- (20.70,12.00) -- (20.70,11.40);
+\draw[comp] (7.05,6.45) -- (7.05,5.55) -- (5.25,5.55);
+\draw[dep] (5.25,9.75) -- (5.70,9.75) -- (5.70,8.70) -- (6.75,8.70);
+\draw[assoc] (13.65,12.00) -- (13.20,12.00) -- (13.20,9.00) -- (11.85,9.00);
+\fill[black!6,rounded corners=2.4pt] (0.20,9.55) rectangle (5.29,14.21);
+\fill[white,rounded corners=2.4pt] (0.15,9.60) rectangle (5.25,14.25);
+\begin{scope}\clip[rounded corners=2.4pt] (0.15,9.60) rectangle (5.25,14.25);\fill[umltv2H] (0.15,13.77) rectangle (5.25,14.25);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (0.15,9.60) rectangle (5.25,14.25);
+\draw[draw=umltv2B!55,line width=.38pt] (0.15,13.77) -- (5.25,13.77);
+\node[uname] at (2.70,14.01) {\textbf{MealReconciliation}};
+\node[umember] at (0.29,13.49) {\textcolor{black!48}{+}planned\_days};
+\node[umember] at (0.29,13.21) {\textcolor{black!48}{+}present\_days};
+\node[umember] at (0.29,12.92) {\textcolor{black!48}{+}pending};
+\node[umember] at (0.29,12.64) {\textcolor{black!48}{+}total};
+\node[umember] at (0.29,12.35) {\textcolor{black!48}{+}estimate};
+\node[umember] at (0.29,12.07) {\textcolor{black!48}{+}settled};
+\node[umember] at (0.29,11.78) {\textcolor{black!48}{+}status};
+\node[umember] at (0.29,11.50) {\textcolor{black!48}{+}settlement};
+\draw[draw=umltv2B!30,line width=.32pt] (0.15,11.33) -- (5.25,11.33);
+\node[umember] at (0.29,11.05) {\textcolor{black!48}{+}MealReconciliation(planned\_days,};
+\node[umember] at (0.63,10.77) {settled\_records, unit\_price, estimate,};
+\node[umember] at (0.63,10.48) {waivers, settled)};
+\node[umember] at (0.29,10.20) {\underline{\textcolor{black!48}{+}ensure\_target(bill, prior, period,}};
+\node[umember] at (0.63,9.91) {\underline{first\_draft\_id, ...)}};
+\fill[black!6,rounded corners=2.4pt] (0.20,6.71) rectangle (5.29,9.11);
+\fill[white,rounded corners=2.4pt] (0.15,6.75) rectangle (5.25,9.15);
+\begin{scope}\clip[rounded corners=2.4pt] (0.15,6.75) rectangle (5.25,9.15);\fill[umltv2H] (0.15,8.67) rectangle (5.25,9.15);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (0.15,6.75) rectangle (5.25,9.15);
+\draw[draw=umltv2B!55,line width=.38pt] (0.15,8.67) -- (5.25,8.67);
+\node[uname] at (2.70,8.91) {\textbf{BillingRepository}};
+\node[umember] at (0.29,8.39) {\textcolor{black!48}{+}sql};
+\draw[draw=umltv2B!30,line width=.32pt] (0.15,8.22) -- (5.25,8.22);
+\node[umember] at (0.29,7.95) {\textcolor{black!48}{+}BillingRepository(sql)};
+\node[umember] at (0.29,7.66) {\textcolor{black!48}{+}bill(bill\_id)};
+\node[umember] at (0.29,7.38) {\textcolor{black!48}{+}add\_charge(values)};
+\node[umember] at (0.29,7.09) {\textcolor{black!48}{+}add\_reconciliation(values)};
+\fill[black!6,rounded corners=2.4pt] (0.20,3.25) rectangle (5.29,5.66);
+\fill[white,rounded corners=2.4pt] (0.15,3.30) rectangle (5.25,5.70);
+\begin{scope}\clip[rounded corners=2.4pt] (0.15,3.30) rectangle (5.25,5.70);\fill[umltv2H] (0.15,5.22) rectangle (5.25,5.70);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (0.15,3.30) rectangle (5.25,5.70);
+\draw[draw=umltv2B!55,line width=.38pt] (0.15,5.22) -- (5.25,5.22);
+\node[uname] at (2.70,5.46) {\textbf{BillApproval}};
+\node[umember] at (0.29,4.95) {\textcolor{black!48}{+}billing};
+\draw[draw=umltv2B!30,line width=.32pt] (0.15,4.78) -- (5.25,4.78);
+\node[umember] at (0.29,4.50) {\textcolor{black!48}{+}BillApproval(billing)};
+\node[umember] at (0.29,4.21) {\textcolor{black!48}{+}load(record\_id)};
+\node[umember] at (0.29,3.93) {\textcolor{black!48}{+}save(actor, record, status, reason)};
+\node[umember] at (0.29,3.64) {\textcolor{black!48}{+}rejected\_status()};
+\fill[umlcoreS,rounded corners=2.2pt] (0.15,0.90) rectangle (5.25,1.80);
+\draw[draw=umlcoreB!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (0.15,0.90) rectangle (5.25,1.80);
+\node[ustub] at (2.70,1.35) {\textbf{\itshape ApprovalWorkflow}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-loi}}};
+\fill[umlcoreS,rounded corners=2.2pt] (6.75,13.35) rectangle (11.85,14.25);
+\draw[draw=umlcoreB!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (6.75,13.35) rectangle (11.85,14.25);
+\node[ustub] at (9.30,13.80) {\textbf{\itshape AttendanceQuery}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-tvmot}}};
+\fill[black!6,rounded corners=2.4pt] (6.79,10.15) rectangle (11.89,12.25);
+\fill[white,rounded corners=2.4pt] (6.75,10.20) rectangle (11.85,12.30);
+\begin{scope}\clip[rounded corners=2.4pt] (6.75,10.20) rectangle (11.85,12.30);\fill[umlcoreH] (6.75,11.58) rectangle (11.85,12.30);\end{scope}
+\draw[draw=umlcoreB,line width=.55pt,rounded corners=2.4pt] (6.75,10.20) rectangle (11.85,12.30);
+\draw[draw=umlcoreB!55,line width=.38pt] (6.75,11.58) -- (11.85,11.58);
+\node[ustereo,text=umlcoreB!85!black] at (9.30,12.11) {\guillemotleft interface\guillemotright};
+\node[uname] at (9.30,11.81) {\textbf{\itshape CatalogQuery}};
+\node[umember] at (6.89,11.30) {\textit{\textcolor{black!48}{+}fee(code, day)}};
+\node[umember] at (6.89,11.02) {\textit{\textcolor{black!48}{+}holidays()}};
+\node[umember] at (6.89,10.73) {\textit{\textcolor{black!48}{+}approved\_waivers(child, charge\_kind,}};
+\node[umember] at (7.23,10.45) {\textit{period\_code)}};
+\fill[black!6,rounded corners=2.4pt] (6.79,6.41) rectangle (11.89,9.11);
+\fill[white,rounded corners=2.4pt] (6.75,6.45) rectangle (11.85,9.15);
+\begin{scope}\clip[rounded corners=2.4pt] (6.75,6.45) rectangle (11.85,9.15);\fill[umltv2H] (6.75,8.67) rectangle (11.85,9.15);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (6.75,6.45) rectangle (11.85,9.15);
+\draw[draw=umltv2B!55,line width=.38pt] (6.75,8.67) -- (11.85,8.67);
+\node[uname] at (9.30,8.91) {\textbf{BillingService}};
+\node[umember] at (6.89,8.39) {\textcolor{black!48}{+}BillingService(billing, enrollment,};
+\node[umember] at (7.23,8.11) {attendance, catalog, ledger, events)};
+\node[umember] at (6.89,7.82) {\textcolor{black!48}{+}create(actor, data)};
+\node[umember] at (6.89,7.54) {\textcolor{black!48}{+}reconcile(actor, data)};
+\node[umember] at (6.89,7.25) {\textcolor{black!48}{+}submit(actor, data)};
+\node[umember] at (6.89,6.97) {\textcolor{black!48}{+}decide(actor, data)};
+\node[umember] at (6.89,6.68) {\textcolor{black!48}{+}publish(actor, data)};
+\fill[umlcoreS,rounded corners=2.2pt] (6.75,4.20) rectangle (11.85,5.10);
+\draw[draw=umlcoreB!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (6.75,4.20) rectangle (11.85,5.10);
+\node[ustub] at (9.30,4.65) {\textbf{\itshape EnrollmentQuery}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-tvmot}}};
+\fill[black!6,rounded corners=2.4pt] (6.79,0.70) rectangle (11.89,3.25);
+\fill[white,rounded corners=2.4pt] (6.75,0.75) rectangle (11.85,3.30);
+\begin{scope}\clip[rounded corners=2.4pt] (6.75,0.75) rectangle (11.85,3.30);\fill[umltv2H] (6.75,2.82) rectangle (11.85,3.30);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (6.75,0.75) rectangle (11.85,3.30);
+\draw[draw=umltv2B!55,line width=.38pt] (6.75,2.82) -- (11.85,2.82);
+\node[uname] at (9.30,3.06) {\textbf{VoucherApproval}};
+\node[umember] at (6.89,2.54) {\textcolor{black!48}{+}payments};
+\draw[draw=umltv2B!30,line width=.32pt] (6.75,2.38) -- (11.85,2.38);
+\node[umember] at (6.89,2.10) {\textcolor{black!48}{+}VoucherApproval(payments, enrollment)};
+\node[umember] at (6.89,1.82) {\textcolor{black!48}{+}before\_approve(actor, voucher)};
+\node[umember] at (6.89,1.53) {\textcolor{black!48}{+}save(actor, voucher, status, reason)};
+\node[umember] at (6.89,1.25) {\textcolor{black!48}{+}after\_decision(actor, voucher,};
+\node[umember] at (7.23,0.96) {approved)};
+\fill[black!6,rounded corners=2.4pt] (13.70,11.80) rectangle (18.50,14.21);
+\fill[white,rounded corners=2.4pt] (13.65,11.85) rectangle (18.45,14.25);
+\begin{scope}\clip[rounded corners=2.4pt] (13.65,11.85) rectangle (18.45,14.25);\fill[umltv2H] (13.65,13.53) rectangle (18.45,14.25);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (13.65,11.85) rectangle (18.45,14.25);
+\draw[draw=umltv2B!55,line width=.38pt] (13.65,13.53) -- (18.45,13.53);
+\node[ustereo,text=umltv2B!85!black] at (16.05,14.06) {\guillemotleft abstract\guillemotright};
+\node[uname] at (16.05,13.76) {\textbf{\itshape Ledger}};
+\node[umember] at (13.79,13.25) {\textit{\textcolor{black!48}{+}open\_charges(child, stamp, bill)}};
+\node[umember] at (13.79,12.97) {\textit{\textcolor{black!48}{+}post(voucher\_id, receipt\_id,}};
+\node[umember] at (14.13,12.68) {\textit{charge\_id, value)}};
+\node[umember] at (13.79,12.40) {\textit{\textcolor{black!48}{+}use\_credit(credit\_id, kind, amount,}};
+\node[umember] at (14.13,12.11) {\textit{stamp, ...)}};
+\fill[black!6,rounded corners=2.4pt] (13.70,7.15) rectangle (18.50,10.61);
+\fill[white,rounded corners=2.4pt] (13.65,7.20) rectangle (18.45,10.65);
+\begin{scope}\clip[rounded corners=2.4pt] (13.65,7.20) rectangle (18.45,10.65);\fill[umltv2H] (13.65,10.17) rectangle (18.45,10.65);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (13.65,7.20) rectangle (18.45,10.65);
+\draw[draw=umltv2B!55,line width=.38pt] (13.65,10.17) -- (18.45,10.17);
+\node[uname] at (16.05,10.41) {\textbf{PaymentRepository}};
+\node[umember] at (13.79,9.89) {\textcolor{black!48}{+}sql};
+\draw[draw=umltv2B!30,line width=.32pt] (13.65,9.72) -- (18.45,9.72);
+\node[umember] at (13.79,9.45) {\textcolor{black!48}{+}PaymentRepository(sql)};
+\node[umember] at (13.79,9.16) {\textcolor{black!48}{+}open\_charges(child, stamp, bill)};
+\node[umember] at (13.79,8.88) {\textcolor{black!48}{+}allocate(receipt\_id, charge\_id, value,};
+\node[umember] at (14.13,8.59) {stamp)};
+\node[umember] at (13.79,8.31) {\textcolor{black!48}{+}post(voucher\_id, receipt\_id,};
+\node[umember] at (14.13,8.02) {charge\_id, value)};
+\node[umember] at (13.79,7.74) {\textcolor{black!48}{+}use\_credit(credit\_id, kind, amount,};
+\node[umember] at (14.13,7.45) {stamp, ...)};
+\fill[umlcoreS,rounded corners=2.2pt] (13.65,5.25) rectangle (18.45,6.15);
+\draw[draw=umlcoreB!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (13.65,5.25) rectangle (18.45,6.15);
+\node[ustub] at (16.05,5.70) {\textbf{EventBus}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-loi}}};
+\fill[black!6,rounded corners=2.4pt] (13.70,1.75) rectangle (18.50,4.16);
+\fill[white,rounded corners=2.4pt] (13.65,1.80) rectangle (18.45,4.20);
+\begin{scope}\clip[rounded corners=2.4pt] (13.65,1.80) rectangle (18.45,4.20);\fill[umltv2H] (13.65,3.72) rectangle (18.45,4.20);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (13.65,1.80) rectangle (18.45,4.20);
+\draw[draw=umltv2B!55,line width=.38pt] (13.65,3.72) -- (18.45,3.72);
+\node[uname] at (16.05,3.96) {\textbf{PaymentService}};
+\node[umember] at (13.79,3.45) {\textcolor{black!48}{+}PaymentService(payments,};
+\node[umember] at (14.13,3.16) {enrollment, events)};
+\node[umember] at (13.79,2.88) {\textcolor{black!48}{+}receive(actor, data)};
+\node[umember] at (13.79,2.59) {\textcolor{black!48}{+}use\_credit(actor, data)};
+\node[umember] at (13.79,2.30) {\textcolor{black!48}{+}submit\_voucher(actor, data)};
+\node[umember] at (13.79,2.02) {\textcolor{black!48}{+}decide\_voucher(actor, data)};
+\fill[black!6,rounded corners=2.4pt] (20.45,12.55) rectangle (25.10,14.21);
+\fill[white,rounded corners=2.4pt] (20.40,12.60) rectangle (25.05,14.25);
+\begin{scope}\clip[rounded corners=2.4pt] (20.40,12.60) rectangle (25.05,14.25);\fill[umltv2H] (20.40,13.77) rectangle (25.05,14.25);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (20.40,12.60) rectangle (25.05,14.25);
+\draw[draw=umltv2B!55,line width=.38pt] (20.40,13.77) -- (25.05,13.77);
+\node[uname] at (22.73,14.01) {\textbf{ChargeAdjustment}};
+\node[umember] at (20.54,13.49) {\textcolor{black!48}{+}check\_links(charge, receipt,};
+\node[umember] at (20.88,13.21) {direction)};
+\node[umember] at (20.54,12.92) {\textcolor{black!48}{+}post(ledger, voucher, child, stamp)};
+\fill[black!6,rounded corners=2.4pt] (20.45,8.96) rectangle (25.10,11.36);
+\fill[white,rounded corners=2.4pt] (20.40,9.00) rectangle (25.05,11.40);
+\begin{scope}\clip[rounded corners=2.4pt] (20.40,9.00) rectangle (25.05,11.40);\fill[umltv2H] (20.40,10.68) rectangle (25.05,11.40);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (20.40,9.00) rectangle (25.05,11.40);
+\draw[draw=umltv2B!55,line width=.38pt] (20.40,10.68) -- (25.05,10.68);
+\node[ustereo,text=umltv2B!85!black] at (22.73,11.21) {\guillemotleft abstract\guillemotright};
+\node[uname] at (22.73,10.91) {\textbf{\itshape AdjustmentVoucher}};
+\node[umember] at (20.54,10.40) {\textcolor{black!48}{+}validate(charge, receipt, direction,};
+\node[umember] at (20.88,10.12) {unpaid\_reduction)};
+\node[umember] at (20.54,9.83) {\textit{\textcolor{black!48}{+}check\_links(charge, receipt,}};
+\node[umember] at (20.88,9.55) {\textit{direction)}};
+\node[umember] at (20.54,9.26) {\textit{\textcolor{black!48}{+}post(ledger, voucher, child, stamp)}};
+\fill[black!6,rounded corners=2.4pt] (20.45,6.10) rectangle (25.10,7.75);
+\fill[white,rounded corners=2.4pt] (20.40,6.15) rectangle (25.05,7.80);
+\begin{scope}\clip[rounded corners=2.4pt] (20.40,6.15) rectangle (25.05,7.80);\fill[umltv2H] (20.40,7.32) rectangle (25.05,7.80);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (20.40,6.15) rectangle (25.05,7.80);
+\draw[draw=umltv2B!55,line width=.38pt] (20.40,7.32) -- (25.05,7.32);
+\node[uname] at (22.73,7.56) {\textbf{CreditRefund}};
+\node[umember] at (20.54,7.04) {\textcolor{black!48}{+}check\_links(charge, receipt,};
+\node[umember] at (20.88,6.76) {direction)};
+\node[umember] at (20.54,6.47) {\textcolor{black!48}{+}post(ledger, voucher, child, stamp)};
+\fill[black!6,rounded corners=2.4pt] (20.45,2.81) rectangle (25.10,4.16);
+\fill[white,rounded corners=2.4pt] (20.40,2.85) rectangle (25.05,4.20);
+\begin{scope}\clip[rounded corners=2.4pt] (20.40,2.85) rectangle (25.05,4.20);\fill[umltv2H] (20.40,3.72) rectangle (25.05,4.20);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (20.40,2.85) rectangle (25.05,4.20);
+\draw[draw=umltv2B!55,line width=.38pt] (20.40,3.72) -- (25.05,3.72);
+\node[uname] at (22.73,3.96) {\textbf{VoucherFactory}};
+\node[umember] at (20.54,3.45) {\underline{\textcolor{black!48}{+}register(voucher\_type)}};
+\node[umember] at (20.54,3.16) {\underline{\textcolor{black!48}{+}create(kind)}};
 \node[ulabel] at (9.30,3.90) {enrollment};
-\node[ulabel] at (16.20,3.90) {events};
-\node[ulabel] at (19.65,1.95) {gọi create};
-\node[ulabel] at (6.00,7.65) {billing};
-\node[ulabel] at (12.60,1.95) {approval [1]};
-\node[ulabel] at (22.80,3.45) {tạo};
-\node[ulabel] at (5.85,8.85) {tạo};
-\node[ulabel] at (13.05,6.15) {events};
-\node[ulabel] at (5.85,5.85) {approval [1]};
-\node[ulabel] at (6.30,10.50) {catalog};
-\node[ulabel] at (13.05,10.05) {ledger};
-\node[ulabel] at (19.20,5.55) {payments};
-\node[ulabel] at (19.35,6.30) {post(ledger)};
-\draw[gen] (0.30,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (1.40,-.35) {kế thừa};
-\draw[real] (3.05,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (4.15,-.35) {hiện thực hóa};
-\draw[comp] (5.80,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (6.90,-.35) {hợp thành};
-\draw[agg] (8.55,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (9.65,-.35) {kết tập};
-\draw[assoc] (11.30,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (12.40,-.35) {liên kết};
-\draw[dep] (14.05,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (15.15,-.35) {phụ thuộc};
-\draw[ubox,fill=nenxam] (16.80,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (17.30,-.35) {gốc ghép nối};
-\draw[ubox,fill=chung] (19.30,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (19.80,-.35) {lõi chung};
-\draw[ubox,fill=tvmot] (21.40,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (21.90,-.35) {TV1};
-\draw[ubox,fill=tvhai] (23.50,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (24.00,-.35) {TV2};
+\node[ulabel] at (16.05,4.72) {events};
+\node[ulabel] at (9.30,9.67) {catalog};
+\node[ulabel] at (9.30,5.70) {enrollment};
+\node[ulabel] at (6.00,7.80) {billing};
+\node[ulabel] at (12.60,3.00) {approval [1]};
+\node[ulabel] at (19.43,3.15) {gọi create};
+\node[ulabel] at (12.45,6.00) {events};
+\node[ulabel] at (5.70,9.00) {tạo};
+\node[ulabel] at (6.60,5.55) {approval [1]};
+\node[ulabel] at (19.80,12.00) {post(ledger)};
+\node[ulabel] at (18.75,6.45) {payments};
+\node[ulabel] at (13.20,10.05) {ledger};
+\node[ulabel] at (6.45,12.60) {attendance};
+\node[ulabel] at (20.10,6.75) {tạo};
+\fill[black!2,rounded corners=3pt] (0.39,-0.70) rectangle (24.81,-0.18);
+\draw[draw=black!16,line width=.4pt,rounded corners=3pt] (0.39,-0.70) rectangle (24.81,-0.18);
+\draw[gen] (0.74,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (1.66,-0.44) {kế thừa};
+\draw[real] (2.89,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (3.81,-0.44) {hiện thực hóa};
+\draw[comp] (5.61,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (6.53,-0.44) {hợp thành};
+\draw[agg] (8.01,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (8.93,-0.44) {kết tập};
+\draw[assoc] (10.06,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (10.98,-0.44) {liên kết};
+\draw[dep] (12.11,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (13.03,-0.44) {phụ thuộc};
+\draw[draw=black!18,line width=.4pt] (14.51,-0.60) -- (14.51,-0.28);
+\fill[umlrootH,rounded corners=1.2pt] (14.91,-0.56) rectangle ++(.40,.24);\draw[draw=umlrootB,line width=.45pt,rounded corners=1.2pt] (14.91,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (15.41,-0.44) {Gốc ghép nối};
+\fill[umlcoreH,rounded corners=1.2pt] (17.26,-0.56) rectangle ++(.40,.24);\draw[draw=umlcoreB,line width=.45pt,rounded corners=1.2pt] (17.26,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (17.76,-0.44) {Lõi chung};
+\fill[umltv1H,rounded corners=1.2pt] (19.21,-0.56) rectangle ++(.40,.24);\draw[draw=umltv1B,line width=.45pt,rounded corners=1.2pt] (19.21,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (19.71,-0.44) {TV1};
+\fill[umltv2H,rounded corners=1.2pt] (20.46,-0.56) rectangle ++(.40,.24);\draw[draw=umltv2B,line width=.45pt,rounded corners=1.2pt] (20.46,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (20.96,-0.44) {TV2};
+\fill[umlrootS,rounded corners=1.2pt] (21.71,-0.56) rectangle ++(.40,.24);\draw[draw=umlrootB,line width=.45pt,dash pattern=on 2pt off 1.3pt,rounded corners=1.2pt] (21.71,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (22.21,-0.44) {Vẽ đủ ở hình khác};
 \end{tikzpicture}

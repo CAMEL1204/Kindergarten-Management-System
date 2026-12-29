@@ -155,13 +155,164 @@ def print_back(sheet):
     page(sheet, "$J$2:$N$44", 1)
 
 
+def fill_via_powershell(labels):
+    """Dự phòng khi không cài pywin32: điều khiển Excel COM qua PowerShell của Windows."""
+    import json
+    import subprocess
+    folder = Path(tempfile.mkdtemp(prefix="kms-phieu-"))
+    work = folder / "phieu.xlsx"
+    shutil.copyfile(SOURCE, work)
+    payload = {
+        "work": str(work),
+        "filled": str(FILLED),
+        "sheet": SHEET,
+        "a4": (
+            f"Mã nhóm: {config('ReportGroup')}   Tên đề tài: Hệ thống thông tin quản lý trường mầm non   "
+            f"TV1 (MSSV – Họ tên): {config('StudentOneID')} – {config('StudentOne')}   "
+            f"TV2 (MSSV – Họ tên): {config('StudentTwoID')} – {config('StudentTwo')}   "
+            "Git: github.com/CAMEL1204/Kindergarten-Management-System"
+        ),
+        "a5": VOLUME,
+        "rows": [
+            {"row": row, "code": code, "grade": ENTRIES[code][0], "checked": ENTRIES[code][1],
+             "evidence": evidence(code, labels)}
+            for row, code in enumerate(ENTRIES, 10)
+        ],
+        "truoc_xlsx": str(folder / "truoc.xlsx"),
+        "truoc_pdf": str(folder / "truoc.pdf"),
+        "sau_xlsx": str(folder / "sau.xlsx"),
+        "sau_pdf": str(folder / "sau.pdf"),
+    }
+    cfg = folder / "data.json"
+    cfg.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    ps1 = folder / "run.ps1"
+    ps1.write_bytes(b"\xef\xbb\xbf" + r'''
+$ErrorActionPreference = 'Stop'
+$data = Get-Content -Raw -Encoding UTF8 $args[0] | ConvertFrom-Json
+function Set-Page($sheet, $area) {
+    $s = $sheet.PageSetup
+    $s.PrintArea = $area; $s.Orientation = 1; $s.PaperSize = 9
+    $s.Zoom = $false; $s.FitToPagesWide = 1; $s.FitToPagesTall = 1
+    $s.LeftMargin = 20; $s.RightMargin = 20; $s.TopMargin = 18; $s.BottomMargin = 18
+    $s.HeaderMargin = 8; $s.FooterMargin = 8; $s.CenterHorizontally = $true
+    $s.CenterFooter = ''; $s.CenterHeader = ''; $s.LeftFooter = ''; $s.RightFooter = ''
+}
+function Est-Lines($text, $w) {
+    $len = if ($null -eq $text) { 0 } else { ([string]$text).Length }
+    $den = [int]($w * 0.98)
+    if ($den -le 0) { $den = 1 }
+    return [int][Math]::Ceiling($len / $den)
+}
+$excel = New-Object -ComObject Excel.Application
+$excel.Visible = $false; $excel.DisplayAlerts = $false
+$resize = $excel.MapPaperSize; $excel.MapPaperSize = $false
+try {
+    $book = $excel.Workbooks.Open($data.work)
+    $sheet = $book.Worksheets.Item($data.sheet)
+    $sheet.Range('A4').Value2 = $data.a4
+    $sheet.Range('A5').Value2 = $data.a5
+    foreach ($r in $data.rows) {
+        if ([string]$sheet.Range("A$($r.row)").Text -ne $r.code) {
+            throw "Dòng $($r.row) của phiếu không phải tiêu chí $($r.code)."
+        }
+        $sheet.Range("E$($r.row)").Value2 = $r.grade
+        if ($null -ne $r.checked) { $sheet.Range("G$($r.row)").Value2 = $r.checked } else { $sheet.Range("G$($r.row)").ClearContents() | Out-Null }
+        $sheet.Range("H$($r.row)").Value2 = $r.evidence
+    }
+    $sheet.Activate() | Out-Null
+    $excel.Calculate()
+    $total = $sheet.Range('F30').Value2
+    $final = $sheet.Range('F34').Value2
+    $g1 = $sheet.Range('E31').Value2; $g2 = $sheet.Range('E32').Value2
+    $book.Save(); $book.Close($false)
+    Copy-Item -Force $data.work $data.filled
+
+    Copy-Item -Force $data.work $data.truoc_xlsx
+    $book = $excel.Workbooks.Open($data.truoc_xlsx)
+    $sheet = $book.Worksheets.Item($data.sheet)
+    foreach ($pair in @(@(4,34), @(5,50))) {
+        $rn = $pair[0]; $rh = $pair[1]
+        $sheet.Range("A${rn}:N${rn}").UnMerge()
+        $sheet.Range("A${rn}:H${rn}").Merge()
+        $sheet.Range("A${rn}").WrapText = $true
+        $sheet.Range("${rn}:${rn}").RowHeight = [double]$rh
+        $sheet.Range("A${rn}").Font.Size = 11.5
+    }
+    $w1 = @{A=5;B=11;C=14;D=80;E=7.5;F=7.5;G=6.5;H=58}
+    foreach ($k in $w1.Keys) { $sheet.Range("${k}:${k}").ColumnWidth = [double]$w1[$k] }
+    $sheet.Range('A9:H36').Font.Size = 11
+    for ($rn = 10; $rn -lt 30; $rn++) {
+        $cell = $sheet.Range("H$rn")
+        $cell.WrapText = $true; $cell.HorizontalAlignment = -4131; $cell.VerticalAlignment = -4108
+        $c1 = Est-Lines $sheet.Range("D$rn").Value2 $w1['D']
+        $c2 = Est-Lines $cell.Value2 $w1['H']
+        $cnt = [Math]::Max([Math]::Max($c1, $c2), 4)
+        $sheet.Range("${rn}:${rn}").RowHeight = [double]($cnt * 14.2 + 5)
+    }
+    for ($rn = 6; $rn -lt 9; $rn++) { $sheet.Range("${rn}:${rn}").RowHeight = 3.0 }
+    $sheet.Range("9:9").RowHeight = 46.0
+    for ($rn = 30; $rn -lt 37; $rn++) { $sheet.Range("${rn}:${rn}").RowHeight = 24.0 }
+    $sheet.Range("33:33").RowHeight = 32.0
+    if ($sheet.Range('A30').Value2 -eq '9r') {
+        $sheet.Range('A30').Value2 = 'TỔNG ĐIỂM THỰC TÍNH (Chưa áp cổng) / 10.00'
+    }
+    Set-Page $sheet '$A$2:$H$36'
+    $sheet.ExportAsFixedFormat(0, $data.truoc_pdf)
+    $book.Close($false)
+
+    Copy-Item -Force $data.work $data.sau_xlsx
+    $book = $excel.Workbooks.Open($data.sau_xlsx)
+    $sheet = $book.Worksheets.Item($data.sheet)
+    $sheet.Range('A4:N5').UnMerge()
+    $sheet.Range('A4:A5').ClearContents() | Out-Null
+    foreach ($rn in @(4,5,6,7,8)) { $sheet.Range("${rn}:${rn}").EntireRow.Hidden = $true }
+    $w2 = @{J=9;K=38;L=44;M=62;N=38}
+    foreach ($k in $w2.Keys) { $sheet.Range("${k}:${k}").ColumnWidth = [double]$w2[$k] }
+    $sheet.Range('J9:N44').Font.Size = 11
+    for ($rn = 10; $rn -lt 30; $rn++) {
+        $cnt = 3
+        foreach ($col in @('K','L','M','N')) {
+            $c = Est-Lines $sheet.Range("$col$rn").Value2 $w2[$col]
+            if ($c -gt $cnt) { $cnt = $c }
+        }
+        $sheet.Range("${rn}:${rn}").RowHeight = [double]($cnt * 14.2 + 5)
+    }
+    for ($rn = 30; $rn -lt 45; $rn++) { $sheet.Range("${rn}:${rn}").RowHeight = 32.0 }
+    Set-Page $sheet '$J$2:$N$44'
+    $sheet.ExportAsFixedFormat(0, $data.sau_pdf)
+    $book.Close($false)
+    Write-Output "OK|$total|$final|$g1|$g2"
+} finally {
+    $excel.MapPaperSize = $resize
+    $excel.Quit()
+    [System.Runtime.InteropServices.Marshal]::ReleaseComObject($excel) | Out-Null
+}
+'''.encode("utf-8"))
+    try:
+        res = subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps1), str(cfg)],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
+        )
+        merge([folder / "truoc.pdf", folder / "sau.pdf"], HERE / "checklist.pdf", folder)
+        line = next((l for l in res.stdout.splitlines() if l.startswith("OK|")), "")
+        if line:
+            _, total, final, g1, g2 = line.split("|")
+            print(f"Phiếu: {total} điểm thô, chốt {final}, cổng ({g1}, {g2}).")
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def fill(labels):
     try:
         import win32com.client
         excel = win32com.client.DispatchEx("Excel.Application")
-    except Exception as error:  # Máy không có Excel: giữ phiếu đã in lần trước.
-        print("Bỏ qua bước điền phiếu, không mở được Excel:", error)
-        return
+    except Exception as error:
+        try:
+            fill_via_powershell(labels)
+            return
+        except Exception as ps_error:  # Máy không có Excel: giữ phiếu đã in lần trước.
+            print("Bỏ qua bước điền phiếu, không mở được Excel:", error, "/", ps_error)
+            return
     excel.Visible = excel.DisplayAlerts = False
     resize, excel.MapPaperSize = excel.MapPaperSize, False  # giữ đúng khổ A4
     folder = Path(tempfile.mkdtemp(prefix="kms-phieu-"))

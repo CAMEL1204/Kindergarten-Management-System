@@ -1,196 +1,380 @@
-% 21f1d6ea2eee3e77
-\begin{tikzpicture}[ubox/.style={draw=black!65,line width=.45pt},uline/.style={draw=black!45,line width=.3pt},
-uname/.style={font=\sffamily\fontsize{7.6}{8.4}\selectfont,inner sep=0pt,align=center},
-ushort/.style={font=\sffamily\fontsize{8.4}{9}\selectfont,inner sep=0pt},
-ustereo/.style={font=\sffamily\fontsize{6.2}{7}\selectfont,inner sep=0pt},
-umember/.style={font=\sffamily\fontsize{7}{8}\selectfont,inner sep=0pt,anchor=base west},
-ulabel/.style={font=\sffamily\fontsize{6.2}{6.8}\selectfont,inner sep=.9pt,fill=white,text=black!85},
-uedge/.style={draw=black!80,line width=.45pt},
-gen/.style={uedge,{Triangle[open,length=2.2mm,width=2.2mm]}-},real/.style={gen,dash pattern=on 2.2pt off 1.4pt},
-assoc/.style={uedge,{Straight Barb[length=1.3mm,width=1.7mm]}-},dep/.style={assoc,dash pattern=on 2.2pt off 1.4pt},
-comp/.style={uedge,{Diamond[length=2.6mm,width=1.5mm]}-},agg/.style={uedge,{Diamond[open,length=2.6mm,width=1.5mm]}-}]
-\draw[gen] (10.50,2.85) -- (10.50,3.60);
-\draw[real] (19.35,8.40) -- (19.35,7.65);
-\draw[assoc] (19.35,10.80) -- (19.35,11.55);
-\draw[assoc] (10.50,8.40) -- (10.50,7.65);
-\draw[assoc] (10.50,11.55) -- (10.50,10.80);
-\draw[dep] (15.00,8.40) -- (15.00,7.65);
-\draw[gen] (15.00,9.15) -- (15.00,10.05);
-\draw[real] (6.00,6.90) -- (6.00,6.00);
-\draw[comp] (19.35,2.10) -- (19.35,1.20);
-\draw[comp] (15.00,6.00) -- (15.00,6.90);
-\draw[comp] (10.50,5.25) -- (10.50,4.35);
-\draw[assoc] (15.00,1.20) -- (15.00,2.10);
-\draw[assoc] (10.50,9.15) -- (10.50,10.05);
-\draw[dep] (10.50,1.20) -- (10.50,2.10);
-\draw[dep] (19.35,6.00) -- (19.35,6.90);
-\draw[dep] (19.35,13.20) -- (19.35,12.30);
-\draw[real] (23.85,12.00) -- (23.85,13.05);
-\draw[real] (23.85,8.40) -- (23.85,9.45);
-\draw[agg] (23.85,2.25) -- (23.85,1.20);
-\draw[gen] (1.50,10.95) -- (1.50,9.60);
-\draw[gen] (1.50,2.70) -- (1.50,1.35);
-\draw[gen] (1.50,3.45) -- (1.50,4.80);
-\draw[real] (18.15,10.05) -- (18.15,9.60) -- (17.55,9.60) -- (17.55,7.50) -- (17.85,7.50);
-\draw[gen] (8.85,2.40) -- (7.65,2.40);
-\draw[agg] (8.85,11.85) -- (7.65,11.85);
-\draw[assoc] (7.65,13.50) -- (8.85,13.50);
-\draw[assoc] (16.65,7.20) -- (17.85,7.20);
-\draw[assoc] (16.65,11.85) -- (17.85,11.85);
-\draw[assoc] (7.65,7.20) -- (8.85,7.20);
-\draw[assoc] (7.65,5.55) -- (8.85,5.55);
-\draw[assoc] (7.65,10.35) -- (8.85,10.35);
-\draw[gen] (12.15,2.40) -- (13.35,2.40);
-\draw[comp] (13.35,5.55) -- (12.15,5.55);
-\draw[assoc] (13.35,13.50) -- (12.15,13.50);
-\draw[assoc] (13.35,7.05) -- (12.15,7.05);
-\draw[comp] (21.00,2.40) -- (22.35,2.40);
-\draw[assoc] (22.35,11.70) -- (21.00,11.70);
-\draw[real] (4.50,12.00) -- (2.85,12.00) -- (2.85,11.70);
-\draw[assoc] (22.35,7.95) -- (20.70,7.95) -- (20.70,7.65);
-\draw[dep] (3.15,3.30) -- (4.80,3.30) -- (4.80,3.60);
-\draw[dep] (22.35,6.45) -- (20.70,6.45) -- (20.70,6.90);
-\draw[comp] (17.85,3.75) -- (17.25,3.75) -- (17.25,2.70) -- (16.65,2.70);
-\draw[agg] (9.15,10.80) -- (9.15,11.10) -- (7.35,11.10) -- (7.35,11.55);
-\draw[dep] (7.65,8.55) -- (8.25,8.55) -- (8.25,7.50) -- (8.85,7.50);
-\draw[gen] (12.15,2.40) -- (13.05,2.40) -- (13.05,3.75) -- (13.35,3.75);
-\draw[real] (4.50,12.00) -- (2.85,12.00) -- (2.85,13.05);
-\draw[assoc] (13.35,11.70) -- (12.90,11.70) -- (12.90,10.50) -- (12.15,10.50);
-\draw[dep] (13.35,10.65) -- (12.60,10.65) -- (12.60,11.70) -- (12.15,11.70);
-\draw[gen] (8.85,2.40) -- (7.95,2.40) -- (7.95,1.05) -- (7.65,1.05);
-\draw[comp] (16.65,5.40) -- (17.40,5.40) -- (17.40,4.20) -- (17.85,4.20);
-\draw[comp] (16.35,6.00) -- (16.35,6.45) -- (18.15,6.45) -- (18.15,6.90);
-\draw[dep] (7.35,4.35) -- (7.35,4.80) -- (9.15,4.80) -- (9.15,5.25);
-\draw[real] (13.65,12.30) -- (13.65,12.75) -- (11.85,12.75) -- (11.85,13.20);
-\draw[comp] (13.65,6.00) -- (13.65,6.45) -- (11.85,6.45) -- (11.85,6.90);
-\draw[assoc] (13.35,7.05) -- (12.75,7.05) -- (12.75,5.85) -- (12.15,5.85);
-\draw[assoc] (22.35,10.05) -- (21.90,10.05) -- (21.90,12.00) -- (21.00,12.00);
-\draw[assoc] (22.35,4.65) -- (21.90,4.65) -- (21.90,7.05) -- (21.00,7.05);
-\draw[dep] (16.35,5.25) -- (16.35,4.65) -- (16.95,4.65) -- (16.95,2.40) -- (17.85,2.40);
-\draw[dep] (16.65,10.20) -- (17.10,10.20) -- (17.10,8.10) -- (18.15,8.10) -- (18.15,7.65);
-\draw[comp] (18.45,6.90) -- (18.45,6.30) -- (17.10,6.30) -- (17.10,4.20) -- (16.65,4.20);
-\draw[dep] (4.50,7.05) -- (4.05,7.05) -- (4.05,4.50) -- (2.85,4.50) -- (2.85,3.45);
-\draw[assoc] (2.85,7.65) -- (2.85,8.10) -- (9.15,8.10) -- (9.15,7.65);
-\draw[assoc] (13.35,11.70) -- (12.90,11.70) -- (12.90,7.35) -- (12.15,7.35);
-\draw[real] (8.85,9.00) -- (8.40,9.00) -- (8.40,12.60) -- (7.35,12.60) -- (7.35,13.20);
-\draw[assoc] (20.40,6.90) -- (20.40,6.30) -- (21.30,6.30) -- (21.30,3.30) -- (16.35,3.30) -- (16.35,2.85);
-\draw[comp] (13.65,6.00) -- (13.65,6.45) -- (12.60,6.45) -- (12.60,10.20) -- (12.15,10.20);
-\draw[assoc] (17.85,8.55) -- (16.95,8.55) -- (16.95,8.10) -- (11.85,8.10) -- (11.85,7.65);
-\draw[comp] (16.35,6.00) -- (16.35,6.45) -- (17.25,6.45) -- (17.25,11.10) -- (18.15,11.10) -- (18.15,11.55);
-\draw[assoc] (16.35,13.20) -- (16.35,12.75) -- (21.30,12.75) -- (21.30,7.50) -- (21.00,7.50);
-\draw[comp] (9.15,6.90) -- (9.15,6.30) -- (8.25,6.30) -- (8.25,0.75) -- (7.65,0.75);
-\draw[comp] (9.15,10.05) -- (9.15,9.45) -- (7.95,9.45) -- (7.95,3.30) -- (7.35,3.30) -- (7.35,2.85);
-\draw[assoc] (13.35,11.70) -- (12.90,11.70) -- (12.90,4.20) -- (12.15,4.20);
-\draw[ubox,fill=tvhai] (0.00,13.05) rectangle (3.15,13.80);
-\node[ushort] at (1.57,13.42) {\textbf{RevenueMetric}};
-\draw[ubox,fill=tvmot] (0.00,10.95) rectangle (3.15,11.70);
-\node[ushort] at (1.57,11.32) {\textbf{\_SqlMetric}};
-\draw[ubox,fill=tvmot] (0.00,8.85) rectangle (3.15,9.60);
-\node[ushort] at (1.57,9.22) {\textbf{ClassSizeMetric}};
-\draw[ubox,fill=tvhai] (0.00,6.90) rectangle (3.15,7.65);
-\node[ushort] at (1.57,7.27) {\textbf{BillingRepository}};
-\draw[ubox,fill=tvhai] (0.00,4.80) rectangle (3.15,5.55);
-\node[ushort] at (1.57,5.17) {\textbf{CreditRefund}};
-\draw[ubox,fill=tvhai] (0.00,2.70) rectangle (3.15,3.45);
-\node[ushort] at (1.57,3.07) {\textbf{\itshape AdjustmentVoucher}};
-\draw[ubox,fill=tvhai] (0.00,0.60) rectangle (3.15,1.35);
-\node[ushort] at (1.57,0.97) {\textbf{ChargeAdjustment}};
-\draw[ubox,fill=tvmot] (4.50,13.20) rectangle (7.65,13.95);
-\node[ushort] at (6.07,13.57) {\textbf{CatalogRepository}};
-\draw[ubox,fill=chung] (4.50,11.55) rectangle (7.65,12.30);
-\node[ushort] at (6.07,11.92) {\textbf{\itshape ReportMetric}};
-\draw[ubox,fill=tvhai] (4.50,10.05) rectangle (7.65,10.80);
-\node[ushort] at (6.07,10.42) {\textbf{ReportRepository}};
-\draw[ubox,fill=tvhai] (4.50,8.40) rectangle (7.65,9.15);
-\node[ushort] at (6.07,8.78) {\textbf{MealReconciliation}};
-\draw[ubox,fill=tvhai] (4.50,6.90) rectangle (7.65,7.65);
-\node[ushort] at (6.07,7.27) {\textbf{\itshape Ledger}};
-\draw[ubox,fill=tvhai] (4.50,5.25) rectangle (7.65,6.00);
-\node[ushort] at (6.07,5.62) {\textbf{PaymentRepository}};
-\draw[ubox,fill=tvhai] (4.50,3.60) rectangle (7.65,4.35);
-\node[ushort] at (6.07,3.97) {\textbf{VoucherFactory}};
-\draw[ubox,fill=tvhai] (4.50,2.10) rectangle (7.65,2.85);
-\node[ushort] at (6.07,2.48) {\textbf{ReportApproval}};
-\draw[ubox,fill=tvhai] (4.50,0.45) rectangle (7.65,1.20);
-\node[ushort] at (6.07,0.82) {\textbf{BillApproval}};
-\draw[ubox,fill=tvmot] (8.85,13.20) rectangle (12.15,13.95);
-\node[ushort] at (10.50,13.57) {\textbf{EnrollmentDirectory}};
-\draw[ubox,fill=tvhai] (8.85,11.55) rectangle (12.15,12.30);
-\node[ushort] at (10.50,11.92) {\textbf{ReportFreshness}};
-\draw[ubox,fill=tvhai] (8.85,10.05) rectangle (12.15,10.80);
-\node[ushort] at (10.50,10.42) {\textbf{ReportService}};
-\draw[ubox,fill=chung] (8.85,8.40) rectangle (12.15,9.15);
-\node[ushort] at (10.50,8.78) {\textbf{\itshape CatalogQuery}};
-\draw[ubox,fill=tvhai] (8.85,6.90) rectangle (12.15,7.65);
-\node[ushort] at (10.50,7.27) {\textbf{BillingService}};
-\draw[ubox,fill=tvhai] (8.85,5.25) rectangle (12.15,6.00);
-\node[ushort] at (10.50,5.62) {\textbf{PaymentService}};
-\draw[ubox,fill=tvhai] (8.85,3.60) rectangle (12.15,4.35);
-\node[ushort] at (10.50,3.97) {\textbf{VoucherApproval}};
-\draw[ubox,fill=chung] (8.85,2.10) rectangle (12.15,2.85);
-\node[ushort] at (10.50,2.48) {\textbf{\itshape ApprovalWorkflow}};
-\draw[ubox,fill=chung] (8.85,0.45) rectangle (12.15,1.20);
-\node[ushort] at (10.50,0.82) {\textbf{Actor}};
-\draw[ubox,fill=tvmot] (13.35,13.20) rectangle (16.65,13.95);
-\node[ushort] at (15.00,13.57) {\textbf{PlacementRepository}};
-\draw[ubox,fill=chung] (13.35,11.55) rectangle (16.65,12.30);
-\node[ushort] at (15.00,11.92) {\textbf{\itshape EnrollmentQuery}};
-\draw[ubox,fill=chung] (13.35,10.05) rectangle (16.65,10.80);
-\node[ushort] at (15.00,10.42) {\textbf{SourceDataChanged}};
-\draw[ubox,fill=chung] (13.35,8.40) rectangle (16.65,9.15);
-\node[ushort] at (15.00,8.78) {\textbf{DomainEvent}};
-\draw[ubox,fill=chung] (13.35,6.90) rectangle (16.65,7.65);
-\node[ushort] at (15.00,7.27) {\textbf{EventBus}};
-\draw[ubox,fill=nenxam] (13.35,5.25) rectangle (16.65,6.00);
-\node[ushort] at (15.00,5.62) {\textbf{AppScope}};
-\draw[ubox,fill=tvmot] (13.35,3.60) rectangle (16.65,4.35);
-\node[ushort] at (15.00,3.97) {\textbf{AdjustmentApproval}};
-\draw[ubox,fill=tvmot] (13.35,2.10) rectangle (16.65,2.85);
-\node[ushort] at (15.00,2.48) {\textbf{PlacementApproval}};
-\draw[ubox,fill=tvmot] (13.35,0.45) rectangle (16.65,1.20);
-\node[ushort] at (15.00,0.82) {\textbf{ClassCapacity}};
-\draw[ubox,fill=tvhai] (17.85,13.20) rectangle (21.00,13.95);
-\node[ushort] at (19.42,13.57) {\textbf{TripRecord}};
-\draw[ubox,fill=tvhai] (17.85,11.55) rectangle (21.00,12.30);
-\node[ushort] at (19.42,11.92) {\textbf{HandoffService}};
-\draw[ubox,fill=chung] (17.85,10.05) rectangle (21.00,10.80);
-\node[ushort] at (19.42,10.42) {\textbf{\itshape AttendanceRecorder}};
-\draw[ubox,fill=chung] (17.85,8.40) rectangle (21.00,9.15);
-\node[ushort] at (19.42,8.78) {\textbf{\itshape AttendanceQuery}};
-\draw[ubox,fill=tvmot] (17.85,6.90) rectangle (21.00,7.65);
-\node[ushort] at (19.42,7.27) {\textbf{AttendanceService}};
-\draw[ubox,fill=tvmot] (17.85,5.25) rectangle (21.00,6.00);
-\node[ushort] at (19.42,5.62) {\textbf{DailyAttendance}};
-\draw[ubox,fill=tvmot] (17.85,3.60) rectangle (21.00,4.35);
-\node[ushort] at (19.42,3.97) {\textbf{PlacementService}};
-\draw[ubox,fill=nenxam] (17.85,2.10) rectangle (21.00,2.85);
-\node[ushort] at (19.42,2.48) {\textbf{Application}};
-\draw[ubox,fill=nenxam] (17.85,0.45) rectangle (21.00,1.20);
-\node[ushort] at (19.42,0.82) {\textbf{Database}};
-\draw[ubox,fill=tvmot] (22.35,13.05) rectangle (25.50,13.80);
-\node[ushort] at (23.92,13.42) {\textbf{ChildRepository}};
-\draw[ubox,fill=chung] (22.35,11.25) rectangle (25.50,12.00);
-\node[ushort] at (23.92,11.62) {\textbf{\itshape CustodyQuery}};
-\draw[ubox,fill=tvhai] (22.35,9.45) rectangle (25.50,10.20);
-\node[ushort] at (23.92,9.82) {\textbf{HandoffRepository}};
-\draw[ubox,fill=chung] (22.35,7.65) rectangle (25.50,8.40);
-\node[ushort] at (23.92,8.03) {\textbf{\itshape TripQuery}};
-\draw[ubox,fill=tvmot] (22.35,5.85) rectangle (25.50,6.60);
-\node[ushort] at (23.92,6.22) {\textbf{AttendanceEvaluator}};
-\draw[ubox,fill=tvmot] (22.35,4.05) rectangle (25.50,4.80);
-\node[ushort] at (23.92,4.42) {\textbf{AttendanceRepository}};
-\draw[ubox,fill=nenxam] (22.35,2.25) rectangle (25.50,3.00);
-\node[ushort] at (23.92,2.62) {\textbf{ActionCatalog}};
-\draw[ubox,fill=nenxam] (22.35,0.45) rectangle (25.50,1.20);
-\node[ushort] at (23.92,0.82) {\textbf{ActionSpec}};
-\draw[gen] (0.30,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (1.40,-.35) {kế thừa};
-\draw[real] (3.05,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (4.15,-.35) {hiện thực hóa};
-\draw[comp] (5.80,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (6.90,-.35) {hợp thành};
-\draw[agg] (8.55,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (9.65,-.35) {kết tập};
-\draw[assoc] (11.30,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (12.40,-.35) {liên kết};
-\draw[dep] (14.05,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (15.15,-.35) {phụ thuộc};
-\draw[ubox,fill=nenxam] (16.80,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (17.30,-.35) {gốc ghép nối};
-\draw[ubox,fill=chung] (19.30,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (19.80,-.35) {lõi chung};
-\draw[ubox,fill=tvmot] (21.40,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (21.90,-.35) {TV1};
-\draw[ubox,fill=tvhai] (23.50,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (24.00,-.35) {TV2};
+% 271580e6b23c5a83
+\begin{tikzpicture}[
+uname/.style={font=\sffamily\fontsize{7.8}{8.6}\selectfont,inner sep=0pt,align=center,text=umlink},
+ustub/.style={font=\sffamily\fontsize{7.4}{8.2}\selectfont,inner sep=0pt,align=center,text=umlink!85},
+ushort/.style={font=\sffamily\fontsize{7.6}{8.4}\selectfont,inner sep=0pt,text=umlink},
+ustereo/.style={font=\sffamily\fontsize{6.0}{6.8}\selectfont,inner sep=0pt},
+umember/.style={font=\sffamily\fontsize{6.9}{7.8}\selectfont,inner sep=0pt,anchor=base west,text=black!86},
+ulabel/.style={font=\sffamily\fontsize{6.2}{6.8}\selectfont,inner sep=1.2pt,rounded corners=1.2pt,fill=white,fill opacity=.94,text opacity=1,text=umlink!85},
+uzone/.style={font=\sffamily\bfseries\fontsize{6.9}{7.6}\selectfont,inner sep=1pt},
+uleg/.style={font=\sffamily\fontsize{6.7}{7.4}\selectfont,inner sep=0pt,text=black!80},
+uedge/.style={line width=.52pt,rounded corners=2.8pt},
+gen/.style={uedge,draw=umlink!85,line width=.58pt,{Triangle[open,fill=white,length=2.3mm,width=2.1mm]}-},
+real/.style={gen,dash pattern=on 2.5pt off 1.6pt},
+assoc/.style={uedge,draw=umledge,{Straight Barb[length=1.5mm,width=1.8mm]}-},
+dep/.style={uedge,draw=umldep,dash pattern=on 2.5pt off 1.6pt,{Straight Barb[length=1.5mm,width=1.8mm]}-},
+comp/.style={uedge,draw=umlink,line width=.58pt,{Diamond[length=2.7mm,width=1.55mm]}-},
+agg/.style={uedge,draw=umlink,line width=.58pt,{Diamond[open,fill=white,length=2.7mm,width=1.55mm]}-}]
+\fill[umltv1Z,rounded corners=3.5pt] (0.12,0.12) rectangle (7.64,14.28);
+\draw[draw=umltv1B!42,line width=.5pt,dash pattern=on 3.5pt off 2.2pt,rounded corners=3.5pt] (0.12,0.12) rectangle (7.64,14.28);
+\fill[umlcoreZ,rounded corners=3.5pt] (8.82,4.45) rectangle (16.34,14.28);
+\draw[draw=umlcoreB!42,line width=.5pt,dash pattern=on 3.5pt off 2.2pt,rounded corners=3.5pt] (8.82,4.45) rectangle (16.34,14.28);
+\fill[umlrootZ,rounded corners=3.5pt] (8.82,0.12) rectangle (16.34,4.22);
+\draw[draw=umlrootB!42,line width=.5pt,dash pattern=on 3.5pt off 2.2pt,rounded corners=3.5pt] (8.82,0.12) rectangle (16.34,4.22);
+\fill[umltv2Z,rounded corners=3.5pt] (17.52,0.12) rectangle (25.04,14.28);
+\draw[draw=umltv2B!42,line width=.5pt,dash pattern=on 3.5pt off 2.2pt,rounded corners=3.5pt] (17.52,0.12) rectangle (25.04,14.28);
+\draw[comp] (10.50,2.40) -- (10.50,2.70);
+\draw[comp] (10.50,1.65) -- (10.50,1.20);
+\draw[gen] (23.25,2.70) -- (23.25,3.15);
+\draw[gen] (23.25,1.80) -- (23.25,1.35);
+\draw[real] (23.25,5.70) -- (23.25,5.25);
+\draw[assoc] (19.20,10.50) -- (19.20,11.10);
+\draw[dep] (14.55,9.30) -- (14.55,8.70);
+\draw[dep] (14.55,5.70) -- (14.55,6.30);
+\draw[gen] (14.55,10.05) -- (14.55,10.80);
+\draw[comp] (5.85,1.65) -- (5.85,2.70);
+\draw[comp] (5.85,6.45) -- (5.85,5.40);
+\draw[assoc] (5.10,6.45) -- (5.10,5.70) -- (4.05,5.70) -- (4.05,3.30) -- (4.35,3.30);
+\draw[comp] (17.70,7.20) -- (17.40,7.20) -- (17.40,3.75) -- (17.70,3.75);
+\draw[dep] (21.75,5.85) -- (21.45,5.85) -- (21.45,2.55) -- (21.75,2.55);
+\draw[gen] (4.35,12.30) -- (3.45,12.30);
+\draw[assoc] (3.45,8.55) -- (4.35,8.55);
+\draw[dep] (3.45,6.75) -- (4.35,6.75);
+\draw[comp] (20.85,6.00) -- (21.15,6.00) -- (21.15,2.40) -- (20.85,2.40);
+\draw[assoc] (21.75,7.50) -- (20.85,7.50);
+\draw[agg] (12.15,0.90) -- (13.05,0.90);
+\draw[dep] (13.05,2.55) -- (12.75,2.55) -- (12.75,2.25) -- (12.15,2.25);
+\draw[real] (9.00,6.75) -- (7.35,6.75);
+\draw[real] (9.00,12.45) -- (7.35,12.45);
+\draw[real] (9.00,8.55) -- (7.35,8.55);
+\draw[assoc] (21.75,12.45) -- (21.30,12.45) -- (21.30,11.70) -- (20.85,11.70);
+\draw[real] (9.00,10.80) -- (7.35,10.80);
+\draw[assoc] (21.75,6.45) -- (21.15,6.45) -- (21.15,7.20) -- (20.85,7.20);
+\draw[dep] (17.70,1.20) -- (17.10,1.20) -- (17.10,6.00) -- (17.70,6.00);
+\draw[dep] (21.75,1.95) -- (21.30,1.95) -- (21.30,1.20) -- (20.85,1.20);
+\draw[assoc] (21.75,9.90) -- (21.30,9.90) -- (21.30,9.00) -- (20.85,9.00);
+\draw[assoc] (21.75,5.10) -- (21.30,5.10) -- (21.30,6.15) -- (20.85,6.15);
+\draw[dep] (21.75,8.70) -- (21.15,8.70) -- (21.15,7.65) -- (20.85,7.65);
+\draw[comp] (13.05,3.00) -- (12.75,3.00) -- (12.75,8.10) -- (13.05,8.10);
+\draw[assoc] (16.05,8.10) -- (18.00,8.10) -- (18.00,7.80);
+\draw[assoc] (3.45,1.50) -- (3.90,1.50) -- (3.90,2.85) -- (4.35,2.85);
+\draw[assoc] (3.45,8.55) -- (4.05,8.55) -- (4.05,7.05) -- (4.35,7.05);
+\draw[dep] (15.75,10.80) -- (15.75,10.35) -- (17.70,10.35);
+\draw[dep] (3.15,5.40) -- (3.15,6.15) -- (4.65,6.15) -- (4.65,6.45);
+\draw[assoc] (3.45,10.35) -- (3.75,10.35) -- (3.75,8.85) -- (4.35,8.85);
+\draw[real] (9.00,5.55) -- (7.95,5.55) -- (7.95,6.60) -- (7.35,6.60);
+\draw[gen] (16.05,6.45) -- (16.50,6.45) -- (16.50,5.10) -- (17.70,5.10);
+\draw[comp] (17.70,11.25) -- (16.80,11.25) -- (16.80,5.55) -- (18.00,5.55) -- (18.00,5.25);
+\draw[dep] (21.75,11.25) -- (21.15,11.25) -- (21.15,9.45) -- (20.55,9.45) -- (20.55,9.15);
+\draw[assoc] (16.05,8.10) -- (17.10,8.10) -- (17.10,6.45) -- (17.70,6.45);
+\draw[assoc] (3.45,3.30) -- (3.75,3.30) -- (3.75,5.85) -- (4.80,5.85) -- (4.80,6.45);
+\draw[gen] (16.05,6.45) -- (16.50,6.45) -- (16.50,3.60) -- (17.70,3.60);
+\draw[comp] (15.75,3.15) -- (15.75,4.65) -- (16.35,4.65) -- (16.35,5.85) -- (16.95,5.85) -- (16.95,6.15) -- (17.70,6.15);
+\draw[real] (11.85,13.05) -- (11.85,13.35) -- (18.00,13.35) -- (18.00,13.05);
+\draw[assoc] (11.85,8.70) -- (11.85,9.00) -- (17.70,9.00);
+\draw[gen] (16.05,6.45) -- (16.50,6.45) -- (16.50,2.40) -- (17.70,2.40);
+\draw[comp] (15.75,3.15) -- (15.75,4.65) -- (16.35,4.65) -- (16.35,7.50) -- (17.70,7.50);
+\draw[real] (9.00,9.90) -- (4.05,9.90) -- (4.05,10.50) -- (3.45,10.50);
+\draw[assoc] (11.85,8.70) -- (11.85,9.00) -- (17.40,9.00) -- (17.40,7.65) -- (17.70,7.65);
+\draw[agg] (17.70,11.70) -- (17.40,11.70) -- (17.40,11.85) -- (11.85,11.85) -- (11.85,12.15);
+\draw[comp] (13.35,3.15) -- (13.35,3.75) -- (7.80,3.75) -- (7.80,1.50) -- (7.35,1.50);
+\draw[assoc] (13.05,8.40) -- (12.45,8.40) -- (12.45,7.50) -- (8.40,7.50) -- (8.40,6.90) -- (7.35,6.90);
+\draw[gen] (13.05,6.45) -- (12.45,6.45) -- (12.45,4.35) -- (7.95,4.35) -- (7.95,4.80) -- (7.35,4.80);
+\draw[assoc] (12.15,10.05) -- (12.60,10.05) -- (12.60,10.50) -- (16.35,10.50) -- (16.35,10.80) -- (18.00,10.80) -- (18.00,11.10);
+\draw[comp] (15.75,2.40) -- (15.75,1.80) -- (16.35,1.80) -- (16.35,0.30) -- (25.20,0.30) -- (25.20,8.25) -- (21.30,8.25) -- (21.30,8.55) -- (20.85,8.55);
+\draw[assoc] (12.15,7.05) -- (12.60,7.05) -- (12.60,7.65) -- (16.35,7.65) -- (16.35,8.55) -- (17.70,8.55);
+\draw[assoc] (11.85,5.70) -- (11.85,6.00) -- (16.65,6.00) -- (16.65,7.35) -- (17.70,7.35);
+\draw[assoc] (12.15,11.40) -- (12.75,11.40) -- (12.75,13.65) -- (17.10,13.65) -- (17.10,9.45) -- (18.00,9.45) -- (18.00,9.15);
+\draw[assoc] (12.15,10.05) -- (12.60,10.05) -- (12.60,10.50) -- (16.35,10.50) -- (16.35,10.80) -- (21.45,10.80) -- (21.45,7.35) -- (20.85,7.35);
+\draw[real] (16.05,12.90) -- (17.40,12.90) -- (17.40,13.65) -- (25.05,13.65) -- (25.05,10.35) -- (24.75,10.35);
+\draw[agg] (20.85,10.35) -- (21.30,10.35) -- (21.30,10.95) -- (21.45,10.95) -- (21.45,13.95) -- (11.55,13.95) -- (11.55,13.05);
+\draw[assoc] (11.85,8.70) -- (11.85,9.00) -- (16.50,9.00) -- (16.50,11.55) -- (17.70,11.55);
+\draw[gen] (13.05,6.45) -- (12.45,6.45) -- (12.45,4.35) -- (7.05,4.35) -- (7.05,3.45);
+\draw[comp] (13.35,3.15) -- (13.35,3.75) -- (8.25,3.75) -- (8.25,5.25) -- (7.65,5.25) -- (7.65,6.00) -- (7.05,6.00) -- (7.05,6.45);
+\draw[dep] (13.05,11.10) -- (12.45,11.10) -- (12.45,13.65) -- (8.10,13.65) -- (8.10,7.05) -- (7.35,7.05);
+\draw[comp] (15.75,2.40) -- (15.75,1.80) -- (16.35,1.80) -- (16.35,0.30) -- (25.20,0.30) -- (25.20,13.35) -- (21.15,13.35) -- (21.15,11.40) -- (20.85,11.40);
+\draw[assoc] (13.35,13.05) -- (13.35,14.25) -- (7.80,14.25) -- (7.80,7.95) -- (7.05,7.95) -- (7.05,7.20);
+\draw[assoc] (9.00,7.95) -- (8.70,7.95) -- (8.70,4.05) -- (12.45,4.05) -- (12.45,2.10) -- (17.70,2.10);
+\node[uzone,fill=umltv1Z,fill opacity=.94,text opacity=1,rounded corners=2pt,inner sep=2pt,text=umltv1B!85!black,anchor=north west] at (0.28,14.21) {Phân hệ TV1 (14 lớp)};
+\node[uzone,fill=umlcoreZ,fill opacity=.94,text opacity=1,rounded corners=2pt,inner sep=2pt,text=umlcoreB!85!black,anchor=north west] at (8.98,14.21) {Lõi chung — hợp đồng \& khung (12 lớp)};
+\node[uzone,fill=umlrootZ,fill opacity=.94,text opacity=1,rounded corners=2pt,inner sep=2pt,text=umlrootB!85!black,anchor=north west] at (8.98,4.15) {Gốc ghép nối (5 lớp)};
+\node[uzone,fill=umltv2Z,fill opacity=.94,text opacity=1,rounded corners=2pt,inner sep=2pt,text=umltv2B!85!black,anchor=north west] at (17.68,14.21) {Phân hệ TV2 (20 lớp)};
+\fill[black!6,rounded corners=2.0pt] (0.34,11.96) rectangle (3.49,12.71);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (0.30,12.00) rectangle (3.45,12.75);
+\begin{scope}\clip[rounded corners=2.0pt] (0.30,12.00) rectangle (3.45,12.75);\fill[umltv1B!80] (0.30,12.00) rectangle (0.39,12.75);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (0.30,12.00) rectangle (3.45,12.75);
+\node[ushort] at (1.90,12.38) {\textbf{ClassSizeMetric}};
+\fill[black!6,rounded corners=2.0pt] (0.34,10.16) rectangle (3.49,10.91);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (0.30,10.20) rectangle (3.45,10.95);
+\begin{scope}\clip[rounded corners=2.0pt] (0.30,10.20) rectangle (3.45,10.95);\fill[umltv1B!80] (0.30,10.20) rectangle (0.39,10.95);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (0.30,10.20) rectangle (3.45,10.95);
+\node[ushort] at (1.90,10.57) {\textbf{CatalogRepository}};
+\fill[black!6,rounded corners=2.0pt] (0.34,8.21) rectangle (3.49,8.96);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (0.30,8.25) rectangle (3.45,9.00);
+\begin{scope}\clip[rounded corners=2.0pt] (0.30,8.25) rectangle (3.45,9.00);\fill[umltv1B!80] (0.30,8.25) rectangle (0.39,9.00);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (0.30,8.25) rectangle (3.45,9.00);
+\node[ushort] at (1.90,8.62) {\textbf{PlacementRepository}};
+\fill[black!6,rounded corners=2.0pt] (0.34,6.41) rectangle (3.49,7.16);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (0.30,6.45) rectangle (3.45,7.20);
+\begin{scope}\clip[rounded corners=2.0pt] (0.30,6.45) rectangle (3.45,7.20);\fill[umltv1B!80] (0.30,6.45) rectangle (0.39,7.20);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (0.30,6.45) rectangle (3.45,7.20);
+\node[ushort] at (1.90,6.82) {\textbf{DailyAttendance}};
+\fill[black!6,rounded corners=2.0pt] (0.34,4.61) rectangle (3.49,5.36);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (0.30,4.65) rectangle (3.45,5.40);
+\begin{scope}\clip[rounded corners=2.0pt] (0.30,4.65) rectangle (3.45,5.40);\fill[umltv1B!80] (0.30,4.65) rectangle (0.39,5.40);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (0.30,4.65) rectangle (3.45,5.40);
+\node[ushort] at (1.90,5.02) {\textbf{AttendanceEvaluator}};
+\fill[black!6,rounded corners=2.0pt] (0.34,2.66) rectangle (3.49,3.41);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (0.30,2.70) rectangle (3.45,3.45);
+\begin{scope}\clip[rounded corners=2.0pt] (0.30,2.70) rectangle (3.45,3.45);\fill[umltv1B!80] (0.30,2.70) rectangle (0.39,3.45);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (0.30,2.70) rectangle (3.45,3.45);
+\node[ushort] at (1.90,3.07) {\textbf{AttendanceRepository}};
+\fill[black!6,rounded corners=2.0pt] (0.34,0.86) rectangle (3.49,1.61);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (0.30,0.90) rectangle (3.45,1.65);
+\begin{scope}\clip[rounded corners=2.0pt] (0.30,0.90) rectangle (3.45,1.65);\fill[umltv1B!80] (0.30,0.90) rectangle (0.39,1.65);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (0.30,0.90) rectangle (3.45,1.65);
+\node[ushort] at (1.90,1.27) {\textbf{ClassCapacity}};
+\fill[black!6,rounded corners=2.0pt] (4.39,11.96) rectangle (7.39,12.71);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (4.35,12.00) rectangle (7.35,12.75);
+\begin{scope}\clip[rounded corners=2.0pt] (4.35,12.00) rectangle (7.35,12.75);\fill[umltv1B!80] (4.35,12.00) rectangle (4.44,12.75);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (4.35,12.00) rectangle (7.35,12.75);
+\node[ushort] at (5.88,12.38) {\textbf{\_SqlMetric}};
+\fill[black!6,rounded corners=2.0pt] (4.39,10.16) rectangle (7.39,10.91);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (4.35,10.20) rectangle (7.35,10.95);
+\begin{scope}\clip[rounded corners=2.0pt] (4.35,10.20) rectangle (7.35,10.95);\fill[umltv1B!80] (4.35,10.20) rectangle (4.44,10.95);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (4.35,10.20) rectangle (7.35,10.95);
+\node[ushort] at (5.88,10.57) {\textbf{ChildRepository}};
+\fill[black!6,rounded corners=2.0pt] (4.39,8.21) rectangle (7.39,8.96);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (4.35,8.25) rectangle (7.35,9.00);
+\begin{scope}\clip[rounded corners=2.0pt] (4.35,8.25) rectangle (7.35,9.00);\fill[umltv1B!80] (4.35,8.25) rectangle (4.44,9.00);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (4.35,8.25) rectangle (7.35,9.00);
+\node[ushort] at (5.88,8.62) {\textbf{EnrollmentDirectory}};
+\fill[black!6,rounded corners=2.0pt] (4.39,6.41) rectangle (7.39,7.16);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (4.35,6.45) rectangle (7.35,7.20);
+\begin{scope}\clip[rounded corners=2.0pt] (4.35,6.45) rectangle (7.35,7.20);\fill[umltv1B!80] (4.35,6.45) rectangle (4.44,7.20);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (4.35,6.45) rectangle (7.35,7.20);
+\node[ushort] at (5.88,6.82) {\textbf{AttendanceService}};
+\fill[black!6,rounded corners=2.0pt] (4.39,4.61) rectangle (7.39,5.36);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (4.35,4.65) rectangle (7.35,5.40);
+\begin{scope}\clip[rounded corners=2.0pt] (4.35,4.65) rectangle (7.35,5.40);\fill[umltv1B!80] (4.35,4.65) rectangle (4.44,5.40);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (4.35,4.65) rectangle (7.35,5.40);
+\node[ushort] at (5.88,5.02) {\textbf{AdjustmentApproval}};
+\fill[black!6,rounded corners=2.0pt] (4.39,2.66) rectangle (7.39,3.41);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (4.35,2.70) rectangle (7.35,3.45);
+\begin{scope}\clip[rounded corners=2.0pt] (4.35,2.70) rectangle (7.35,3.45);\fill[umltv1B!80] (4.35,2.70) rectangle (4.44,3.45);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (4.35,2.70) rectangle (7.35,3.45);
+\node[ushort] at (5.88,3.07) {\textbf{PlacementApproval}};
+\fill[black!6,rounded corners=2.0pt] (4.39,0.86) rectangle (7.39,1.61);
+\fill[umltv1H!80!white,rounded corners=2.0pt] (4.35,0.90) rectangle (7.35,1.65);
+\begin{scope}\clip[rounded corners=2.0pt] (4.35,0.90) rectangle (7.35,1.65);\fill[umltv1B!80] (4.35,0.90) rectangle (4.44,1.65);\end{scope}
+\draw[draw=umltv1B!90,line width=.5pt,rounded corners=2.0pt] (4.35,0.90) rectangle (7.35,1.65);
+\node[ushort] at (5.88,1.27) {\textbf{PlacementService}};
+\fill[black!6,rounded corners=2.0pt] (9.04,12.11) rectangle (12.19,13.01);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (9.00,12.15) rectangle (12.15,13.05);
+\begin{scope}\clip[rounded corners=2.0pt] (9.00,12.15) rectangle (12.15,13.05);\fill[umlcoreB!80] (9.00,12.15) rectangle (9.09,13.05);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (9.00,12.15) rectangle (12.15,13.05);
+\node[ustereo,text=umlcoreB!85!black] at (10.60,12.85) {\guillemotleft abstract\guillemotright};
+\node[ushort] at (10.60,12.42) {\textbf{\itshape ReportMetric}};
+\fill[black!6,rounded corners=2.0pt] (9.04,10.61) rectangle (12.19,11.51);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (9.00,10.65) rectangle (12.15,11.55);
+\begin{scope}\clip[rounded corners=2.0pt] (9.00,10.65) rectangle (12.15,11.55);\fill[umlcoreB!80] (9.00,10.65) rectangle (9.09,11.55);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (9.00,10.65) rectangle (12.15,11.55);
+\node[ustereo,text=umlcoreB!85!black] at (10.60,11.35) {\guillemotleft interface\guillemotright};
+\node[ushort] at (10.60,10.92) {\textbf{\itshape CustodyQuery}};
+\fill[black!6,rounded corners=2.0pt] (9.04,9.26) rectangle (12.19,10.16);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (9.00,9.30) rectangle (12.15,10.20);
+\begin{scope}\clip[rounded corners=2.0pt] (9.00,9.30) rectangle (12.15,10.20);\fill[umlcoreB!80] (9.00,9.30) rectangle (9.09,10.20);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (9.00,9.30) rectangle (12.15,10.20);
+\node[ustereo,text=umlcoreB!85!black] at (10.60,10.00) {\guillemotleft interface\guillemotright};
+\node[ushort] at (10.60,9.57) {\textbf{\itshape CatalogQuery}};
+\fill[black!6,rounded corners=2.0pt] (9.04,7.76) rectangle (12.19,8.66);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (9.00,7.80) rectangle (12.15,8.70);
+\begin{scope}\clip[rounded corners=2.0pt] (9.00,7.80) rectangle (12.15,8.70);\fill[umlcoreB!80] (9.00,7.80) rectangle (9.09,8.70);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (9.00,7.80) rectangle (12.15,8.70);
+\node[ustereo,text=umlcoreB!85!black] at (10.60,8.50) {\guillemotleft interface\guillemotright};
+\node[ushort] at (10.60,8.07) {\textbf{\itshape EnrollmentQuery}};
+\fill[black!6,rounded corners=2.0pt] (9.04,6.26) rectangle (12.19,7.16);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (9.00,6.30) rectangle (12.15,7.20);
+\begin{scope}\clip[rounded corners=2.0pt] (9.00,6.30) rectangle (12.15,7.20);\fill[umlcoreB!80] (9.00,6.30) rectangle (9.09,7.20);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (9.00,6.30) rectangle (12.15,7.20);
+\node[ustereo,text=umlcoreB!85!black] at (10.60,7.00) {\guillemotleft interface\guillemotright};
+\node[ushort] at (10.60,6.57) {\textbf{\itshape AttendanceRecorder}};
+\fill[black!6,rounded corners=2.0pt] (9.04,4.76) rectangle (12.19,5.66);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (9.00,4.80) rectangle (12.15,5.70);
+\begin{scope}\clip[rounded corners=2.0pt] (9.00,4.80) rectangle (12.15,5.70);\fill[umlcoreB!80] (9.00,4.80) rectangle (9.09,5.70);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (9.00,4.80) rectangle (12.15,5.70);
+\node[ustereo,text=umlcoreB!85!black] at (10.60,5.50) {\guillemotleft interface\guillemotright};
+\node[ushort] at (10.60,5.07) {\textbf{\itshape AttendanceQuery}};
+\fill[black!6,rounded corners=2.0pt] (13.09,12.11) rectangle (16.09,13.01);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (13.05,12.15) rectangle (16.05,13.05);
+\begin{scope}\clip[rounded corners=2.0pt] (13.05,12.15) rectangle (16.05,13.05);\fill[umlcoreB!80] (13.05,12.15) rectangle (13.14,13.05);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (13.05,12.15) rectangle (16.05,13.05);
+\node[ustereo,text=umlcoreB!85!black] at (14.58,12.85) {\guillemotleft interface\guillemotright};
+\node[ushort] at (14.58,12.42) {\textbf{\itshape TripQuery}};
+\fill[black!6,rounded corners=2.0pt] (13.09,10.76) rectangle (16.09,11.51);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (13.05,10.80) rectangle (16.05,11.55);
+\begin{scope}\clip[rounded corners=2.0pt] (13.05,10.80) rectangle (16.05,11.55);\fill[umlcoreB!80] (13.05,10.80) rectangle (13.14,11.55);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (13.05,10.80) rectangle (16.05,11.55);
+\node[ushort] at (14.58,11.17) {\textbf{SourceDataChanged}};
+\fill[black!6,rounded corners=2.0pt] (13.09,9.26) rectangle (16.09,10.01);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (13.05,9.30) rectangle (16.05,10.05);
+\begin{scope}\clip[rounded corners=2.0pt] (13.05,9.30) rectangle (16.05,10.05);\fill[umlcoreB!80] (13.05,9.30) rectangle (13.14,10.05);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (13.05,9.30) rectangle (16.05,10.05);
+\node[ushort] at (14.58,9.67) {\textbf{DomainEvent}};
+\fill[black!6,rounded corners=2.0pt] (13.09,7.91) rectangle (16.09,8.66);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (13.05,7.95) rectangle (16.05,8.70);
+\begin{scope}\clip[rounded corners=2.0pt] (13.05,7.95) rectangle (16.05,8.70);\fill[umlcoreB!80] (13.05,7.95) rectangle (13.14,8.70);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (13.05,7.95) rectangle (16.05,8.70);
+\node[ushort] at (14.58,8.32) {\textbf{EventBus}};
+\fill[black!6,rounded corners=2.0pt] (13.09,6.26) rectangle (16.09,7.16);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (13.05,6.30) rectangle (16.05,7.20);
+\begin{scope}\clip[rounded corners=2.0pt] (13.05,6.30) rectangle (16.05,7.20);\fill[umlcoreB!80] (13.05,6.30) rectangle (13.14,7.20);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (13.05,6.30) rectangle (16.05,7.20);
+\node[ustereo,text=umlcoreB!85!black] at (14.58,7.00) {\guillemotleft abstract\guillemotright};
+\node[ushort] at (14.58,6.57) {\textbf{\itshape ApprovalWorkflow}};
+\fill[black!6,rounded corners=2.0pt] (13.09,4.91) rectangle (16.09,5.66);
+\fill[umlcoreH!80!white,rounded corners=2.0pt] (13.05,4.95) rectangle (16.05,5.70);
+\begin{scope}\clip[rounded corners=2.0pt] (13.05,4.95) rectangle (16.05,5.70);\fill[umlcoreB!80] (13.05,4.95) rectangle (13.14,5.70);\end{scope}
+\draw[draw=umlcoreB!90,line width=.5pt,rounded corners=2.0pt] (13.05,4.95) rectangle (16.05,5.70);
+\node[ushort] at (14.58,5.33) {\textbf{Actor}};
+\fill[black!6,rounded corners=2.0pt] (9.04,2.66) rectangle (12.19,3.41);
+\fill[umlrootH!80!white,rounded corners=2.0pt] (9.00,2.70) rectangle (12.15,3.45);
+\begin{scope}\clip[rounded corners=2.0pt] (9.00,2.70) rectangle (12.15,3.45);\fill[umlrootB!80] (9.00,2.70) rectangle (9.09,3.45);\end{scope}
+\draw[draw=umlrootB!90,line width=.5pt,rounded corners=2.0pt] (9.00,2.70) rectangle (12.15,3.45);
+\node[ushort] at (10.60,3.07) {\textbf{Database}};
+\fill[black!6,rounded corners=2.0pt] (9.04,1.61) rectangle (12.19,2.36);
+\fill[umlrootH!80!white,rounded corners=2.0pt] (9.00,1.65) rectangle (12.15,2.40);
+\begin{scope}\clip[rounded corners=2.0pt] (9.00,1.65) rectangle (12.15,2.40);\fill[umlrootB!80] (9.00,1.65) rectangle (9.09,2.40);\end{scope}
+\draw[draw=umlrootB!90,line width=.5pt,rounded corners=2.0pt] (9.00,1.65) rectangle (12.15,2.40);
+\node[ushort] at (10.60,2.02) {\textbf{Application}};
+\fill[black!6,rounded corners=2.0pt] (9.04,0.41) rectangle (12.19,1.16);
+\fill[umlrootH!80!white,rounded corners=2.0pt] (9.00,0.45) rectangle (12.15,1.20);
+\begin{scope}\clip[rounded corners=2.0pt] (9.00,0.45) rectangle (12.15,1.20);\fill[umlrootB!80] (9.00,0.45) rectangle (9.09,1.20);\end{scope}
+\draw[draw=umlrootB!90,line width=.5pt,rounded corners=2.0pt] (9.00,0.45) rectangle (12.15,1.20);
+\node[ushort] at (10.60,0.82) {\textbf{ActionCatalog}};
+\fill[black!6,rounded corners=2.0pt] (13.09,2.36) rectangle (16.09,3.11);
+\fill[umlrootH!80!white,rounded corners=2.0pt] (13.05,2.40) rectangle (16.05,3.15);
+\begin{scope}\clip[rounded corners=2.0pt] (13.05,2.40) rectangle (16.05,3.15);\fill[umlrootB!80] (13.05,2.40) rectangle (13.14,3.15);\end{scope}
+\draw[draw=umlrootB!90,line width=.5pt,rounded corners=2.0pt] (13.05,2.40) rectangle (16.05,3.15);
+\node[ushort] at (14.58,2.77) {\textbf{AppScope}};
+\fill[black!6,rounded corners=2.0pt] (13.09,0.71) rectangle (16.09,1.46);
+\fill[umlrootH!80!white,rounded corners=2.0pt] (13.05,0.75) rectangle (16.05,1.50);
+\begin{scope}\clip[rounded corners=2.0pt] (13.05,0.75) rectangle (16.05,1.50);\fill[umlrootB!80] (13.05,0.75) rectangle (13.14,1.50);\end{scope}
+\draw[draw=umlrootB!90,line width=.5pt,rounded corners=2.0pt] (13.05,0.75) rectangle (16.05,1.50);
+\node[ushort] at (14.58,1.12) {\textbf{ActionSpec}};
+\fill[black!6,rounded corners=2.0pt] (17.74,12.26) rectangle (20.89,13.01);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (17.70,12.30) rectangle (20.85,13.05);
+\begin{scope}\clip[rounded corners=2.0pt] (17.70,12.30) rectangle (20.85,13.05);\fill[umltv2B!80] (17.70,12.30) rectangle (17.79,13.05);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (17.70,12.30) rectangle (20.85,13.05);
+\node[ushort] at (19.30,12.67) {\textbf{RevenueMetric}};
+\fill[black!6,rounded corners=2.0pt] (17.74,11.06) rectangle (20.89,11.81);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (17.70,11.10) rectangle (20.85,11.85);
+\begin{scope}\clip[rounded corners=2.0pt] (17.70,11.10) rectangle (20.85,11.85);\fill[umltv2B!80] (17.70,11.10) rectangle (17.79,11.85);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (17.70,11.10) rectangle (20.85,11.85);
+\node[ushort] at (19.30,11.47) {\textbf{ReportService}};
+\fill[black!6,rounded corners=2.0pt] (17.74,9.71) rectangle (20.89,10.46);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (17.70,9.75) rectangle (20.85,10.50);
+\begin{scope}\clip[rounded corners=2.0pt] (17.70,9.75) rectangle (20.85,10.50);\fill[umltv2B!80] (17.70,9.75) rectangle (17.79,10.50);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (17.70,9.75) rectangle (20.85,10.50);
+\node[ushort] at (19.30,10.12) {\textbf{ReportFreshness}};
+\fill[black!6,rounded corners=2.0pt] (17.74,8.36) rectangle (20.89,9.11);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (17.70,8.40) rectangle (20.85,9.15);
+\begin{scope}\clip[rounded corners=2.0pt] (17.70,8.40) rectangle (20.85,9.15);\fill[umltv2B!80] (17.70,8.40) rectangle (17.79,9.15);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (17.70,8.40) rectangle (20.85,9.15);
+\node[ushort] at (19.30,8.78) {\textbf{HandoffService}};
+\fill[black!6,rounded corners=2.0pt] (17.74,7.01) rectangle (20.89,7.76);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (17.70,7.05) rectangle (20.85,7.80);
+\begin{scope}\clip[rounded corners=2.0pt] (17.70,7.05) rectangle (20.85,7.80);\fill[umltv2B!80] (17.70,7.05) rectangle (17.79,7.80);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (17.70,7.05) rectangle (20.85,7.80);
+\node[ushort] at (19.30,7.42) {\textbf{BillingService}};
+\fill[black!6,rounded corners=2.0pt] (17.74,5.81) rectangle (20.89,6.56);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (17.70,5.85) rectangle (20.85,6.60);
+\begin{scope}\clip[rounded corners=2.0pt] (17.70,5.85) rectangle (20.85,6.60);\fill[umltv2B!80] (17.70,5.85) rectangle (17.79,6.60);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (17.70,5.85) rectangle (20.85,6.60);
+\node[ushort] at (19.30,6.22) {\textbf{PaymentService}};
+\fill[black!6,rounded corners=2.0pt] (17.74,4.46) rectangle (20.89,5.21);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (17.70,4.50) rectangle (20.85,5.25);
+\begin{scope}\clip[rounded corners=2.0pt] (17.70,4.50) rectangle (20.85,5.25);\fill[umltv2B!80] (17.70,4.50) rectangle (17.79,5.25);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (17.70,4.50) rectangle (20.85,5.25);
+\node[ushort] at (19.30,4.88) {\textbf{ReportApproval}};
+\fill[black!6,rounded corners=2.0pt] (17.74,3.11) rectangle (20.89,3.86);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (17.70,3.15) rectangle (20.85,3.90);
+\begin{scope}\clip[rounded corners=2.0pt] (17.70,3.15) rectangle (20.85,3.90);\fill[umltv2B!80] (17.70,3.15) rectangle (17.79,3.90);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (17.70,3.15) rectangle (20.85,3.90);
+\node[ushort] at (19.30,3.52) {\textbf{BillApproval}};
+\fill[black!6,rounded corners=2.0pt] (17.74,1.76) rectangle (20.89,2.51);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (17.70,1.80) rectangle (20.85,2.55);
+\begin{scope}\clip[rounded corners=2.0pt] (17.70,1.80) rectangle (20.85,2.55);\fill[umltv2B!80] (17.70,1.80) rectangle (17.79,2.55);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (17.70,1.80) rectangle (20.85,2.55);
+\node[ushort] at (19.30,2.17) {\textbf{VoucherApproval}};
+\fill[black!6,rounded corners=2.0pt] (17.74,0.56) rectangle (20.89,1.31);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (17.70,0.60) rectangle (20.85,1.35);
+\begin{scope}\clip[rounded corners=2.0pt] (17.70,0.60) rectangle (20.85,1.35);\fill[umltv2B!80] (17.70,0.60) rectangle (17.79,1.35);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (17.70,0.60) rectangle (20.85,1.35);
+\node[ushort] at (19.30,0.97) {\textbf{VoucherFactory}};
+\fill[black!6,rounded corners=2.0pt] (21.79,12.26) rectangle (24.79,13.01);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (21.75,12.30) rectangle (24.75,13.05);
+\begin{scope}\clip[rounded corners=2.0pt] (21.75,12.30) rectangle (24.75,13.05);\fill[umltv2B!80] (21.75,12.30) rectangle (21.84,13.05);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (21.75,12.30) rectangle (24.75,13.05);
+\node[ushort] at (23.28,12.67) {\textbf{ReportRepository}};
+\fill[black!6,rounded corners=2.0pt] (21.79,11.06) rectangle (24.79,11.81);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (21.75,11.10) rectangle (24.75,11.85);
+\begin{scope}\clip[rounded corners=2.0pt] (21.75,11.10) rectangle (24.75,11.85);\fill[umltv2B!80] (21.75,11.10) rectangle (21.84,11.85);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (21.75,11.10) rectangle (24.75,11.85);
+\node[ushort] at (23.28,11.47) {\textbf{TripRecord}};
+\fill[black!6,rounded corners=2.0pt] (21.79,9.71) rectangle (24.79,10.46);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (21.75,9.75) rectangle (24.75,10.50);
+\begin{scope}\clip[rounded corners=2.0pt] (21.75,9.75) rectangle (24.75,10.50);\fill[umltv2B!80] (21.75,9.75) rectangle (21.84,10.50);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (21.75,9.75) rectangle (24.75,10.50);
+\node[ushort] at (23.28,10.12) {\textbf{HandoffRepository}};
+\fill[black!6,rounded corners=2.0pt] (21.79,8.51) rectangle (24.79,9.26);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (21.75,8.55) rectangle (24.75,9.30);
+\begin{scope}\clip[rounded corners=2.0pt] (21.75,8.55) rectangle (24.75,9.30);\fill[umltv2B!80] (21.75,8.55) rectangle (21.84,9.30);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (21.75,8.55) rectangle (24.75,9.30);
+\node[ushort] at (23.28,8.92) {\textbf{MealReconciliation}};
+\fill[black!6,rounded corners=2.0pt] (21.79,7.16) rectangle (24.79,7.91);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (21.75,7.20) rectangle (24.75,7.95);
+\begin{scope}\clip[rounded corners=2.0pt] (21.75,7.20) rectangle (24.75,7.95);\fill[umltv2B!80] (21.75,7.20) rectangle (21.84,7.95);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (21.75,7.20) rectangle (24.75,7.95);
+\node[ushort] at (23.28,7.57) {\textbf{BillingRepository}};
+\fill[black!6,rounded corners=2.0pt] (21.79,5.66) rectangle (24.79,6.56);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (21.75,5.70) rectangle (24.75,6.60);
+\begin{scope}\clip[rounded corners=2.0pt] (21.75,5.70) rectangle (24.75,6.60);\fill[umltv2B!80] (21.75,5.70) rectangle (21.84,6.60);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (21.75,5.70) rectangle (24.75,6.60);
+\node[ustereo,text=umltv2B!85!black] at (23.28,6.40) {\guillemotleft abstract\guillemotright};
+\node[ushort] at (23.28,5.97) {\textbf{\itshape Ledger}};
+\fill[black!6,rounded corners=2.0pt] (21.79,4.46) rectangle (24.79,5.21);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (21.75,4.50) rectangle (24.75,5.25);
+\begin{scope}\clip[rounded corners=2.0pt] (21.75,4.50) rectangle (24.75,5.25);\fill[umltv2B!80] (21.75,4.50) rectangle (21.84,5.25);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (21.75,4.50) rectangle (24.75,5.25);
+\node[ushort] at (23.28,4.88) {\textbf{PaymentRepository}};
+\fill[black!6,rounded corners=2.0pt] (21.79,3.11) rectangle (24.79,3.86);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (21.75,3.15) rectangle (24.75,3.90);
+\begin{scope}\clip[rounded corners=2.0pt] (21.75,3.15) rectangle (24.75,3.90);\fill[umltv2B!80] (21.75,3.15) rectangle (21.84,3.90);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (21.75,3.15) rectangle (24.75,3.90);
+\node[ushort] at (23.28,3.52) {\textbf{ChargeAdjustment}};
+\fill[black!6,rounded corners=2.0pt] (21.79,1.76) rectangle (24.79,2.66);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (21.75,1.80) rectangle (24.75,2.70);
+\begin{scope}\clip[rounded corners=2.0pt] (21.75,1.80) rectangle (24.75,2.70);\fill[umltv2B!80] (21.75,1.80) rectangle (21.84,2.70);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (21.75,1.80) rectangle (24.75,2.70);
+\node[ustereo,text=umltv2B!85!black] at (23.28,2.50) {\guillemotleft abstract\guillemotright};
+\node[ushort] at (23.28,2.07) {\textbf{\itshape AdjustmentVoucher}};
+\fill[black!6,rounded corners=2.0pt] (21.79,0.56) rectangle (24.79,1.31);
+\fill[umltv2H!80!white,rounded corners=2.0pt] (21.75,0.60) rectangle (24.75,1.35);
+\begin{scope}\clip[rounded corners=2.0pt] (21.75,0.60) rectangle (24.75,1.35);\fill[umltv2B!80] (21.75,0.60) rectangle (21.84,1.35);\end{scope}
+\draw[draw=umltv2B!90,line width=.5pt,rounded corners=2.0pt] (21.75,0.60) rectangle (24.75,1.35);
+\node[ushort] at (23.28,0.97) {\textbf{CreditRefund}};
+\fill[black!2,rounded corners=3pt] (1.77,-0.70) rectangle (23.44,-0.18);
+\draw[draw=black!16,line width=.4pt,rounded corners=3pt] (1.77,-0.70) rectangle (23.44,-0.18);
+\draw[gen] (2.12,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (3.04,-0.44) {kế thừa};
+\draw[real] (4.27,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (5.19,-0.44) {hiện thực hóa};
+\draw[comp] (6.99,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (7.91,-0.44) {hợp thành};
+\draw[agg] (9.39,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (10.31,-0.44) {kết tập};
+\draw[assoc] (11.44,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (12.36,-0.44) {liên kết};
+\draw[dep] (13.49,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (14.41,-0.44) {phụ thuộc};
+\draw[draw=black!18,line width=.4pt] (15.89,-0.60) -- (15.89,-0.28);
+\fill[umlrootH,rounded corners=1.2pt] (16.29,-0.56) rectangle ++(.40,.24);\draw[draw=umlrootB,line width=.45pt,rounded corners=1.2pt] (16.29,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (16.79,-0.44) {Gốc ghép nối};
+\fill[umlcoreH,rounded corners=1.2pt] (18.64,-0.56) rectangle ++(.40,.24);\draw[draw=umlcoreB,line width=.45pt,rounded corners=1.2pt] (18.64,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (19.14,-0.44) {Lõi chung};
+\fill[umltv1H,rounded corners=1.2pt] (20.59,-0.56) rectangle ++(.40,.24);\draw[draw=umltv1B,line width=.45pt,rounded corners=1.2pt] (20.59,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (21.09,-0.44) {TV1};
+\fill[umltv2H,rounded corners=1.2pt] (21.84,-0.56) rectangle ++(.40,.24);\draw[draw=umltv2B,line width=.45pt,rounded corners=1.2pt] (21.84,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (22.34,-0.44) {TV2};
 \end{tikzpicture}

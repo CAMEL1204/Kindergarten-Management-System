@@ -1,103 +1,136 @@
-% 21f1d6ea2eee3e77
-\begin{tikzpicture}[ubox/.style={draw=black!65,line width=.45pt},uline/.style={draw=black!45,line width=.3pt},
-uname/.style={font=\sffamily\fontsize{7.6}{8.4}\selectfont,inner sep=0pt,align=center},
-ushort/.style={font=\sffamily\fontsize{8.4}{9}\selectfont,inner sep=0pt},
-ustereo/.style={font=\sffamily\fontsize{6.2}{7}\selectfont,inner sep=0pt},
-umember/.style={font=\sffamily\fontsize{7}{8}\selectfont,inner sep=0pt,anchor=base west},
-ulabel/.style={font=\sffamily\fontsize{6.2}{6.8}\selectfont,inner sep=.9pt,fill=white,text=black!85},
-uedge/.style={draw=black!80,line width=.45pt},
-gen/.style={uedge,{Triangle[open,length=2.2mm,width=2.2mm]}-},real/.style={gen,dash pattern=on 2.2pt off 1.4pt},
-assoc/.style={uedge,{Straight Barb[length=1.3mm,width=1.7mm]}-},dep/.style={assoc,dash pattern=on 2.2pt off 1.4pt},
-comp/.style={uedge,{Diamond[length=2.6mm,width=1.5mm]}-},agg/.style={uedge,{Diamond[open,length=2.6mm,width=1.5mm]}-}]
-\draw[real] (19.95,2.55) -- (19.95,1.50);
-\draw[real] (19.95,9.45) -- (19.95,8.40);
-\draw[assoc] (10.95,9.75) -- (10.95,7.95);
-\draw[real] (8.25,2.55) -- (5.85,2.55);
-\draw[dep] (5.85,7.20) -- (8.25,7.20);
-\draw[assoc] (5.85,3.75) -- (8.55,3.75) -- (8.55,4.50);
-\draw[assoc] (17.10,4.80) -- (13.65,4.80);
-\draw[assoc] (17.10,9.60) -- (16.50,9.60) -- (16.50,7.80) -- (13.65,7.80);
-\draw[ubox,fill=tvhai] (0.15,7.05) rectangle (5.85,9.90);
-\node[uname] at (3.00,9.69) {\textbf{TripRecord}};
-\draw[uline] (0.15,9.48) -- (5.85,9.48);
-\node[umember] at (0.23,9.20) {+kind};
-\node[umember] at (0.23,8.90) {+stamp};
-\draw[uline] (0.15,8.73) -- (5.85,8.73);
-\node[umember] at (0.23,8.45) {+TripRecord(kind, hour, recorded\_hour, day)};
-\node[umember] at (0.23,8.15) {+ensure\_first\_of\_kind(existing)};
-\node[umember] at (0.23,7.86) {+ensure\_basis(arrival, guardian,};
-\node[umember] at (0.59,7.56) {authorization, request)};
-\node[umember] at (0.23,7.27) {+ensure\_recipient(guardian)};
-\draw[ubox,fill=tvhai] (0.15,1.65) rectangle (5.85,3.90);
-\node[uname] at (3.00,3.69) {\textbf{HandoffRepository}};
-\draw[uline] (0.15,3.48) -- (5.85,3.48);
-\node[umember] at (0.23,3.20) {+sql};
-\draw[uline] (0.15,3.03) -- (5.85,3.03);
-\node[umember] at (0.23,2.75) {+HandoffRepository(sql)};
-\node[umember] at (0.23,2.45) {+latest\_trip(child, day, kind)};
-\node[umember] at (0.23,2.16) {+add\_trip(values)};
-\node[umember] at (0.23,1.86) {+update\_trip(trip\_id, values)};
-\draw[ubox,fill=chung,dashed] (8.25,9.75) rectangle (13.65,10.65);
-\node[uname] at (10.95,10.20) {\textbf{\itshape EnrollmentQuery}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-tvmot}}};
-\draw[ubox,fill=tvhai] (8.25,4.50) rectangle (13.65,7.95);
-\node[uname] at (10.95,7.74) {\textbf{HandoffService}};
-\draw[uline] (8.25,7.53) -- (13.65,7.53);
-\node[umember] at (8.33,7.25) {+cancellations};
-\node[umember] at (8.33,6.95) {+pickups};
-\node[umember] at (8.33,6.66) {+group\_limit};
-\draw[uline] (8.25,6.48) -- (13.65,6.48);
-\node[umember] at (8.33,6.20) {+HandoffService(handoff, enrollment,};
-\node[umember] at (8.69,5.91) {custody, attendance, group\_limit)};
-\node[umember] at (8.33,5.61) {+record\_trip(actor, data)};
-\node[umember] at (8.33,5.32) {+group\_arrival(actor, data)};
-\node[umember] at (8.33,5.02) {+cancel(actor, data)};
-\node[umember] at (8.33,4.73) {+decide\_pickup(actor, data)};
-\draw[ubox,fill=chung] (8.25,0.90) rectangle (13.65,2.70);
-\node[ustereo] at (10.95,2.49) {\guillemotleft interface\guillemotright};
-\node[uname] at (10.95,2.22) {\textbf{\itshape TripQuery}};
-\draw[uline] (8.25,2.01) -- (13.65,2.01);
-\node[umember] at (8.33,1.73) {\textit{+latest\_trip(child, day, kind)}};
-\node[umember] at (8.33,1.43) {\textit{+absence\_notice(child, day)}};
-\node[umember] at (8.33,1.14) {\textit{+arrival\_known\_at(child, day, stamp)}};
-\draw[ubox,fill=chung] (17.10,9.45) rectangle (22.95,10.95);
-\node[ustereo] at (20.02,10.74) {\guillemotleft interface\guillemotright};
-\node[uname] at (20.02,10.47) {\textbf{\itshape CustodyQuery}};
-\draw[uline] (17.10,10.26) -- (22.95,10.26);
-\node[umember] at (17.18,9.98) {\textit{+guardian(guardian\_id)}};
-\node[umember] at (17.18,9.68) {\textit{+authorization(authorization\_id)}};
-\draw[ubox,fill=tvmot] (17.10,6.15) rectangle (22.95,8.40);
-\node[uname] at (20.02,8.19) {\textbf{ChildRepository}};
-\draw[uline] (17.10,7.98) -- (22.95,7.98);
-\node[umember] at (17.18,7.70) {+sql};
-\draw[uline] (17.10,7.52) -- (22.95,7.52);
-\node[umember] at (17.18,7.24) {+ChildRepository(sql)};
-\node[umember] at (17.18,6.95) {+guardian(guardian\_id)};
-\node[umember] at (17.18,6.65) {+authorization(authorization\_id)};
-\node[umember] at (17.18,6.36) {+intake(intake\_id)};
-\draw[ubox,fill=chung] (17.10,2.55) rectangle (22.95,4.95);
-\node[ustereo] at (20.02,4.74) {\guillemotleft interface\guillemotright};
-\node[uname] at (20.02,4.47) {\textbf{\itshape AttendanceRecorder}};
-\draw[uline] (17.10,4.26) -- (22.95,4.26);
-\node[umember] at (17.18,3.98) {\textit{+ensure\_class\_day(group, day)}};
-\node[umember] at (17.18,3.69) {\textit{+sync\_after\_trip(actor, placement, trip\_id,}};
-\node[umember] at (17.54,3.39) {\textit{reason)}};
-\node[umember] at (17.18,3.10) {\textit{+sync\_after\_absence\_cancel(actor, placement,}};
-\node[umember] at (17.54,2.80) {\textit{notice\_id)}};
-\draw[ubox,fill=tvmot,dashed] (17.10,0.60) rectangle (22.95,1.50);
-\node[uname] at (20.02,1.05) {\textbf{AttendanceService}\\{\fontsize{6.2}{7}\selectfont\itshape xem Hình \ref{fig:uml-tvmot}}};
-\node[ulabel] at (10.95,8.85) {enrollment};
-\node[ulabel] at (7.05,7.20) {tạo};
-\node[ulabel] at (7.50,3.75) {handoff};
-\node[ulabel] at (15.45,4.80) {attendance};
-\node[ulabel] at (16.35,7.80) {custody};
-\draw[gen] (0.30,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (1.40,-.35) {kế thừa};
-\draw[real] (3.05,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (4.15,-.35) {hiện thực hóa};
-\draw[comp] (5.80,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (6.90,-.35) {hợp thành};
-\draw[agg] (8.55,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (9.65,-.35) {kết tập};
-\draw[assoc] (11.30,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (12.40,-.35) {liên kết};
-\draw[dep] (14.05,-.35) -- ++(1,0); \node[ustereo,anchor=west] at (15.15,-.35) {phụ thuộc};
-\draw[ubox,fill=nenxam] (16.80,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (17.30,-.35) {gốc ghép nối};
-\draw[ubox,fill=chung] (19.30,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (19.80,-.35) {lõi chung};
-\draw[ubox,fill=tvmot] (21.40,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (21.90,-.35) {TV1};
-\draw[ubox,fill=tvhai] (23.50,-.47) rectangle ++(.42,.24); \node[ustereo,anchor=west] at (24.00,-.35) {TV2};
+% 271580e6b23c5a83
+\begin{tikzpicture}[
+uname/.style={font=\sffamily\fontsize{7.8}{8.6}\selectfont,inner sep=0pt,align=center,text=umlink},
+ustub/.style={font=\sffamily\fontsize{7.4}{8.2}\selectfont,inner sep=0pt,align=center,text=umlink!85},
+ushort/.style={font=\sffamily\fontsize{7.6}{8.4}\selectfont,inner sep=0pt,text=umlink},
+ustereo/.style={font=\sffamily\fontsize{6.0}{6.8}\selectfont,inner sep=0pt},
+umember/.style={font=\sffamily\fontsize{6.9}{7.8}\selectfont,inner sep=0pt,anchor=base west,text=black!86},
+ulabel/.style={font=\sffamily\fontsize{6.2}{6.8}\selectfont,inner sep=1.2pt,rounded corners=1.2pt,fill=white,fill opacity=.94,text opacity=1,text=umlink!85},
+uzone/.style={font=\sffamily\bfseries\fontsize{6.9}{7.6}\selectfont,inner sep=1pt},
+uleg/.style={font=\sffamily\fontsize{6.7}{7.4}\selectfont,inner sep=0pt,text=black!80},
+uedge/.style={line width=.52pt,rounded corners=2.8pt},
+gen/.style={uedge,draw=umlink!85,line width=.58pt,{Triangle[open,fill=white,length=2.3mm,width=2.1mm]}-},
+real/.style={gen,dash pattern=on 2.5pt off 1.6pt},
+assoc/.style={uedge,draw=umledge,{Straight Barb[length=1.5mm,width=1.8mm]}-},
+dep/.style={uedge,draw=umldep,dash pattern=on 2.5pt off 1.6pt,{Straight Barb[length=1.5mm,width=1.8mm]}-},
+comp/.style={uedge,draw=umlink,line width=.58pt,{Diamond[length=2.7mm,width=1.55mm]}-},
+agg/.style={uedge,draw=umlink,line width=.58pt,{Diamond[open,fill=white,length=2.7mm,width=1.55mm]}-}]
+\draw[real] (21.90,3.30) -- (21.90,2.10);
+\draw[real] (21.90,10.50) -- (21.90,9.45);
+\draw[assoc] (12.60,11.10) -- (12.60,9.60);
+\draw[real] (9.60,3.45) -- (6.30,3.45);
+\draw[dep] (6.30,8.55) -- (9.60,8.55);
+\draw[assoc] (18.90,10.65) -- (15.30,10.65) -- (15.30,9.60);
+\draw[assoc] (18.90,5.55) -- (15.30,5.55) -- (15.30,6.15);
+\draw[assoc] (6.30,4.50) -- (9.90,4.50) -- (9.90,6.15);
+\fill[black!6,rounded corners=2.4pt] (0.34,7.90) rectangle (6.34,10.75);
+\fill[white,rounded corners=2.4pt] (0.30,7.95) rectangle (6.30,10.80);
+\begin{scope}\clip[rounded corners=2.4pt] (0.30,7.95) rectangle (6.30,10.80);\fill[umltv2H] (0.30,10.32) rectangle (6.30,10.80);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (0.30,7.95) rectangle (6.30,10.80);
+\draw[draw=umltv2B!55,line width=.38pt] (0.30,10.32) -- (6.30,10.32);
+\node[uname] at (3.30,10.56) {\textbf{TripRecord}};
+\node[umember] at (0.44,10.04) {\textcolor{black!48}{+}kind};
+\node[umember] at (0.44,9.76) {\textcolor{black!48}{+}stamp};
+\draw[draw=umltv2B!30,line width=.32pt] (0.30,9.59) -- (6.30,9.59);
+\node[umember] at (0.44,9.31) {\textcolor{black!48}{+}TripRecord(kind, hour, recorded\_hour, day)};
+\node[umember] at (0.44,9.03) {\textcolor{black!48}{+}ensure\_first\_of\_kind(existing)};
+\node[umember] at (0.44,8.74) {\textcolor{black!48}{+}ensure\_basis(arrival, guardian, authorization,};
+\node[umember] at (0.78,8.46) {request)};
+\node[umember] at (0.44,8.17) {\textcolor{black!48}{+}ensure\_recipient(guardian)};
+\fill[black!6,rounded corners=2.4pt] (0.34,2.21) rectangle (6.34,4.60);
+\fill[white,rounded corners=2.4pt] (0.30,2.25) rectangle (6.30,4.65);
+\begin{scope}\clip[rounded corners=2.4pt] (0.30,2.25) rectangle (6.30,4.65);\fill[umltv2H] (0.30,4.17) rectangle (6.30,4.65);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (0.30,2.25) rectangle (6.30,4.65);
+\draw[draw=umltv2B!55,line width=.38pt] (0.30,4.17) -- (6.30,4.17);
+\node[uname] at (3.30,4.41) {\textbf{HandoffRepository}};
+\node[umember] at (0.44,3.89) {\textcolor{black!48}{+}sql};
+\draw[draw=umltv2B!30,line width=.32pt] (0.30,3.72) -- (6.30,3.72);
+\node[umember] at (0.44,3.45) {\textcolor{black!48}{+}HandoffRepository(sql)};
+\node[umember] at (0.44,3.16) {\textcolor{black!48}{+}latest\_trip(child, day, kind)};
+\node[umember] at (0.44,2.88) {\textcolor{black!48}{+}add\_trip(values)};
+\node[umember] at (0.44,2.59) {\textcolor{black!48}{+}update\_trip(trip\_id, values)};
+\fill[umlcoreS,rounded corners=2.2pt] (9.60,11.10) rectangle (15.60,12.00);
+\draw[draw=umlcoreB!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (9.60,11.10) rectangle (15.60,12.00);
+\node[ustub] at (12.60,11.55) {\textbf{\itshape EnrollmentQuery}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-tvmot}}};
+\fill[black!6,rounded corners=2.4pt] (9.64,6.10) rectangle (15.64,9.55);
+\fill[white,rounded corners=2.4pt] (9.60,6.15) rectangle (15.60,9.60);
+\begin{scope}\clip[rounded corners=2.4pt] (9.60,6.15) rectangle (15.60,9.60);\fill[umltv2H] (9.60,9.12) rectangle (15.60,9.60);\end{scope}
+\draw[draw=umltv2B,line width=.55pt,rounded corners=2.4pt] (9.60,6.15) rectangle (15.60,9.60);
+\draw[draw=umltv2B!55,line width=.38pt] (9.60,9.12) -- (15.60,9.12);
+\node[uname] at (12.60,9.36) {\textbf{HandoffService}};
+\node[umember] at (9.74,8.84) {\textcolor{black!48}{+}cancellations};
+\node[umember] at (9.74,8.56) {\textcolor{black!48}{+}pickups};
+\node[umember] at (9.74,8.27) {\textcolor{black!48}{+}group\_limit};
+\draw[draw=umltv2B!30,line width=.32pt] (9.60,8.10) -- (15.60,8.10);
+\node[umember] at (9.74,7.83) {\textcolor{black!48}{+}HandoffService(handoff, enrollment, custody,};
+\node[umember] at (10.08,7.54) {attendance, group\_limit)};
+\node[umember] at (9.74,7.26) {\textcolor{black!48}{+}record\_trip(actor, data)};
+\node[umember] at (9.74,6.97) {\textcolor{black!48}{+}group\_arrival(actor, data)};
+\node[umember] at (9.74,6.69) {\textcolor{black!48}{+}cancel(actor, data)};
+\node[umember] at (9.74,6.40) {\textcolor{black!48}{+}decide\_pickup(actor, data)};
+\fill[black!6,rounded corners=2.4pt] (9.64,2.35) rectangle (15.64,4.16);
+\fill[white,rounded corners=2.4pt] (9.60,2.40) rectangle (15.60,4.20);
+\begin{scope}\clip[rounded corners=2.4pt] (9.60,2.40) rectangle (15.60,4.20);\fill[umlcoreH] (9.60,3.48) rectangle (15.60,4.20);\end{scope}
+\draw[draw=umlcoreB,line width=.55pt,rounded corners=2.4pt] (9.60,2.40) rectangle (15.60,4.20);
+\draw[draw=umlcoreB!55,line width=.38pt] (9.60,3.48) -- (15.60,3.48);
+\node[ustereo,text=umlcoreB!85!black] at (12.60,4.01) {\guillemotleft interface\guillemotright};
+\node[uname] at (12.60,3.71) {\textbf{\itshape TripQuery}};
+\node[umember] at (9.74,3.21) {\textit{\textcolor{black!48}{+}latest\_trip(child, day, kind)}};
+\node[umember] at (9.74,2.92) {\textit{\textcolor{black!48}{+}absence\_notice(child, day)}};
+\node[umember] at (9.74,2.64) {\textit{\textcolor{black!48}{+}arrival\_known\_at(child, day, stamp)}};
+\fill[black!6,rounded corners=2.4pt] (18.95,10.46) rectangle (24.95,11.96);
+\fill[white,rounded corners=2.4pt] (18.90,10.50) rectangle (24.90,12.00);
+\begin{scope}\clip[rounded corners=2.4pt] (18.90,10.50) rectangle (24.90,12.00);\fill[umlcoreH] (18.90,11.28) rectangle (24.90,12.00);\end{scope}
+\draw[draw=umlcoreB,line width=.55pt,rounded corners=2.4pt] (18.90,10.50) rectangle (24.90,12.00);
+\draw[draw=umlcoreB!55,line width=.38pt] (18.90,11.28) -- (24.90,11.28);
+\node[ustereo,text=umlcoreB!85!black] at (21.90,11.81) {\guillemotleft interface\guillemotright};
+\node[uname] at (21.90,11.51) {\textbf{\itshape CustodyQuery}};
+\node[umember] at (19.04,11.00) {\textit{\textcolor{black!48}{+}guardian(guardian\_id)}};
+\node[umember] at (19.04,10.72) {\textit{\textcolor{black!48}{+}authorization(authorization\_id)}};
+\fill[black!6,rounded corners=2.4pt] (18.95,7.00) rectangle (24.95,9.40);
+\fill[white,rounded corners=2.4pt] (18.90,7.05) rectangle (24.90,9.45);
+\begin{scope}\clip[rounded corners=2.4pt] (18.90,7.05) rectangle (24.90,9.45);\fill[umltv1H] (18.90,8.97) rectangle (24.90,9.45);\end{scope}
+\draw[draw=umltv1B,line width=.55pt,rounded corners=2.4pt] (18.90,7.05) rectangle (24.90,9.45);
+\draw[draw=umltv1B!55,line width=.38pt] (18.90,8.97) -- (24.90,8.97);
+\node[uname] at (21.90,9.21) {\textbf{ChildRepository}};
+\node[umember] at (19.04,8.69) {\textcolor{black!48}{+}sql};
+\draw[draw=umltv1B!30,line width=.32pt] (18.90,8.52) -- (24.90,8.52);
+\node[umember] at (19.04,8.25) {\textcolor{black!48}{+}ChildRepository(sql)};
+\node[umember] at (19.04,7.96) {\textcolor{black!48}{+}guardian(guardian\_id)};
+\node[umember] at (19.04,7.68) {\textcolor{black!48}{+}authorization(authorization\_id)};
+\node[umember] at (19.04,7.39) {\textcolor{black!48}{+}intake(intake\_id)};
+\fill[black!6,rounded corners=2.4pt] (18.95,3.25) rectangle (24.95,5.66);
+\fill[white,rounded corners=2.4pt] (18.90,3.30) rectangle (24.90,5.70);
+\begin{scope}\clip[rounded corners=2.4pt] (18.90,3.30) rectangle (24.90,5.70);\fill[umlcoreH] (18.90,4.98) rectangle (24.90,5.70);\end{scope}
+\draw[draw=umlcoreB,line width=.55pt,rounded corners=2.4pt] (18.90,3.30) rectangle (24.90,5.70);
+\draw[draw=umlcoreB!55,line width=.38pt] (18.90,4.98) -- (24.90,4.98);
+\node[ustereo,text=umlcoreB!85!black] at (21.90,5.51) {\guillemotleft interface\guillemotright};
+\node[uname] at (21.90,5.21) {\textbf{\itshape AttendanceRecorder}};
+\node[umember] at (19.04,4.71) {\textit{\textcolor{black!48}{+}ensure\_class\_day(group, day)}};
+\node[umember] at (19.04,4.42) {\textit{\textcolor{black!48}{+}sync\_after\_trip(actor, placement, trip\_id,}};
+\node[umember] at (19.38,4.13) {\textit{reason)}};
+\node[umember] at (19.04,3.85) {\textit{\textcolor{black!48}{+}sync\_after\_absence\_cancel(actor, placement,}};
+\node[umember] at (19.38,3.56) {\textit{notice\_id)}};
+\fill[umltv1S,rounded corners=2.2pt] (18.90,1.20) rectangle (24.90,2.10);
+\draw[draw=umltv1B!75,line width=.5pt,dash pattern=on 2.6pt off 1.8pt,rounded corners=2.2pt] (18.90,1.20) rectangle (24.90,2.10);
+\node[ustub] at (21.90,1.65) {\textbf{AttendanceService}\\{\fontsize{6.0}{7}\selectfont\itshape\color{black!55}xem Hình \ref{fig:uml-tvmot}}};
+\node[ulabel] at (12.60,10.35) {enrollment};
+\node[ulabel] at (7.95,8.55) {tạo};
+\node[ulabel] at (16.80,5.55) {attendance};
+\node[ulabel] at (16.65,10.65) {custody};
+\node[ulabel] at (8.85,4.50) {handoff};
+\fill[black!2,rounded corners=3pt] (0.39,-0.70) rectangle (24.81,-0.18);
+\draw[draw=black!16,line width=.4pt,rounded corners=3pt] (0.39,-0.70) rectangle (24.81,-0.18);
+\draw[gen] (0.74,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (1.66,-0.44) {kế thừa};
+\draw[real] (2.89,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (3.81,-0.44) {hiện thực hóa};
+\draw[comp] (5.61,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (6.53,-0.44) {hợp thành};
+\draw[agg] (8.01,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (8.93,-0.44) {kết tập};
+\draw[assoc] (10.06,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (10.98,-0.44) {liên kết};
+\draw[dep] (12.11,-0.44) -- ++(.82,0); \node[uleg,anchor=west] at (13.03,-0.44) {phụ thuộc};
+\draw[draw=black!18,line width=.4pt] (14.51,-0.60) -- (14.51,-0.28);
+\fill[umlrootH,rounded corners=1.2pt] (14.91,-0.56) rectangle ++(.40,.24);\draw[draw=umlrootB,line width=.45pt,rounded corners=1.2pt] (14.91,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (15.41,-0.44) {Gốc ghép nối};
+\fill[umlcoreH,rounded corners=1.2pt] (17.26,-0.56) rectangle ++(.40,.24);\draw[draw=umlcoreB,line width=.45pt,rounded corners=1.2pt] (17.26,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (17.76,-0.44) {Lõi chung};
+\fill[umltv1H,rounded corners=1.2pt] (19.21,-0.56) rectangle ++(.40,.24);\draw[draw=umltv1B,line width=.45pt,rounded corners=1.2pt] (19.21,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (19.71,-0.44) {TV1};
+\fill[umltv2H,rounded corners=1.2pt] (20.46,-0.56) rectangle ++(.40,.24);\draw[draw=umltv2B,line width=.45pt,rounded corners=1.2pt] (20.46,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (20.96,-0.44) {TV2};
+\fill[umlrootS,rounded corners=1.2pt] (21.71,-0.56) rectangle ++(.40,.24);\draw[draw=umlrootB,line width=.45pt,dash pattern=on 2pt off 1.3pt,rounded corners=1.2pt] (21.71,-0.56) rectangle ++(.40,.24);\node[uleg,anchor=west] at (22.21,-0.44) {Vẽ đủ ở hình khác};
 \end{tikzpicture}

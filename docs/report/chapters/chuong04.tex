@@ -414,9 +414,10 @@ capacity.cap = 99 -> AttributeError: ClassCapacity.cap không được gán lạ
 Chiều còn lại: khung duyệt chung chạy \cd{Report\allowbreak{}Approval} của TV2 và \cd{Placement\allowbreak{}Approval} của TV1 bằng cùng một hàm \cd{decide}. Test \cd{test\_\allowbreak{}guards} chạy khung này với một lớp con giả.
 
 \canCho{7.6cm}
+\vspace{-4pt}
 \subsection{Kiểm chứng hai chiều}
 
-{\bangdau
+{\bangdau\setlength{\LTpre}{4pt}\setlength{\LTpost}{2pt}\renewcommand{\arraystretch}{1.14}
 \begin{xltabular}{\linewidth}{|P{17mm}|Y|}
 \hline
 \rowcolor{nenxam}\textbf{Chiều} & \textbf{Trả lời} \\
@@ -432,6 +433,7 @@ B→A & Truyền \cd{Revenue\allowbreak{}Metric} (TV2) và \cd{Class\allowbreak{
 Lưu ý & Hợp đồng LSP của chứng từ ghi ngay trong lớp cha: \cd{validate} chỉ báo lỗi, \cd{post} chỉ ghi qua \cd{Ledger}. \\ \hline
 \end{xltabular}}
 
+\enlargethispage{0.35cm}
 \cd{Adjustment\allowbreak{}Voucher.\allowbreak{}validate} không còn rẽ nhánh theo tên loại chứng từ; quyền nhập khoản giảm chưa thu (\cd{allows\_\allowbreak{}unpaid\_\allowbreak{}reduction}) và chiều điều chỉnh (\cd{allows\_\allowbreak{}direction}) được khai báo trực tiếp trên từng lớp con. Ghi chú ngôn ngữ: Python không có từ khóa \cd{private} ở mức trình biên dịch, nên bất biến được thực thi lúc chạy qua \cd{@immutable} và kiểm tra tự động trên toàn bộ lớp miền.
 
 \label{end:4.4}

@@ -128,6 +128,7 @@ Loại “liên phân hệ” chỉ ghi cho ca có tác nhân thao tác ở phâ
 7 & Mọi phân hệ → Báo cáo (TV2) & Số liệu đã chốt & Báo cáo đã duyệt chuyển “Cần cập nhật” \\ \hline
 \end{xltabular}}
 
+\clearpage
 \hinhtikz{luong.tex}{Các tiến trình, kho dữ liệu và luồng chính giữa hai phân hệ}{fig:luong}
 
 \canCho{3.4cm}
@@ -267,21 +268,20 @@ THU & Số thu của biên lai trong tháng & TV2 & \cd{Revenue\allowbreak{}Metr
 CONGNO & Còn nợ của kỳ thu tháng 9 & TV2 & \cd{Debt\allowbreak{}Metric} & 3.600.000 & 3.600.000 \\ \hline
 \end{xltabular}}
 
-\begin{figure}[!htbp]\centering\includegraphics[width=0.96\linewidth,keepaspectratio]{figures/tong-hop.png}\caption{MH-14: bảng tổng hợp toàn trường kỳ 09/2026, gộp chỉ tiêu của cả hai phân hệ}\label{fig:tonghop}\end{figure}
+\begin{figure}[p]\centering\includegraphics[width=0.86\linewidth,keepaspectratio]{figures/tong-hop.png}\caption{MH-14: bảng tổng hợp toàn trường kỳ 09/2026, gộp chỉ tiêu của cả hai phân hệ}\label{fig:tonghop}\end{figure}
 
-\canCho{3.4cm}
 \subsection{Xuất Excel và PDF}
 
 \cd{Exporter\allowbreak{}Factory} chọn lớp xuất theo đuôi tệp. \cd{Xlsx\allowbreak{}Exporter} ghi tệp Excel theo chuẩn Office Open XML, số tiền là ô số có định dạng \cd{\#,\allowbreak{}\#\#0}. \cd{Csv\allowbreak{}Exporter} ghi UTF-8 có BOM để Excel đọc đúng tiếng Việt, và chặn chuỗi có thể thành công thức. Bản PDF là trang in dựng riêng (biên lai, thông báo học phí, bảng tổng hợp), người dùng lưu từ hộp thoại in của trình duyệt.
 
-\begin{figure}[!htbp]\centering\footnotesize
-\includegraphics[width=0.98\linewidth,keepaspectratio]{figures/xuat-excel.png}\\[2pt]
-(a) Tệp Excel xuất từ MH-14 (đã nới độ rộng cột)\\[8pt]
-\includegraphics[width=0.96\linewidth,keepaspectratio]{figures/in-pdf.png}\\[2pt]
+\begin{figure}[p]\centering\footnotesize
+\includegraphics[width=0.92\linewidth,keepaspectratio]{figures/xuat-excel.png}\\[2pt]
+(a) Tệp Excel xuất từ MH-14 (đã nới độ rộng cột)\\[5pt]
+\includegraphics[width=0.86\linewidth,keepaspectratio]{figures/in-pdf.png}\\[2pt]
 (b) Bản in PDF của bảng tổng hợp toàn trường
 \caption{Tệp Excel xuất từ MH-14 (trên) và bản in PDF của bảng tổng hợp (dưới), phông tiếng Việt đầy đủ}\label{fig:xuat}\end{figure}
 
-\canCho{7.6cm}
+\clearpage
 \subsection{Kiểm chứng hai chiều}
 
 {\bangdau
